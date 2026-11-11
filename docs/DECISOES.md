@@ -49,6 +49,12 @@ Em `prototipos/p1-conversa/` (descartável). Resultado: 15 testes em 1 s; jogo r
 - Conversa com o jogo: TCP só nesta máquina, uma linha de pergunta, uma linha de resposta (`onde`, `objetos`, `passo`, `pausar`, `salvar`, `restaurar`, `impressao`). Erro de script pausa o jogo e explica. Custo: baixo.
 - Impressão digital do estado (número que resume tudo) para comparar partidas sem despejar o estado. Custo: baixo.
 
+## Repositório e testes automáticos (11/11/2026)
+- GitHub privado TodeschiniDev/CLAIEngine. A cada envio: compila e testa em Windows (MSVC) e Linux (gcc) e compara a impressão digital de 3000 passos. Primeira rodada: idêntica nos dois (0f343c286985391c). Custo: baixo.
+- Final de linha padronizado (`.gitattributes`: LF, exceto `.bat`). Custo: baixo.
+- gcc/clang com `-ffp-contract=off` (não fundir contas de ponto flutuante). Custo: baixo.
+- Limite conhecido: o protótipo só usa soma e multiplicação; seno, raiz etc. ainda não foram postos à prova entre sistemas.
+
 ## Adiados
 - Licença da própria engine: só importa se for compartilhada.
 - Mods oficiais: a base fica pronta (Lua trancado); decidir no primeiro jogo.

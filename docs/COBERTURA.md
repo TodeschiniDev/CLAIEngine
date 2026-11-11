@@ -20,7 +20,7 @@ Estados: DECIDIDO, ADIADO (motivo), DESCARTADO, ABERTO. O planejamento só termi
 | Fotos de teste iguais em qualquer placa (vídeo simulado no processador) | ABERTO | protótipo |
 | Formatos de arte (glTF), conversão, empacotamento, recarregar sem fechar | ABERTO | protótipo |
 | Build no Windows (CMake, compilador) | DECIDIDO | protótipo 1 |
-| Build no Linux e testes automáticos no GitHub | ABERTO | depende do repositório no GitHub |
+| Build no Linux e testes automáticos no GitHub | DECIDIDO | GitHub Actions: Windows + Linux + comparação de determinismo |
 | Métricas automáticas e limites | ABERTO | protótipo |
 | Interface (menus, HUD), fontes, tradução | ABERTO | |
 | Animação de personagens | ABERTO | |
