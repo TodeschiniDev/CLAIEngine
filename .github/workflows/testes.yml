@@ -1,0 +1,44 @@
+# Testes a cada envio, em Windows e Linux; depois confere se os dois chegam a mesma partida.
+name: testes
+on: [push, pull_request]
+
+jobs:
+  testes:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: prototipos/p1-conversa
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compilar
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release > /dev/null
+          cmake --build build --config Release > build.log 2>&1 || { grep -iE "error" build.log | head -20; exit 1; }
+      - name: Testar
+        run: |
+          exe=build/Release/testes.exe; [ -f "$exe" ] || exe=build/testes
+          "$exe"
+          "$exe" --impressao > impressao-${{ matrix.os }}.txt
+          echo "impressao: $(cat impressao-${{ matrix.os }}.txt)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: impressao-${{ matrix.os }}
+          path: prototipos/p1-conversa/impressao-${{ matrix.os }}.txt
+
+  determinismo:
+    needs: testes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - name: Windows e Linux chegam ao mesmo resultado
+        run: |
+          w=$(cat impressao-windows-latest.txt); l=$(cat impressao-ubuntu-latest.txt)
+          echo "windows $w"; echo "linux   $l"
+          [ "$w" = "$l" ] || { echo "DIFERENTES: a simulacao nao e deterministica entre sistemas"; exit 1; }

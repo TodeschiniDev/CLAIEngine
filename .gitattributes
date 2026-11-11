@@ -1,0 +1,3 @@
+# Final de linha igual em Windows e Linux; .bat precisa do formato Windows.
+* text=auto eol=lf
+*.bat text eol=crlf

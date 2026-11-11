@@ -45,7 +45,12 @@ uint64_t rodar(long passos, uint64_t semente = 0) {
 
 }  // namespace
 
-int main() {
+int main(int argc, char** argv) {
+    // Usado pelos testes no GitHub: Windows e Linux precisam imprimir o mesmo numero.
+    if (argc > 1 && std::string(argv[1]) == "--impressao") {
+        std::printf("%016llx\n", (unsigned long long)rodar(3000));
+        return 0;
+    }
     teste("sorteio repete com a mesma semente", [] {
         Sorteio a{7}, b{7};
         for (int i = 0; i < 100; i++) checar(a.proximo() == b.proximo(), "sequencias diferentes");

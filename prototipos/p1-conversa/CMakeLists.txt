@@ -3,6 +3,10 @@ project(p1_conversa C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+# Determinismo: proibe o compilador de fundir contas de ponto flutuante (muda o resultado entre maquinas).
+if(NOT MSVC)
+  add_compile_options(-ffp-contract=off)
+endif()
 
 # Lua 5.4 (MIT). Semente do hash fixa: sem ela a ordem do pairs muda a cada execucao.
 # Compilado como C++: erros do Lua viram excecoes e nao pulam destrutores do C++.
