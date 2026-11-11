@@ -1,0 +1,145 @@
+"""Metricas automaticas da CLAIEngine.
+
+Uso: python ferramentas/metricas.py [--resumo arquivo.md]
+Saida curta: so avisos e alertas, mais uma linha final. Alerta faz o programa sair com erro
+(reprova o envio no GitHub); aviso so informa. Tempos medem a maquina, entao so geram aviso.
+--resumo grava uma tabela em Markdown (no GitHub: a pagina do envio).
+"""
+import glob
+import os
+import re
+import subprocess
+import sys
+import time
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+# Limites: (aviso, alerta). None = sem alerta.
+LIMITES = {
+    "documentos iniciais": (15, 25),        # KB: CLAUDE.md + DECISOES + COBERTURA (lidos em toda conversa)
+    "CLAUDE.md": (3, 4),                     # KB
+    "arquivos acima de 300 linhas": (0, None),
+    "maior arquivo": (500, 500),             # linhas
+    "modulos incluidos por arquivo": (6, 10),
+    "regras de ligacao violadas": (0, 0),
+    "tempo dos testes": (5, None),           # segundos, por prototipo
+    "custo por passo": (4, None),            # ms com 500 objetos (Lua + fisica)
+    "tamanho da foto": (1024, None),         # KB
+}
+DOCS_INICIAIS = ["CLAUDE.md", "docs/DECISOES.md", "docs/COBERTURA.md"]
+# Quem pode incluir o que: (padrao do include, arquivos permitidos)
+REGRAS = [
+    (re.compile(r'#include\s*<Jolt/'), {"fisica.cpp"}, "so fisica.cpp ve o Jolt"),
+    (re.compile(r'#include\s*"(lua|lauxlib|lualib)\.h"'), {"script.cpp"}, "so script.cpp ve o Lua"),
+]
+
+medidas = []  # dicionarios: nome, valor, unidade, limite, estado, detalhe
+
+
+def medir(nome, valor, unidade, chave=None, detalhe=""):
+    aviso, alerta = LIMITES[chave or nome]
+    estado = "ok"
+    if alerta is not None and valor > alerta:
+        estado = "ALERTA"
+    elif valor > aviso:
+        estado = "AVISO"
+    limite = f"{aviso}" + (f" / {alerta}" if alerta is not None else "")
+    medidas.append(dict(nome=nome, valor=valor, unidade=unidade, limite=limite, estado=estado, detalhe=detalhe))
+
+
+def rel(caminho):
+    return os.path.relpath(caminho, RAIZ).replace("\\", "/")
+
+
+def arquivos_de_codigo():
+    padroes = ["prototipos/*/src/*", "prototipos/*/testes/*", "prototipos/*/jogo/*.lua",
+               "prototipos/*/ferramentas/*.py", "ferramentas/*.py"]
+    for p in padroes:
+        for c in sorted(glob.glob(os.path.join(RAIZ, p))):
+            if os.path.isfile(c):
+                yield c
+
+
+def medir_documentos():
+    total = sum(os.path.getsize(os.path.join(RAIZ, d)) for d in DOCS_INICIAIS) / 1024
+    medir("documentos iniciais", round(total, 1), "KB", detalhe=" + ".join(DOCS_INICIAIS))
+    medir("CLAUDE.md", round(os.path.getsize(os.path.join(RAIZ, "CLAUDE.md")) / 1024, 1), "KB")
+
+
+def medir_codigo():
+    maior, maior_nome, maior_inc, maior_inc_nome, violacoes, grandes = 0, "", 0, "", [], []
+    for c in arquivos_de_codigo():
+        with open(c, encoding="utf-8", errors="replace") as f:
+            texto = f.read()
+        linhas = texto.count("\n")
+        if linhas > 300:
+            grandes.append(f"{rel(c)} ({linhas})")
+        if linhas > maior:
+            maior, maior_nome = linhas, rel(c)
+        if c.endswith((".cpp", ".h")):
+            pasta = os.path.dirname(c)
+            locais = [i for i in re.findall(r'#include\s*"([^"]+)"', texto) if os.path.exists(os.path.join(pasta, i))]
+            if len(locais) > maior_inc:
+                maior_inc, maior_inc_nome = len(locais), rel(c)
+            for padrao, permitidos, regra in REGRAS:
+                if padrao.search(texto) and os.path.basename(c) not in permitidos:
+                    violacoes.append(f"{rel(c)} ({regra})")
+    medir("arquivos acima de 300 linhas", len(grandes), "", detalhe="; ".join(grandes))
+    medir("maior arquivo", maior, "linhas", detalhe=maior_nome)
+    medir("modulos incluidos por arquivo", maior_inc, "", detalhe=maior_inc_nome)
+    medir("regras de ligacao violadas", len(violacoes), "", detalhe="; ".join(violacoes))
+
+
+def achar_testes(prototipo):
+    for c in [f"prototipos/{prototipo}/build/Release/testes.exe", f"build/{prototipo}/Release/testes.exe",
+              f"build/{prototipo}/testes", f"prototipos/{prototipo}/build/testes"]:
+        if os.path.exists(os.path.join(RAIZ, c)):
+            return os.path.join(RAIZ, c)
+    return None
+
+
+def medir_execucao():
+    for p in sorted(os.listdir(os.path.join(RAIZ, "prototipos"))):
+        exe = achar_testes(p)
+        if not exe:
+            print(f"aviso: {p} nao compilado, tempo dos testes nao medido")
+            continue
+        t = time.perf_counter()
+        r = subprocess.run([exe], capture_output=True, text=True)
+        segundos = round(time.perf_counter() - t, 2)
+        medir(f"tempo dos testes: {p}", segundos, "s", chave="tempo dos testes", detalhe=r.stdout.strip()[-40:])
+        if r.returncode != 0:
+            medidas.append(dict(nome=f"testes: {p}", valor=r.returncode, unidade="", limite="0", estado="ALERTA",
+                                detalhe="testes falharam"))
+        if p == "p2-fisica":
+            saida = subprocess.run([exe, "--medir"], capture_output=True, text=True).stdout
+            m = re.search(r"lua ([\d.]+) ms, fisica ([\d.]+) ms", saida)
+            f = re.search(r"foto: (\d+) KB", saida)
+            if m:
+                medir("custo por passo", round(float(m[1]) + float(m[2]), 2), "ms", detalhe=f"lua {m[1]} + fisica {m[2]}")
+            if f:
+                medir("tamanho da foto", int(f[1]), "KB")
+
+
+def main():
+    medir_documentos()
+    medir_codigo()
+    medir_execucao()
+    for m in medidas:
+        if m["estado"] != "ok":
+            extra = f" ({m['detalhe']})" if m["detalhe"] else ""
+            print(f"{m['estado']} {m['nome']}: {m['valor']} {m['unidade']} (limite {m['limite']}){extra}")
+    alertas = sum(m["estado"] == "ALERTA" for m in medidas)
+    avisos = sum(m["estado"] == "AVISO" for m in medidas)
+    print(f"metricas: {len(medidas) - alertas - avisos} ok, {avisos} avisos, {alertas} alertas")
+    if "--resumo" in sys.argv:
+        destino = sys.argv[sys.argv.index("--resumo") + 1]
+        with open(destino, "a", encoding="utf-8") as f:
+            f.write("### Metricas\n\n| medida | valor | limite (aviso / alerta) | estado | detalhe |\n|---|---|---|---|---|\n")
+            for m in medidas:
+                f.write(f"| {m['nome']} | {m['valor']} {m['unidade']} | {m['limite']} | {m['estado']} | {m['detalhe']} |\n")
+    return 1 if alertas else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

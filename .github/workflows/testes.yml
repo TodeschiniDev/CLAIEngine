@@ -25,10 +25,10 @@ jobs:
             echo "$p $("$exe" --impressao | tr -d '\r')" >> impressao-${{ matrix.os }}.txt
           done
           cat impressao-${{ matrix.os }}.txt
-      - name: Medir custo (informativo)
+      - name: Metricas (alerta reprova; tabela na pagina do envio)
         run: |
-          exe=build/p2-fisica/Release/testes.exe; [ -f "$exe" ] || exe=build/p2-fisica/testes
-          "$exe" --medir
+          echo "#### ${{ matrix.os }}" >> "$GITHUB_STEP_SUMMARY"
+          python ferramentas/metricas.py --resumo "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: impressao-${{ matrix.os }}
