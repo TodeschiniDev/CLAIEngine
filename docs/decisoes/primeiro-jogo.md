@@ -23,3 +23,5 @@ Escolhido pelo dono em 11/11/2026 entre quatro ideias. Puxa as peças da engine 
 3. **Óleo e lanternas.** Barris carregáveis, nível de óleo na tela, lanterna espanta sombras. Engine: carregar objetos, texto na tela (SDL_ttf), primeiros sons (miniaudio).
 4. **A noite inteira.** Anoitecer até amanhecer, ritmo das ondas de sombras, vitória e derrota, menu simples. Engine: telas em vocabulário Lua, tradução.
 - Depois: rede pela Steam; mais noites; animação dos personagens (ozz).
+- Pedidos do dono para mais adiante (sem pressa): névoa com o feixe do farol visível no ar (hoje só aparece onde bate).
+- Retorno do dono no marco 1 (11/11/2026): controle funcionou por Bluetooth, não por cabo USB (diagnóstico na engine `v0.2.1`); câmera passou a girar também pela alavanca direita.
