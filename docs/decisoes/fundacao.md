@@ -15,8 +15,8 @@ Decididas em 11/11/2026, na conversa de pesquisa iniciada no projeto bússola.
 
 ## Plataformas
 - PC/Steam: Windows, Linux, Steam Deck; Mac se fizer sentido. Custo: médio.
-- Consoles: descartados (empresa, aprovação, kits, contratos). Cuidados baratos mantidos: camadas de plataforma separadas, licenças permissivas (MIT/BSD/zlib, nada de GPL), controle como entrada principal.
-- Máquina de referência de desempenho: Steam Deck. Custo: baixo.
+- Consoles: descartados (empresa, aprovação, kits, contratos). Cuidados baratos mantidos: camadas de plataforma separadas, licenças permissivas (MIT/BSD/zlib/Apache 2.0, nada de GPL), controle como entrada principal.
+- Máquina de referência de desempenho: Steam Deck. Custo: baixo. O dono não tem um; pode pegar emprestado no futuro (11/11/2026). Ao conseguir: rodar testes, `--medir` e a janela do protótipo 3.
 
 ## Multijogador (decisão do dono)
 - Sim, de 2 a 8 jogadores, pela rede da Steam (sem servidores pagos); rede local antes do cadastro no Steamworks. Servidor dedicado possível no futuro. Fora: centenas de jogadores. Custo: alto.

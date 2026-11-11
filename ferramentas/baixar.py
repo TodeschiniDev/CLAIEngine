@@ -53,6 +53,21 @@ def extrair(arquivo, pasta):
         subprocess.run([tar, "-xf", arquivo, "-C", pasta], check=True)
 
 
+# Instrucoes para IAs que vem dentro de projetos de terceiros (ex.: o SDL traz CLAUDE.md e AGENTS.md).
+# Sao regras para trabalhar NAQUELE projeto; aqui so gastariam tokens e misturariam instrucoes.
+INSTRUCOES_DE_IA = {"CLAUDE.md", "AGENTS.md", "GEMINI.md", ".cursorrules", "copilot-instructions.md"}
+
+
+def apagar_instrucoes_de_ia():
+    apagados = 0
+    for pasta, _, arquivos in os.walk(DESTINO):
+        for a in arquivos:
+            if a in INSTRUCOES_DE_IA:
+                os.remove(os.path.join(pasta, a))
+                apagados += 1
+    return apagados
+
+
 def main():
     sistema = platform.system()
     os.makedirs(DESTINO, exist_ok=True)
@@ -78,7 +93,8 @@ def main():
         with open(marca, "w") as f:
             f.write(esperado)
         n += 1
-    print(f"baixados ok ({n} itens)")
+    apagados = apagar_instrucoes_de_ia()
+    print(f"baixados ok ({n} itens)" + (f"; {apagados} arquivos de instrucoes de IA apagados" if apagados else ""))
 
 
 if __name__ == "__main__":

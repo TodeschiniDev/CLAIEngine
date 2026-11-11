@@ -11,3 +11,4 @@ Decididas em 11/11/2026.
 - Protótipos (decisão do dono): não são apagados; ficam como registro executável de cada prova e continuam testados a cada envio. A engine nasce limpa em outra pasta. Custo: baixo.
 - Faxina periódica por evento, não por calendário: fim de fase, mais de 20 registros no git desde a última (métricas avisam) ou aviso de documento. Roteiro em `docs/FAXINA.md`; marca `faxina-N` no git zera a contagem. Custo: baixo.
 - Protótipos podem duplicar código entre si (`servidor.cpp`, `sorteio.h`): são registros congelados. Na engine, não.
+- `baixar.py` apaga arquivos de instruções para IAs que vêm em projetos de terceiros (CLAUDE.md, AGENTS.md etc.; o SDL traz dois): são regras daquele projeto, aqui só gastariam tokens e misturariam instruções.

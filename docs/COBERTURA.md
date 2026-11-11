@@ -15,6 +15,7 @@ Estados: DECIDIDO, ADIADO (motivo), DESCARTADO, ABERTO. O planejamento só termi
 | Saves, fases e migração | DECIDIDO | |
 | Versão da engine por jogo | DECIDIDO | |
 | Máquina de referência | DECIDIDO | Steam Deck |
+| Teste real no Steam Deck | ADIADO | dono pode pegar um emprestado no futuro; até lá, o Linux do GitHub é o mais próximo |
 | Conversa do Claude com o jogo rodando (perguntas, comandos) | DECIDIDO | protótipo 1: TCP local, uma linha por pergunta |
 | Registros do jogo (log) e replay de partidas | DECIDIDO | protótipo 2: fila de entradas, replay em texto com marcas, `registros N` |
 | Fotos de teste iguais em qualquer placa (vídeo simulado no processador) | DECIDIDO | protótipo 3: lavapipe, idênticas em Windows e Linux |
