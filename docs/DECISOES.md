@@ -1,4 +1,4 @@
-# Decisões da CLEngine
+# Decisões da CLAIEngine
 
 Cada decisão: o quê, por quê e o custo de voltar atrás (baixo, médio, alto). Decididas em 11/11/2026, na conversa de pesquisa iniciada no projeto bússola.
 
