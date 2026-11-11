@@ -11,6 +11,7 @@
 #include <string>
 
 void testes_replay();  // teste_replay.cpp
+void testes_fim_de_linha();  // teste_replay.cpp
 void testes_imagem();  // teste_imagem.cpp
 int fotos_de_referencia(const std::string& modo);  // teste_imagem.cpp
 void gravar_exemplo();  // teste_replay.cpp
@@ -215,6 +216,7 @@ int main(int argc, char** argv) {
     });
 
     testes_replay();
+    testes_fim_de_linha();
     testes_imagem();
 
     if (falhas) std::printf("%d de %d falharam\n", falhas, total);

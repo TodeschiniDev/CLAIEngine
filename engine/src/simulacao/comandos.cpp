@@ -1,4 +1,5 @@
 #include "comandos.h"
+#include <algorithm>
 #include <cstdio>
 #include <fstream>
 #include <sstream>
@@ -21,7 +22,10 @@ std::string ler_arquivo(const std::string& caminho) {
     if (!f) throw std::runtime_error("arquivo nao encontrado: " + caminho);
     std::stringstream ss;
     ss << f.rdbuf();
-    return ss.str();
+    std::string texto = ss.str();
+    // Fim de linha do Windows (\r\n) vira \n: editar no Bloco de Notas nao muda a impressao da fase.
+    texto.erase(std::remove(texto.begin(), texto.end(), '\r'), texto.end());
+    return texto;
 }
 
 uint64_t impressao_texto(uint64_t h, const std::string& s) {

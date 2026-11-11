@@ -1,5 +1,8 @@
 // Testes de entradas, registros e replay.
 #include "apoio.h"
+#include <filesystem>
+#include <fstream>
+#include <iterator>
 
 void testes_replay() {
     teste("entrada vale no passo seguinte e vira registro", [] {
@@ -90,4 +93,23 @@ void gravar_exemplo() {
     }
     responder(j, "passo 140");
     std::printf("%s\n", responder(j, "gravar_replay exemplo").c_str());
+}
+
+void testes_fim_de_linha() {
+    teste("fim de linha do Windows nao muda a impressao da fase", [] {
+        namespace fs = std::filesystem;
+        std::string pasta = std::string(CLAI_FOTOS_FALHAS) + "/crlf";
+        fs::create_directories(pasta);
+        for (const char* a : {"/fase.lua", "/comportamentos.lua"}) {
+            std::ifstream e(std::string(CLAI_TESTES_DADOS) + a, std::ios::binary);
+            std::string t((std::istreambuf_iterator<char>(e)), {}), crlf;
+            for (char c : t)
+                if (c != '\r') crlf += (c == '\n' ? std::string("\r\n") : std::string(1, c));
+            std::ofstream(pasta + a, std::ios::binary) << crlf;
+        }
+        Jogo a, b;
+        carregar_padrao(a);
+        carregar(b, pasta);
+        checar(a.gravacao.fase == b.gravacao.fase, "impressoes diferentes");
+    });
 }
