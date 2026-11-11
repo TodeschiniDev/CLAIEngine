@@ -91,6 +91,14 @@ int main(int argc, char** argv) {
         return 0;
     }
 
+    if (modo == "--diferencas") {  // informativo: quao longe esta maquina fica das referencias
+        for (const auto& f : FOTOS) {
+            Diferenca d = comparar(fotografar(f.giro), ler_png(CLAI_PASTA_FOTOS "/" + std::string(f.nome) + ".png"), 0);
+            std::printf("%s: %d pixels diferentes, maior diferenca %d\n", f.nome, d.pixels, d.maior);
+        }
+        return 0;
+    }
+
     teste("robo.gltf carrega", [] {
         Malha m = carregar_gltf(MODELO);
         checar(m.vertices.size() == 192 && m.indices.size() == 288,

@@ -31,6 +31,7 @@ jobs:
             cmake --build build/$p --config Release --parallel > build/$p.log 2>&1 || { grep -iE "error" build/$p.log | head -20; exit 1; }
             exe=build/$p/Release/testes.exe; [ -f "$exe" ] || exe=build/$p/testes
             "$exe"
+            if [ "$p" = "p3-imagem" ]; then "$exe" --diferencas; fi
             if [ "$p" != "p3-imagem" ]; then echo "$p $("$exe" --impressao | tr -d '\r')" >> impressao-${{ matrix.os }}.txt; fi
           done
           cat impressao-${{ matrix.os }}.txt
