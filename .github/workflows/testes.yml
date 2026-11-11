@@ -1,4 +1,4 @@
-# Testes a cada envio, em Windows e Linux; depois confere se os dois chegam a mesma partida.
+# Testes a cada envio, em Windows e Linux; depois confere se os dois chegam ao mesmo resultado.
 name: testes
 on: [push, pull_request]
 
@@ -12,23 +12,27 @@ jobs:
     defaults:
       run:
         shell: bash
-        working-directory: prototipos/p1-conversa
     steps:
       - uses: actions/checkout@v4
-      - name: Compilar
+      - name: Compilar e testar cada prototipo
         run: |
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release > /dev/null
-          cmake --build build --config Release > build.log 2>&1 || { grep -iE "error" build.log | head -20; exit 1; }
-      - name: Testar
+          for p in p1-conversa p2-fisica; do
+            echo "== $p"
+            cmake -S prototipos/$p -B build/$p -DCMAKE_BUILD_TYPE=Release > /dev/null
+            cmake --build build/$p --config Release --parallel > build/$p.log 2>&1 || { grep -iE "error" build/$p.log | head -20; exit 1; }
+            exe=build/$p/Release/testes.exe; [ -f "$exe" ] || exe=build/$p/testes
+            "$exe"
+            echo "$p $("$exe" --impressao | tr -d '\r')" >> impressao-${{ matrix.os }}.txt
+          done
+          cat impressao-${{ matrix.os }}.txt
+      - name: Medir custo (informativo)
         run: |
-          exe=build/Release/testes.exe; [ -f "$exe" ] || exe=build/testes
-          "$exe"
-          "$exe" --impressao > impressao-${{ matrix.os }}.txt
-          echo "impressao: $(cat impressao-${{ matrix.os }}.txt)"
+          exe=build/p2-fisica/Release/testes.exe; [ -f "$exe" ] || exe=build/p2-fisica/testes
+          "$exe" --medir
       - uses: actions/upload-artifact@v4
         with:
           name: impressao-${{ matrix.os }}
-          path: prototipos/p1-conversa/impressao-${{ matrix.os }}.txt
+          path: impressao-${{ matrix.os }}.txt
 
   determinismo:
     needs: testes
@@ -39,7 +43,6 @@ jobs:
           merge-multiple: true
       - name: Windows e Linux chegam ao mesmo resultado
         run: |
-          # tr tira o fim de linha do Windows (\r), que nao faz parte do numero
-          w=$(tr -d '\r' < impressao-windows-latest.txt); l=$(tr -d '\r' < impressao-ubuntu-latest.txt)
-          echo "windows $w"; echo "linux   $l"
-          [ "$w" = "$l" ] || { echo "DIFERENTES: a simulacao nao e deterministica entre sistemas"; exit 1; }
+          echo "windows:"; cat impressao-windows-latest.txt
+          echo "linux:"; cat impressao-ubuntu-latest.txt
+          diff impressao-windows-latest.txt impressao-ubuntu-latest.txt > /dev/null || { echo "DIFERENTES: a simulacao nao e deterministica entre sistemas"; exit 1; }

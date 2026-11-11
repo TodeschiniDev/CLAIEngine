@@ -10,10 +10,10 @@ endif()
 
 # Lua 5.4 (MIT). Semente do hash fixa: sem ela a ordem do pairs muda a cada execucao.
 # Compilado como C++: erros do Lua viram excecoes e nao pulam destrutores do C++.
-file(GLOB LUA_FONTES terceiros/lua-5.4.9/src/*.c)
+file(GLOB LUA_FONTES ${CMAKE_CURRENT_SOURCE_DIR}/../../terceiros/lua-5.4.9/src/*.c)
 set_source_files_properties(${LUA_FONTES} PROPERTIES LANGUAGE CXX)
 add_library(lua STATIC ${LUA_FONTES})
-target_include_directories(lua PUBLIC terceiros/lua-5.4.9/src)
+target_include_directories(lua PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/../../terceiros/lua-5.4.9/src)
 set(LUA_AJUSTE ${CMAKE_CURRENT_SOURCE_DIR}/src/lua_ajuste.h)
 target_compile_options(lua PRIVATE $<IF:$<CXX_COMPILER_ID:MSVC>,/FI${LUA_AJUSTE},-include${LUA_AJUSTE}>)
 
