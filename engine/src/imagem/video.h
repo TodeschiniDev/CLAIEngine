@@ -29,13 +29,21 @@ struct Iluminacao {
     float farol_cor[3] = {1, 1, 1}, farol_intensidade = 0;
 };
 
-// Teclado e mouse desde o ultimo quadro.
+// Um jogador: direcoes seguradas e pulo apertado neste quadro.
+struct ControleJogador {
+    bool frente = false, tras = false, esquerda = false, direita = false;
+    bool pular = false;
+};
+
+// Teclado, mouse e controle desde o ultimo quadro.
+// Jogador 1: WASD + Espaco. Jogador 2: controle (alavanca esquerda + A) ou, sem controle, setas + Enter.
 struct Controles {
+    ControleJogador jogador[2];
+    bool controle_ligado = false;
     bool fechar = false;
-    bool frente = false, tras = false, esquerda = false, direita = false;  // WASD (seguradas)
-    bool girar_esq = false, girar_dir = false;                             // Q, E (seguradas)
-    bool pular = false, pausar = false, recomecar = false, foto = false;   // Espaco, P, R, F12 (apertadas)
-    float roda = 0;                                                        // roda do mouse
+    bool girar_esq = false, girar_dir = false;                // Q, E (seguradas)
+    bool pausar = false, recomecar = false, foto = false;     // P, R, F12 (apertadas)
+    float roda = 0;                                           // roda do mouse
 };
 
 // Unica porta para o SDL3/SDL_GPU (nada fora de video.cpp inclui o SDL).

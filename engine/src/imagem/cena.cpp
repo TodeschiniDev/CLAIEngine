@@ -67,7 +67,7 @@ std::unique_ptr<Jogo> nova_partida(const std::string& pasta, std::string& erro) 
     return j;
 }
 
-std::string comando_do_jogador(const Controles& c, const Vista& v, bool& andando) {
+std::string comando_do_jogador(const ControleJogador& c, const Vista& v, bool& andando) {
     if (c.pular) return "pular";
     float frente = float(c.frente) - float(c.tras), lado = float(c.direita) - float(c.esquerda);
     if (frente == 0 && lado == 0) {

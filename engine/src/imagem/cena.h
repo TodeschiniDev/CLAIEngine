@@ -18,4 +18,4 @@ std::unique_ptr<Jogo> nova_partida(const std::string& pasta, std::string& erro);
 
 // Comando do jogador 1 a partir das teclas, relativo a camera (W = para longe da camera).
 // Vazio = nenhum. 'andando' lembra se o heroi estava andando (para mandar "mover 0 0" ao soltar).
-std::string comando_do_jogador(const Controles& c, const Vista& v, bool& andando);
+std::string comando_do_jogador(const ControleJogador& c, const Vista& v, bool& andando);

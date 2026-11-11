@@ -46,13 +46,13 @@ int janela(const ConfigJogo& cfg) {
     if (!j) throw std::runtime_error(erro);
     Conversa conversa(cfg.porta);
     v.abrir_janela(1024, 640, cfg.titulo);
-    avisar("janela aberta (placa: " + v.placa() + "). WASD anda, Espaco pula, Q/E gira, roda aproxima, "
-           "P pausa, R recomeca, F12 foto, Esc fecha.");
+    avisar("janela aberta (placa: " + v.placa() + "). Jogador 1: WASD e Espaco. Jogador 2: controle "
+           "(alavanca e A) ou setas e Enter. Q/E gira, roda aproxima, P pausa, R recomeca, F12 foto, Esc fecha.");
     const std::string fotos_dir = cfg.pasta + "/../fotos_tiradas";
     Vigia vigia;
     for (const char* a : {"/fase.lua", "/comportamentos.lua"}) vigia.vigiar(cfg.pasta + a);
     Vista vista;
-    bool andando = false;
+    bool andando[2] = {false, false};
     int fotos = 0;
     using Relogio = std::chrono::steady_clock;
     auto ultimo = Relogio::now(), ultima_vigia = ultimo;
@@ -84,12 +84,17 @@ int janela(const ConfigJogo& cfg) {
         if (c.recomecar) recomecar("R");
         if (c.foto) avisar("foto salva: " + tirar_foto("foto_" + std::to_string(++fotos)));
 
-        std::string comando = comando_do_jogador(c, vista, andando);
+        std::string comandos[2] = {comando_do_jogador(c.jogador[0], vista, andando[0]),
+                                   comando_do_jogador(c.jogador[1], vista, andando[1])};
         acumulado = std::fmin(acumulado + dt, 0.25);  // nao tenta recuperar travadas longas
         while (acumulado >= PASSO_SEGUNDOS) {
             acumulado -= PASSO_SEGUNDOS;
             if (j->pausado) continue;
-            if (!comando.empty()) j->fila.push_back({0, 1, comando}), comando = c.pular ? "" : comando;
+            for (int k = 0; k < 2; k++) {
+                if (comandos[k].empty()) continue;
+                j->fila.push_back({0, k + 1, comandos[k]});
+                if (c.jogador[k].pular) comandos[k].clear();  // pulo vale um passo so
+            }
             try {
                 avancar_um(*j);
             } catch (const std::exception& e) {

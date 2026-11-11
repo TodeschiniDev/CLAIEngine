@@ -8,3 +8,5 @@ Provado no protótipo 4 (11/11/2026, `prototipos/p4-visualizador/`), que junta a
 - A conversa funciona com a janela aberta (porta 7777), mais o comando `foto <nome>`: o Claude vê o que o dono vê, sem pedir captura de tela. Custo: baixo.
 - Prova: foto da fase no passo 300 (física + Lua + desenho) idêntica pixel a pixel no PC do dono, no Windows e no Linux do GitHub.
 - Limites conhecidos: tecla segurada gera uma entrada por passo (replay cresce rápido; na engine, gravar só mudanças); a recarga recomeça a fase do zero (não preserva onde o jogo estava).
+- Na engine (11/11/2026): dois jogadores na mesma tela. Jogador 1 no teclado (WASD, Espaço); jogador 2 no controle (alavanca esquerda, A) ou, sem controle, setas e Enter. Cada um entra na fila com seu número.
+- Luzes (engine): `ambiente{}` (céu, névoa, luz geral), `luz{}` (presa a objeto ou fixa, até 8) e `farol{}` (feixe girando pelo passo). Só apresentação; sem elas a imagem é igual à de antes.

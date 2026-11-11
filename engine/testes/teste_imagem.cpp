@@ -134,7 +134,7 @@ void testes_imagem() {
         Vista v;
         v.giro = 0;
         bool andando = false;
-        Controles c;
+        ControleJogador c;
         c.frente = true;
         checar(comando_do_jogador(c, v, andando) == "mover 0.000 -1.000", comando_do_jogador(c, v, andando));
         c.frente = false;
