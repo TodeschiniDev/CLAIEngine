@@ -30,6 +30,7 @@ jobs:
             cmake -S prototipos/$p -B build/$p -DCMAKE_BUILD_TYPE=Release > /dev/null
             cmake --build build/$p --config Release --parallel > build/$p.log 2>&1 || { grep -iE "error" build/$p.log | head -20; exit 1; }
             exe=build/$p/Release/testes.exe; [ -f "$exe" ] || exe=build/$p/testes
+            if [ "$p" = "p3-imagem" ] && [ "$RUNNER_OS" = "Linux" ]; then ls /usr/share/vulkan/icd.d/; SDL_LOGGING="*=debug" VK_LOADER_DEBUG=error,warn,driver "$exe" 2>&1 | grep -viE "^FALHOU" | head -40 || true; fi
             "$exe"
             if [ "$p" != "p3-imagem" ]; then echo "$p $("$exe" --impressao | tr -d '\r')" >> impressao-${{ matrix.os }}.txt; fi
           done
