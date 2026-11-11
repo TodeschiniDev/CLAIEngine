@@ -40,6 +40,15 @@ Cada decisão: o quê, por quê e o custo de voltar atrás (baixo, médio, alto)
 - Métricas automáticas a cada versão (tamanho dos arquivos e documentos lidos no começo da conversa, tempo dos testes, ligações entre módulos) com limites que disparam alerta.
 - Versões de faxina periódicas; documentação em camadas (resumo sempre lido, detalhes sob demanda, histórico no git).
 
+## Protótipo 1: conversa com o jogo (11/11/2026)
+Em `prototipos/p1-conversa/` (descartável). Resultado: 15 testes em 1 s; jogo rodando respondeu perguntas; salvar, avançar 600 passos, restaurar e avançar de novo deu estado idêntico.
+- Build: CMake + compilador da Microsoft (Visual Studio 18, já instalado); script de compilação com saída curta. Custo: baixo.
+- Lua compilado como C++ (erro no script não pula a limpeza de memória) e com semente de hash fixa (sem ela a ordem do `pairs` muda a cada execução). Custo: baixo.
+- Lua trancado na prática: sem os, io, require, debug, load, print, rawset, math.random e corrotinas (corrotina guarda estado que não dá para copiar). Global nova dá erro. Custo: médio.
+- Comportamento sem estado verificado ao carregar: só pode usar de fora funções que também obedecem; constantes com `local X <const> = ...`. Erros dizem o que fazer. Custo: médio.
+- Conversa com o jogo: TCP só nesta máquina, uma linha de pergunta, uma linha de resposta (`onde`, `objetos`, `passo`, `pausar`, `salvar`, `restaurar`, `impressao`). Erro de script pausa o jogo e explica. Custo: baixo.
+- Impressão digital do estado (número que resume tudo) para comparar partidas sem despejar o estado. Custo: baixo.
+
 ## Adiados
 - Licença da própria engine: só importa se for compartilhada.
 - Mods oficiais: a base fica pronta (Lua trancado); decidir no primeiro jogo.
