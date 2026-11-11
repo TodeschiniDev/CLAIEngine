@@ -31,19 +31,39 @@ Camara& camara() {
     return c;
 }
 
-Imagem foto_no_passo(long passos) {
-    auto j = partida();
+// Noite de teste: escuro, nevoa, luz presa a uma esfera e um farol girando.
+const char* NOITE = R"(
+ambiente { ceu = { 0.02, 0.03, 0.06 }, nevoa_inicio = 6, nevoa_fim = 28, luz_geral = 0.06, sol = 0.04 }
+chao { cor = { 0.1, 0.14, 0.2 } }
+caixa { nome = "torre", y = 2, tamanho = 1, parado = true, cor = { 0.8, 0.8, 0.75 } }
+esfera { nome = "lanterna", x = -3, y = 0.4, z = 2, raio = 0.4, cor = { 0.9, 0.7, 0.3 } }
+caixa { nome = "c1", x = 4, y = 0.5, z = 1, cor = { 0.6, 0.5, 0.4 } }
+caixa { nome = "c2", x = -2, y = 0.5, z = -4, cor = { 0.6, 0.5, 0.4 } }
+luz { objeto = "lanterna", alcance = 5, intensidade = 1.5 }
+farol { y = 3.2, alcance = 30, intensidade = 3, giro = 0.8 }
+)";
+
+Imagem foto_no_passo(long passos, bool noite = false) {
+    std::unique_ptr<Jogo> j;
+    if (noite) {
+        j = std::make_unique<Jogo>();
+        j->scripts.rodar_texto(NOITE, "noite.lua", j->mundo);
+        j->mundo.carregando = false;
+    } else {
+        j = partida();
+    }
     for (long i = 0; i < passos; i++) avancar_um(*j);
-    return camara().video.foto(320, 200, Vista{}, montar_cena(j->mundo, camara().malhas));
+    return camara().video.foto(320, 200, Vista{}, montar_cena(j->mundo, camara().malhas), montar_luz(j->mundo));
 }
 
 const struct {
     const char* nome;
     long passo;
-} FOTOS[] = {{"fase_inicio", 0}, {"fase_passo_300", 300}};
+    bool noite;
+} FOTOS[] = {{"fase_inicio", 0, false}, {"fase_passo_300", 300, false}, {"noite_0", 0, true}, {"noite_60", 60, true}};
 
-void conferir_foto(const std::string& nome, long passo) {
-    Imagem atual = foto_no_passo(passo);
+void conferir_foto(const std::string& nome, long passo, bool noite) {
+    Imagem atual = foto_no_passo(passo, noite);
     Imagem ref = ler_png(CLAI_TESTES_FOTOS "/" + nome + ".png");
     checar(!ref.rgba.empty(), "falta a referencia fotos/" + nome + ".png (rode testes --atualizar-fotos)");
     Diferenca d = comparar(atual, ref, TOLERANCIA_CANAL);
@@ -61,10 +81,10 @@ int fotos_de_referencia(const std::string& modo) {
         for (const auto& f : FOTOS) {
             std::string c = CLAI_TESTES_FOTOS "/" + std::string(f.nome) + ".png";
             if (modo == "--atualizar-fotos") {
-                salvar_png(c, foto_no_passo(f.passo));
+                salvar_png(c, foto_no_passo(f.passo, f.noite));
                 continue;
             }
-            Diferenca d = comparar(foto_no_passo(f.passo), ler_png(c), 0);
+            Diferenca d = comparar(foto_no_passo(f.passo, f.noite), ler_png(c), 0);
             std::printf("%s: %d pixels diferentes, maior diferenca %d\n", f.nome, d.pixels, d.maior);
         }
         if (modo == "--atualizar-fotos") std::printf("%d fotos de referencia regravadas\n", int(std::size(FOTOS)));
@@ -72,6 +92,21 @@ int fotos_de_referencia(const std::string& modo) {
 }
 
 void testes_imagem() {
+    teste("noite: farol gira (fotos em passos diferentes mudam)", [] {
+        Diferenca d = comparar(foto_no_passo(0, true), foto_no_passo(60, true), 2);
+        checar(d.pixels > 200, "so " + std::to_string(d.pixels) + " pixels mudaram");
+    });
+    teste("noite: luz e ambiente so na fase", [] {
+        Jogo j;
+        j.mundo.carregando = false;
+        std::string e;
+        try {
+            j.scripts.rodar_texto("luz { x = 1 }", "t.lua", j.mundo);
+        } catch (const std::exception& x) {
+            e = x.what();
+        }
+        checar(e.find("luz{} so pode aparecer na fase") != std::string::npos, e);
+    });
     teste("cena tem um desenho por objeto, com forma e cor", [] {
         auto j = partida();
         auto cena = montar_cena(j->mundo, {7, 9});
@@ -118,6 +153,6 @@ void testes_imagem() {
         checar(std::abs(j->mundo.fisica.velocidade(c).x) < 0.2, "nao parou");
     });
     for (const auto& f : FOTOS)
-        teste((std::string("foto confere: ") + f.nome).c_str(), [&] { conferir_foto(f.nome, f.passo); });
+        teste((std::string("foto confere: ") + f.nome).c_str(), [&] { conferir_foto(f.nome, f.passo, f.noite); });
 
 }

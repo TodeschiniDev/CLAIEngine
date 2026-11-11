@@ -13,6 +13,22 @@ struct Desenho {
     float cor[3] = {1, 1, 1};
 };
 
+// Luz da cena num quadro (ja em posicoes do mundo). Padrao: dia claro, sem nevoa (como antes).
+struct Iluminacao {
+    float ceu[3] = {0.55f, 0.7f, 0.85f};
+    float luz_geral = 0.35f, sol = 0.65f;
+    float nevoa[3] = {0.55f, 0.7f, 0.85f};
+    float nevoa_inicio = 0, nevoa_fim = 0;  // fim <= inicio: sem nevoa
+    struct Ponto {
+        float pos[3], alcance, cor[3], intensidade;
+    };
+    Ponto pontos[8];
+    int n_pontos = 0;
+    bool tem_farol = false;
+    float farol_pos[3] = {0, 0, 0}, farol_dir[3] = {1, 0, 0}, farol_cos = 0.9f, farol_alcance = 30;
+    float farol_cor[3] = {1, 1, 1}, farol_intensidade = 0;
+};
+
 // Teclado e mouse desde o ultimo quadro.
 struct Controles {
     bool fechar = false;
@@ -36,9 +52,10 @@ public:
     void carregar_shaders(const std::string& vert_spv, const std::string& frag_spv);
     int enviar(const Malha& m);  // devolve o numero da malha
 
-    Imagem foto(int largura, int altura, const Vista& v, const std::vector<Desenho>& cena);
+    Imagem foto(int largura, int altura, const Vista& v, const std::vector<Desenho>& cena,
+                const Iluminacao& luz = Iluminacao{});
     void abrir_janela(int largura, int altura, const std::string& titulo);
-    void quadro(const Vista& v, const std::vector<Desenho>& cena);
+    void quadro(const Vista& v, const std::vector<Desenho>& cena, const Iluminacao& luz = Iluminacao{});
     Controles controles();
 
 private:

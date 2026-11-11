@@ -33,6 +33,28 @@ struct Uniformes {
     float cor[4];
 };
 
+// Uniformes do fragmento (std140: so vec4). Ver shaders/cena.frag.
+struct UniformesLuz {
+    float ceu[4], geral[4], nevoa[4], info[4], olho[4];
+    float pontos[16][4];
+    float farol[3][4];
+};
+
+UniformesLuz preparar_luz(const Iluminacao& l, const float olho[3]) {
+    UniformesLuz u{};
+    for (int i = 0; i < 3; i++) u.ceu[i] = l.ceu[i], u.nevoa[i] = l.nevoa[i], u.olho[i] = olho[i];
+    u.geral[0] = l.luz_geral, u.geral[1] = l.sol, u.geral[2] = l.nevoa_inicio, u.geral[3] = l.nevoa_fim;
+    u.info[0] = float(l.n_pontos), u.info[1] = l.tem_farol ? 1.0f : 0.0f;
+    for (int k = 0; k < l.n_pontos && k < 8; k++) {
+        const Iluminacao::Ponto& q = l.pontos[k];
+        for (int i = 0; i < 3; i++) u.pontos[2 * k][i] = q.pos[i], u.pontos[2 * k + 1][i] = q.cor[i];
+        u.pontos[2 * k][3] = q.alcance, u.pontos[2 * k + 1][3] = q.intensidade;
+    }
+    for (int i = 0; i < 3; i++) u.farol[0][i] = l.farol_pos[i], u.farol[1][i] = l.farol_dir[i], u.farol[2][i] = l.farol_cor[i];
+    u.farol[0][3] = l.farol_alcance, u.farol[1][3] = l.farol_cos, u.farol[2][3] = l.farol_intensidade;
+    return u;
+}
+
 struct MalhaGpu {
     SDL_GPUBuffer *vb = nullptr, *ib = nullptr;
     Uint32 n_indices = 0;
@@ -88,7 +110,7 @@ struct Video::Dados {
     }
 
     void desenhar(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* alvo, SDL_GPUTextureFormat formato, Uint32 l, Uint32 a,
-                  const Vista& v, const std::vector<Desenho>& cena) {
+                  const Vista& v, const std::vector<Desenho>& cena, const Iluminacao& luz) {
         if (!vs) throw std::runtime_error("faltam os shaders antes de desenhar");
         pipeline(formato);
         profundidade(l, a);
@@ -96,13 +118,15 @@ struct Video::Dados {
         v.olho(olho);
         Mat4 vp = Mat4::perspectiva(0.8f, float(l) / float(a), 0.1f, 300.0f) * Mat4::olhar_para(olho, v.alvo);
         SDL_GPUColorTargetInfo ct{};
-        ct.texture = alvo, ct.clear_color = {0.55f, 0.7f, 0.85f, 1};
+        ct.texture = alvo, ct.clear_color = {luz.ceu[0], luz.ceu[1], luz.ceu[2], 1};
         ct.load_op = SDL_GPU_LOADOP_CLEAR, ct.store_op = SDL_GPU_STOREOP_STORE;
         SDL_GPUDepthStencilTargetInfo pt{};
         pt.texture = prof, pt.clear_depth = 1;
         pt.load_op = SDL_GPU_LOADOP_CLEAR, pt.store_op = SDL_GPU_STOREOP_DONT_CARE;
         SDL_GPURenderPass* rp = SDL_BeginGPURenderPass(cmd, &ct, 1, &pt);
         SDL_BindGPUGraphicsPipeline(rp, pipe);
+        UniformesLuz ul = preparar_luz(luz, olho);
+        SDL_PushGPUFragmentUniformData(cmd, 0, &ul, sizeof ul);
         for (const Desenho& d : cena) {
             if (d.malha < 0 || d.malha >= int(malhas.size())) continue;
             const MalhaGpu& mg = malhas[size_t(d.malha)];
@@ -156,7 +180,7 @@ void Video::carregar_shaders(const std::string& vert_spv, const std::string& fra
     si.entrypoint = "main", si.format = SDL_GPU_SHADERFORMAT_SPIRV;
     si.code = v.data(), si.code_size = v.size(), si.stage = SDL_GPU_SHADERSTAGE_VERTEX, si.num_uniform_buffers = 1;
     SDL_GPUShader* vs = SDL_CreateGPUShader(d->dev, &si);
-    si.code = f.data(), si.code_size = f.size(), si.stage = SDL_GPU_SHADERSTAGE_FRAGMENT, si.num_uniform_buffers = 0;
+    si.code = f.data(), si.code_size = f.size(), si.stage = SDL_GPU_SHADERSTAGE_FRAGMENT, si.num_uniform_buffers = 1;
     SDL_GPUShader* fs = SDL_CreateGPUShader(d->dev, &si);
     if (!vs || !fs) {
         std::string erro = SDL_GetError();
@@ -202,7 +226,7 @@ int Video::enviar(const Malha& m) {
     return int(d->malhas.size() - 1);
 }
 
-Imagem Video::foto(int largura, int altura, const Vista& v, const std::vector<Desenho>& cena) {
+Imagem Video::foto(int largura, int altura, const Vista& v, const std::vector<Desenho>& cena, const Iluminacao& luz) {
     const auto formato = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
     SDL_GPUTextureCreateInfo ti{};
     ti.type = SDL_GPU_TEXTURETYPE_2D, ti.format = formato, ti.usage = SDL_GPU_TEXTUREUSAGE_COLOR_TARGET;
@@ -212,7 +236,7 @@ Imagem Video::foto(int largura, int altura, const Vista& v, const std::vector<De
     SDL_GPUTransferBuffer* tb = SDL_CreateGPUTransferBuffer(d->dev, &bi);
     exigir(alvo && tb, "textura da foto");
     SDL_GPUCommandBuffer* cmd = SDL_AcquireGPUCommandBuffer(d->dev);
-    d->desenhar(cmd, alvo, formato, ti.width, ti.height, v, cena);
+    d->desenhar(cmd, alvo, formato, ti.width, ti.height, v, cena, luz);
     SDL_GPUCopyPass* cp = SDL_BeginGPUCopyPass(cmd);
     SDL_GPUTextureRegion reg{};
     reg.texture = alvo, reg.w = ti.width, reg.h = ti.height, reg.d = 1;
@@ -239,12 +263,12 @@ void Video::abrir_janela(int largura, int altura, const std::string& titulo) {
     exigir(SDL_ClaimWindowForGPUDevice(d->dev, d->janela), "ligar janela ao video");
 }
 
-void Video::quadro(const Vista& v, const std::vector<Desenho>& cena) {
+void Video::quadro(const Vista& v, const std::vector<Desenho>& cena, const Iluminacao& luz) {
     SDL_GPUCommandBuffer* cmd = SDL_AcquireGPUCommandBuffer(d->dev);
     SDL_GPUTexture* tela = nullptr;
     Uint32 l = 0, a = 0;
     exigir(SDL_WaitAndAcquireGPUSwapchainTexture(cmd, d->janela, &tela, &l, &a), "imagem da janela");
-    if (tela) d->desenhar(cmd, tela, SDL_GetGPUSwapchainTextureFormat(d->dev, d->janela), l, a, v, cena);
+    if (tela) d->desenhar(cmd, tela, SDL_GetGPUSwapchainTextureFormat(d->dev, d->janela), l, a, v, cena, luz);
     SDL_SubmitGPUCommandBuffer(cmd);
 }
 

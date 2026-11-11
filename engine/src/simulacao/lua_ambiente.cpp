@@ -1,0 +1,84 @@
+// Vocabulario de apresentacao na fase: ambiente{}, luz{}, farol{}. Nao muda a partida.
+#include "lua_apoio.h"
+#include <cstring>
+
+namespace {
+
+void exigir_carregando(lua_State* L, const char* o_que) {
+    if (!mundo(L).carregando) luaL_error(L, "%s{} so pode aparecer na fase (ao carregar)", o_que);
+    luaL_checktype(L, 1, LUA_TTABLE);
+}
+
+// Cor opcional em outro campo (ler_cor usa o campo "cor").
+void ler_cor_campo(lua_State* L, const char* campo, float cor[3]) {
+    if (lua_getfield(L, 1, campo) == LUA_TTABLE) {
+        for (int i = 0; i < 3; i++) {
+            lua_rawgeti(L, -1, i + 1);
+            if (!lua_isnumber(L, -1)) luaL_error(L, "%s e uma lista de 3 numeros de 0 a 1. Exemplo: %s = { 0.1, 0.1, 0.2 }", campo, campo);
+            cor[i] = float(lua_tonumber(L, -1));
+            lua_pop(L, 1);
+        }
+    }
+    lua_pop(L, 1);
+}
+
+std::string campo_texto(lua_State* L, const char* nome) {
+    lua_getfield(L, 1, nome);
+    std::string r = lua_isstring(L, -1) ? lua_tostring(L, -1) : "";
+    lua_pop(L, 1);
+    return r;
+}
+
+// ambiente { ceu = {r,g,b}, nevoa = {r,g,b}, nevoa_inicio = 8, nevoa_fim = 30, luz_geral = 0.1, sol = 0 }
+int l_ambiente(lua_State* L) {
+    exigir_carregando(L, "ambiente");
+    Ambiente& a = mundo(L).ambiente;
+    ler_cor_campo(L, "ceu", a.ceu);
+    std::memcpy(a.nevoa, a.ceu, sizeof a.nevoa);
+    ler_cor_campo(L, "nevoa", a.nevoa);
+    a.nevoa_inicio = campo_num(L, "nevoa_inicio", a.nevoa_inicio);
+    a.nevoa_fim = campo_num(L, "nevoa_fim", a.nevoa_fim);
+    a.luz_geral = campo_num(L, "luz_geral", a.luz_geral);
+    a.sol = campo_num(L, "sol", a.sol);
+    return 0;
+}
+
+// luz { objeto = "faroleiro_1" ou x, y, z, cor = {...}, alcance = 5, intensidade = 1 }
+int l_luz(lua_State* L) {
+    exigir_carregando(L, "luz");
+    Mundo& m = mundo(L);
+    if (m.luzes.size() >= 8) luaL_error(L, "no maximo 8 luzes por fase");
+    Luz l;
+    l.objeto = campo_texto(L, "objeto");
+    l.pos = {campo_num(L, "x", 0), campo_num(L, "y", 0), campo_num(L, "z", 0)};
+    ler_cor(L, l.cor);
+    l.alcance = campo_num(L, "alcance", l.alcance);
+    l.intensidade = campo_num(L, "intensidade", l.intensidade);
+    m.luzes.push_back(l);
+    return 0;
+}
+
+// farol { objeto = "farol_lampada" ou x, y, z, cor, alcance, intensidade, abertura, giro, inclinacao }
+int l_farol(lua_State* L) {
+    exigir_carregando(L, "farol");
+    Farol& f = mundo(L).farol;
+    if (f.existe) luaL_error(L, "so um farol por fase");
+    f.existe = true;
+    f.objeto = campo_texto(L, "objeto");
+    f.pos = {campo_num(L, "x", 0), campo_num(L, "y", 0), campo_num(L, "z", 0)};
+    ler_cor(L, f.cor);
+    f.alcance = campo_num(L, "alcance", f.alcance);
+    f.intensidade = campo_num(L, "intensidade", f.intensidade);
+    f.abertura = campo_num(L, "abertura", f.abertura);
+    f.giro = campo_num(L, "giro", f.giro);
+    f.inclinacao = campo_num(L, "inclinacao", f.inclinacao);
+    return 0;
+}
+
+}  // namespace
+
+void instalar_ambiente(lua_State* L) {
+    lua_register(L, "ambiente", l_ambiente);
+    lua_register(L, "luz", l_luz);
+    lua_register(L, "farol", l_farol);
+}

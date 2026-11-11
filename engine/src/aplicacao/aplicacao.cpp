@@ -32,7 +32,7 @@ int foto_de_teste(const ConfigJogo& cfg, const std::string& saida, long passos) 
     auto j = nova_partida(cfg.pasta, erro);
     if (!j) throw std::runtime_error(erro);
     for (long i = 0; i < passos; i++) avancar_um(*j);
-    if (!salvar_png(saida, v.foto(320, 200, Vista{}, montar_cena(j->mundo, malhas))))
+    if (!salvar_png(saida, v.foto(320, 200, Vista{}, montar_cena(j->mundo, malhas), montar_luz(j->mundo))))
         throw std::runtime_error("nao consegui gravar " + saida);
     avisar("foto salva: " + saida + " (passo " + std::to_string(passos) + ")");
     return 0;
@@ -68,7 +68,7 @@ int janela(const ConfigJogo& cfg) {
     auto tirar_foto = [&](const std::string& nome) {
         std::filesystem::create_directories(fotos_dir);
         std::string caminho = fotos_dir + "/" + nome + ".png";
-        salvar_png(caminho, v.foto(640, 400, vista, montar_cena(j->mundo, malhas)));
+        salvar_png(caminho, v.foto(640, 400, vista, montar_cena(j->mundo, malhas), montar_luz(j->mundo)));
         return caminho;
     };
 
@@ -112,7 +112,7 @@ int janela(const ConfigJogo& cfg) {
             if (!vigia.mudados().empty()) recomecar("arquivo da fase mudou");
             ultima_vigia = agora;
         }
-        v.quadro(vista, montar_cena(j->mundo, malhas));
+        v.quadro(vista, montar_cena(j->mundo, malhas), montar_luz(j->mundo));
     }
 }
 

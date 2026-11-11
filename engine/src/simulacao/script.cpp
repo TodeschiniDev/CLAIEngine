@@ -12,6 +12,7 @@
 void instalar_matematica(lua_State* L);
 
 void instalar_objetos(lua_State* L);
+void instalar_ambiente(lua_State* L);
 
 namespace {
 
@@ -133,6 +134,7 @@ Scripts::Scripts() : L(luaL_newstate()) {
     luaL_newlib(L, api);
     lua_setglobal(L, "jogo");
     instalar_objetos(L);  // lua_objetos.cpp
+    instalar_ambiente(L);  // lua_ambiente.cpp
     lua_register(L, "comportamento", l_comportamento);
     lua_newtable(L);
     lua_setfield(L, LUA_REGISTRYINDEX, CHAVE_COMPORTAMENTOS);

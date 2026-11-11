@@ -36,10 +36,36 @@ struct Estado {
     uint64_t criados = 0;  // para dar nome a objeto criado sem nome
 };
 
+// Apresentacao definida na fase (nao muda a partida; fica fora do estado).
+// Luz pontual: presa a um objeto (segue ele) ou parada em x, y, z.
+struct Luz {
+    std::string objeto;
+    Vetor pos;
+    float cor[3] = {1, 0.85f, 0.6f};
+    double alcance = 5, intensidade = 1;
+};
+// Farol: feixe que gira em volta do eixo vertical. Angulo vem do passo (igual em todas as maquinas).
+struct Farol {
+    bool existe = false;
+    std::string objeto;
+    Vetor pos;
+    float cor[3] = {1, 0.9f, 0.6f};
+    double alcance = 30, intensidade = 3, abertura = 0.35, giro = 0.8, inclinacao = -0.12;  // radianos, rad/s
+};
+struct Ambiente {
+    float ceu[3] = {0.55f, 0.7f, 0.85f};
+    float nevoa[3] = {0.55f, 0.7f, 0.85f};
+    double nevoa_inicio = 0, nevoa_fim = 0;  // fim <= inicio: sem nevoa
+    double luz_geral = 0.35, sol = 0.65;
+};
+
 struct Mundo {
     Estado estado;
     Fisica fisica;
     Registro registro;  // fora do estado: nao afeta a simulacao
+    Ambiente ambiente;
+    std::vector<Luz> luzes;
+    Farol farol;
     bool carregando = true;  // fase sendo carregada: caixa{} e esfera{} criam na hora
     // Pedidos feitos pelos comportamentos durante o passo; valem no fim dele, nesta ordem.
     std::vector<Objeto> a_criar;

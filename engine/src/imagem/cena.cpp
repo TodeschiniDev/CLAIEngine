@@ -19,6 +19,43 @@ std::vector<Desenho> montar_cena(const Mundo& m, const MalhasDaCena& malhas) {
     return cena;
 }
 
+namespace {
+// Posicao de uma luz: a do objeto que ela segue (se existir) ou a fixa.
+void posicao_da_luz(const Mundo& m, const std::string& objeto, const Vetor& fixa, float r[3]) {
+    Vetor p = fixa;
+    for (const Objeto& o : m.estado.objetos)
+        if (!objeto.empty() && o.nome == objeto) p = m.fisica.posicao(o.corpo);
+    r[0] = float(p.x), r[1] = float(p.y), r[2] = float(p.z);
+}
+}  // namespace
+
+Iluminacao montar_luz(const Mundo& m) {
+    Iluminacao l;
+    const Ambiente& a = m.ambiente;
+    for (int i = 0; i < 3; i++) l.ceu[i] = a.ceu[i], l.nevoa[i] = a.nevoa[i];
+    l.luz_geral = float(a.luz_geral), l.sol = float(a.sol);
+    l.nevoa_inicio = float(a.nevoa_inicio), l.nevoa_fim = float(a.nevoa_fim);
+    for (const Luz& z : m.luzes) {
+        if (l.n_pontos >= 8) break;
+        Iluminacao::Ponto& p = l.pontos[l.n_pontos++];
+        posicao_da_luz(m, z.objeto, z.pos, p.pos);
+        for (int i = 0; i < 3; i++) p.cor[i] = z.cor[i];
+        p.alcance = float(z.alcance), p.intensidade = float(z.intensidade);
+    }
+    if (m.farol.existe) {
+        const Farol& f = m.farol;
+        l.tem_farol = true;
+        posicao_da_luz(m, f.objeto, f.pos, l.farol_pos);
+        float ang = float(double(m.estado.passo) * PASSO_SEGUNDOS * f.giro);
+        float ci = std::cos(float(f.inclinacao));
+        l.farol_dir[0] = std::cos(ang) * ci, l.farol_dir[1] = std::sin(float(f.inclinacao)), l.farol_dir[2] = std::sin(ang) * ci;
+        l.farol_cos = std::cos(float(f.abertura)), l.farol_alcance = float(f.alcance);
+        for (int i = 0; i < 3; i++) l.farol_cor[i] = f.cor[i];
+        l.farol_intensidade = float(f.intensidade);
+    }
+    return l;
+}
+
 std::unique_ptr<Jogo> nova_partida(const std::string& pasta, std::string& erro) {
     auto j = std::make_unique<Jogo>();
     try {
