@@ -53,7 +53,17 @@ Em `prototipos/p1-conversa/` (descartável). Resultado: 15 testes em 1 s; jogo r
 - GitHub privado TodeschiniDev/CLAIEngine. A cada envio: compila e testa em Windows (MSVC) e Linux (gcc) e compara a impressão digital de 3000 passos. Primeira rodada: idêntica nos dois (0f343c286985391c). Custo: baixo.
 - Final de linha padronizado (`.gitattributes`: LF, exceto `.bat`). Custo: baixo.
 - gcc/clang com `-ffp-contract=off` (não fundir contas de ponto flutuante). Custo: baixo.
-- Limite conhecido: o protótipo só usa soma e multiplicação; seno, raiz etc. ainda não foram postos à prova entre sistemas.
+- Limite conhecido: o protótipo só usa soma e multiplicação; seno, raiz etc. ainda não foram postos à prova entre sistemas. (Resolvido no protótipo 2.)
+
+## Protótipo 2: física 3D, matemática própria e custo do Lua (11/11/2026)
+Em `prototipos/p2-fisica/` (descartável). Windows (MSVC) e Linux (gcc) deram a mesma impressão digital em 1200 passos de uma pilha de 45 caixas com 12 bolas caindo e uma bola que pula por sorteio, e também em 90 mil resultados de funções matemáticas.
+- Jolt 5.6.0 em modo determinístico entre plataformas (ele mesmo desliga as contas fundidas, FMA). Uma única porta de entrada (`fisica.cpp`); o resto não vê o Jolt. Custo: médio.
+- Matemática própria em double (seno, cosseno, tangente, arcos, exp, log, potência) feita só de soma, multiplicação, divisão e raiz. Substitui `math.*` do Lua e o operador `^`. Erro menor que 1e-13 comparado à do sistema. Custo: médio.
+- Furo achado: no protótipo 1, `math.sin` e `^` do Lua ainda usavam a biblioteca do sistema (diferente entre Windows e Linux). Corrigido no 2; o 1 fica como está (descartável).
+- Foto do mundo = estado do jogo + estado salvo do Jolt (`SaveState`). Restaurar e continuar dá resultado idêntico. Custo: alto.
+- Fronteira C++/Lua: o Lua recebe o objeto como número; funções `jogo.posicao/velocidade/impulso/no_chao/nome/sorteio`; vocabulário da fase `chao{}`, `caixa{}`, `esfera{}`. Custo: médio.
+- Custo medido (500 objetos, cada um com comportamento em Lua), por passo: Lua 0,13 ms, física 0,6 ms, de 16,7 ms disponíveis (no GitHub, máquinas mais fracas: até 0,28 e 1,36 ms). Foto: 203 KB, salva em 0,3 a 1 ms.
+- Jolt exige processador com AVX2 (padrão dele). O Steam Deck tem. Custo: baixo (é uma opção de compilação).
 
 ## Adiados
 - Licença da própria engine: só importa se for compartilhada.

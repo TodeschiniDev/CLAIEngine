@@ -9,7 +9,7 @@ Estados: DECIDIDO, ADIADO (motivo), DESCARTADO, ABERTO. O planejamento só termi
 | Multijogador | DECIDIDO | 2–8, rede da Steam |
 | Determinismo | DECIDIDO | |
 | Modelo de cena | DECIDIDO | objetos com componentes, dados no C++ |
-| Fronteira C++/Lua | ABERTO | protótipo 1 validou o modelo (Lua trancado, sem estado); falta a interface com cena 3D e custo das chamadas |
+| Fronteira C++/Lua | DECIDIDO | protótipo 2: objeto por número, funções `jogo.*`, custo medido (0,13 ms/passo com 500 objetos) |
 | Vídeo, janela, som, controle | DECIDIDO | SDL3 |
 | Física | DECIDIDO | Jolt |
 | Saves, fases e migração | DECIDIDO | |
@@ -34,7 +34,7 @@ Estados: DECIDIDO, ADIADO (motivo), DESCARTADO, ABERTO. O planejamento só termi
 
 ## Ordem dos itens abertos (11/11/2026, decidida pelo Claude por delegação do dono)
 Critério: primeiro o que pode derrubar o plano; por último o que tem solução pronta no mercado.
-1. Protótipo 2, sem tela: fronteira C++/Lua, física Jolt 3D, matemática própria (seno, raiz, rotações) igual em Windows e Linux, custo das chamadas Lua.
+1. ~~Protótipo 2~~ (feito em 11/11/2026), sem tela: fronteira C++/Lua, física Jolt 3D, matemática própria (seno, raiz, rotações) igual em Windows e Linux, custo das chamadas Lua.
 2. Registros e replay (comandos dos jogadores + semente).
 3. Métricas automáticas e limites.
 4. Protótipo 3: fotos de teste iguais em qualquer placa + glTF + recarregar sem fechar.

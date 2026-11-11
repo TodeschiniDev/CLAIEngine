@@ -1,6 +1,6 @@
 # CLAIEngine — instruções para o Claude
 
-Engine de jogos 3D feita para o Claude trabalhar com eficiência (economia de tokens, testes sem tela, tudo em texto). O dono (Rodrigo) NÃO é programador e delegou as decisões técnicas ao Claude; decisões dele: multijogador sim. Estado: planejamento; protótipo 1 (descartável) em `prototipos/p1-conversa/`.
+Engine de jogos 3D feita para o Claude trabalhar com eficiência (economia de tokens, testes sem tela, tudo em texto). O dono (Rodrigo) NÃO é programador e delegou as decisões técnicas ao Claude; decisões dele: multijogador sim. Estado: planejamento; protótipos descartáveis em `prototipos/` (p1 conversa, p2 física); bibliotecas em `terceiros/`.
 
 ## Leia primeiro
 - `docs/DECISOES.md`: decisões tomadas, com o custo de voltar atrás. Não contrarie sem avisar o dono.
