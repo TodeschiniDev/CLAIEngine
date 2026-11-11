@@ -39,6 +39,7 @@ jobs:
           merge-multiple: true
       - name: Windows e Linux chegam ao mesmo resultado
         run: |
-          w=$(cat impressao-windows-latest.txt); l=$(cat impressao-ubuntu-latest.txt)
+          # tr tira o fim de linha do Windows (\r), que nao faz parte do numero
+          w=$(tr -d '\r' < impressao-windows-latest.txt); l=$(tr -d '\r' < impressao-ubuntu-latest.txt)
           echo "windows $w"; echo "linux   $l"
           [ "$w" = "$l" ] || { echo "DIFERENTES: a simulacao nao e deterministica entre sistemas"; exit 1; }
