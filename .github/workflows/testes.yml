@@ -20,7 +20,9 @@ jobs:
         run: |
           python ferramentas/baixar.py
           if [ "$RUNNER_OS" = "Linux" ]; then sudo apt-get install -y -qq mesa-vulkan-drivers libvulkan1 libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev libxkbcommon-dev libwayland-dev wayland-protocols libegl1-mesa-dev > /dev/null; fi
-          if [ "$RUNNER_OS" = "Windows" ]; then powershell -c "(Get-Item C:/Windows/System32/vulkan-1.dll).VersionInfo.ProductVersion"; fi
+          # O carregador do Vulkan ignora VK_DRIVER_FILES em programa de administrador (o GitHub roda assim):
+          # registra o lavapipe no registro. Esta maquina nao tem placa de video, entao ele e o unico.
+          if [ "$RUNNER_OS" = "Windows" ]; then reg add 'HKLM\SOFTWARE\Khronos\Vulkan\Drivers' //v "$(cygpath -w "$PWD/.baixados/mesa/x64/lvp_icd.x86_64.json")" //t REG_DWORD //d 0 //f; fi
       - name: Compilar e testar cada prototipo
         run: |
           for p in p1-conversa p2-fisica p3-imagem; do
@@ -28,7 +30,6 @@ jobs:
             cmake -S prototipos/$p -B build/$p -DCMAKE_BUILD_TYPE=Release > /dev/null
             cmake --build build/$p --config Release --parallel > build/$p.log 2>&1 || { grep -iE "error" build/$p.log | head -20; exit 1; }
             exe=build/$p/Release/testes.exe; [ -f "$exe" ] || exe=build/$p/testes
-            if [ "$p" = "p3-imagem" ] && [ "$RUNNER_OS" = "Windows" ]; then VK_LOADER_DEBUG=error,warn,driver "$exe" 2>&1 | grep -iE "lvp|lavapipe|error|warn|ok|FALHOU" | head -30; fi
             "$exe"
             if [ "$p" != "p3-imagem" ]; then echo "$p $("$exe" --impressao | tr -d '\r')" >> impressao-${{ matrix.os }}.txt; fi
           done

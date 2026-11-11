@@ -44,6 +44,10 @@ def extrair(arquivo, pasta):
     if arquivo.endswith(".zip"):
         with zipfile.ZipFile(arquivo) as z:
             z.extractall(pasta)
+            for info in z.infolist():  # zipfile perde a marca de executavel (Linux)
+                modo = info.external_attr >> 16
+                if modo & 0o111:
+                    os.chmod(os.path.join(pasta, info.filename), modo & 0o777)
     else:  # .7z: o tar do proprio Windows (libarchive) abre
         tar = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "tar.exe")
         subprocess.run([tar, "-xf", arquivo, "-C", pasta], check=True)
