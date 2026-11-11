@@ -13,7 +13,7 @@ Engine de jogos 3D feita para o Claude trabalhar com eficiência (economia de to
 
 ## Fluxo de trabalho
 1. Antes de código, dê um parecer: "Sem ressalvas" (e faça) ou "Ressalvas" (problema, recomendação, o que muda) e espere a decisão.
-2. Toda entrega: testes passando, registro no git, `docs/DECISOES.md` atualizado se algo foi decidido.
+2. Toda entrega: testes passando, `python ferramentas/metricas.py` sem alerta, registro no git, `docs/DECISOES.md` atualizado se algo foi decidido.
 3. Avise por conta própria: ao fim de cada tarefa, aponte riscos de arquitetura, organização ou custo que notou, mesmo fora do pedido. Só registre; não implemente sem decisão.
 4. Ao fim de cada etapa de planejamento, responda "o que o dono não perguntou e deveria ter perguntado?".
 

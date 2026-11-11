@@ -72,6 +72,9 @@ Em `prototipos/p2-fisica/` (descartável). Windows (MSVC) e Linux (gcc) deram a 
 - Registros (log) em memória, últimas 1000 linhas com o número do passo; o Lua anota com `jogo.registrar`; consulta pela conversa (`registros 5`). Não fazem parte do estado. Custo: baixo.
 - Limite conhecido: registros só em memória; se o jogo fechar com erro grave, somem. Gravar em arquivo fica para a engine.
 
+## Métricas automáticas (11/11/2026)
+- `ferramentas/metricas.py` roda a cada envio (Windows e Linux) e localmente. Mede: documentos lidos no começo da conversa, tamanho dos arquivos, ligações entre módulos (só `fisica.cpp` vê o Jolt, só `script.cpp` vê o Lua), tempo dos testes, custo por passo e tamanho da foto. Limites no topo do arquivo. Alerta reprova o envio; aviso só informa; tempos só geram aviso (variam com a máquina). Custo: baixo.
+
 ## Protótipos depois de prontos (11/11/2026, decisão do dono)
 - Não são apagados: ficam como registro executável de cada prova, e o GitHub continua testando todos a cada envio (alarme se o determinismo quebrar). A engine nasce limpa em outra pasta, reaproveitando o que eles ensinaram. Custo: baixo.
 

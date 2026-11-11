@@ -21,7 +21,7 @@ Estados: DECIDIDO, ADIADO (motivo), DESCARTADO, ABERTO. O planejamento só termi
 | Formatos de arte (glTF), conversão, empacotamento, recarregar sem fechar | ABERTO | protótipo |
 | Build no Windows (CMake, compilador) | DECIDIDO | protótipo 1 |
 | Build no Linux e testes automáticos no GitHub | DECIDIDO | GitHub Actions: Windows + Linux + comparação de determinismo |
-| Métricas automáticas e limites | ABERTO | protótipo |
+| Métricas automáticas e limites | DECIDIDO | `ferramentas/metricas.py`, a cada envio |
 | Interface (menus, HUD), fontes, tradução | ABERTO | |
 | Animação de personagens | ABERTO | |
 | Caminhos dos inimigos (navegação) | ABERTO | |
@@ -36,7 +36,7 @@ Estados: DECIDIDO, ADIADO (motivo), DESCARTADO, ABERTO. O planejamento só termi
 Critério: primeiro o que pode derrubar o plano; por último o que tem solução pronta no mercado.
 1. ~~Protótipo 2~~ (feito em 11/11/2026), sem tela: fronteira C++/Lua, física Jolt 3D, matemática própria (seno, raiz, rotações) igual em Windows e Linux, custo das chamadas Lua.
 2. ~~Registros e replay~~ (feito em 11/11/2026).
-3. Métricas automáticas e limites.
+3. ~~Métricas automáticas~~ (feito em 11/11/2026).
 4. Protótipo 3: fotos de teste iguais em qualquer placa + glTF + recarregar sem fechar.
 5. Visualizador de fases (depende do 4).
 6. No papel, a qualquer momento: animação (ozz-animation?), navegação (Recast/Detour?), som 3D, interface/fontes/tradução. Conferir licença e determinismo de cada biblioteca antes de recomendar.
