@@ -19,8 +19,8 @@ jobs:
       - name: Dependencias (baixadas com conferencia; lavapipe no Linux vem do Mesa)
         run: |
           python ferramentas/baixar.py
-          if [ "$RUNNER_OS" = "Linux" ]; then sudo apt-get install -y -qq mesa-vulkan-drivers libvulkan1 > /dev/null; fi
-          if [ "$RUNNER_OS" = "Windows" ]; then ls /c/Windows/System32/vulkan-1.dll || echo "sem carregador do Vulkan"; fi
+          if [ "$RUNNER_OS" = "Linux" ]; then sudo apt-get install -y -qq mesa-vulkan-drivers libvulkan1 libx11-dev libxext-dev > /dev/null; fi
+          if [ "$RUNNER_OS" = "Windows" ]; then powershell -c "(Get-Item C:/Windows/System32/vulkan-1.dll).VersionInfo.ProductVersion"; fi
       - name: Compilar e testar cada prototipo
         run: |
           for p in p1-conversa p2-fisica p3-imagem; do

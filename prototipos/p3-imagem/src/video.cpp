@@ -121,6 +121,7 @@ Video::Video(Modo modo) : d(std::make_unique<Dados>()) {
     d->modo = modo;
     if (modo == Modo::teste) {
         definir_ambiente("VK_DRIVER_FILES", CLAI_LAVAPIPE);  // placa simulada, nunca a de verdade
+        definir_ambiente("VK_ICD_FILENAMES", CLAI_LAVAPIPE);  // mesmo pedido, para carregadores antigos
         SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "offscreen");
         SDL_SetLogPriorities(SDL_LOG_PRIORITY_ERROR);
     }
