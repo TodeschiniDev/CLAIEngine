@@ -16,17 +16,28 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0  # historico e marcas faxina-N, para as metricas
+      - name: Dependencias (baixadas com conferencia; lavapipe no Linux vem do Mesa)
+        run: |
+          python ferramentas/baixar.py
+          if [ "$RUNNER_OS" = "Linux" ]; then sudo apt-get install -y -qq mesa-vulkan-drivers libvulkan1 > /dev/null; fi
+          if [ "$RUNNER_OS" = "Windows" ]; then ls /c/Windows/System32/vulkan-1.dll || echo "sem carregador do Vulkan"; fi
       - name: Compilar e testar cada prototipo
         run: |
-          for p in p1-conversa p2-fisica; do
+          for p in p1-conversa p2-fisica p3-imagem; do
             echo "== $p"
             cmake -S prototipos/$p -B build/$p -DCMAKE_BUILD_TYPE=Release > /dev/null
             cmake --build build/$p --config Release --parallel > build/$p.log 2>&1 || { grep -iE "error" build/$p.log | head -20; exit 1; }
             exe=build/$p/Release/testes.exe; [ -f "$exe" ] || exe=build/$p/testes
             "$exe"
-            echo "$p $("$exe" --impressao | tr -d '\r')" >> impressao-${{ matrix.os }}.txt
+            if [ "$p" != "p3-imagem" ]; then echo "$p $("$exe" --impressao | tr -d '\r')" >> impressao-${{ matrix.os }}.txt; fi
           done
           cat impressao-${{ matrix.os }}.txt
+      - name: Guardar fotos que nao conferiram
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fotos-falhas-${{ matrix.os }}
+          path: build/p3-imagem/fotos_falhas/
       - name: Metricas (alerta reprova; tabela na pagina do envio)
         run: |
           echo "#### ${{ matrix.os }}" >> "$GITHUB_STEP_SUMMARY"
