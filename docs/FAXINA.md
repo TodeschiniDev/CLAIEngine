@@ -18,3 +18,4 @@ Roteiro (nessa ordem; anotar no registro do git o que mudou):
 
 ## Histórico
 - Faxina 1 (11/11/2026, fim da fase 1): decisões em camadas, testes do p2 divididos por assunto (aviso das métricas resolvido), ordem da cobertura limpa, regra da faxina criada.
+- Faxina 2 (11/11/2026, fim dos protótipos): visualizador registrado; ordem da cobertura reduzida às 4 escolhas no papel; script.cpp do p4 dividido (aviso resolvido); riscos abertos revistos, nenhum urgente.

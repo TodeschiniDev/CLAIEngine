@@ -32,6 +32,9 @@ Uma linha por decisão, com o custo de voltar atrás. Detalhes, motivos e provas
 - Fotos de teste pela placa simulada (lavapipe): idênticas no PC do dono, Windows e Linux. Médio.
 - glTF 2.0 (cgltf); shaders GLSL→SPIR-V (glslang); recarga de modelo e shaders com o jogo aberto. Baixo.
 
+## Visualizador — `decisoes/visualizador.md`
+- Janela com a fase na física de verdade; o dono joga (WASD/Espaço pela fila de entradas); fase recarrega ao editar; `foto` pela conversa. Baixo.
+
 ## Ferramentas — `decisoes/ferramentas.md`
 - CMake + MSVC/gcc; `compilar.bat` para o dono; bibliotecas pequenas em `terceiros/`, grandes por `ferramentas/baixar.py` com conferência. Baixo.
 - GitHub privado: testes e comparação Windows × Linux a cada envio. Baixo.

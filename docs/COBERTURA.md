@@ -28,13 +28,11 @@ Estados: DECIDIDO, ADIADO (motivo), DESCARTADO, ABERTO. O planejamento só termi
 | Animação de personagens | ABERTO | |
 | Caminhos dos inimigos (navegação) | ABERTO | |
 | Som 3D | ABERTO | |
-| Visualizador de fases para o dono | ABERTO | |
+| Visualizador de fases para o dono | DECIDIDO | protótipo 4: janela, jogar, recarga, foto pela conversa |
 | Controle de licenças das bibliotecas | DECIDIDO | lista em `docs/LICENCAS.md` |
 | Licença da engine | ADIADO | só importa se for compartilhada |
 | Mods | ADIADO | base pronta; decidir no primeiro jogo |
 | Consoles | DESCARTADO | cuidados baratos mantidos |
 
 ## Ordem dos itens abertos (decidida pelo Claude por delegação do dono)
-Critério: primeiro o que pode derrubar o plano; por último o que tem solução pronta no mercado. Fase 1 (protótipo 2, registros e replay, métricas) e protótipo 3 concluídos em 11/11/2026.
-1. Visualizador de fases (a base existe: janela do protótipo 3 com recarga).
-2. No papel, a qualquer momento: animação (ozz-animation?), navegação (Recast/Detour?), som 3D, interface/fontes/tradução. Conferir licença e determinismo de cada biblioteca antes de recomendar.
+Todos os protótipos previstos concluídos em 11/11/2026 (p1 a p4). Restam escolhas no papel, sem ordem obrigatória: animação (ozz-animation?), navegação (Recast/Detour?), som 3D, interface/fontes/tradução. Conferir licença e determinismo de cada biblioteca antes de recomendar.
