@@ -20,7 +20,8 @@ Uma linha por decisão, com o custo de voltar atrás. Detalhes, motivos e provas
 ## Determinismo e física — `decisoes/determinismo.md`
 - Matemática própria (seno, exp, potência...) no C++ e no Lua; sem fusão de contas de ponto flutuante. Médio.
 - Jolt 5.6.0 determinístico, visto só por `fisica.cpp`; foto = estado + estado do Jolt. Alto.
-- Custo medido: 500 objetos a 0,73 ms por passo, de 16,7 ms. Pendente: criar/destruir objetos em jogo.
+- Custo medido: 500 objetos a 0,73 ms por passo, de 16,7 ms.
+- Criar/destruir em jogo: pedidos valem no fim do passo; corpos numerados pela engine; restaurar recria a física. Alto.
 
 ## Conversa, registros e replay — `decisoes/conversa-e-replay.md`
 - Perguntas ao jogo por TCP local, uma linha cada; impressão digital do mundo. Baixo.

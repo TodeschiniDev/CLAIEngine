@@ -11,8 +11,10 @@ struct Objeto {
     uint32_t corpo = 0;          // componente de fisica (numero do corpo no Jolt)
     double meia_altura = 0;
     std::string comportamento;   // nome do comportamento em Lua; vazio = nenhum
-    Forma forma = Forma::caixa;  // para desenhar
+    Forma forma = Forma::caixa;  // para desenhar e para recriar o corpo
     float cor[3] = {0.8f, 0.8f, 0.8f};
+    bool movel = true;
+    Vetor origem;                 // onde nasceu (recriar corpos parados ao restaurar)
 };
 
 // Entrada de um jogador, valida em um passo. Junto com a semente, e o que decide a partida.
@@ -28,12 +30,20 @@ struct Estado {
     Sorteio sorteio;
     std::vector<Objeto> objetos;   // ordem fixa: e nela que tudo e processado
     std::vector<Entrada> entradas;  // so as do passo em andamento
+    // Numeros dos corpos da fisica: escolhidos aqui (e nao pelo Jolt) para a foto recriar os mesmos.
+    uint32_t proximo_corpo = 0;
+    std::vector<uint32_t> corpos_livres;
+    uint64_t criados = 0;  // para dar nome a objeto criado sem nome
 };
 
 struct Mundo {
     Estado estado;
     Fisica fisica;
     Registro registro;  // fora do estado: nao afeta a simulacao
+    bool carregando = true;  // fase sendo carregada: caixa{} e esfera{} criam na hora
+    // Pedidos feitos pelos comportamentos durante o passo; valem no fim dele, nesta ordem.
+    std::vector<Objeto> a_criar;
+    std::vector<std::string> a_destruir;
 };
 
 // Foto do mundo inteiro: estado + bytes da fisica.
@@ -48,3 +58,8 @@ Foto fotografar(const Mundo& m);
 void restaurar(Mundo& m, const Foto& f);
 uint64_t impressao(const Mundo& m);  // resume o mundo inteiro num numero
 Objeto* achar(Mundo& m, const std::string& nome);
+
+// Cria o objeto (e o corpo dele) agora. Use durante o carregamento; na partida, via a_criar.
+void adicionar(Mundo& m, Objeto o);
+// Aplica os pedidos do passo: primeiro destruir, depois criar, na ordem em que foram feitos.
+void aplicar_pedidos(Mundo& m);

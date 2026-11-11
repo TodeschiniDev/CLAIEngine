@@ -18,8 +18,12 @@ public:
     Fisica(const Fisica&) = delete;
     Fisica& operator=(const Fisica&) = delete;
 
-    // tamanho = metade da aresta (caixa) ou raio (esfera). Devolve o numero do corpo.
-    uint32_t criar(Forma f, double tamanho, Vetor pos, bool movel);
+    // tamanho = metade da aresta (caixa) ou raio (esfera). 'indice' (0 a 4095) e escolhido pela engine
+    // (faz parte do estado), nao pelo Jolt: assim restaurar uma foto recria os mesmos corpos.
+    uint32_t criar(Forma f, double tamanho, Vetor pos, bool movel, uint32_t indice);
+    void remover(uint32_t corpo);
+    void reiniciar();  // apaga todos os corpos e recomeca a fisica do zero
+    static constexpr uint32_t MAX_CORPOS = 4096;
     void passo(double segundos);
 
     Vetor posicao(uint32_t corpo) const;

@@ -1,4 +1,6 @@
 #include "fisica.h"
+#include <stdexcept>
+#include <string>
 
 #include <Jolt/Jolt.h>
 
@@ -61,25 +63,35 @@ struct Fisica::Dados {
     JPH::PhysicsSystem sistema;
 };
 
-Fisica::Fisica() {
+Fisica::Fisica() { reiniciar(); }
+
+void Fisica::reiniciar() {
     static bool iniciado = iniciar_jolt();
     (void)iniciado;
     d = std::make_unique<Dados>();
-    d->sistema.Init(4096, 0, 8192, 8192, d->camadas, d->objeto_vs_bp, d->objeto_vs_objeto);
+    d->sistema.Init(MAX_CORPOS, 0, 8192, 8192, d->camadas, d->objeto_vs_bp, d->objeto_vs_objeto);
 }
 
 Fisica::~Fisica() = default;
 
-uint32_t Fisica::criar(Forma f, double tamanho, Vetor p, bool movel) {
+void Fisica::remover(uint32_t c) {
+    JPH::BodyInterface& bi = d->sistema.GetBodyInterface();
+    bi.RemoveBody(corpo_id(c));
+    bi.DestroyBody(corpo_id(c));
+}
+
+uint32_t Fisica::criar(Forma f, double tamanho, Vetor p, bool movel, uint32_t indice) {
     float t = float(tamanho);
     JPH::RefConst<JPH::Shape> forma;
     if (f == Forma::esfera) forma = new JPH::SphereShape(t);
     else forma = new JPH::BoxShape(JPH::Vec3::sReplicate(t), t < 0.05f ? t : 0.05f);
     JPH::BodyCreationSettings s(forma, JPH::RVec3(float(p.x), float(p.y), float(p.z)), JPH::Quat::sIdentity(),
                                 movel ? JPH::EMotionType::Dynamic : JPH::EMotionType::Static, movel ? MOVEL : PARADO);
-    JPH::BodyID id = d->sistema.GetBodyInterface().CreateAndAddBody(
-        s, movel ? JPH::EActivation::Activate : JPH::EActivation::DontActivate);
-    return id.GetIndexAndSequenceNumber();
+    JPH::BodyInterface& bi = d->sistema.GetBodyInterface();
+    JPH::Body* corpo = bi.CreateBodyWithID(JPH::BodyID(indice), s);
+    if (!corpo) throw std::runtime_error("corpo " + std::to_string(indice) + " ja existe ou passou do limite");
+    bi.AddBody(corpo->GetID(), movel ? JPH::EActivation::Activate : JPH::EActivation::DontActivate);
+    return corpo->GetID().GetIndexAndSequenceNumber();
 }
 
 void Fisica::passo(double segundos) { d->sistema.Update(float(segundos), 1, &d->temporario, &d->tarefas); }

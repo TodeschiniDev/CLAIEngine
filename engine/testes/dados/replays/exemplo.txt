@@ -6,10 +6,10 @@ entrada 90 1 pular
 entrada 150 1 mover 0 -1
 entrada 200 1 pular
 entrada 260 1 mover -1 1
-marca 60 36537b60714ed0ba
-marca 120 11a8a12e8d433dc7
-marca 180 c18f7255b6fa6ddd
-marca 240 503352567cbe2b3d
-marca 300 f517759304b6290e
-marca 360 c8a9d248139fb52f
+marca 60 a9f5fda6dbf5c09c
+marca 120 68941da61d7382cf
+marca 180 ab1dfc78dcf9fc95
+marca 240 521093e200db9b3e
+marca 300 8eb65cde0f7cef72
+marca 360 62fe80b94079dc86
 fim 400

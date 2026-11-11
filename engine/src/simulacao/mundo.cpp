@@ -3,9 +3,44 @@
 
 Foto fotografar(const Mundo& m) { return {m.estado, m.fisica.salvar()}; }
 
+// Recria a fisica exatamente com os corpos da foto (objetos criados depois somem, destruidos voltam),
+// sempre do mesmo jeito: quem restaurar a mesma foto fica com a mesma fisica.
 void restaurar(Mundo& m, const Foto& f) {
-    if (!m.fisica.restaurar(f.fisica)) throw std::runtime_error("fisica nao aceitou a foto");
     m.estado = f.estado;
+    m.a_criar.clear();
+    m.a_destruir.clear();
+    m.fisica.reiniciar();
+    for (const Objeto& o : m.estado.objetos)
+        m.fisica.criar(o.forma, o.meia_altura, o.origem, o.movel, o.corpo);
+    if (!m.fisica.restaurar(f.fisica)) throw std::runtime_error("fisica nao aceitou a foto");
+}
+
+void adicionar(Mundo& m, Objeto o) {
+    Estado& e = m.estado;
+    if (achar(m, o.nome)) throw std::runtime_error("ja existe um objeto chamado '" + o.nome + "'");
+    uint32_t indice;
+    if (!e.corpos_livres.empty()) indice = e.corpos_livres.back(), e.corpos_livres.pop_back();
+    else if (e.proximo_corpo < Fisica::MAX_CORPOS) indice = e.proximo_corpo++;
+    else throw std::runtime_error("limite de " + std::to_string(Fisica::MAX_CORPOS) + " objetos");
+    o.corpo = m.fisica.criar(o.forma, o.meia_altura, o.origem, o.movel, indice);
+    e.objetos.push_back(o);
+}
+
+void aplicar_pedidos(Mundo& m) {
+    for (const std::string& nome : m.a_destruir) {
+        auto& lista = m.estado.objetos;
+        for (size_t i = 0; i < lista.size(); i++)
+            if (lista[i].nome == nome) {
+                m.fisica.remover(lista[i].corpo);
+                m.estado.corpos_livres.push_back(lista[i].corpo & 0x7FFFFF);  // indice sem o numero de sequencia
+                lista.erase(lista.begin() + long(i));
+                break;
+            }
+    }
+    m.a_destruir.clear();
+    std::vector<Objeto> pedidos;
+    pedidos.swap(m.a_criar);
+    for (Objeto& o : pedidos) adicionar(m, o);
 }
 
 uint64_t impressao(const Mundo& m) {

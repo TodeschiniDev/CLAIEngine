@@ -1,4 +1,5 @@
 #include "script.h"
+#include "lua_apoio.h"
 #include <fstream>
 #include <sstream>
 #include <stdexcept>
@@ -10,93 +11,11 @@
 
 void instalar_matematica(lua_State* L);
 
+void instalar_objetos(lua_State* L);
+
 namespace {
 
 const char* CHAVE_COMPORTAMENTOS = "clai.comportamentos";
-
-Mundo& mundo(lua_State* L) { return **static_cast<Mundo**>(lua_getextraspace(L)); }
-
-Objeto& objeto_arg(lua_State* L, int i) {
-    Mundo& m = mundo(L);
-    lua_Integer n = luaL_checkinteger(L, i);
-    if (n < 1 || n > (lua_Integer)m.estado.objetos.size())
-        luaL_error(L, "objeto %d nao existe (ha %d objetos)", (int)n, (int)m.estado.objetos.size());
-    return m.estado.objetos[size_t(n - 1)];
-}
-
-double campo_num(lua_State* L, const char* nome, double padrao) {
-    lua_getfield(L, 1, nome);
-    double v = lua_isnil(L, -1) ? padrao : luaL_checknumber(L, -1);
-    lua_pop(L, 1);
-    return v;
-}
-
-int empilhar(lua_State* L, Vetor v) {
-    lua_pushnumber(L, v.x);
-    lua_pushnumber(L, v.y);
-    lua_pushnumber(L, v.z);
-    return 3;
-}
-
-// cor = { r, g, b } (0 a 1), opcional
-void ler_cor(lua_State* L, float cor[3]) {
-    if (lua_getfield(L, 1, "cor") == LUA_TTABLE) {
-        for (int i = 0; i < 3; i++) {
-            lua_rawgeti(L, -1, i + 1);
-            if (!lua_isnumber(L, -1)) luaL_error(L, "cor e uma lista de 3 numeros de 0 a 1. Exemplo: cor = { 1, 0.5, 0 }");
-            cor[i] = float(lua_tonumber(L, -1));
-            lua_pop(L, 1);
-        }
-    }
-    lua_pop(L, 1);
-}
-
-// --- vocabulario da fase ---
-int criar_objeto(lua_State* L, Forma f, const char* exemplo) {
-    luaL_checktype(L, 1, LUA_TTABLE);
-    Objeto o;
-    lua_getfield(L, 1, "nome");
-    if (!lua_isstring(L, -1)) luaL_error(L, "objeto sem nome. Exemplo: %s", exemplo);
-    o.nome = lua_tostring(L, -1);
-    lua_getfield(L, 1, "comportamento");
-    if (lua_isstring(L, -1)) o.comportamento = lua_tostring(L, -1);
-    lua_getfield(L, 1, "parado");
-    bool parado = lua_toboolean(L, -1);
-    lua_pop(L, 3);
-    o.forma = f;
-    if (f == Forma::esfera) o.cor[0] = 0.85f, o.cor[1] = 0.85f, o.cor[2] = 0.9f;
-    else o.cor[0] = 0.8f, o.cor[1] = 0.55f, o.cor[2] = 0.3f;
-    ler_cor(L, o.cor);
-    double t = campo_num(L, f == Forma::esfera ? "raio" : "tamanho", 0.5);
-    if (t <= 0) luaL_error(L, "'%s' precisa ser maior que zero", f == Forma::esfera ? "raio" : "tamanho");
-    Vetor p{campo_num(L, "x", 0), campo_num(L, "y", 0), campo_num(L, "z", 0)};
-    Mundo& m = mundo(L);
-    if (m.estado.objetos.size() >= 4000) luaL_error(L, "limite de 4000 objetos");
-    o.corpo = m.fisica.criar(f, t, p, !parado);
-    o.meia_altura = t;
-    m.estado.objetos.push_back(o);
-    return 0;
-}
-
-int l_caixa(lua_State* L) { return criar_objeto(L, Forma::caixa, "caixa { nome = \"c1\", y = 5, tamanho = 0.5 }"); }
-int l_esfera(lua_State* L) { return criar_objeto(L, Forma::esfera, "esfera { nome = \"bola\", y = 5, raio = 0.5 }"); }
-
-int l_chao(lua_State* L) {
-    Mundo& m = mundo(L);
-    Objeto o;
-    o.nome = "chao";
-    o.corpo = m.fisica.criar(Forma::caixa, 50, {0, -50, 0}, false);  // topo em y = 0
-    o.meia_altura = 50;
-    o.cor[0] = 0.45f, o.cor[1] = 0.6f, o.cor[2] = 0.4f;
-    if (lua_istable(L, 1)) ler_cor(L, o.cor);
-    m.estado.objetos.push_back(o);
-    return 0;
-}
-
-int l_semente(lua_State* L) {
-    mundo(L).estado.sorteio.s = (uint64_t)luaL_checkinteger(L, 1);
-    return 0;
-}
 
 // Comportamento sem estado: so pode usar de fora _ENV e outras funcoes que tambem obedecem.
 void checar_sem_estado(lua_State* L, int idx, const char* nome, int profundidade) {
@@ -213,10 +132,7 @@ Scripts::Scripts() : L(luaL_newstate()) {
                                    {"comando", l_comando},  {"registrar", l_registrar},   {nullptr, nullptr}};
     luaL_newlib(L, api);
     lua_setglobal(L, "jogo");
-    lua_register(L, "caixa", l_caixa);
-    lua_register(L, "esfera", l_esfera);
-    lua_register(L, "chao", l_chao);
-    lua_register(L, "semente", l_semente);
+    instalar_objetos(L);  // lua_objetos.cpp
     lua_register(L, "comportamento", l_comportamento);
     lua_newtable(L);
     lua_setfield(L, LUA_REGISTRYINDEX, CHAVE_COMPORTAMENTOS);
@@ -274,6 +190,7 @@ void Scripts::executar(Mundo& m) {
 
 void passo(Scripts& s, Mundo& m) {
     s.executar(m);
+    aplicar_pedidos(m);
     m.fisica.passo(PASSO_SEGUNDOS);
     m.estado.passo++;
 }

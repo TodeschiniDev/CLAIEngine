@@ -63,7 +63,7 @@ foreach(s cena.vert cena.frag)
 endforeach()
 add_custom_target(claie_shaders ALL DEPENDS ${SPV})
 
-file(GLOB CLAIE_FONTES src/simulacao/*.cpp src/imagem/*.cpp src/aplicacao/*.cpp)
+file(GLOB CLAIE_FONTES CONFIGURE_DEPENDS src/simulacao/*.cpp src/imagem/*.cpp src/aplicacao/*.cpp)
 list(REMOVE_ITEM CLAIE_FONTES ${SIM}/matematica.cpp)
 add_library(claie STATIC ${CLAIE_FONTES})
 target_include_directories(claie PUBLIC src/simulacao src/imagem src/aplicacao ${TERCEIROS}/stb)
@@ -76,7 +76,7 @@ add_dependencies(claie claie_shaders)
 
 # Testes da engine (so quando compilada sozinha).
 if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR)
-  file(GLOB TESTES_FONTES testes/*.cpp)
+  file(GLOB TESTES_FONTES CONFIGURE_DEPENDS testes/*.cpp)
   add_executable(testes ${TESTES_FONTES})
   target_link_libraries(testes PRIVATE claie)
   target_compile_definitions(testes PRIVATE

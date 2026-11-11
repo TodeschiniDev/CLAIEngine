@@ -98,6 +98,7 @@ void carregar(Jogo& j, const std::string& pasta) {
     j.gravacao.fase = impressao_texto(impressao_texto(1469598103934665603ull, comportamentos), fase);
     j.scripts.rodar_texto(comportamentos, "comportamentos.lua", j.mundo);
     j.scripts.rodar_texto(fase, "fase.lua", j.mundo);
+    j.mundo.carregando = false;
     j.mundo.registro.anotar(0, "fase carregada: " + std::to_string(j.mundo.estado.objetos.size()) + " objetos");
 }
 

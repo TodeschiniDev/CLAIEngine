@@ -8,6 +8,7 @@ Provado nos protótipos 1 e 2 (11/11/2026). Teste a cada envio: Windows (MSVC) e
 - Furo achado: no protótipo 1, `math.sin` e `^` do Lua usavam a biblioteca do sistema (difere entre Windows e Linux). Corrigido no 2; o 1 fica como está.
 - Jolt 5.6.0 em modo determinístico entre plataformas (ele mesmo desliga FMA). Uma única porta de entrada (`fisica.cpp`); o resto não vê o Jolt (regra verificada pelas métricas). Física em um núcleo só por enquanto. Custo: médio.
 - Foto do mundo = estado do jogo + estado salvo do Jolt (`SaveState`). Restaurar e continuar dá resultado idêntico. 203 KB, salva em 0,3 a 1 ms. Custo: alto.
-- Ainda não testado: criar e destruir objetos durante a partida (a foto do Jolt supõe os mesmos corpos); física em vários núcleos.
+- Criar e destruir objetos durante a partida (engine, 11/11/2026): `jogo.criar`/`jogo.destruir` valem no fim do passo, em ordem fixa; os números dos corpos são da engine (no estado), não do Jolt; restaurar uma foto recria a física do zero com os corpos da foto. Prova: voltar para antes de criar ou de destruir e refazer dá a mesma impressão que jogar sem voltar; mesma foto restaurada por histórias diferentes dá a mesma física. Custo: alto.
+- Ainda não testado: física em vários núcleos.
 - Custo da física: 500 objetos, 0,6 ms por passo (1,36 ms no GitHub), de 16,7 ms disponíveis.
 - Jolt exige processador com AVX2 (padrão dele; o Steam Deck tem). É uma opção de compilação. Custo: baixo.
