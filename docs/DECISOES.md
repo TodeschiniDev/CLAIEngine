@@ -32,3 +32,4 @@ Uma linha por decisão, com o custo de voltar atrás. Detalhes, motivos e provas
 - GitHub privado: testes e comparação Windows × Linux a cada envio. Baixo.
 - Métricas com limites; limite só sobe com justificativa escrita. Baixo.
 - Protótipos ficam como prova executável (decisão do dono). Baixo.
+- Faxina por evento (fim de fase, mais de 20 registros, aviso de documento). Baixo.

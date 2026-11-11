@@ -9,3 +9,5 @@ Decididas em 11/11/2026.
 - Métricas: `ferramentas/metricas.py`, a cada envio e antes de cada entrega. Mede documentos lidos no começo da conversa, tamanho dos arquivos, ligações entre módulos, tempo dos testes, custo por passo e tamanho da foto. Alerta reprova; aviso informa; tempos só avisam. Custo: baixo.
 - Regra dos limites: um limite das métricas só sobe com uma linha neste arquivo dizendo por quê. Sem isso, a saída fácil é subir o limite em vez de resolver.
 - Protótipos (decisão do dono): não são apagados; ficam como registro executável de cada prova e continuam testados a cada envio. A engine nasce limpa em outra pasta. Custo: baixo.
+- Faxina periódica por evento, não por calendário: fim de fase, mais de 20 registros no git desde a última (métricas avisam) ou aviso de documento. Roteiro em `docs/FAXINA.md`; marca `faxina-N` no git zera a contagem. Custo: baixo.
+- Protótipos podem duplicar código entre si (`servidor.cpp`, `sorteio.h`): são registros congelados. Na engine, não.

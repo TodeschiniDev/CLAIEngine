@@ -43,5 +43,5 @@ if(WIN32)
   target_link_libraries(jogo PRIVATE ws2_32)
 endif()
 
-add_executable(testes testes/testes.cpp)
+add_executable(testes testes/testes.cpp testes/testes_replay.cpp)
 target_link_libraries(testes PRIVATE nucleo)

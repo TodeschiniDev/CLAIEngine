@@ -16,6 +16,7 @@ Engine de jogos 3D feita para o Claude trabalhar com eficiência (economia de to
 2. Toda entrega: testes passando, `python ferramentas/metricas.py` sem alerta, registro no git, decisão nova com uma linha em `docs/DECISOES.md` e o detalhe em `docs/decisoes/`.
 3. Avise por conta própria: ao fim de cada tarefa, aponte riscos de arquitetura, organização ou custo que notou, mesmo fora do pedido. Só registre; não implemente sem decisão.
 4. Ao fim de cada etapa de planejamento, responda "o que o dono não perguntou e deveria ter perguntado?".
+5. Faxina por evento (fim de fase, aviso das métricas): roteiro em `docs/FAXINA.md`.
 
 ## Regras para economizar tokens (valem para todo o projeto)
 - Arquivos pequenos, um assunto por arquivo. Módulos só conversam por interfaces pequenas.

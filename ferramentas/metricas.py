@@ -19,6 +19,7 @@ LIMITES = {
     "documentos iniciais": (15, 25),        # KB: CLAUDE.md + DECISOES + COBERTURA (lidos em toda conversa)
     "CLAUDE.md": (3, 4),                     # KB
     "maior detalhe de decisao": (5, 10),     # KB, docs/decisoes/*.md (lidos sob demanda)
+    "registros desde a ultima faxina": (20, None),  # ver docs/FAXINA.md
     "arquivos acima de 300 linhas": (0, None),
     "maior arquivo": (500, 500),             # linhas
     "modulos incluidos por arquivo": (6, 10),
@@ -125,7 +126,18 @@ def medir_execucao():
                 medir("tamanho da foto", int(f[1]), "KB")
 
 
+def medir_faxina():
+    git = lambda *a: subprocess.run(["git", *a], cwd=RAIZ, capture_output=True, text=True).stdout.strip()
+    marcas = git("tag", "--list", "faxina-*", "--sort=-creatordate").split()
+    if not marcas:
+        print("aviso: nenhuma marca faxina-N no git (no GitHub, o checkout precisa de fetch-depth: 0)")
+        return
+    n = int(git("rev-list", "--count", f"{marcas[0]}..HEAD") or 0)
+    medir("registros desde a ultima faxina", n, "", detalhe=marcas[0])
+
+
 def main():
+    medir_faxina()
     medir_documentos()
     medir_codigo()
     medir_execucao()

@@ -32,11 +32,8 @@ Estados: DECIDIDO, ADIADO (motivo), DESCARTADO, ABERTO. O planejamento só termi
 | Mods | ADIADO | base pronta; decidir no primeiro jogo |
 | Consoles | DESCARTADO | cuidados baratos mantidos |
 
-## Ordem dos itens abertos (11/11/2026, decidida pelo Claude por delegação do dono)
-Critério: primeiro o que pode derrubar o plano; por último o que tem solução pronta no mercado.
-1. ~~Protótipo 2~~ (feito em 11/11/2026), sem tela: fronteira C++/Lua, física Jolt 3D, matemática própria (seno, raiz, rotações) igual em Windows e Linux, custo das chamadas Lua.
-2. ~~Registros e replay~~ (feito em 11/11/2026).
-3. ~~Métricas automáticas~~ (feito em 11/11/2026).
-4. Protótipo 3: fotos de teste iguais em qualquer placa + glTF + recarregar sem fechar.
-5. Visualizador de fases (depende do 4).
-6. No papel, a qualquer momento: animação (ozz-animation?), navegação (Recast/Detour?), som 3D, interface/fontes/tradução. Conferir licença e determinismo de cada biblioteca antes de recomendar.
+## Ordem dos itens abertos (decidida pelo Claude por delegação do dono)
+Critério: primeiro o que pode derrubar o plano; por último o que tem solução pronta no mercado. Fase 1 (protótipo 2, registros e replay, métricas) concluída em 11/11/2026.
+1. Protótipo 3: fotos de teste iguais em qualquer placa + glTF + recarregar sem fechar.
+2. Visualizador de fases (depende do 1).
+3. No papel, a qualquer momento: animação (ozz-animation?), navegação (Recast/Detour?), som 3D, interface/fontes/tradução. Conferir licença e determinismo de cada biblioteca antes de recomendar.
