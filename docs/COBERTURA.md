@@ -31,3 +31,12 @@ Estados: DECIDIDO, ADIADO (motivo), DESCARTADO, ABERTO. O planejamento só termi
 | Licença da engine | ADIADO | só importa se for compartilhada |
 | Mods | ADIADO | base pronta; decidir no primeiro jogo |
 | Consoles | DESCARTADO | cuidados baratos mantidos |
+
+## Ordem dos itens abertos (11/11/2026, decidida pelo Claude por delegação do dono)
+Critério: primeiro o que pode derrubar o plano; por último o que tem solução pronta no mercado.
+1. Protótipo 2, sem tela: fronteira C++/Lua, física Jolt 3D, matemática própria (seno, raiz, rotações) igual em Windows e Linux, custo das chamadas Lua.
+2. Registros e replay (comandos dos jogadores + semente).
+3. Métricas automáticas e limites.
+4. Protótipo 3: fotos de teste iguais em qualquer placa + glTF + recarregar sem fechar.
+5. Visualizador de fases (depende do 4).
+6. No papel, a qualquer momento: animação (ozz-animation?), navegação (Recast/Detour?), som 3D, interface/fontes/tradução. Conferir licença e determinismo de cada biblioteca antes de recomendar.
