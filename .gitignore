@@ -1,4 +1,5 @@
-build/
+/build/
+prototipos/*/build/
 bin/
 *.exe
 *.dll
