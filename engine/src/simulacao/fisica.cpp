@@ -115,6 +115,13 @@ void Fisica::impulso(uint32_t c, Vetor v) {
     d->sistema.GetBodyInterface().AddLinearVelocity(corpo_id(c), JPH::Vec3(float(v.x), float(v.y), float(v.z)));
 }
 
+void Fisica::posicionar(uint32_t c, Vetor p) {
+    JPH::BodyInterface& bi = d->sistema.GetBodyInterface();
+    bi.SetPositionAndRotation(corpo_id(c), JPH::RVec3(float(p.x), float(p.y), float(p.z)), JPH::Quat::sIdentity(),
+                              JPH::EActivation::Activate);
+    bi.SetLinearAndAngularVelocity(corpo_id(c), JPH::Vec3::sZero(), JPH::Vec3::sZero());
+}
+
 bool Fisica::apoiado(uint32_t c, double meia_altura) const {
     JPH::RVec3 origem = d->sistema.GetBodyInterface().GetCenterOfMassPosition(corpo_id(c));
     JPH::RRayCast raio{origem, JPH::Vec3(0, -float(meia_altura + 0.1), 0)};

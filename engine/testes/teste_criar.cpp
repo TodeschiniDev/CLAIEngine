@@ -1,6 +1,7 @@
 // Testes de criar e destruir objetos durante a partida (inclusive voltando no tempo).
 #include "apoio.h"
 #include <algorithm>
+#include <cmath>
 
 namespace {
 
@@ -100,5 +101,21 @@ void testes_criar() {
         checar(contem(e, "durante a partida, crie com jogo.criar(\"caixa\""), e);
         e = erro_de([&] { j.scripts.rodar_texto("jogo.criar('caixa', { nome = 'pedra' })", "t.lua", j.mundo); });
         checar(contem(e, "ja existe um objeto chamado 'pedra'"), e);
+    });
+}
+
+void testes_posicionar() {
+    teste("posicionar leva o objeto parado e vale na volta no tempo", [] {
+        Jogo j;
+        preparar(j);
+        j.scripts.rodar_texto("jogo.posicionar(jogo.achar('pedra'), 2, 3, -1)", "t.lua", j.mundo);
+        Vetor p = j.mundo.fisica.posicao(achar(j.mundo, "pedra")->corpo);
+        checar(std::abs(p.x - 2) < 1e-5 && std::abs(p.y - 3) < 1e-5 && std::abs(p.z + 1) < 1e-5, "posicao errada");
+        Foto f = fotografar(j.mundo);
+        avancar(j, 100);
+        uint64_t a = impressao(j.mundo);
+        restaurar(j.mundo, f);
+        avancar(j, 100);
+        checar(impressao(j.mundo) == a, "volta no tempo deu outro resultado");
     });
 }

@@ -30,6 +30,7 @@ public:
     Vetor velocidade(uint32_t corpo) const;
     void rotacao(uint32_t corpo, float quaternio[4]) const;  // x, y, z, w
     void impulso(uint32_t corpo, Vetor mudanca_de_velocidade);
+    void posicionar(uint32_t corpo, Vetor pos);  // leva para pos, parado e de pe
     bool apoiado(uint32_t corpo, double meia_altura) const;  // ha algo logo abaixo?
     bool dormindo(uint32_t corpo) const;
 

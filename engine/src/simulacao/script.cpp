@@ -55,6 +55,12 @@ int l_impulso(lua_State* L) {
     mundo(L).fisica.impulso(c, {luaL_checknumber(L, 2), luaL_checknumber(L, 3), luaL_checknumber(L, 4)});
     return 0;
 }
+// jogo.posicionar(eu, x, y, z): leva o objeto para la, parado.
+int l_posicionar(lua_State* L) {
+    uint32_t c = objeto_arg(L, 1).corpo;
+    mundo(L).fisica.posicionar(c, {luaL_checknumber(L, 2), luaL_checknumber(L, 3), luaL_checknumber(L, 4)});
+    return 0;
+}
 int l_no_chao(lua_State* L) {
     Objeto& o = objeto_arg(L, 1);
     lua_pushboolean(L, mundo(L).fisica.apoiado(o.corpo, o.meia_altura));
@@ -130,7 +136,8 @@ Scripts::Scripts() : L(luaL_newstate()) {
 
     static const luaL_Reg api[] = {{"posicao", l_posicao}, {"velocidade", l_velocidade}, {"impulso", l_impulso},
                                    {"no_chao", l_no_chao},  {"nome", l_nome},             {"sorteio", l_sorteio},
-                                   {"comando", l_comando},  {"registrar", l_registrar},   {nullptr, nullptr}};
+                                   {"comando", l_comando},  {"registrar", l_registrar},   {"posicionar", l_posicionar},
+                                   {nullptr, nullptr}};
     luaL_newlib(L, api);
     lua_setglobal(L, "jogo");
     instalar_objetos(L);  // lua_objetos.cpp
