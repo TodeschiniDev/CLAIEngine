@@ -19,3 +19,6 @@ for n = 1, 12 do
 end
 
 esfera { nome = "pulador", raio = 0.4, x = 5, y = 1, comportamento = "pulador" }
+
+-- Controlado pelo jogador 1 (comandos "pular" e "mover <x> <z>")
+esfera { nome = "heroi", raio = 0.4, x = -5, y = 0.4, comportamento = "controlado" }

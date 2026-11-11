@@ -120,6 +120,22 @@ int l_nome(lua_State* L) {
     lua_pushstring(L, objeto_arg(L, 1).nome.c_str());
     return 1;
 }
+// Comando do jogador neste passo (texto) ou nil.
+int l_comando(lua_State* L) {
+    lua_Integer jogador = luaL_checkinteger(L, 1);
+    for (const Entrada& e : mundo(L).estado.entradas)
+        if (e.jogador == jogador) {
+            lua_pushstring(L, e.comando.c_str());
+            return 1;
+        }
+    lua_pushnil(L);
+    return 1;
+}
+int l_registrar(lua_State* L) {
+    Mundo& m = mundo(L);
+    m.registro.anotar(m.estado.passo, luaL_checkstring(L, 1));
+    return 0;
+}
 int l_sorteio(lua_State* L) {
     lua_pushnumber(L, mundo(L).estado.sorteio.real01());
     return 1;
@@ -196,7 +212,7 @@ Scripts::Scripts() : L(luaL_newstate()) {
 
     static const luaL_Reg api[] = {{"posicao", l_posicao}, {"velocidade", l_velocidade}, {"impulso", l_impulso},
                                    {"no_chao", l_no_chao},  {"nome", l_nome},             {"sorteio", l_sorteio},
-                                   {nullptr, nullptr}};
+                                   {"comando", l_comando},  {"registrar", l_registrar},   {nullptr, nullptr}};
     luaL_newlib(L, api);
     lua_setglobal(L, "jogo");
     lua_register(L, "caixa", l_caixa);

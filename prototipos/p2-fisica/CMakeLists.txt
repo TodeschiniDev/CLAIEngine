@@ -32,7 +32,7 @@ set(LUA_AJUSTE ${CMAKE_CURRENT_SOURCE_DIR}/src/lua_ajuste.h)
 set_source_files_properties(${LUA_FONTES} PROPERTIES COMPILE_OPTIONS
   $<IF:$<CXX_COMPILER_ID:MSVC>,/FI${LUA_AJUSTE},-include${LUA_AJUSTE}>)
 
-add_library(nucleo STATIC src/fisica.cpp src/mundo.cpp src/script.cpp src/comandos.cpp)
+add_library(nucleo STATIC src/fisica.cpp src/mundo.cpp src/script.cpp src/replay.cpp src/comandos.cpp)
 target_include_directories(nucleo PUBLIC src)
 target_link_libraries(nucleo PUBLIC lua Jolt)
 target_compile_definitions(nucleo PUBLIC CLAI_PASTA_JOGO="${CMAKE_CURRENT_SOURCE_DIR}/jogo")

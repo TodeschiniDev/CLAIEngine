@@ -86,7 +86,7 @@ int main(int argc, char** argv) {
         proximo += intervalo;
         if (j.pausado) continue;
         try {
-            passo(j.scripts, j.mundo);
+            avancar_um(j);
         } catch (const std::exception& e) {
             j.pausado = true;
             std::fprintf(stderr, "erro no script, jogo pausado: %s\n", e.what());

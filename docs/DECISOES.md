@@ -65,6 +65,9 @@ Em `prototipos/p2-fisica/` (descartável). Windows (MSVC) e Linux (gcc) deram a 
 - Custo medido (500 objetos, cada um com comportamento em Lua), por passo: Lua 0,13 ms, física 0,6 ms, de 16,7 ms disponíveis (no GitHub, máquinas mais fracas: até 0,28 e 1,36 ms). Foto: 203 KB, salva em 0,3 a 1 ms.
 - Jolt exige processador com AVX2 (padrão dele). O Steam Deck tem. Custo: baixo (é uma opção de compilação).
 
+## Protótipos depois de prontos (11/11/2026, decisão do dono)
+- Não são apagados: ficam como registro executável de cada prova, e o GitHub continua testando todos a cada envio (alarme se o determinismo quebrar). A engine nasce limpa em outra pasta, reaproveitando o que eles ensinaram. Custo: baixo.
+
 ## Adiados
 - Licença da própria engine: só importa se for compartilhada.
 - Mods oficiais: a base fica pronta (Lua trancado); decidir no primeiro jogo.
