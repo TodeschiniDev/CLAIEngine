@@ -17,8 +17,9 @@ Estados: DECIDIDO, ADIADO (motivo), DESCARTADO, ABERTO. O planejamento só termi
 | Máquina de referência | DECIDIDO | Steam Deck |
 | Conversa do Claude com o jogo rodando (perguntas, comandos) | DECIDIDO | protótipo 1: TCP local, uma linha por pergunta |
 | Registros do jogo (log) e replay de partidas | DECIDIDO | protótipo 2: fila de entradas, replay em texto com marcas, `registros N` |
-| Fotos de teste iguais em qualquer placa (vídeo simulado no processador) | ABERTO | protótipo |
-| Formatos de arte (glTF), conversão, empacotamento, recarregar sem fechar | ABERTO | protótipo |
+| Fotos de teste iguais em qualquer placa (vídeo simulado no processador) | DECIDIDO | protótipo 3: lavapipe, idênticas em Windows e Linux |
+| Formatos de arte (glTF) e recarregar sem fechar | DECIDIDO | protótipo 3 |
+| Empacotar a arte para o jogo final | ADIADO | decidir quando houver jogo para distribuir |
 | Build no Windows (CMake, compilador) | DECIDIDO | protótipo 1 |
 | Build no Linux e testes automáticos no GitHub | DECIDIDO | GitHub Actions: Windows + Linux + comparação de determinismo |
 | Métricas automáticas e limites | DECIDIDO | `ferramentas/metricas.py`, a cada envio |
@@ -33,7 +34,6 @@ Estados: DECIDIDO, ADIADO (motivo), DESCARTADO, ABERTO. O planejamento só termi
 | Consoles | DESCARTADO | cuidados baratos mantidos |
 
 ## Ordem dos itens abertos (decidida pelo Claude por delegação do dono)
-Critério: primeiro o que pode derrubar o plano; por último o que tem solução pronta no mercado. Fase 1 (protótipo 2, registros e replay, métricas) concluída em 11/11/2026.
-1. Protótipo 3: fotos de teste iguais em qualquer placa + glTF + recarregar sem fechar.
-2. Visualizador de fases (depende do 1).
-3. No papel, a qualquer momento: animação (ozz-animation?), navegação (Recast/Detour?), som 3D, interface/fontes/tradução. Conferir licença e determinismo de cada biblioteca antes de recomendar.
+Critério: primeiro o que pode derrubar o plano; por último o que tem solução pronta no mercado. Fase 1 (protótipo 2, registros e replay, métricas) e protótipo 3 concluídos em 11/11/2026.
+1. Visualizador de fases (a base existe: janela do protótipo 3 com recarga).
+2. No papel, a qualquer momento: animação (ozz-animation?), navegação (Recast/Detour?), som 3D, interface/fontes/tradução. Conferir licença e determinismo de cada biblioteca antes de recomendar.

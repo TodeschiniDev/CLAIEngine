@@ -27,8 +27,13 @@ Uma linha por decisão, com o custo de voltar atrás. Detalhes, motivos e provas
 - Entradas por fila; partida sempre gravada; replay em texto aponta onde divergiu. Alto.
 - Registros em memória, consultados com `registros N`. Baixo.
 
+## Imagem — `decisoes/imagem.md`
+- SDL3 + SDL_GPU, só Vulkan por enquanto; só `video.cpp` vê o SDL. Baixo.
+- Fotos de teste pela placa simulada (lavapipe): idênticas no PC do dono, Windows e Linux. Médio.
+- glTF 2.0 (cgltf); shaders GLSL→SPIR-V (glslang); recarga de modelo e shaders com o jogo aberto. Baixo.
+
 ## Ferramentas — `decisoes/ferramentas.md`
-- CMake + MSVC/gcc; `compilar.bat` para o dono; bibliotecas em `terceiros/`. Baixo.
+- CMake + MSVC/gcc; `compilar.bat` para o dono; bibliotecas pequenas em `terceiros/`, grandes por `ferramentas/baixar.py` com conferência. Baixo.
 - GitHub privado: testes e comparação Windows × Linux a cada envio. Baixo.
 - Métricas com limites; limite só sobe com justificativa escrita. Baixo.
 - Protótipos ficam como prova executável (decisão do dono). Baixo.
