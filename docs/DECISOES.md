@@ -43,6 +43,10 @@ Uma linha por decisão, com o custo de voltar atrás. Detalhes, motivos e provas
 ## Navegação — `decisoes/navegacao.md` (no papel)
 - Recast/Detour; navmesh gerada na compilação; consultas no passo; teste Windows × Linux obrigatório ao entrar. Médio.
 
+## Primeiro jogo — `decisoes/primeiro-jogo.md`
+- Faroleiros (escolha do dono): melancólico, formas simples + luz, dois na mesma tela primeiro, uma noite de ~10 min.
+- Repositório próprio com a engine como submódulo em versão marcada; engine nasce em `engine/`; 4 marcos jogáveis. Médio.
+
 ## Ferramentas — `decisoes/ferramentas.md`
 - CMake + MSVC/gcc; `compilar.bat` para o dono; bibliotecas pequenas em `terceiros/`, grandes por `ferramentas/baixar.py` com conferência. Baixo.
 - GitHub privado: testes e comparação Windows × Linux a cada envio. Baixo.
