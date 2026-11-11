@@ -3,7 +3,7 @@
 Testa, sem imagem: física 3D com Jolt em modo determinístico, matemática própria (seno, exp, potência...) igual em qualquer sistema, a fronteira C++/Lua e quanto ela custa.
 
 No Prompt de Comando (cmd), dentro desta pasta:
-- Compilar e testar: `.\compilar.bat` (mostra "15 ok" ou só as falhas).
+- Compilar e testar: `.\compilar.bat` (mostra "23 ok" ou só as falhas).
 - Medir custo: `build\Release\testes.exe --medir`.
 - Ligar o jogo: `.\jogar.bat`; perguntar em outro terminal: `python ferramentas\perguntar.py "onde pulador"`.
 
