@@ -55,7 +55,7 @@ def rel(caminho):
 
 
 def arquivos_de_codigo():
-    padroes = ["prototipos/*/src/*", "prototipos/*/testes/*", "prototipos/*/jogo/*.lua",
+    padroes = ["engine/src/*/*", "engine/testes/*", "engine/shaders/*", "prototipos/*/src/*", "prototipos/*/testes/*", "prototipos/*/jogo/*.lua",
                "prototipos/*/ferramentas/*.py", "ferramentas/*.py"]
     for p in padroes:
         for c in sorted(glob.glob(os.path.join(RAIZ, p))):
@@ -96,16 +96,17 @@ def medir_codigo():
     medir("regras de ligacao violadas", len(violacoes), "", detalhe="; ".join(violacoes))
 
 
-def achar_testes(prototipo):
-    for c in [f"prototipos/{prototipo}/build/Release/testes.exe", f"build/{prototipo}/Release/testes.exe",
-              f"build/{prototipo}/testes", f"prototipos/{prototipo}/build/testes"]:
+def achar_testes(nome):
+    pasta = "engine" if nome == "engine" else f"prototipos/{nome}"
+    for c in [f"{pasta}/build/Release/testes.exe", f"build/{nome}/Release/testes.exe",
+              f"build/{nome}/testes", f"{pasta}/build/testes"]:
         if os.path.exists(os.path.join(RAIZ, c)):
             return os.path.join(RAIZ, c)
     return None
 
 
 def medir_execucao():
-    for p in sorted(os.listdir(os.path.join(RAIZ, "prototipos"))):
+    for p in ["engine"] + sorted(os.listdir(os.path.join(RAIZ, "prototipos"))):
         exe = achar_testes(p)
         if not exe:
             print(f"aviso: {p} nao compilado, tempo dos testes nao medido")
@@ -117,7 +118,7 @@ def medir_execucao():
         if r.returncode != 0:
             medidas.append(dict(nome=f"testes: {p}", valor=r.returncode, unidade="", limite="0", estado="ALERTA",
                                 detalhe="testes falharam"))
-        if p == "p2-fisica":
+        if p == "engine":
             saida = subprocess.run([exe, "--medir"], capture_output=True, text=True).stdout
             m = re.search(r"lua ([\d.]+) ms, fisica ([\d.]+) ms", saida)
             f = re.search(r"foto: (\d+) KB", saida)

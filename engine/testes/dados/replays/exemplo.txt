@@ -1,0 +1,15 @@
+# replay da CLAIEngine. Gerado pelo jogo; editar a mao invalida as marcas.
+versao 1
+fase 6ce8903b8b0a2133
+entrada 40 1 mover 1 0
+entrada 90 1 pular
+entrada 150 1 mover 0 -1
+entrada 200 1 pular
+entrada 260 1 mover -1 1
+marca 60 36537b60714ed0ba
+marca 120 11a8a12e8d433dc7
+marca 180 c18f7255b6fa6ddd
+marca 240 503352567cbe2b3d
+marca 300 f517759304b6290e
+marca 360 c8a9d248139fb52f
+fim 400

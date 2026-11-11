@@ -25,14 +25,15 @@ jobs:
           if [ "$RUNNER_OS" = "Windows" ]; then reg add 'HKLM\SOFTWARE\Khronos\Vulkan\Drivers' //v "$(cygpath -w "$PWD/.baixados/mesa/x64/lvp_icd.x86_64.json")" //t REG_DWORD //d 0 //f; fi
       - name: Compilar e testar cada prototipo
         run: |
-          for p in p1-conversa p2-fisica p3-imagem p4-visualizador; do
+          for p in engine p1-conversa p2-fisica p3-imagem p4-visualizador; do
+            src=prototipos/$p; [ "$p" = engine ] && src=engine
             echo "== $p"
-            cmake -S prototipos/$p -B build/$p -DCMAKE_BUILD_TYPE=Release > /dev/null
+            cmake -S $src -B build/$p -DCMAKE_BUILD_TYPE=Release > /dev/null
             cmake --build build/$p --config Release --parallel > build/$p.log 2>&1 || { grep -iE "error" build/$p.log | head -20; exit 1; }
             exe=build/$p/Release/testes.exe; [ -f "$exe" ] || exe=build/$p/testes
             "$exe"
-            case "$p" in p3-*|p4-*) "$exe" --diferencas;; esac
-            case "$p" in p1-*|p2-*) echo "$p $("$exe" --impressao | tr -d '\r')" >> impressao-${{ matrix.os }}.txt;; esac
+            case "$p" in engine|p3-*|p4-*) "$exe" --diferencas;; esac
+            case "$p" in engine|p1-*|p2-*) echo "$p $("$exe" --impressao | tr -d '\r')" >> impressao-${{ matrix.os }}.txt;; esac
           done
           cat impressao-${{ matrix.os }}.txt
       - name: Guardar fotos que nao conferiram
@@ -40,7 +41,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: fotos-falhas-${{ matrix.os }}
-          path: build/p*/fotos_falhas/
+          path: build/*/fotos_falhas/
       - name: Metricas (alerta reprova; tabela na pagina do envio)
         run: |
           echo "#### ${{ matrix.os }}" >> "$GITHUB_STEP_SUMMARY"
