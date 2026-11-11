@@ -1,0 +1,11 @@
+# Ferramentas: compilação, GitHub, métricas, protótipos
+
+Decididas em 11/11/2026.
+
+- Build: CMake + compilador da Microsoft (Visual Studio 18 Build Tools, já instalado no PC do dono); gcc no Linux. Scripts com saída curta: `compilar.bat` (Prompt de Comando, usado pelo dono) e `compilar.sh`. Custo: baixo.
+- Bibliotecas de terceiros copiadas em `terceiros/` (versão no nome da pasta), registradas em `docs/LICENCAS.md`. Custo: baixo.
+- GitHub privado TodeschiniDev/CLAIEngine. A cada envio: compila e testa todos os protótipos em Windows e Linux e compara as impressões digitais. Custo: baixo.
+- Final de linha padronizado (`.gitattributes`: LF, exceto `.bat`). `.gitignore` sem padrões soltos como `build/`: no Windows eles casam com `Build/` de bibliotecas. Custo: baixo.
+- Métricas: `ferramentas/metricas.py`, a cada envio e antes de cada entrega. Mede documentos lidos no começo da conversa, tamanho dos arquivos, ligações entre módulos, tempo dos testes, custo por passo e tamanho da foto. Alerta reprova; aviso informa; tempos só avisam. Custo: baixo.
+- Regra dos limites: um limite das métricas só sobe com uma linha neste arquivo dizendo por quê. Sem isso, a saída fácil é subir o limite em vez de resolver.
+- Protótipos (decisão do dono): não são apagados; ficam como registro executável de cada prova e continuam testados a cada envio. A engine nasce limpa em outra pasta. Custo: baixo.

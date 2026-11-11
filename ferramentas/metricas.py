@@ -18,6 +18,7 @@ RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LIMITES = {
     "documentos iniciais": (15, 25),        # KB: CLAUDE.md + DECISOES + COBERTURA (lidos em toda conversa)
     "CLAUDE.md": (3, 4),                     # KB
+    "maior detalhe de decisao": (5, 10),     # KB, docs/decisoes/*.md (lidos sob demanda)
     "arquivos acima de 300 linhas": (0, None),
     "maior arquivo": (500, 500),             # linhas
     "modulos incluidos por arquivo": (6, 10),
@@ -64,6 +65,9 @@ def medir_documentos():
     total = sum(os.path.getsize(os.path.join(RAIZ, d)) for d in DOCS_INICIAIS) / 1024
     medir("documentos iniciais", round(total, 1), "KB", detalhe=" + ".join(DOCS_INICIAIS))
     medir("CLAUDE.md", round(os.path.getsize(os.path.join(RAIZ, "CLAUDE.md")) / 1024, 1), "KB")
+    detalhes = sorted(glob.glob(os.path.join(RAIZ, "docs/decisoes/*.md")), key=os.path.getsize)
+    if detalhes:
+        medir("maior detalhe de decisao", round(os.path.getsize(detalhes[-1]) / 1024, 1), "KB", detalhe=rel(detalhes[-1]))
 
 
 def medir_codigo():

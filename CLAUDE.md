@@ -3,9 +3,9 @@
 Engine de jogos 3D feita para o Claude trabalhar com eficiência (economia de tokens, testes sem tela, tudo em texto). O dono (Rodrigo) NÃO é programador e delegou as decisões técnicas ao Claude; decisões dele: multijogador sim. Estado: planejamento; protótipos descartáveis em `prototipos/` (p1 conversa, p2 física); bibliotecas em `terceiros/`.
 
 ## Leia primeiro
-- `docs/DECISOES.md`: decisões tomadas, com o custo de voltar atrás. Não contrarie sem avisar o dono.
+- `docs/DECISOES.md`: resumo das decisões, com o custo de voltar atrás. Não contrarie sem avisar o dono. Detalhes em `docs/decisoes/<assunto>.md`: leia só o do assunto em pauta.
 - `docs/COBERTURA.md`: lista de tudo que a arquitetura precisa cobrir. Cada item: decidido, adiado (com motivo) ou descartado. Nunca "não pensado".
-- `docs/LICENCAS.md`: todo código de terceiros, com licença e origem.
+- Sob demanda: `docs/LICENCAS.md` (código de terceiros), README de cada protótipo.
 
 ## Como conversar
 - Português do Brasil, linguagem simples, sem jargão desnecessário. Datas dd/mm/aaaa.
@@ -13,7 +13,7 @@ Engine de jogos 3D feita para o Claude trabalhar com eficiência (economia de to
 
 ## Fluxo de trabalho
 1. Antes de código, dê um parecer: "Sem ressalvas" (e faça) ou "Ressalvas" (problema, recomendação, o que muda) e espere a decisão.
-2. Toda entrega: testes passando, `python ferramentas/metricas.py` sem alerta, registro no git, `docs/DECISOES.md` atualizado se algo foi decidido.
+2. Toda entrega: testes passando, `python ferramentas/metricas.py` sem alerta, registro no git, decisão nova com uma linha em `docs/DECISOES.md` e o detalhe em `docs/decisoes/`.
 3. Avise por conta própria: ao fim de cada tarefa, aponte riscos de arquitetura, organização ou custo que notou, mesmo fora do pedido. Só registre; não implemente sem decisão.
 4. Ao fim de cada etapa de planejamento, responda "o que o dono não perguntou e deveria ter perguntado?".
 
