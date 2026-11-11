@@ -13,6 +13,9 @@ Escolhido pelo dono em 11/11/2026 entre quatro ideias. Puxa as peças da engine 
 - Repositório próprio do jogo (`Faroleiros`, privado), com a engine como submódulo git preso a uma versão marcada (`v0.1`, `v0.2`...). Atualizar a engine no jogo é uma decisão consciente.
 - A engine nasce em `engine/` no repositório CLAIEngine, montada a partir dos protótipos (que ficam intactos), com testes por módulo desde o início.
 
+## Andamento
+- 11/11/2026: repositório privado TodeschiniDev/Faroleiros criado com a engine `v0.1`; ilha, farol e um faroleiro; 4 testes. Testes no GitHub do jogo aguardam decisão do dono sobre a chave só de leitura da engine.
+
 ## Marcos (cada um termina com algo para o dono jogar)
 1. **Ilha e farol.** Ilha, farol com luz girando, névoa, dois faroleiros na mesma tela (teclado e controle). Engine: luzes e névoa, dois jogadores, criar e destruir objetos durante a partida (risco aberto), fotos de teste no escuro.
 2. **As sombras.** Sombras saem do mar e caminham até o farol, desviando de caixotes. Engine: navegação Recast/Detour com prova Windows × Linux (risco aberto).

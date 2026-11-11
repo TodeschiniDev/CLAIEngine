@@ -51,5 +51,6 @@ Uma linha por decisão, com o custo de voltar atrás. Detalhes, motivos e provas
 - CMake + MSVC/gcc; `compilar.bat` para o dono; bibliotecas pequenas em `terceiros/`, grandes por `ferramentas/baixar.py` com conferência. Baixo.
 - GitHub privado: testes e comparação Windows × Linux a cada envio. Baixo.
 - Métricas com limites; limite só sobe com justificativa escrita. Baixo.
+- Engine em `engine/` com versões marcadas (`v0.1`); jogos a usam por submódulo. Médio.
 - Protótipos ficam como prova executável (decisão do dono). Baixo.
 - Faxina por evento (fim de fase, mais de 20 registros, aviso de documento). Baixo.

@@ -12,3 +12,8 @@ Decididas em 11/11/2026.
 - Faxina periódica por evento, não por calendário: fim de fase, mais de 20 registros no git desde a última (métricas avisam) ou aviso de documento. Roteiro em `docs/FAXINA.md`; marca `faxina-N` no git zera a contagem. Custo: baixo.
 - Protótipos podem duplicar código entre si (`servidor.cpp`, `sorteio.h`): são registros congelados. Na engine, não.
 - `baixar.py` apaga arquivos de instruções para IAs que vêm em projetos de terceiros (CLAUDE.md, AGENTS.md etc.; o SDL traz dois): são regras daquele projeto, aqui só gastariam tokens e misturariam instruções.
+- Engine em `engine/` (biblioteca `claie`: `simulacao/`, `imagem/`, `aplicacao/`), montada dos protótipos; 31 testes; versões marcadas no git (`v0.1` em 11/11/2026). Jogo usa por submódulo preso à versão. Custo: médio.
+- Arquivos de fase têm o fim de linha normalizado (`
+` vira `
+`) antes da impressão: editar no Bloco de Notas não invalida replays. Custo: baixo.
+- Pendente para `v0.2`: a engine passar adiante para o jogo a versão do C++ e o `-ffp-contract=off` (hoje o jogo repete na mão).
