@@ -32,7 +32,7 @@ DOCS_INICIAIS = ["CLAUDE.md", "docs/DECISOES.md", "docs/COBERTURA.md"]
 # Quem pode incluir o que: (padrao do include, arquivos permitidos)
 REGRAS = [
     (re.compile(r'#include\s*<Jolt/'), {"fisica.cpp"}, "so fisica.cpp ve o Jolt"),
-    (re.compile(r'#include\s*"(lua|lauxlib|lualib)\.h"'), {"script.cpp"}, "so script.cpp ve o Lua"),
+    (re.compile(r'#include\s*"(lua|lauxlib|lualib)\.h"'), {"script.cpp", "lua_matematica.cpp"}, "so script.cpp e lua_matematica.cpp veem o Lua"),
     (re.compile(r'#include\s*<SDL3/'), {"video.cpp"}, "so video.cpp ve o SDL"),
 ]
 
