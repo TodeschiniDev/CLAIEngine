@@ -78,7 +78,8 @@ int janela(const ConfigJogo& cfg) {
         auto agora = Relogio::now();
         double dt = std::chrono::duration<double>(agora - ultimo).count();
         ultimo = agora;
-        vista.giro += float(dt) * 1.5f * (float(c.girar_dir) - float(c.girar_esq));
+        if (!c.aviso.empty()) std::printf("%s", c.aviso.c_str()), std::fflush(stdout);
+        vista.giro += float(dt) * 1.5f * (float(c.girar_dir) - float(c.girar_esq) + c.girar);
         vista.distancia = std::fmax(3.0f, std::fmin(80.0f, vista.distancia * std::pow(0.9f, c.roda)));
         if (c.pausar) j->pausado = !j->pausado, avisar(j->pausado ? "pausado" : "rodando");
         if (c.recomecar) recomecar("R");
