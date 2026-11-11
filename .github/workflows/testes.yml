@@ -19,7 +19,7 @@ jobs:
       - name: Dependencias (baixadas com conferencia; lavapipe no Linux vem do Mesa)
         run: |
           python ferramentas/baixar.py
-          if [ "$RUNNER_OS" = "Linux" ]; then sudo apt-get install -y -qq mesa-vulkan-drivers libvulkan1 libx11-dev libxext-dev > /dev/null; fi
+          if [ "$RUNNER_OS" = "Linux" ]; then sudo apt-get install -y -qq mesa-vulkan-drivers libvulkan1 libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev libxkbcommon-dev libwayland-dev wayland-protocols libegl1-mesa-dev > /dev/null; fi
           if [ "$RUNNER_OS" = "Windows" ]; then powershell -c "(Get-Item C:/Windows/System32/vulkan-1.dll).VersionInfo.ProductVersion"; fi
       - name: Compilar e testar cada prototipo
         run: |
@@ -28,6 +28,7 @@ jobs:
             cmake -S prototipos/$p -B build/$p -DCMAKE_BUILD_TYPE=Release > /dev/null
             cmake --build build/$p --config Release --parallel > build/$p.log 2>&1 || { grep -iE "error" build/$p.log | head -20; exit 1; }
             exe=build/$p/Release/testes.exe; [ -f "$exe" ] || exe=build/$p/testes
+            if [ "$p" = "p3-imagem" ] && [ "$RUNNER_OS" = "Windows" ]; then VK_LOADER_DEBUG=error,warn,driver "$exe" 2>&1 | grep -iE "lvp|lavapipe|error|warn|ok|FALHOU" | head -30; fi
             "$exe"
             if [ "$p" != "p3-imagem" ]; then echo "$p $("$exe" --impressao | tr -d '\r')" >> impressao-${{ matrix.os }}.txt; fi
           done
