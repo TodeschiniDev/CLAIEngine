@@ -2,6 +2,11 @@
 name: testes
 on: [push, pull_request]
 
+# Um envio novo cancela a conferencia anterior ainda rodando (economiza a cota do GitHub).
+concurrency:
+  group: testes-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   testes:
     strategy:
