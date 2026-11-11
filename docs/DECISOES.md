@@ -35,6 +35,14 @@ Uma linha por decisão, com o custo de voltar atrás. Detalhes, motivos e provas
 ## Visualizador — `decisoes/visualizador.md`
 - Janela com a fase na física de verdade; o dono joga (WASD/Espaço pela fila de entradas); fase recarrega ao editar; `foto` pela conversa. Baixo.
 
+## Apresentação — `decisoes/apresentacao.md` (no papel)
+- Animação, som e interface só leem o mundo; ação do jogador vira entrada na fila; simulação nunca lê ossos. Alto.
+- Animação: ozz-animation. Som: miniaudio (teste sem caixa de som, perguntas em texto). Médio.
+- Interface: vocabulário Lua + Clay (layout) + SDL_ttf (texto); tradução por chave em tabelas Lua. Médio.
+
+## Navegação — `decisoes/navegacao.md` (no papel)
+- Recast/Detour; navmesh gerada na compilação; consultas no passo; teste Windows × Linux obrigatório ao entrar. Médio.
+
 ## Ferramentas — `decisoes/ferramentas.md`
 - CMake + MSVC/gcc; `compilar.bat` para o dono; bibliotecas pequenas em `terceiros/`, grandes por `ferramentas/baixar.py` com conferência. Baixo.
 - GitHub privado: testes e comparação Windows × Linux a cada envio. Baixo.

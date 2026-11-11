@@ -24,15 +24,15 @@ Estados: DECIDIDO, ADIADO (motivo), DESCARTADO, ABERTO. O planejamento só termi
 | Build no Windows (CMake, compilador) | DECIDIDO | protótipo 1 |
 | Build no Linux e testes automáticos no GitHub | DECIDIDO | GitHub Actions: Windows + Linux + comparação de determinismo |
 | Métricas automáticas e limites | DECIDIDO | `ferramentas/metricas.py`, a cada envio |
-| Interface (menus, HUD), fontes, tradução | ABERTO | |
-| Animação de personagens | ABERTO | |
-| Caminhos dos inimigos (navegação) | ABERTO | |
-| Som 3D | ABERTO | |
+| Interface (menus, HUD), fontes, tradução | DECIDIDO | no papel: vocabulário Lua + Clay + SDL_ttf; tradução por chave |
+| Animação de personagens | DECIDIDO | no papel: ozz-animation; só apresentação |
+| Caminhos dos inimigos (navegação) | DECIDIDO | no papel: Recast/Detour; prova Win × Linux ao entrar |
+| Som 3D | DECIDIDO | no papel: miniaudio; teste por texto |
 | Visualizador de fases para o dono | DECIDIDO | protótipo 4: janela, jogar, recarga, foto pela conversa |
 | Controle de licenças das bibliotecas | DECIDIDO | lista em `docs/LICENCAS.md` |
 | Licença da engine | ADIADO | só importa se for compartilhada |
 | Mods | ADIADO | base pronta; decidir no primeiro jogo |
 | Consoles | DESCARTADO | cuidados baratos mantidos |
 
-## Ordem dos itens abertos (decidida pelo Claude por delegação do dono)
-Todos os protótipos previstos concluídos em 11/11/2026 (p1 a p4). Restam escolhas no papel, sem ordem obrigatória: animação (ozz-animation?), navegação (Recast/Detour?), som 3D, interface/fontes/tradução. Conferir licença e determinismo de cada biblioteca antes de recomendar.
+## Estado do planejamento
+Nenhum item ABERTO desde 11/11/2026: planejamento concluído. Decisões no papel ganham prova quando entrarem no código.

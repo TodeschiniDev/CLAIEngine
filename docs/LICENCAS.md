@@ -1,6 +1,6 @@
 # Licenças de código de terceiros
 
-Só entra código com licença permissiva (MIT, BSD, zlib, Apache 2.0). Cada linha: o quê, versão, licença, origem, onde está.
+Só entra código com licença permissiva (MIT, BSD, zlib, Apache 2.0, FTL do FreeType). Fontes: OFL. Registrar aqui ao entrar no código, não ao decidir. Cada linha: o quê, versão, licença, origem, onde está.
 
 | Biblioteca | Versão | Licença | Origem | Onde |
 |---|---|---|---|---|
