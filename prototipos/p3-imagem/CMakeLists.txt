@@ -20,7 +20,12 @@ if(WIN32)
   set(LAVAPIPE ${BAIXADOS}/mesa/x64/lvp_icd.x86_64.json)
   set(GLSLANG ${BAIXADOS}/glslang/bin/glslang.exe)
 else()
-  set(LAVAPIPE /usr/share/vulkan/icd.d/lvp_icd.x86_64.json)
+  # O nome muda entre distribuicoes (lvp_icd.json, lvp_icd.x86_64.json): procura.
+  file(GLOB LAVAPIPE /usr/share/vulkan/icd.d/lvp_icd*.json)
+  if(NOT LAVAPIPE)
+    message(FATAL_ERROR "Falta o lavapipe: sudo apt-get install mesa-vulkan-drivers")
+  endif()
+  list(GET LAVAPIPE 0 LAVAPIPE)
   set(GLSLANG ${BAIXADOS}/glslang/bin/glslang)
 endif()
 
