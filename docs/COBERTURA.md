@@ -16,7 +16,7 @@ Estados: DECIDIDO, ADIADO (motivo), DESCARTADO, ABERTO. O planejamento só termi
 | Versão da engine por jogo | DECIDIDO | |
 | Máquina de referência | DECIDIDO | Steam Deck |
 | Conversa do Claude com o jogo rodando (perguntas, comandos) | DECIDIDO | protótipo 1: TCP local, uma linha por pergunta |
-| Registros do jogo (log) e replay de partidas | ABERTO | |
+| Registros do jogo (log) e replay de partidas | DECIDIDO | protótipo 2: fila de entradas, replay em texto com marcas, `registros N` |
 | Fotos de teste iguais em qualquer placa (vídeo simulado no processador) | ABERTO | protótipo |
 | Formatos de arte (glTF), conversão, empacotamento, recarregar sem fechar | ABERTO | protótipo |
 | Build no Windows (CMake, compilador) | DECIDIDO | protótipo 1 |
@@ -35,7 +35,7 @@ Estados: DECIDIDO, ADIADO (motivo), DESCARTADO, ABERTO. O planejamento só termi
 ## Ordem dos itens abertos (11/11/2026, decidida pelo Claude por delegação do dono)
 Critério: primeiro o que pode derrubar o plano; por último o que tem solução pronta no mercado.
 1. ~~Protótipo 2~~ (feito em 11/11/2026), sem tela: fronteira C++/Lua, física Jolt 3D, matemática própria (seno, raiz, rotações) igual em Windows e Linux, custo das chamadas Lua.
-2. Registros e replay (comandos dos jogadores + semente).
+2. ~~Registros e replay~~ (feito em 11/11/2026).
 3. Métricas automáticas e limites.
 4. Protótipo 3: fotos de teste iguais em qualquer placa + glTF + recarregar sem fechar.
 5. Visualizador de fases (depende do 4).

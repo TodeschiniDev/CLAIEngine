@@ -65,6 +65,13 @@ Em `prototipos/p2-fisica/` (descartável). Windows (MSVC) e Linux (gcc) deram a 
 - Custo medido (500 objetos, cada um com comportamento em Lua), por passo: Lua 0,13 ms, física 0,6 ms, de 16,7 ms disponíveis (no GitHub, máquinas mais fracas: até 0,28 e 1,36 ms). Foto: 203 KB, salva em 0,3 a 1 ms.
 - Jolt exige processador com AVX2 (padrão dele). O Steam Deck tem. Custo: baixo (é uma opção de compilação).
 
+## Registros e replay (11/11/2026, no protótipo 2)
+- Entradas dos jogadores (até 8) entram numa fila e valem no passo seguinte; só entradas + fase + semente decidem a partida. É o mesmo caminho que o multijogador vai usar. Custo: alto.
+- Toda partida é gravada desde o início. Replay em texto legível: versão, impressão da fase, entradas, marca (impressão do mundo) a cada 60 passos, fim. Ao reproduzir, diz "ok" ou "divergiu entre os passos X e Y", e avisa se a fase mudou. Restaurar uma foto corta a gravação naquele passo. Custo: médio.
+- Prova: replay gravado jogando no Windows é reproduzido igual no Linux, pelos testes no GitHub.
+- Registros (log) em memória, últimas 1000 linhas com o número do passo; o Lua anota com `jogo.registrar`; consulta pela conversa (`registros 5`). Não fazem parte do estado. Custo: baixo.
+- Limite conhecido: registros só em memória; se o jogo fechar com erro grave, somem. Gravar em arquivo fica para a engine.
+
 ## Protótipos depois de prontos (11/11/2026, decisão do dono)
 - Não são apagados: ficam como registro executável de cada prova, e o GitHub continua testando todos a cada envio (alarme se o determinismo quebrar). A engine nasce limpa em outra pasta, reaproveitando o que eles ensinaram. Custo: baixo.
 

@@ -8,3 +8,5 @@ No Prompt de Comando (cmd), dentro desta pasta:
 - Ligar o jogo: `.\jogar.bat`; perguntar em outro terminal: `python ferramentas\perguntar.py "onde pulador"`.
 
 Fase em `jogo/fase.lua` (pilha de 45 caixas, 12 bolas, uma bola que pula). Nada fora de `src/fisica.cpp` vê o Jolt.
+
+Entradas e replay (pela conversa): `entrada 1 pular`, `entrada 1 mover 1 0`, `registros 5`, `gravar_replay nome`, `replay nome`. Replays ficam em `jogo/replays/`.
