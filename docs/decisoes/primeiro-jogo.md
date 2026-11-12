@@ -16,6 +16,7 @@ Escolhido pelo dono em 11/11/2026 entre quatro ideias. Puxa as peças da engine 
 ## Andamento
 - 11/11/2026: repositório privado TodeschiniDev/Faroleiros criado; testes no GitHub do jogo leem a engine por chave só de leitura (autorizada pelo dono).
 - 11/11/2026: marco 1 entregue com a engine `v0.2`: noite com névoa, feixe do farol girando, lâmpada e lanternas, dois faroleiros (teclado e controle), cair no mar volta ao farol. Engine ganhou criar/destruir em jogo (risco nº 1 resolvido, provado Windows × Linux), luzes e `jogo.posicionar`.
+- 12/11/2026: marco 2 (engine `v0.3`): uma sombra nasce no mar a cada 6 s (a primeira aos 3 s), anda pelo fundo até o farol e some ao chegar (registro "chegou ao farol"). Contorna caixotes e barris (`jogo.perto`), sem empurrá-los. A ilha baixou 0,2 m para as sombras conseguirem subir. Por enquanto chegar não tem consequência: apagar a luz entra com o óleo (marco 3).
 
 ## Marcos (cada um termina com algo para o dono jogar)
 1. **Ilha e farol.** Ilha, farol com luz girando, névoa, dois faroleiros na mesma tela (teclado e controle). Engine: luzes e névoa, dois jogadores, criar e destruir objetos durante a partida (risco aberto), fotos de teste no escuro.
