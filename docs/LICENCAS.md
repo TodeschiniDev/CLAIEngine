@@ -10,5 +10,7 @@ Só entra código com licença permissiva (MIT, BSD, zlib, Apache 2.0, FTL do Fr
 | Mesa (lavapipe), só testes no Windows | 26.2.5 | MIT | github.com/pal1000/mesa-dist-win (sha256 997123ef…) | baixado: `.baixados/` (não vai no jogo) |
 | glslang | 16.6.0 | BSD-3 e outras permissivas | github.com/KhronosGroup/glslang (sha256 82bf434e… Win, a3fc4f08… Linux) | baixado: `.baixados/` (ferramenta, não vai no jogo) |
 | cgltf | 1.15 | MIT | github.com/jkuhlmann/cgltf, tag v1.15 | `terceiros/cgltf-1.15/` |
-| stb_image, stb_image_write | commit a7d4c217 | MIT ou domínio público | github.com/nothings/stb | `terceiros/stb/` |
+| stb_image, stb_image_write, stb_truetype | commit a7d4c217 | MIT ou domínio público | github.com/nothings/stb | `terceiros/stb/` |
 | Recast & Detour | 1.6.0 | zlib | github.com/recastnavigation/recastnavigation, tag v1.6.0 (commit 6dc1667f) | `terceiros/recastnavigation-1.6.0/` (só Recast/, Detour/, License.txt) |
+| miniaudio | 0.11.25 | domínio público ou MIT-0 | github.com/mackron/miniaudio, tag 0.11.25 (sha256 ac7af4de…) | `terceiros/miniaudio-0.11.25/` |
+| Atkinson Hyperlegible (fonte) | Regular | OFL 1.1 | github.com/google/fonts, ofl/atkinsonhyperlegible (commit c30b221b; sha256 7fb917c8…) | `terceiros/fontes/atkinson-hyperlegible/` |

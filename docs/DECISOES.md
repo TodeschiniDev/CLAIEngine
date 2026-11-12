@@ -18,6 +18,7 @@ Uma linha por decisão, com o custo de voltar atrás. Detalhes, motivos e provas
 - Fronteira: objeto como número, funções `jogo.*`, comportamentos por nome. Médio.
 
 ## Determinismo e física — `decisoes/determinismo.md`
+- Valores nos objetos (`jogo.valor`/`jogo.definir`, número ou texto): fazem parte do estado, da foto e da impressão; é onde o Lua guarda o que precisa lembrar. Médio.
 - Matemática própria (seno, exp, potência...) no C++ e no Lua; sem fusão de contas de ponto flutuante. Médio.
 - Jolt 5.6.0 determinístico, visto só por `fisica.cpp`; foto = estado + estado do Jolt. Alto.
 - Custo medido: 500 objetos a 0,73 ms por passo, de 16,7 ms.
@@ -36,10 +37,11 @@ Uma linha por decisão, com o custo de voltar atrás. Detalhes, motivos e provas
 ## Visualizador — `decisoes/visualizador.md`
 - Janela com a fase na física de verdade; o dono joga (WASD/Espaço pela fila de entradas); fase recarrega ao editar; `foto` pela conversa. Baixo.
 
-## Apresentação — `decisoes/apresentacao.md` (no papel)
+## Apresentação — `decisoes/apresentacao.md` (som e texto no código; animação no papel)
 - Animação, som e interface só leem o mundo; ação do jogador vira entrada na fila; simulação nunca lê ossos. Alto.
 - Animação: ozz-animation. Som: miniaudio (teste sem caixa de som, perguntas em texto). Médio.
-- Interface: vocabulário Lua + Clay (layout) + SDL_ttf (texto); tradução por chave em tabelas Lua. Médio.
+- Interface: vocabulário Lua + Clay (layout, no marco 4); texto por stb_truetype (troca do SDL_ttf, 12/11/2026); `painel{}` já no código; tradução por chave. Médio.
+- Som no código: receitas geradas (`som{}`), `jogo.som`, teste por números. Médio.
 
 ## Navegação — `decisoes/navegacao.md`
 - Recast/Detour 1.6.0; mapa feito ao carregar a fase (só objetos parados), qsort trocado por ordenação estável; consultas no passo (`jogo.rumo`, `jogo.perto`); impressão do mapa comparada Windows × Linux. Baixo (volta a arquivo pronto se divergir).

@@ -12,3 +12,8 @@ Provado nos protótipos 1 e 2 (11/11/2026). Teste a cada envio: Windows (MSVC) e
 - Ainda não testado: física em vários núcleos.
 - Custo da física: 500 objetos, 0,6 ms por passo (1,36 ms no GitHub), de 16,7 ms disponíveis.
 - Jolt exige processador com AVX2 (padrão dele; o Steam Deck tem). É uma opção de compilação. Custo: baixo.
+
+## Valores nos objetos (12/11/2026). Custo: médio.
+- Cada objeto tem `valores` (nome → número ou texto), em ordem fixa por nome. Fazem parte do estado: entram na foto, no restaurar e na impressão.
+- No Lua: `jogo.valor(eu, nome [, padrão])`, `jogo.definir(eu, nome, valor)` (nil apaga) e `valores = { ... }` ao criar. Com isso o comportamento continua sem estado próprio.
+- Usos no Faroleiros: óleo do farol, quem carrega qual barril, medo das sombras. A luz (`luz{}`/`farol{}` com `combustivel`) e o `painel{}` só leem esses valores.
