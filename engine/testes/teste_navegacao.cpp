@@ -78,6 +78,18 @@ void testes_navegacao() {
         avancar(b, 180);
         checar(impressao(a.mundo) == impressao(b.mundo), "voltar no tempo mudou a caminhada");
     });
+    teste("jogo.perto lista quem esta perto, na ordem dos objetos", [] {
+        Jogo j;
+        preparar(j, "comportamento('olho', function(eu) local t = {} "
+                    "for _, o in ipairs(jogo.perto(eu, 2)) do t[#t + 1] = jogo.nome(o) end "
+                    "jogo.registrar('perto: ' .. table.concat(t, ' ')) end) "
+                    "chao {} caixa { nome = 'longe', x = 5, y = 0.5, parado = true } "
+                    "caixa { nome = 'b', x = 1, y = 0.5, parado = true } "
+                    "esfera { nome = 'olho', y = 0.5, comportamento = 'olho', parado = true } "
+                    "caixa { nome = 'a', x = -1.5, y = 0.5, parado = true }");
+        avancar_um(j);
+        checar(contem(j.mundo.registro.ultimas(1), "perto: b a"), j.mundo.registro.ultimas(1));
+    });
     teste("erros claros de navegacao", [] {
         Jogo j;
         std::string e = erro_de([&] {
