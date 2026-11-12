@@ -26,3 +26,4 @@ Escolhido pelo dono em 11/11/2026 entre quatro ideias. Puxa as peças da engine 
 - Depois: rede pela Steam; mais noites; animação dos personagens (ozz).
 - Pedidos do dono para mais adiante (sem pressa): névoa com o feixe do farol visível no ar (hoje só aparece onde bate).
 - Retorno do dono no marco 1 (11/11/2026): controle funcionou por Bluetooth, não por cabo USB (diagnóstico na engine `v0.2.1`); câmera passou a girar também pela alavanca direita.
+- Retorno do dono no marco 2 (12/11/2026): sombras, desvio de caixotes, câmera na alavanca direita e controle de PS5 por cabo USB funcionaram.
