@@ -11,9 +11,19 @@ struct Luz {
     Vetor pos;
     float cor[3] = {1, 0.85f, 0.6f};
     double alcance = 5, intensidade = 1;
+    double borda = 0;  // 0 = esmaece aos poucos; ex. 0.2 = forte ate os ultimos 20% do alcance (disco nitido)
     // Opcional: nome de um valor do objeto (ex.: "oleo"). Abaixo de 'reserva' a luz enfraquece; em 0, apaga.
     std::string combustivel;
     double reserva = 20;
+};
+// Enfeite: peca so de desenho (sem fisica), presa a um objeto. Ex.: a lanterna na mao do faroleiro.
+struct Enfeite {
+    std::string objeto;
+    Forma forma = Forma::caixa;
+    double tamanho = 0.1;  // metade da aresta ou raio
+    Vetor desvio;          // posicao em relacao ao centro do objeto (nao gira com ele)
+    float cor[3] = {1, 1, 1};
+    double brilho = 0;     // 1 = brilha sozinho
 };
 // Farol: feixe que gira em volta do eixo vertical. Angulo vem do passo (igual em todas as maquinas).
 struct Farol {

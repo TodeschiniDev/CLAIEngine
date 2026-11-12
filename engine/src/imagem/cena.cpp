@@ -16,6 +16,20 @@ std::vector<Desenho> montar_cena(const Mundo& m, const MalhasDaCena& malhas) {
         for (int i = 0; i < 3; i++) d.cor[i] = o.cor[i];
         cena.push_back(d);
     }
+    for (const Enfeite& e : m.enfeites) {  // pecas so de desenho, presas a um objeto (somem com ele)
+        for (const Objeto& o : m.estado.objetos) {
+            if (o.nome != e.objeto) continue;
+            Desenho d;
+            d.malha = e.forma == Forma::esfera ? malhas.esfera : malhas.cubo;
+            Vetor p = m.fisica.posicao(o.corpo);
+            float pos[3] = {float(p.x + e.desvio.x), float(p.y + e.desvio.y), float(p.z + e.desvio.z)};
+            const float reto[4] = {0, 0, 0, 1};
+            d.modelo = Mat4::objeto(pos, reto, float(e.tamanho));
+            for (int i = 0; i < 3; i++) d.cor[i] = e.cor[i];
+            d.brilho = float(e.brilho);
+            cena.push_back(d);
+        }
+    }
     return cena;
 }
 
@@ -63,6 +77,7 @@ Iluminacao montar_luz(const Mundo& m) {
         l.n_pontos++;
         for (int i = 0; i < 3; i++) p.cor[i] = z.cor[i];
         p.alcance = float(z.alcance), p.intensidade = float(z.intensidade) * forca(m, z.objeto, z.combustivel, z.reserva);
+        p.borda = float(z.borda);
     }
     if (m.farol.existe) {
         const Farol& f = m.farol;

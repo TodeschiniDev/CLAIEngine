@@ -12,6 +12,7 @@ struct Desenho {
     int malha = 0;
     Mat4 modelo;
     float cor[3] = {1, 1, 1};
+    float brilho = 0;  // 0 = so reflete a luz; 1 = brilha sozinho (lampada, lanterna)
 };
 
 // Luz da cena num quadro (ja em posicoes do mundo). Padrao: dia claro, sem nevoa (como antes).
@@ -22,6 +23,7 @@ struct Iluminacao {
     float nevoa_inicio = 0, nevoa_fim = 0;  // fim <= inicio: sem nevoa
     struct Ponto {
         float pos[3], alcance, cor[3], intensidade;
+        float borda = 0;  // 0 = esmaece aos poucos; ex. 0.2 = forte ate os ultimos 20% do alcance
     };
     Ponto pontos[8];
     int n_pontos = 0;

@@ -139,6 +139,19 @@ void testes_imagem() {
         checar(f.largura("Ó", 20) != f.largura("?", 20) && f.largura("€", 20) == f.largura("?", 20), "acento errado");
         checar(f.largura("Óleo", 40) > 1.9f * f.largura("Óleo", 20), "tamanho nao muda a largura");
     });
+    teste("enfeite acompanha o objeto, brilha e some com ele; luz com borda", [] {
+        Jogo j;
+        j.scripts.rodar_texto("chao {} esfera { nome = 'h', x = 2, y = 1, parado = true } "
+                              "enfeite { objeto = 'h', forma = 'esfera', tamanho = 0.1, x = 0.5, y = 0.2, brilho = 1 } "
+                              "luz { objeto = 'h', alcance = 3, borda = 0.2 }", "f.lua", j.mundo);
+        auto cena = montar_cena(j.mundo, {7, 9});
+        checar(cena.size() == 3 && cena[2].malha == 9 && cena[2].brilho == 1 && cena[0].brilho == 0, "enfeite na cena");
+        checar(std::fabs(cena[2].modelo.m[12] - 2.5f) < 1e-5f && std::fabs(cena[2].modelo.m[13] - 1.2f) < 1e-5f, "posicao");
+        checar(montar_luz(j.mundo).pontos[0].borda == 0.2f, "borda da luz");
+        j.mundo.a_destruir.push_back("h");
+        aplicar_pedidos(j.mundo);
+        checar(montar_cena(j.mundo, {7, 9}).size() == 1, "enfeite ficou sem o objeto");
+    });
     teste("botao de acao vira comando", [] {
         Vista v;
         bool andando = false;

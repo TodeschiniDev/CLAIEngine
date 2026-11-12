@@ -109,7 +109,7 @@ struct Video::Dados {
         for (const Desenho& d : cena) {
             if (d.malha < 0 || d.malha >= int(malhas.size())) continue;
             const MalhaGpu& mg = malhas[size_t(d.malha)];
-            Uniformes u{vp * d.modelo, d.modelo, {d.cor[0], d.cor[1], d.cor[2], 1}};
+            Uniformes u{vp * d.modelo, d.modelo, {d.cor[0], d.cor[1], d.cor[2], d.brilho}};
             SDL_GPUBufferBinding bv{mg.vb, 0}, bi{mg.ib, 0};
             SDL_BindGPUVertexBuffers(rp, 0, &bv, 1);
             SDL_BindGPUIndexBuffer(rp, &bi, SDL_GPU_INDEXELEMENTSIZE_32BIT);

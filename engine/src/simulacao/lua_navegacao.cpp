@@ -1,5 +1,6 @@
-// Vocabulario de caminhos: navegacao{} na fase; jogo.rumo() e jogo.perto() nos comportamentos.
+// Vocabulario de espaco: navegacao{} na fase; jogo.rumo(), jogo.perto() e jogo.no_feixe() nos comportamentos.
 #include "lua_apoio.h"
+#include "matematica.h"
 #include <cmath>
 
 namespace {
@@ -68,6 +69,30 @@ int l_perto(lua_State* L) {
     return 1;
 }
 
+// jogo.no_feixe(eu) -> true se o feixe do farol{} esta passando pelo objeto neste passo.
+// Muda a partida, entao usa a matematica propria (igual em toda maquina), nao a conta do desenho.
+// Vale o miolo do feixe (onde ele aparece claro), nao a beirada esmaecida. Nao olha o combustivel.
+int l_no_feixe(lua_State* L) {
+    Mundo& m = mundo(L);
+    Objeto& o = objeto_arg(L, 1);
+    const Farol& f = m.farol;
+    bool dentro = false;
+    if (f.existe) {
+        Vetor origem = f.pos;
+        for (const Objeto& x : m.estado.objetos)
+            if (x.nome == f.objeto) origem = m.fisica.posicao(x.corpo);
+        const Vetor p = m.fisica.posicao(o.corpo);
+        const double dx = p.x - origem.x, dy = p.y - origem.y, dz = p.z - origem.z;
+        const double dist = std::sqrt(dx * dx + dy * dy + dz * dz);
+        const double ang = double(m.estado.passo) * PASSO_SEGUNDOS * f.giro, ci = mat::cos(f.inclinacao);
+        const double cosang = (dx * mat::cos(ang) * ci + dy * mat::sen(f.inclinacao) + dz * mat::sen(ang) * ci) / dist;
+        const double beira = mat::cos(f.abertura), miolo = beira + (1 - beira) * 0.35 * 0.5;  // 0.35: como no shader
+        dentro = dist > 0.001 && dist <= f.alcance && cosang >= miolo;
+    }
+    lua_pushboolean(L, dentro);
+    return 1;
+}
+
 }  // namespace
 
 void instalar_navegacao(lua_State* L) {
@@ -75,5 +100,6 @@ void instalar_navegacao(lua_State* L) {
     lua_getglobal(L, "jogo");
     lua_pushcfunction(L, l_rumo), lua_setfield(L, -2, "rumo");
     lua_pushcfunction(L, l_perto), lua_setfield(L, -2, "perto");
+    lua_pushcfunction(L, l_no_feixe), lua_setfield(L, -2, "no_feixe");
     lua_pop(L, 1);
 }

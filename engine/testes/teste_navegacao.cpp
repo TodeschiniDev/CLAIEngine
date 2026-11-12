@@ -90,6 +90,18 @@ void testes_navegacao() {
         avancar_um(j);
         checar(contem(j.mundo.registro.ultimas(1), "perto: b a"), j.mundo.registro.ultimas(1));
     });
+    teste("jogo.no_feixe: o feixe do farol passa pelo objeto e depois sai", [] {
+        Jogo j;
+        preparar(j, "comportamento('alvo', function(eu) jogo.definir(eu, 'luz', jogo.no_feixe(eu) and 1 or 0) end) "
+                    "chao {} farol { y = 5, alcance = 30, giro = 1, abertura = 0.3, inclinacao = -0.6 } "
+                    "esfera { nome = 'alvo', x = 7, y = 0.5, z = 0, parado = true, comportamento = 'alvo' } "
+                    "esfera { nome = 'longe', x = 60, y = 0.5, z = 0, parado = true, comportamento = 'alvo' }");
+        avancar_um(j);  // passo 0: o feixe aponta para +x, descendo: pega o alvo a 7 m
+        checar(achar(j.mundo, "alvo")->valores["luz"].numero == 1, "feixe apontado para o alvo nao acertou");
+        checar(achar(j.mundo, "longe")->valores["luz"].numero == 0, "acertou alem do alcance");
+        avancar(j, 180);  // 3 s a 1 rad/s: o feixe virou para o outro lado
+        checar(achar(j.mundo, "alvo")->valores["luz"].numero == 0, "feixe virado para o outro lado ainda acerta");
+    });
     teste("erros claros de navegacao", [] {
         Jogo j;
         std::string e = erro_de([&] {

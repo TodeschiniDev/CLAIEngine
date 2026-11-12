@@ -56,6 +56,7 @@ struct Mundo {
     std::vector<Luz> luzes;
     Farol farol;
     std::vector<Painel> paineis;
+    std::vector<Enfeite> enfeites;
     // Numeros do jogo que o dono muda sem programar (ajustes.lua). Fixos durante a partida.
     std::map<std::string, Valor> ajustes;
     Textos textos;

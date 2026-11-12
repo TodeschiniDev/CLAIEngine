@@ -34,6 +34,8 @@ int l_luz(lua_State* L) {
     ler_cor(L, l.cor);
     l.alcance = campo_num(L, "alcance", l.alcance);
     l.intensidade = campo_num(L, "intensidade", l.intensidade);
+    l.borda = campo_num(L, "borda", l.borda);
+    if (l.borda < 0 || l.borda > 1) luaL_error(L, "luz{}: borda de 0 a 1");
     l.combustivel = campo_texto(L, "combustivel");
     l.reserva = campo_num(L, "reserva", l.reserva);
     m.luzes.push_back(l);
@@ -56,6 +58,23 @@ int l_farol(lua_State* L) {
     f.inclinacao = campo_num(L, "inclinacao", f.inclinacao);
     f.combustivel = campo_texto(L, "combustivel");
     f.reserva = campo_num(L, "reserva", f.reserva);
+    return 0;
+}
+
+// enfeite { objeto = "faroleiro_1", forma = "esfera" | "caixa", tamanho = 0.1, x, y, z (desvio), cor, brilho = 1 }
+int l_enfeite(lua_State* L) {
+    exigir_carregando(L, "enfeite");
+    Enfeite e;
+    e.objeto = campo_texto(L, "objeto");
+    if (e.objeto.empty()) luaL_error(L, "enfeite{} precisa de objeto. Exemplo: enfeite { objeto = \"heroi\", y = 0.5 }");
+    std::string forma = campo_texto(L, "forma", "caixa");
+    if (forma != "caixa" && forma != "esfera") luaL_error(L, "enfeite{}: forma e \"caixa\" ou \"esfera\"");
+    e.forma = forma == "esfera" ? Forma::esfera : Forma::caixa;
+    e.tamanho = campo_num(L, "tamanho", e.tamanho);
+    e.desvio = {campo_num(L, "x", 0), campo_num(L, "y", 0), campo_num(L, "z", 0)};
+    ler_cor(L, e.cor);
+    e.brilho = campo_num(L, "brilho", 0);
+    mundo(L).enfeites.push_back(e);
     return 0;
 }
 
@@ -85,4 +104,5 @@ void instalar_ambiente(lua_State* L) {
     lua_register(L, "luz", l_luz);
     lua_register(L, "farol", l_farol);
     lua_register(L, "painel", l_painel);
+    lua_register(L, "enfeite", l_enfeite);
 }
