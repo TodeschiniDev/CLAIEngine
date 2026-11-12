@@ -2,6 +2,8 @@
 #include "lua_apoio.h"
 #include <string>
 
+void ler_valores(lua_State* L, Objeto& o);  // lua_valores.cpp
+
 namespace {
 
 // --- vocabulario da fase ---
@@ -24,6 +26,7 @@ Objeto ler_objeto(lua_State* L, Forma f, const char* exemplo, bool nome_obrigato
     o.meia_altura = campo_num(L, f == Forma::esfera ? "raio" : "tamanho", 0.5);
     if (o.meia_altura <= 0) luaL_error(L, "'%s' precisa ser maior que zero", f == Forma::esfera ? "raio" : "tamanho");
     o.origem = {campo_num(L, "x", 0), campo_num(L, "y", 0), campo_num(L, "z", 0)};
+    ler_valores(L, o);
     return o;
 }
 

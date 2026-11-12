@@ -33,10 +33,11 @@ struct Iluminacao {
 struct ControleJogador {
     bool frente = false, tras = false, esquerda = false, direita = false;
     bool pular = false;
+    bool acao = false;  // pegar, soltar, usar (vale um passo, como o pulo)
 };
 
 // Teclado, mouse e controle desde o ultimo quadro.
-// Jogador 1: WASD + Espaco. Jogador 2: controle (alavanca esquerda + A) ou, sem controle, setas + Enter.
+// Jogador 1: WASD + Espaco, F age. Jogador 2: controle (alavanca esquerda + A, X/quadrado age) ou setas + Enter, Shift direito age.
 struct Controles {
     ControleJogador jogador[2];
     bool controle_ligado = false;

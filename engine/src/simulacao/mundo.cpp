@@ -51,7 +51,14 @@ uint64_t impressao(const Mundo& m) {
     };
     bytes(&m.estado.passo, sizeof m.estado.passo);
     bytes(&m.estado.sorteio.s, sizeof m.estado.sorteio.s);
-    for (const Objeto& o : m.estado.objetos) bytes(o.nome.data(), o.nome.size());
+    for (const Objeto& o : m.estado.objetos) {
+        bytes(o.nome.data(), o.nome.size());
+        for (const auto& [chave, v] : o.valores) {
+            bytes(chave.data(), chave.size());
+            if (v.texto) bytes(v.str.data(), v.str.size());
+            else bytes(&v.numero, sizeof v.numero);
+        }
+    }
     std::string f = m.fisica.salvar();
     bytes(f.data(), f.size());
     return h;

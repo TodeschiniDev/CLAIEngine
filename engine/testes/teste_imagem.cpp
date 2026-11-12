@@ -107,6 +107,25 @@ void testes_imagem() {
         }
         checar(e.find("luz{} so pode aparecer na fase") != std::string::npos, e);
     });
+    teste("luz enfraquece e apaga com o combustivel", [] {
+        Jogo j;
+        j.scripts.rodar_texto("chao {} esfera { nome = 'l', y = 1, parado = true, valores = { oleo = 10 } } "
+                              "luz { objeto = 'l', intensidade = 2, combustivel = 'oleo', reserva = 20 } "
+                              "farol { objeto = 'l', intensidade = 4, combustivel = 'oleo', reserva = 5 }",
+                              "f.lua", j.mundo);
+        Iluminacao l = montar_luz(j.mundo);
+        checar(l.pontos[0].intensidade == 1.0f && l.farol_intensidade == 4.0f, "metade da reserva / acima da reserva");
+        achar(j.mundo, "l")->valores["oleo"].numero = 0;
+        l = montar_luz(j.mundo);
+        checar(l.pontos[0].intensidade == 0 && l.farol_intensidade == 0, "sem oleo devia apagar");
+    });
+    teste("botao de acao vira comando", [] {
+        Vista v;
+        bool andando = false;
+        ControleJogador c;
+        c.acao = c.frente = true;
+        checar(comando_do_jogador(c, v, andando) == "acao", comando_do_jogador(c, v, andando));
+    });
     teste("cena tem um desenho por objeto, com forma e cor", [] {
         auto j = partida();
         auto cena = montar_cena(j->mundo, {7, 9});

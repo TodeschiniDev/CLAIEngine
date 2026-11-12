@@ -27,6 +27,18 @@ void posicao_da_luz(const Mundo& m, const std::string& objeto, const Vetor& fixa
         if (!objeto.empty() && o.nome == objeto) p = m.fisica.posicao(o.corpo);
     r[0] = float(p.x), r[1] = float(p.y), r[2] = float(p.z);
 }
+// Forca da luz pelo combustivel do objeto: 1 com folga, cai abaixo da reserva, 0 sem combustivel.
+float forca(const Mundo& m, const std::string& objeto, const std::string& combustivel, double reserva) {
+    if (combustivel.empty()) return 1;
+    for (const Objeto& o : m.estado.objetos) {
+        if (o.nome != objeto) continue;
+        auto it = o.valores.find(combustivel);
+        if (it == o.valores.end() || it->second.texto) return 1;
+        double f = reserva > 0 ? it->second.numero / reserva : (it->second.numero > 0 ? 1 : 0);
+        return float(std::fmax(0.0, std::fmin(1.0, f)));
+    }
+    return 1;
+}
 }  // namespace
 
 Iluminacao montar_luz(const Mundo& m) {
@@ -40,7 +52,7 @@ Iluminacao montar_luz(const Mundo& m) {
         Iluminacao::Ponto& p = l.pontos[l.n_pontos++];
         posicao_da_luz(m, z.objeto, z.pos, p.pos);
         for (int i = 0; i < 3; i++) p.cor[i] = z.cor[i];
-        p.alcance = float(z.alcance), p.intensidade = float(z.intensidade);
+        p.alcance = float(z.alcance), p.intensidade = float(z.intensidade) * forca(m, z.objeto, z.combustivel, z.reserva);
     }
     if (m.farol.existe) {
         const Farol& f = m.farol;
@@ -51,7 +63,7 @@ Iluminacao montar_luz(const Mundo& m) {
         l.farol_dir[0] = std::cos(ang) * ci, l.farol_dir[1] = std::sin(float(f.inclinacao)), l.farol_dir[2] = std::sin(ang) * ci;
         l.farol_cos = std::cos(float(f.abertura)), l.farol_alcance = float(f.alcance);
         for (int i = 0; i < 3; i++) l.farol_cor[i] = f.cor[i];
-        l.farol_intensidade = float(f.intensidade);
+        l.farol_intensidade = float(f.intensidade) * forca(m, f.objeto, f.combustivel, f.reserva);
     }
     return l;
 }
@@ -69,6 +81,7 @@ std::unique_ptr<Jogo> nova_partida(const std::string& pasta, std::string& erro) 
 
 std::string comando_do_jogador(const ControleJogador& c, const Vista& v, bool& andando) {
     if (c.pular) return "pular";
+    if (c.acao) return "acao";
     float frente = float(c.frente) - float(c.tras), lado = float(c.direita) - float(c.esquerda);
     if (frente == 0 && lado == 0) {
         if (!andando) return "";

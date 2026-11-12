@@ -94,7 +94,7 @@ int janela(const ConfigJogo& cfg) {
             for (int k = 0; k < 2; k++) {
                 if (comandos[k].empty()) continue;
                 j->fila.push_back({0, k + 1, comandos[k]});
-                if (c.jogador[k].pular) comandos[k].clear();  // pulo vale um passo so
+                if (c.jogador[k].pular || c.jogador[k].acao) comandos[k].clear();  // vale um passo so
             }
             try {
                 avancar_um(*j);

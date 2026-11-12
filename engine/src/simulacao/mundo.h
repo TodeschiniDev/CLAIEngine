@@ -4,8 +4,16 @@
 #include "registro.h"
 #include "sorteio.h"
 #include <cstdint>
+#include <map>
 #include <string>
 #include <vector>
+
+// Valor guardado num objeto pelos comportamentos (numero ou texto). Faz parte do estado.
+struct Valor {
+    bool texto = false;
+    double numero = 0;
+    std::string str;
+};
 
 struct Objeto {
     std::string nome;
@@ -16,6 +24,7 @@ struct Objeto {
     float cor[3] = {0.8f, 0.8f, 0.8f};
     bool movel = true;
     Vetor origem;                 // onde nasceu (recriar corpos parados ao restaurar)
+    std::map<std::string, Valor> valores;  // jogo.valor / jogo.definir (ordem fixa: por nome)
 };
 
 // Entrada de um jogador, valida em um passo. Junto com a semente, e o que decide a partida.
@@ -44,6 +53,9 @@ struct Luz {
     Vetor pos;
     float cor[3] = {1, 0.85f, 0.6f};
     double alcance = 5, intensidade = 1;
+    // Opcional: nome de um valor do objeto (ex.: "oleo"). Abaixo de 'reserva' a luz enfraquece; em 0, apaga.
+    std::string combustivel;
+    double reserva = 20;
 };
 // Farol: feixe que gira em volta do eixo vertical. Angulo vem do passo (igual em todas as maquinas).
 struct Farol {
@@ -52,6 +64,8 @@ struct Farol {
     Vetor pos;
     float cor[3] = {1, 0.9f, 0.6f};
     double alcance = 30, intensidade = 3, abertura = 0.35, giro = 0.8, inclinacao = -0.12;  // radianos, rad/s
+    std::string combustivel;  // como na Luz
+    double reserva = 20;
 };
 struct Ambiente {
     float ceu[3] = {0.55f, 0.7f, 0.85f};

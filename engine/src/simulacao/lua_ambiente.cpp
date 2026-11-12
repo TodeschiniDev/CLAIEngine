@@ -43,7 +43,7 @@ int l_ambiente(lua_State* L) {
     return 0;
 }
 
-// luz { objeto = "faroleiro_1" ou x, y, z, cor = {...}, alcance = 5, intensidade = 1 }
+// luz { objeto = "faroleiro_1" ou x, y, z, cor = {...}, alcance = 5, intensidade = 1, combustivel = "oleo", reserva = 20 }
 int l_luz(lua_State* L) {
     exigir_carregando(L, "luz");
     Mundo& m = mundo(L);
@@ -54,11 +54,13 @@ int l_luz(lua_State* L) {
     ler_cor(L, l.cor);
     l.alcance = campo_num(L, "alcance", l.alcance);
     l.intensidade = campo_num(L, "intensidade", l.intensidade);
+    l.combustivel = campo_texto(L, "combustivel");
+    l.reserva = campo_num(L, "reserva", l.reserva);
     m.luzes.push_back(l);
     return 0;
 }
 
-// farol { objeto = "farol_lampada" ou x, y, z, cor, alcance, intensidade, abertura, giro, inclinacao }
+// farol { objeto = "farol_lampada" ou x, y, z, cor, alcance, intensidade, abertura, giro, inclinacao, combustivel, reserva }
 int l_farol(lua_State* L) {
     exigir_carregando(L, "farol");
     Farol& f = mundo(L).farol;
@@ -72,6 +74,8 @@ int l_farol(lua_State* L) {
     f.abertura = campo_num(L, "abertura", f.abertura);
     f.giro = campo_num(L, "giro", f.giro);
     f.inclinacao = campo_num(L, "inclinacao", f.inclinacao);
+    f.combustivel = campo_texto(L, "combustivel");
+    f.reserva = campo_num(L, "reserva", f.reserva);
     return 0;
 }
 

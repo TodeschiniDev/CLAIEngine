@@ -42,6 +42,10 @@ std::string onde(Jogo& j, const std::string& nome) {
     std::string r = nome + buf;
     if (j.mundo.fisica.apoiado(o->corpo, o->meia_altura)) r += " apoiado";
     if (j.mundo.fisica.dormindo(o->corpo)) r += " dormindo";
+    for (const auto& [chave, v] : o->valores) {
+        std::snprintf(buf, sizeof buf, "%.4g", v.numero);
+        r += " " + chave + "=" + (v.texto ? v.str : std::string(buf));
+    }
     return r;
 }
 

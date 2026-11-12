@@ -30,11 +30,14 @@ Controles Video::controles() {
             c.aviso += "controle desconectado\n";
         }
         if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && e.gbutton.button == SDL_GAMEPAD_BUTTON_SOUTH) c.jogador[1].pular = true;
+        if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && e.gbutton.button == SDL_GAMEPAD_BUTTON_WEST) c.jogador[1].acao = true;
         if (e.type != SDL_EVENT_KEY_DOWN || e.key.repeat) continue;
         switch (e.key.key) {
             case SDLK_ESCAPE: c.fechar = true; break;
             case SDLK_SPACE: c.jogador[0].pular = true; break;
             case SDLK_RETURN: c.jogador[1].pular = true; break;
+            case SDLK_F: c.jogador[0].acao = true; break;
+            case SDLK_RSHIFT: c.jogador[1].acao = true; break;
             case SDLK_P: c.pausar = true; break;
             case SDLK_R: c.recomecar = true; break;
             case SDLK_F12: c.foto = true; break;
