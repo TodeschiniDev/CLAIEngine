@@ -5,6 +5,7 @@
 
 namespace {
 SDL_Gamepad* controle = nullptr;  // o SDL fecha ao encerrar (SDL_Quit)
+int alavanca_menu = 0;            // -1 cima, 0 meio, 1 baixo (para andar no menu uma vez por empurrao)
 }
 
 Controles Video::controles() {
@@ -29,13 +30,29 @@ Controles Video::controles() {
             SDL_CloseGamepad(controle), controle = nullptr;
             c.aviso += "controle desconectado\n";
         }
-        if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && e.gbutton.button == SDL_GAMEPAD_BUTTON_SOUTH) c.jogador[1].pular = true;
+        if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) {
+            switch (e.gbutton.button) {
+                case SDL_GAMEPAD_BUTTON_SOUTH: c.jogador[1].pular = c.confirmar = true; break;
+                case SDL_GAMEPAD_BUTTON_START: c.pausar = true; break;
+                case SDL_GAMEPAD_BUTTON_DPAD_UP: c.menu_cima = true; break;
+                case SDL_GAMEPAD_BUTTON_DPAD_DOWN: c.menu_baixo = true; break;
+                default: break;
+            }
+        }
+        // Alavanca esquerda tambem anda no menu: conta quando passa do meio para cima ou para baixo.
+        if (e.type == SDL_EVENT_GAMEPAD_AXIS_MOTION && e.gaxis.axis == SDL_GAMEPAD_AXIS_LEFTY) {
+            int agora = e.gaxis.value < -20000 ? -1 : (e.gaxis.value > 20000 ? 1 : 0);
+            if (agora != alavanca_menu) c.menu_cima = c.menu_cima || agora < 0, c.menu_baixo = c.menu_baixo || agora > 0;
+            alavanca_menu = agora;
+        }
         if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && e.gbutton.button == SDL_GAMEPAD_BUTTON_WEST) c.jogador[1].acao = true;
         if (e.type != SDL_EVENT_KEY_DOWN || e.key.repeat) continue;
         switch (e.key.key) {
-            case SDLK_ESCAPE: c.fechar = true; break;
-            case SDLK_SPACE: c.jogador[0].pular = true; break;
-            case SDLK_RETURN: c.jogador[1].pular = true; break;
+            case SDLK_ESCAPE: c.pausar = true; break;
+            case SDLK_SPACE: c.jogador[0].pular = c.confirmar = true; break;
+            case SDLK_RETURN: c.jogador[1].pular = c.confirmar = true; break;
+            case SDLK_UP: case SDLK_W: c.menu_cima = true; break;
+            case SDLK_DOWN: case SDLK_S: c.menu_baixo = true; break;
             case SDLK_F: c.jogador[0].acao = true; break;
             case SDLK_RSHIFT: c.jogador[1].acao = true; break;
             case SDLK_P: c.pausar = true; break;

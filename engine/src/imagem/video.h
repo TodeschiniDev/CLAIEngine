@@ -60,7 +60,8 @@ struct Controles {
     bool girar_esq = false, girar_dir = false;                // Q, E (seguradas)
     float girar = 0;                                          // alavanca direita do controle (-1 a 1)
     std::string aviso;                                        // ex.: controle conectado (para o dono ver)
-    bool pausar = false, recomecar = false, foto = false;     // P, R, F12 (apertadas)
+    bool pausar = false, recomecar = false, foto = false;     // P/Esc/Start, R, F12 (apertadas)
+    bool menu_cima = false, menu_baixo = false, confirmar = false;  // setas/W/S/direcional; Enter/Espaco/A
     float roda = 0;                                           // roda do mouse
 };
 

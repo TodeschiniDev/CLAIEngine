@@ -1,5 +1,6 @@
 #include "comandos.h"
 #include <algorithm>
+#include <filesystem>
 #include <cstdio>
 #include <fstream>
 #include <sstream>
@@ -113,9 +114,16 @@ std::string gravar_replay(Jogo& j, const std::string& nome) {
 
 void carregar(Jogo& j, const std::string& pasta) {
     j.pasta = pasta;
+    // ajustes.lua (opcional): numeros que o dono muda; vem antes, para os outros arquivos ja os verem.
+    const std::string caminho_ajustes = pasta + "/ajustes.lua";
+    std::string ajustes = std::filesystem::exists(caminho_ajustes) ? ler_arquivo(caminho_ajustes) : "";
     std::string comportamentos = ler_arquivo(pasta + "/comportamentos.lua");
     std::string fase = ler_arquivo(pasta + "/fase.lua");
     j.gravacao.fase = impressao_texto(impressao_texto(1469598103934665603ull, comportamentos), fase);
+    if (!ajustes.empty()) {
+        j.gravacao.fase = impressao_texto(j.gravacao.fase, ajustes);  // replay sabe se os ajustes mudaram
+        j.scripts.rodar_texto(ajustes, "ajustes.lua", j.mundo);
+    }
     j.scripts.rodar_texto(comportamentos, "comportamentos.lua", j.mundo);
     j.scripts.rodar_texto(fase, "fase.lua", j.mundo);
     j.mundo.carregando = false;

@@ -1,4 +1,5 @@
 // Valores guardados nos objetos: jogo.valor(eu, "oleo"), jogo.definir(eu, "oleo", 80), e valores = {...} na criacao.
+// Ajustes do jogo: ajustes{...} (arquivo ajustes.lua) e jogo.ajuste("NOME").
 // E onde mora o que o comportamento precisa lembrar (o Lua nao guarda estado proprio).
 #include "lua_apoio.h"
 
@@ -34,6 +35,32 @@ int l_definir(lua_State* L) {
     return 0;
 }
 
+// ajustes { VELOCIDADE = 2.5, ... }: so ao carregar (arquivo ajustes.lua do jogo).
+int l_ajustes(lua_State* L) {
+    Mundo& m = mundo(L);
+    if (!m.carregando) luaL_error(L, "ajustes{} so pode aparecer ao carregar (ajustes.lua)");
+    luaL_checktype(L, 1, LUA_TTABLE);
+    lua_pushnil(L);
+    while (lua_next(L, 1)) {
+        if (lua_type(L, -2) != LUA_TSTRING) luaL_error(L, "ajustes{ NOME = valor }: os nomes precisam ser texto");
+        const char* chave = lua_tostring(L, -2);
+        m.ajustes[chave] = ler_valor(L, -1, chave);
+        lua_pop(L, 1);
+    }
+    return 0;
+}
+
+// jogo.ajuste("NOME") -> o valor do ajustes.lua. Nome que nao existe e erro (pega erro de digitacao).
+int l_ajuste(lua_State* L) {
+    Mundo& m = mundo(L);
+    const char* nome = luaL_checkstring(L, 1);
+    auto it = m.ajustes.find(nome);
+    if (it == m.ajustes.end()) luaL_error(L, "ajuste '%s' nao existe (confira o ajustes.lua)", nome);
+    if (it->second.texto) lua_pushstring(L, it->second.str.c_str());
+    else lua_pushnumber(L, it->second.numero);
+    return 1;
+}
+
 }  // namespace
 
 // Le o campo valores = { oleo = 100, dono = "x" } da tabela no indice 1 (criacao de objeto).
@@ -52,8 +79,10 @@ void ler_valores(lua_State* L, Objeto& o) {
 }
 
 void instalar_valores(lua_State* L) {
+    lua_register(L, "ajustes", l_ajustes);
     lua_getglobal(L, "jogo");
     lua_pushcfunction(L, l_valor), lua_setfield(L, -2, "valor");
     lua_pushcfunction(L, l_definir), lua_setfield(L, -2, "definir");
+    lua_pushcfunction(L, l_ajuste), lua_setfield(L, -2, "ajuste");
     lua_pop(L, 1);
 }

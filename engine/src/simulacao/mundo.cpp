@@ -51,6 +51,7 @@ uint64_t impressao(const Mundo& m) {
     };
     bytes(&m.estado.passo, sizeof m.estado.passo);
     bytes(&m.estado.sorteio.s, sizeof m.estado.sorteio.s);
+    bytes(m.estado.fim.data(), m.estado.fim.size());
     for (const Objeto& o : m.estado.objetos) {
         bytes(o.nome.data(), o.nome.size());
         for (const auto& [chave, v] : o.valores) {
@@ -78,4 +79,26 @@ void construir_navegacao(Mundo& m) {
     std::string erro = m.navegacao.construir(caixas, m.config_navegacao);
     if (!erro.empty()) throw std::runtime_error("navegacao{}: " + erro);
     m.registro.anotar(0, "mapa de caminhos: " + std::to_string(m.navegacao.poligonos()) + " poligonos");
+}
+
+std::string Textos::operator()(const std::string& chave) const {
+    for (const std::string& i : {idioma, std::string("pt")}) {
+        auto t = por_idioma.find(i);
+        if (t == por_idioma.end()) continue;
+        auto x = t->second.find(chave);
+        if (x != t->second.end()) return x->second;
+    }
+    return chave;
+}
+
+bool Textos::tem(const std::string& chave) const {
+    auto t = por_idioma.find("pt");
+    return t != por_idioma.end() && t->second.count(chave) > 0;
+}
+
+Textos::Textos() {
+    por_idioma["pt"] = {{"pausado", "Pausado"}, {"continuar", "Continuar"}, {"recomecar", "Recomeçar"},
+                        {"sair", "Sair"}, {"jogar_de_novo", "Jogar de novo"}};
+    por_idioma["en"] = {{"pausado", "Paused"}, {"continuar", "Continue"}, {"recomecar", "Restart"},
+                        {"sair", "Quit"}, {"jogar_de_novo", "Play again"}};
 }

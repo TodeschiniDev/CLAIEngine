@@ -18,6 +18,7 @@ uint64_t impressao_criar();  // teste_criar.cpp
 void testes_navegacao();  // teste_navegacao.cpp
 void testes_valores();  // teste_valores.cpp
 void testes_som();  // teste_som.cpp
+void testes_partida();  // teste_partida.cpp
 uint64_t impressao_navegacao();  // teste_navegacao.cpp
 void testes_imagem();  // teste_imagem.cpp
 int fotos_de_referencia(const std::string& modo);  // teste_imagem.cpp
@@ -230,6 +231,7 @@ int main(int argc, char** argv) {
     testes_navegacao();
     testes_valores();
     testes_som();
+    testes_partida();
     testes_imagem();
 
     if (falhas) std::printf("%d de %d falharam\n", falhas, total);
