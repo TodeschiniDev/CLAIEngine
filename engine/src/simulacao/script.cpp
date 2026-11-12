@@ -34,7 +34,7 @@ void checar_sem_estado(lua_State* L, int idx, const char* nome, int profundidade
         lua_pop(L, 1);
         if (!ok)
             luaL_error(L, "comportamento '%s' usa a variavel '%s' de fora dele. O Lua nao guarda estado: "
-                          "guarde dados nos componentes do objeto, ou use 'local %s <const> = ...' para constantes",
+                          "guarde dados nos valores do objeto (jogo.definir), ou use 'local %s <const> = ...' para constantes",
                        nome, var, var);
     }
 }

@@ -1,4 +1,4 @@
-// Vocabulario de apresentacao na fase: ambiente{}, luz{}, farol{}. Nao muda a partida.
+// Vocabulario de apresentacao na fase: ambiente{}, luz{}, farol{}, painel{}. Nao muda a partida.
 #include "lua_apoio.h"
 #include <cstring>
 
@@ -79,10 +79,30 @@ int l_farol(lua_State* L) {
     return 0;
 }
 
+// painel { objeto = "farol_lampada", valor = "oleo", rotulo = "Oleo", maximo = 100, x, y, largura, cor }
+int l_painel(lua_State* L) {
+    exigir_carregando(L, "painel");
+    Painel p;
+    p.objeto = campo_texto(L, "objeto");
+    p.valor = campo_texto(L, "valor");
+    if (p.objeto.empty() || p.valor.empty())
+        luaL_error(L, "painel{} precisa de objeto e valor. Exemplo: painel { objeto = \"farol\", valor = \"oleo\" }");
+    p.rotulo = campo_texto(L, "rotulo");
+    p.maximo = campo_num(L, "maximo", p.maximo);
+    p.x = campo_num(L, "x", p.x);
+    p.y = campo_num(L, "y", p.y);
+    p.largura = campo_num(L, "largura", p.largura);
+    ler_cor(L, p.cor);
+    if (p.maximo <= 0) luaL_error(L, "painel{}: maximo precisa ser maior que zero");
+    mundo(L).paineis.push_back(p);
+    return 0;
+}
+
 }  // namespace
 
 void instalar_ambiente(lua_State* L) {
     lua_register(L, "ambiente", l_ambiente);
     lua_register(L, "luz", l_luz);
     lua_register(L, "farol", l_farol);
+    lua_register(L, "painel", l_painel);
 }

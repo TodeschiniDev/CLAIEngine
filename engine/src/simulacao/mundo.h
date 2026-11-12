@@ -67,6 +67,12 @@ struct Farol {
     std::string combustivel;  // como na Luz
     double reserva = 20;
 };
+// Painel na tela: rotulo e barra de um valor de um objeto (ex.: o oleo da lampada). Posicao em fracao da tela.
+struct Painel {
+    std::string objeto, valor, rotulo;
+    double maximo = 100, x = 0.03, y = 0.04, largura = 0.22;
+    float cor[3] = {1, 0.8f, 0.4f};
+};
 struct Ambiente {
     float ceu[3] = {0.55f, 0.7f, 0.85f};
     float nevoa[3] = {0.55f, 0.7f, 0.85f};
@@ -81,6 +87,7 @@ struct Mundo {
     Ambiente ambiente;
     std::vector<Luz> luzes;
     Farol farol;
+    std::vector<Painel> paineis;
     // Mapa de caminhos: feito ao fim do carregamento, com os objetos parados (nao muda depois).
     ConfigNavegacao config_navegacao;
     Navegacao navegacao;

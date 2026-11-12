@@ -68,6 +68,30 @@ Iluminacao montar_luz(const Mundo& m) {
     return l;
 }
 
+Tela montar_tela(const Mundo& m, int largura, int altura) {
+    Tela t;
+    const float L = float(largura), A = float(altura), letra = A * 0.035f;
+    for (const Painel& p : m.paineis) {
+        double v = 0;
+        for (const Objeto& o : m.estado.objetos) {
+            auto it = o.valores.find(p.valor);
+            if (o.nome == p.objeto && it != o.valores.end() && !it->second.texto) v = it->second.numero;
+        }
+        const float x = float(p.x) * L, y = float(p.y) * A, w = float(p.largura) * L, h = letra * 0.45f;
+        const float frac = float(std::fmax(0.0, std::fmin(1.0, v / p.maximo)));
+        Tela::Texto tx;
+        tx.x = x, tx.y = y, tx.tamanho = letra, tx.texto = p.rotulo;
+        for (int i = 0; i < 3; i++) tx.cor[i] = p.cor[i];
+        tx.cor[3] = 0.9f;
+        t.textos.push_back(tx);
+        Tela::Retangulo fundo{x, y + letra * 1.25f, w, h, {0, 0, 0, 0.55f}};
+        Tela::Retangulo cheio{x, y + letra * 1.25f, w * frac, h, {p.cor[0], p.cor[1], p.cor[2], 0.85f}};
+        t.retangulos.push_back(fundo);
+        t.retangulos.push_back(cheio);
+    }
+    return t;
+}
+
 std::unique_ptr<Jogo> nova_partida(const std::string& pasta, std::string& erro) {
     auto j = std::make_unique<Jogo>();
     try {

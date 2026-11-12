@@ -14,6 +14,7 @@ const std::string VERT_SPV = CLAI_SHADERS_BIN "/cena.vert.spv", FRAG_SPV = CLAI_
 
 MalhasDaCena preparar(Video& v) {
     v.carregar_shaders(VERT_SPV, FRAG_SPV);
+    v.carregar_tela(CLAI_SHADERS_BIN "/tela.vert.spv", CLAI_SHADERS_BIN "/tela.frag.spv", CLAI_FONTE);
     MalhasDaCena m;
     m.cubo = v.enviar(cubo());
     m.esfera = v.enviar(esfera());
@@ -32,7 +33,8 @@ int foto_de_teste(const ConfigJogo& cfg, const std::string& saida, long passos) 
     auto j = nova_partida(cfg.pasta, erro);
     if (!j) throw std::runtime_error(erro);
     for (long i = 0; i < passos; i++) avancar_um(*j);
-    if (!salvar_png(saida, v.foto(320, 200, Vista{}, montar_cena(j->mundo, malhas), montar_luz(j->mundo))))
+    if (!salvar_png(saida, v.foto(320, 200, Vista{}, montar_cena(j->mundo, malhas), montar_luz(j->mundo),
+                                  montar_tela(j->mundo, 320, 200))))
         throw std::runtime_error("nao consegui gravar " + saida);
     avisar("foto salva: " + saida + " (passo " + std::to_string(passos) + ")");
     return 0;
@@ -68,7 +70,8 @@ int janela(const ConfigJogo& cfg) {
     auto tirar_foto = [&](const std::string& nome) {
         std::filesystem::create_directories(fotos_dir);
         std::string caminho = fotos_dir + "/" + nome + ".png";
-        salvar_png(caminho, v.foto(640, 400, vista, montar_cena(j->mundo, malhas), montar_luz(j->mundo)));
+        salvar_png(caminho, v.foto(640, 400, vista, montar_cena(j->mundo, malhas), montar_luz(j->mundo),
+                                    montar_tela(j->mundo, 640, 400)));
         return caminho;
     };
 
@@ -118,7 +121,9 @@ int janela(const ConfigJogo& cfg) {
             if (!vigia.mudados().empty()) recomecar("arquivo da fase mudou");
             ultima_vigia = agora;
         }
-        v.quadro(vista, montar_cena(j->mundo, malhas), montar_luz(j->mundo));
+        int jl = 0, ja = 0;
+        v.tamanho_janela(jl, ja);
+        v.quadro(vista, montar_cena(j->mundo, malhas), montar_luz(j->mundo), montar_tela(j->mundo, jl, ja));
     }
 }
 

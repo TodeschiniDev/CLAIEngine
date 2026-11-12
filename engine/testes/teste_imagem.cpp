@@ -24,6 +24,7 @@ struct Camara {
         video.carregar_shaders(CLAI_SHADERS_BIN "/cena.vert.spv", CLAI_SHADERS_BIN "/cena.frag.spv");
         malhas.cubo = video.enviar(cubo());
         malhas.esfera = video.enviar(esfera());
+        video.carregar_tela(CLAI_SHADERS_BIN "/tela.vert.spv", CLAI_SHADERS_BIN "/tela.frag.spv", CLAI_FONTE);
     }
 };
 Camara& camara() {
@@ -43,26 +44,35 @@ luz { objeto = "lanterna", alcance = 5, intensidade = 1.5 }
 farol { y = 3.2, alcance = 30, intensidade = 3, giro = 0.8 }
 )";
 
-Imagem foto_no_passo(long passos, bool noite = false) {
+// Painel com acento, sobre a noite: o tanque fica escondido debaixo do chao.
+const char* PAINEL = R"(
+caixa { nome = "tanque", y = -5, parado = true, valores = { oleo = 60 } }
+painel { objeto = "tanque", valor = "oleo", rotulo = "Óleo do farol", maximo = 100 }
+)";
+
+// cena: 0 = fase de teste (dados/), 1 = noite, 2 = noite com painel
+Imagem foto_no_passo(long passos, int cena = 0) {
     std::unique_ptr<Jogo> j;
-    if (noite) {
+    if (cena > 0) {
         j = std::make_unique<Jogo>();
         j->scripts.rodar_texto(NOITE, "noite.lua", j->mundo);
+        if (cena == 2) j->scripts.rodar_texto(PAINEL, "painel.lua", j->mundo);
         j->mundo.carregando = false;
     } else {
         j = partida();
     }
     for (long i = 0; i < passos; i++) avancar_um(*j);
-    return camara().video.foto(320, 200, Vista{}, montar_cena(j->mundo, camara().malhas), montar_luz(j->mundo));
+    return camara().video.foto(320, 200, Vista{}, montar_cena(j->mundo, camara().malhas), montar_luz(j->mundo),
+                               montar_tela(j->mundo, 320, 200));
 }
 
 const struct {
     const char* nome;
     long passo;
-    bool noite;
-} FOTOS[] = {{"fase_inicio", 0, false}, {"fase_passo_300", 300, false}, {"noite_0", 0, true}, {"noite_60", 60, true}};
+    int cena;
+} FOTOS[] = {{"fase_inicio", 0, 0}, {"fase_passo_300", 300, 0}, {"noite_0", 0, 1}, {"noite_60", 60, 1}, {"painel", 0, 2}};
 
-void conferir_foto(const std::string& nome, long passo, bool noite) {
+void conferir_foto(const std::string& nome, long passo, int noite) {
     Imagem atual = foto_no_passo(passo, noite);
     Imagem ref = ler_png(CLAI_TESTES_FOTOS "/" + nome + ".png");
     checar(!ref.rgba.empty(), "falta a referencia fotos/" + nome + ".png (rode testes --atualizar-fotos)");
@@ -81,10 +91,10 @@ int fotos_de_referencia(const std::string& modo) {
         for (const auto& f : FOTOS) {
             std::string c = CLAI_TESTES_FOTOS "/" + std::string(f.nome) + ".png";
             if (modo == "--atualizar-fotos") {
-                salvar_png(c, foto_no_passo(f.passo, f.noite));
+                salvar_png(c, foto_no_passo(f.passo, f.cena));
                 continue;
             }
-            Diferenca d = comparar(foto_no_passo(f.passo, f.noite), ler_png(c), 0);
+            Diferenca d = comparar(foto_no_passo(f.passo, f.cena), ler_png(c), 0);
             std::printf("%s: %d pixels diferentes, maior diferenca %d\n", f.nome, d.pixels, d.maior);
         }
         if (modo == "--atualizar-fotos") std::printf("%d fotos de referencia regravadas\n", int(std::size(FOTOS)));
@@ -93,7 +103,7 @@ int fotos_de_referencia(const std::string& modo) {
 
 void testes_imagem() {
     teste("noite: farol gira (fotos em passos diferentes mudam)", [] {
-        Diferenca d = comparar(foto_no_passo(0, true), foto_no_passo(60, true), 2);
+        Diferenca d = comparar(foto_no_passo(0, 1), foto_no_passo(60, 1), 2);
         checar(d.pixels > 200, "so " + std::to_string(d.pixels) + " pixels mudaram");
     });
     teste("noite: luz e ambiente so na fase", [] {
@@ -118,6 +128,16 @@ void testes_imagem() {
         achar(j.mundo, "l")->valores["oleo"].numero = 0;
         l = montar_luz(j.mundo);
         checar(l.pontos[0].intensidade == 0 && l.farol_intensidade == 0, "sem oleo devia apagar");
+    });
+    teste("fonte: acentos viram letras, o resto vira '?'", [] {
+        Fonte f;
+        f.carregar(CLAI_FONTE);
+        std::vector<Fonte::Vertice> v;
+        const float branco[4] = {1, 1, 1, 1};
+        f.escrever(v, "Óleo", 0, 0, 20, branco);
+        checar(v.size() == 24, "vertices: " + std::to_string(v.size()));
+        checar(f.largura("Ó", 20) != f.largura("?", 20) && f.largura("€", 20) == f.largura("?", 20), "acento errado");
+        checar(f.largura("Óleo", 40) > 1.9f * f.largura("Óleo", 20), "tamanho nao muda a largura");
     });
     teste("botao de acao vira comando", [] {
         Vista v;
@@ -172,6 +192,6 @@ void testes_imagem() {
         checar(std::abs(j->mundo.fisica.velocidade(c).x) < 0.2, "nao parou");
     });
     for (const auto& f : FOTOS)
-        teste((std::string("foto confere: ") + f.nome).c_str(), [&] { conferir_foto(f.nome, f.passo, f.noite); });
+        teste((std::string("foto confere: ") + f.nome).c_str(), [&] { conferir_foto(f.nome, f.passo, f.cena); });
 
 }

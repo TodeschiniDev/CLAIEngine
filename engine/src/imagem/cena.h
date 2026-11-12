@@ -12,6 +12,8 @@ struct MalhasDaCena {
 std::vector<Desenho> montar_cena(const Mundo& m, const MalhasDaCena& malhas);
 // Luzes da fase nas posicoes de agora; o feixe do farol gira conforme o passo.
 Iluminacao montar_luz(const Mundo& m);
+// Paineis da fase (texto e barra) para uma tela deste tamanho.
+Tela montar_tela(const Mundo& m, int largura, int altura);
 
 // Partida nova a partir dos arquivos da pasta. Erro na fase: devolve vazio e explica em 'erro'.
 std::unique_ptr<Jogo> nova_partida(const std::string& pasta, std::string& erro);

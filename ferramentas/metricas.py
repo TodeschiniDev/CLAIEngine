@@ -34,7 +34,7 @@ REGRAS = [
     (re.compile(r'#include\s*<Jolt/'), {"fisica.cpp"}, "so fisica.cpp ve o Jolt"),
     (re.compile(r'#include\s*"(lua|lauxlib|lualib)\.h"'), {"script.cpp", "lua_matematica.cpp", "lua_objetos.cpp", "lua_ambiente.cpp", "lua_navegacao.cpp", "lua_valores.cpp", "lua_apoio.h"}, "so script.cpp e os arquivos lua_* veem o Lua"),
     (re.compile(r'#include\s*"(Recast|Detour)\w*\.h"'), {"navegacao.cpp"}, "so navegacao.cpp ve o Recast e o Detour"),
-    (re.compile(r'#include\s*<SDL3/'), {"video.cpp", "entrada.cpp"}, "so video.cpp e entrada.cpp veem o SDL"),
+    (re.compile(r'#include\s*<SDL3/'), {"video.cpp", "entrada.cpp", "video_interno.h", "tela_gpu.cpp"}, "so video.cpp, video_interno.h, tela_gpu.cpp e entrada.cpp veem o SDL"),
 ]
 
 medidas = []  # dicionarios: nome, valor, unidade, limite, estado, detalhe

@@ -9,6 +9,10 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 if(NOT MSVC)
   add_compile_options(-ffp-contract=off)
 endif()
+# Codigo-fonte em UTF-8 (textos com acento, como "Óleo"), tambem no MSVC.
+if(MSVC)
+  add_compile_options(/utf-8)
+endif()
 set(CLAI_RAIZ ${CMAKE_CURRENT_SOURCE_DIR}/..)
 set(TERCEIROS ${CLAI_RAIZ}/terceiros)
 set(BAIXADOS ${CLAI_RAIZ}/.baixados)
@@ -63,7 +67,7 @@ else()
 endif()
 set(SHADERS_BIN ${CMAKE_CURRENT_BINARY_DIR}/shaders)
 file(MAKE_DIRECTORY ${SHADERS_BIN})
-foreach(s cena.vert cena.frag)
+foreach(s cena.vert cena.frag tela.vert tela.frag)
   add_custom_command(OUTPUT ${SHADERS_BIN}/${s}.spv
     COMMAND ${GLSLANG} -V ${CMAKE_CURRENT_SOURCE_DIR}/shaders/${s} -o ${SHADERS_BIN}/${s}.spv
     DEPENDS shaders/${s} VERBATIM)
@@ -80,11 +84,14 @@ target_link_libraries(claie PUBLIC claie_lua claie_recast Jolt SDL3::SDL3-static
 target_compile_features(claie PUBLIC cxx_std_20)
 if(NOT MSVC)
   target_compile_options(claie PUBLIC -ffp-contract=off)
+else()
+  target_compile_options(claie PUBLIC /utf-8)
 endif()
 if(WIN32)
   target_link_libraries(claie PUBLIC ws2_32)
 endif()
-target_compile_definitions(claie PUBLIC CLAI_SHADERS_BIN="${SHADERS_BIN}" CLAI_LAVAPIPE="${LAVAPIPE}")
+target_compile_definitions(claie PUBLIC CLAI_SHADERS_BIN="${SHADERS_BIN}" CLAI_LAVAPIPE="${LAVAPIPE}"
+  CLAI_FONTE="${TERCEIROS}/fontes/atkinson-hyperlegible/AtkinsonHyperlegible-Regular.ttf")
 add_dependencies(claie claie_shaders)
 
 # Testes da engine (so quando compilada sozinha).

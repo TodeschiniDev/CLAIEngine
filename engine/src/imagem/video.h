@@ -2,6 +2,7 @@
 #include "foto.h"
 #include "malhas.h"
 #include "matriz.h"
+#include "texto.h"
 #include <memory>
 #include <string>
 #include <vector>
@@ -29,6 +30,20 @@ struct Iluminacao {
     float farol_cor[3] = {1, 1, 1}, farol_intensidade = 0;
 };
 
+// Desenho por cima da cena (texto e barras), em pixels a partir do canto de cima a esquerda.
+struct Tela {
+    struct Texto {
+        float x = 0, y = 0, tamanho = 20, cor[4] = {1, 1, 1, 1};
+        std::string texto;  // UTF-8
+    };
+    struct Retangulo {
+        float x = 0, y = 0, l = 0, a = 0, cor[4] = {1, 1, 1, 1};
+    };
+    std::vector<Retangulo> retangulos;  // desenhados antes dos textos
+    std::vector<Texto> textos;
+    bool vazia() const { return retangulos.empty() && textos.empty(); }
+};
+
 // Um jogador: direcoes seguradas e pulo apertado neste quadro.
 struct ControleJogador {
     bool frente = false, tras = false, esquerda = false, direita = false;
@@ -49,7 +64,7 @@ struct Controles {
     float roda = 0;                                           // roda do mouse
 };
 
-// Unica porta para o SDL3/SDL_GPU (nada fora de video.cpp inclui o SDL).
+// Unica porta para o SDL3/SDL_GPU (so video.cpp, tela_gpu.cpp, video_interno.h e entrada.cpp incluem o SDL).
 // Modo teste: placa simulada (lavapipe), sem janela. Modo janela: placa de verdade.
 class Video {
 public:
@@ -62,11 +77,16 @@ public:
     std::string placa() const;
     void carregar_shaders(const std::string& vert_spv, const std::string& frag_spv);
     int enviar(const Malha& m);  // devolve o numero da malha
+    // Shaders da tela (tela.vert/frag) e a fonte: sem isto, a Tela nao e desenhada.
+    void carregar_tela(const std::string& vert_spv, const std::string& frag_spv, const std::string& fonte_ttf);
+    const Fonte& fonte() const;
 
     Imagem foto(int largura, int altura, const Vista& v, const std::vector<Desenho>& cena,
-                const Iluminacao& luz = Iluminacao{});
+                const Iluminacao& luz = Iluminacao{}, const Tela& tela = Tela{});
     void abrir_janela(int largura, int altura, const std::string& titulo);
-    void quadro(const Vista& v, const std::vector<Desenho>& cena, const Iluminacao& luz = Iluminacao{});
+    void tamanho_janela(int& largura, int& altura) const;  // em pixels
+    void quadro(const Vista& v, const std::vector<Desenho>& cena, const Iluminacao& luz = Iluminacao{},
+                const Tela& tela = Tela{});
     Controles controles();
 
 private:
