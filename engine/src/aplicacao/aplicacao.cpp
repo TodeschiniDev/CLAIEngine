@@ -1,6 +1,7 @@
 #include "aplicacao.h"
 #include "cena.h"
 #include "conversa.h"
+#include "som.h"
 #include "vigia.h"
 #include <chrono>
 #include <cmath>
@@ -47,6 +48,9 @@ int janela(const ConfigJogo& cfg) {
     auto j = nova_partida(cfg.pasta, erro);
     if (!j) throw std::runtime_error(erro);
     Conversa conversa(cfg.porta);
+    Som som;
+    if (std::string e = som.abrir(); !e.empty()) avisar("som desligado: " + e);
+    som.receitas(j->mundo.receitas_som);
     v.abrir_janela(1024, 640, cfg.titulo);
     avisar("janela aberta (placa: " + v.placa() + "). Jogador 1: WASD e Espaco. Jogador 2: controle "
            "(alavanca e A) ou setas e Enter. Q/E gira, roda aproxima, P pausa, R recomeca, F12 foto, Esc fecha.");
@@ -65,6 +69,7 @@ int janela(const ConfigJogo& cfg) {
         auto nova = nova_partida(cfg.pasta, e);
         if (!nova) return avisar("erro na fase (mantida a anterior): " + e);
         j = std::move(nova);
+        som.receitas(j->mundo.receitas_som);
         avisar(std::string(motivo) + ": fase recomecada");
     };
     auto tirar_foto = [&](const std::string& nome) {
@@ -106,6 +111,8 @@ int janela(const ConfigJogo& cfg) {
                 avisar(std::string("erro no script, jogo pausado: ") + e.what());
             }
         }
+        for (const std::string& s : j->mundo.sons_pendentes) som.tocar(s);
+        j->mundo.sons_pendentes.clear();
         conversa.atender(0, [&](const std::string& linha) {
             if (linha.rfind("foto", 0) == 0) {
                 std::string nome = linha.size() > 5 ? linha.substr(5) : "conversa";

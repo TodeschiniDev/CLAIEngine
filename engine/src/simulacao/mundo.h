@@ -73,6 +73,14 @@ struct Painel {
     double maximo = 100, x = 0.03, y = 0.04, largura = 0.22;
     float cor[3] = {1, 0.8f, 0.4f};
 };
+// Receita de som, definida na fase com som{} (o som e gerado, nao gravado). Apresentacao: nao muda a partida.
+struct ReceitaSom {
+    std::string nome;
+    std::string tipo = "tom";  // "tom" (nota que se apaga) ou "ruido" (mar, vento, sopro)
+    double frequencia = 220, duracao = 0.5, volume = 0.1, ataque = 0.01;
+    double suave = 0.5;    // ruido: 0 = chiado, perto de 1 = grave e abafado
+    bool repetir = false;  // toca em laco desde o comeco da partida (ambiente)
+};
 struct Ambiente {
     float ceu[3] = {0.55f, 0.7f, 0.85f};
     float nevoa[3] = {0.55f, 0.7f, 0.85f};
@@ -88,6 +96,9 @@ struct Mundo {
     std::vector<Luz> luzes;
     Farol farol;
     std::vector<Painel> paineis;
+    std::vector<ReceitaSom> receitas_som;
+    std::vector<std::string> sons_pendentes;                      // jogo.som(): a aplicacao toca e limpa
+    std::vector<std::pair<uint64_t, std::string>> sons_tocados;  // ultimos 50 (passo, nome), para a conversa
     // Mapa de caminhos: feito ao fim do carregamento, com os objetos parados (nao muda depois).
     ConfigNavegacao config_navegacao;
     Navegacao navegacao;

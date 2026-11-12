@@ -32,8 +32,9 @@ DOCS_INICIAIS = ["CLAUDE.md", "docs/DECISOES.md", "docs/COBERTURA.md"]
 # Quem pode incluir o que: (padrao do include, arquivos permitidos)
 REGRAS = [
     (re.compile(r'#include\s*<Jolt/'), {"fisica.cpp"}, "so fisica.cpp ve o Jolt"),
-    (re.compile(r'#include\s*"(lua|lauxlib|lualib)\.h"'), {"script.cpp", "lua_matematica.cpp", "lua_objetos.cpp", "lua_ambiente.cpp", "lua_navegacao.cpp", "lua_valores.cpp", "lua_apoio.h"}, "so script.cpp e os arquivos lua_* veem o Lua"),
+    (re.compile(r'#include\s*"(lua|lauxlib|lualib)\.h"'), {"script.cpp", "lua_matematica.cpp", "lua_objetos.cpp", "lua_ambiente.cpp", "lua_navegacao.cpp", "lua_valores.cpp", "lua_som.cpp", "lua_apoio.h"}, "so script.cpp e os arquivos lua_* veem o Lua"),
     (re.compile(r'#include\s*"(Recast|Detour)\w*\.h"'), {"navegacao.cpp"}, "so navegacao.cpp ve o Recast e o Detour"),
+    (re.compile(r'#include\s*"miniaudio\.h"'), {"som.cpp"}, "so som.cpp ve o miniaudio"),
     (re.compile(r'#include\s*<SDL3/'), {"video.cpp", "entrada.cpp", "video_interno.h", "tela_gpu.cpp"}, "so video.cpp, video_interno.h, tela_gpu.cpp e entrada.cpp veem o SDL"),
 ]
 

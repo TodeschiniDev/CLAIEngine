@@ -15,6 +15,7 @@ void instalar_objetos(lua_State* L);
 void instalar_ambiente(lua_State* L);
 void instalar_navegacao(lua_State* L);
 void instalar_valores(lua_State* L);
+void instalar_som(lua_State* L);
 
 namespace {
 
@@ -146,6 +147,7 @@ Scripts::Scripts() : L(luaL_newstate()) {
     instalar_ambiente(L);  // lua_ambiente.cpp
     instalar_navegacao(L);  // lua_navegacao.cpp
     instalar_valores(L);  // lua_valores.cpp
+    instalar_som(L);  // lua_som.cpp
     lua_register(L, "comportamento", l_comportamento);
     lua_newtable(L);
     lua_setfield(L, LUA_REGISTRYINDEX, CHAVE_COMPORTAMENTOS);

@@ -8,7 +8,7 @@
 namespace {
 
 const char* AJUDA =
-    "comandos: onde <nome> | objetos | caminho <nome> <x> <y> <z> | passo [n] | entrada <jogador> <comando> | registros [n] | pausar | "
+    "comandos: onde <nome> | objetos | caminho <nome> <x> <y> <z> | passo [n] | entrada <jogador> <comando> | registros [n] | sons | pausar | "
     "continuar | salvar | restaurar | impressao | gravar_replay <nome> | replay <nome> | sair";
 
 std::string hex(uint64_t v) {
@@ -174,6 +174,13 @@ std::string responder(Jogo& j, const std::string& linha) {
         if (cmd == "caminho") return caminho(j, in);
         if (cmd == "passo") return avancar(j, in);
         if (cmd == "entrada") return entrada(j, in);
+        if (cmd == "sons") {
+            std::string r;
+            const auto& t = j.mundo.sons_tocados;
+            for (size_t i = t.size() > 10 ? t.size() - 10 : 0; i < t.size(); i++)
+                r += (r.empty() ? "" : "; ") + std::string("passo ") + std::to_string(t[i].first) + " " + t[i].second;
+            return r.empty() ? "nenhum som tocado" : r;
+        }
         if (cmd == "registros") {
             long n = 5;
             if (!(in >> n) || n < 1) n = 5;
