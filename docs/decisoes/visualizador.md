@@ -10,3 +10,10 @@ Provado no protótipo 4 (11/11/2026, `prototipos/p4-visualizador/`), que junta a
 - Limites conhecidos: tecla segurada gera uma entrada por passo (replay cresce rápido; na engine, gravar só mudanças); a recarga recomeça a fase do zero (não preserva onde o jogo estava).
 - Na engine (11/11/2026): dois jogadores na mesma tela. Jogador 1 no teclado (WASD, Espaço); jogador 2 no controle (alavanca esquerda, A) ou, sem controle, setas e Enter. Cada um entra na fila com seu número.
 - Luzes (engine): `ambiente{}` (céu, névoa, luz geral), `luz{}` (presa a objeto ou fixa, até 8) e `farol{}` (feixe girando pelo passo). Só apresentação; sem elas a imagem é igual à de antes.
+
+## Ajustes e menus (12/11/2026, marco 4 do Faroleiros)
+- **ajustes.lua** (pedido do dono, para testar sem pedir mudanças ao Claude): arquivo opcional do jogo com `ajustes { NOME = valor }`, um número por linha e comentário em português. Os comportamentos leem com `jogo.ajuste("NOME")` (nome errado é erro que explica). Carrega antes dos outros arquivos; a janela vigia o arquivo e recomeça ao salvar, mantendo a escolha do menu inicial. Entra na impressão da fase: um replay sabe se os ajustes mudaram. Painel com controles deslizantes dentro do jogo ficou para depois (custo alto para pouco ganho agora).
+- **Menus** (`menu.cpp`, sem SDL, testável): início pelo `menu_inicial { titulo, opcoes = { { texto, comando } } }` da fase (a escolha vira comando do jogador 0 no passo 0, como toda entrada); pausa com P, Esc ou Start (Continuar, Recomeçar, Sair); fim quando o jogo chama `jogo.fim(chave)` (Jogar de novo, Sair). Navegação por setas/W/S, direcional ou alavanca; confirma com Enter/Espaço/A. Esc deixou de fechar a janela (fecha pelo menu ou pelo X).
+- Conversa: `tela` descreve o menu aberto; `menu <n>` escolhe a opção n.
+- Textos por chave e idioma (`textos{}`), com os dos menus da engine já em pt e en; falta no idioma cai no pt, depois na própria chave.
+- `mudar_ambiente{}` muda céu, névoa e luz entre dois instantes (amanhecer).

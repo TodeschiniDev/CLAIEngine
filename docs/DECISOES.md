@@ -36,6 +36,8 @@ Uma linha por decisão, com o custo de voltar atrás. Detalhes, motivos e provas
 
 ## Visualizador — `decisoes/visualizador.md`
 - Janela com a fase na física de verdade; o dono joga (WASD/Espaço pela fila de entradas); fase recarrega ao editar; `foto` pela conversa. Baixo.
+- Ajustes do dono: `ajustes.lua` do jogo (`ajustes{}`, `jogo.ajuste`), recarrega ao salvar; entra na impressão da fase. Baixo.
+- Menus da janela (início pelo `menu_inicial{}`, pausa, fim por `jogo.fim`); escolha vira comando do jogador 0. Médio.
 
 ## Apresentação — `decisoes/apresentacao.md` (som e texto no código; animação no papel)
 - Animação, som e interface só leem o mundo; ação do jogador vira entrada na fila; simulação nunca lê ossos. Alto.
