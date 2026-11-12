@@ -22,6 +22,6 @@ Decididas em 11/11/2026.
 ## Conferência mais rápida (12/11/2026, pedido do dono)
 - Problema: cada conferência compilava tudo do zero (Jolt, SDL, Lua, Recast, cinco projetos): cerca de 11 minutos.
 - A compilação (`build/`) e os downloads (`.baixados/`) ficam guardados entre conferências (`actions/cache`). Como o GitHub baixa o código com a data de "agora", `ferramentas/datas_para_cache.py` dá uma data antiga e fixa a todos os arquivos e a data de agora só aos que mudaram desde a compilação guardada; assim o compilador refaz só o necessário.
-- Segurança: sem compilação guardada, commit guardado desconhecido, engine do jogo trocada ou máquina nova do GitHub (a versão da máquina entra na chave), compila do zero. A marca do commit só é gravada depois dos testes passarem.
+- Segurança: sem compilação guardada, commit guardado desconhecido, engine do jogo trocada ou compilador novo (a versão da máquina, no Windows, ou do gcc, no Linux, entra na chave), compila do zero. A marca do commit só é gravada depois dos testes passarem.
 - Envio de marca (`v0.5`, `faxina-N`) não dispara conferência: a marca aponta para um envio já conferido.
 - Combinado com o dono: mudança só no jogo (arquivos Lua) pode ser entregue para ele testar sem esperar a conferência, que roda em paralelo; mudança na engine continua esperando a prova Windows × Linux antes de marcar versão.

@@ -24,10 +24,12 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0  # historico e marcas faxina-N, para as metricas
-      # Compilacao e downloads guardados entre conferencias (so recompila o que mudou). Maquina nova do
-      # GitHub (compilador novo) = chave nova = compila do zero.
+      # Compilacao e downloads guardados entre conferencias (so recompila o que mudou). Compilador novo =
+      # chave nova = compila do zero. (No Linux a versao da maquina varia a cada conferencia: usa a do gcc.)
       - id: maquina
-        run: echo "versao=$ImageVersion" >> "$GITHUB_OUTPUT"
+        run: |
+          if [ "$RUNNER_OS" = "Linux" ]; then echo "versao=gcc-$(gcc -dumpfullversion)" >> "$GITHUB_OUTPUT"
+          else echo "versao=$ImageVersion" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/cache@v4
         with:
           path: |
