@@ -1,6 +1,9 @@
 # Testes a cada envio, em Windows e Linux; depois confere se os dois chegam ao mesmo resultado.
 name: testes
-on: [push, pull_request]
+on:
+  push:
+    branches: ['**']  # marcas (v0.5, faxina-3) apontam para um envio ja conferido: nao repetem
+  pull_request:
 
 # Um envio novo cancela a conferencia anterior ainda rodando (economiza a cota do GitHub).
 concurrency:
@@ -21,9 +24,21 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0  # historico e marcas faxina-N, para as metricas
+      # Compilacao e downloads guardados entre conferencias (so recompila o que mudou). Maquina nova do
+      # GitHub (compilador novo) = chave nova = compila do zero.
+      - id: maquina
+        run: echo "versao=$ImageVersion" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: |
+            build
+            .baixados
+          key: compilacao-${{ matrix.os }}-${{ steps.maquina.outputs.versao }}-${{ github.sha }}
+          restore-keys: compilacao-${{ matrix.os }}-${{ steps.maquina.outputs.versao }}-
       - name: Dependencias (baixadas com conferencia; lavapipe no Linux vem do Mesa)
         run: |
           python ferramentas/baixar.py
+          python ferramentas/datas_para_cache.py build
           if [ "$RUNNER_OS" = "Linux" ]; then sudo apt-get install -y -qq mesa-vulkan-drivers libvulkan1 libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev libxkbcommon-dev libwayland-dev wayland-protocols libegl1-mesa-dev > /dev/null; fi
           # O carregador do Vulkan ignora VK_DRIVER_FILES em programa de administrador (o GitHub roda assim):
           # registra o lavapipe no registro. Esta maquina nao tem placa de video, entao ele e o unico.
@@ -41,6 +56,7 @@ jobs:
             case "$p" in engine|p1-*|p2-*) echo "$p $("$exe" --impressao | tr -d '\r')" >> impressao-${{ matrix.os }}.txt;; esac
           done
           cat impressao-${{ matrix.os }}.txt
+          python ferramentas/datas_para_cache.py build --gravar
       - name: Guardar fotos que nao conferiram
         if: failure()
         uses: actions/upload-artifact@v4
