@@ -29,7 +29,7 @@ Uma linha por decisão, com o custo de voltar atrás. Detalhes, motivos e provas
 - Registros em memória, consultados com `registros N`. Baixo.
 
 ## Imagem — `decisoes/imagem.md`
-- SDL3 + SDL_GPU, só Vulkan por enquanto; só `video.cpp` vê o SDL. Baixo.
+- SDL3 + SDL_GPU, só Vulkan por enquanto; só `video.cpp` e `entrada.cpp` (teclado e controle) veem o SDL. Baixo.
 - Fotos de teste pela placa simulada (lavapipe): idênticas no PC do dono, Windows e Linux. Médio.
 - glTF 2.0 (cgltf); shaders GLSL→SPIR-V (glslang); recarga de modelo e shaders com o jogo aberto. Baixo.
 
@@ -42,7 +42,7 @@ Uma linha por decisão, com o custo de voltar atrás. Detalhes, motivos e provas
 - Interface: vocabulário Lua + Clay (layout) + SDL_ttf (texto); tradução por chave em tabelas Lua. Médio.
 
 ## Navegação — `decisoes/navegacao.md`
-- Recast/Detour 1.6.0; mapa feito ao carregar a fase (só objetos parados), qsort trocado por ordenação estável; consultas no passo (`jogo.rumo`); impressão do mapa comparada Windows × Linux. Baixo (volta a arquivo pronto se divergir).
+- Recast/Detour 1.6.0; mapa feito ao carregar a fase (só objetos parados), qsort trocado por ordenação estável; consultas no passo (`jogo.rumo`, `jogo.perto`); impressão do mapa comparada Windows × Linux. Baixo (volta a arquivo pronto se divergir).
 
 ## Primeiro jogo — `decisoes/primeiro-jogo.md`
 - Faroleiros (escolha do dono): melancólico, formas simples + luz, dois na mesma tela primeiro, uma noite de ~10 min.

@@ -19,3 +19,4 @@ Roteiro (nessa ordem; anotar no registro do git o que mudou):
 ## Histórico
 - Faxina 1 (11/11/2026, fim da fase 1): decisões em camadas, testes do p2 divididos por assunto (aviso das métricas resolvido), ordem da cobertura limpa, regra da faxina criada.
 - Faxina 2 (11/11/2026, fim dos protótipos): visualizador registrado; ordem da cobertura reduzida às 4 escolhas no papel; script.cpp do p4 dividido (aviso resolvido); riscos abertos revistos, nenhum urgente.
+- Faxina 3 (12/11/2026, fim do marco 2 do Faroleiros): menção ao SDL atualizada (entrada.cpp), estado no CLAUDE.md atualizado; código sem arquivo perto do limite (maior: video.cpp, 252); riscos revistos: nenhum urgente (cota do GitHub e caixotes fora do mapa de caminhos, ambos anotados).

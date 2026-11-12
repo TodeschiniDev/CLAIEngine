@@ -2,7 +2,7 @@
 
 Provado no protótipo 3 (11/11/2026, `prototipos/p3-imagem/`).
 
-- Vídeo: SDL3 3.4.18 com SDL_GPU, só Vulkan por enquanto (Windows, Linux e Steam Deck têm). DirectX 12/Metal ficam para depois: exigiriam converter shaders (SDL_shadercross). Só `video.cpp` vê o SDL (regra nas métricas). Custo: baixo.
+- Vídeo: SDL3 3.4.18 com SDL_GPU, só Vulkan por enquanto (Windows, Linux e Steam Deck têm). DirectX 12/Metal ficam para depois: exigiriam converter shaders (SDL_shadercross). Só `video.cpp` e `entrada.cpp` (teclado e controle, separado em 12/11/2026 por tamanho) veem o SDL (regra nas métricas). Custo: baixo.
 - Fotos de teste com placa simulada (lavapipe, do Mesa), sem janela (vídeo "offscreen" do SDL). O modo teste confere que a placa é mesmo a simulada ("llvmpipe") e falha se não for. Custo: médio.
 - Prova: robô de 96 triângulos fotografado de dois ângulos; foto idêntica pixel a pixel no PC do dono (Windows, Mesa 26.2.5), no Windows e no Linux do GitHub (Mesa do Ubuntu). No teste inicial (um triângulo), a placa de verdade (RTX 4080) deu diferença de 1 tom em 78% dos pixels: por isso as fotos de teste nunca usam a placa.
 - Comparação com tolerância de 2 tons em até 0,5% dos pixels, só como margem para quando o Ubuntu atualizar o Mesa (medido: 0 pixels). `testes --diferencas` mede; foto que não confere grava a atual e um mapa da diferença em `build/fotos_falhas/`. Mudança de propósito: `testes --atualizar-fotos`.
