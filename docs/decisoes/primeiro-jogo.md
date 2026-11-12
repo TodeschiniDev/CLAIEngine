@@ -25,8 +25,10 @@ Escolhido pelo dono em 11/11/2026 entre quatro ideias. Puxa as peças da engine 
 2. **As sombras.** Sombras saem do mar e caminham até o farol, desviando de caixotes. Engine: navegação Recast/Detour com prova Windows × Linux (risco aberto).
 3. **Óleo e lanternas.** Barris carregáveis, nível de óleo na tela, lanterna espanta sombras. Engine: carregar objetos, texto na tela (SDL_ttf), primeiros sons (miniaudio).
 4. **A noite inteira.** Anoitecer até amanhecer, ritmo das ondas de sombras, vitória e derrota, menu simples. Engine: telas em vocabulário Lua, tradução.
-- Depois: rede pela Steam; mais noites; animação dos personagens (ozz).
+- Os quatro marcos foram entregues em 12/11/2026 (o que cada um trouxe está no Andamento acima; onde o plano mudou — texto por stb_truetype, Clay adiado, mapa de caminhos ao carregar — vale o arquivo do assunto).
+- Depois (a escolher com o dono): rede pela Steam; polir o Faroleiros (mais noites, animação dos personagens com ozz, feixe visível na névoa); ou um segundo jogo pequeno para provar a engine fora do Faroleiros.
 - Pedidos do dono para mais adiante (sem pressa): névoa com o feixe do farol visível no ar (hoje só aparece onde bate).
 - Retorno do dono no marco 1 (11/11/2026): controle funcionou por Bluetooth, não por cabo USB (diagnóstico na engine `v0.2.1`); câmera passou a girar também pela alavanca direita.
 - Retorno do dono no marco 2 (12/11/2026): sombras, desvio de caixotes, câmera na alavanca direita e controle de PS5 por cabo USB funcionaram.
 - Retorno do dono no marco 3 (12/11/2026): painel, barris, sombras, apagar e sons funcionaram. Achou fácil demais. Decisão dele para o marco 4: ao zerar o óleo, 0,5 s para reacender com um barril antes da derrota.
+- Depois do marco 4 (12/11/2026), pelo teste do dono: feixe do farol passou a alcançar perto da ilha (inclinação e abertura nos ajustes; o feixe é um cone redondo, então alargar para perto alarga para os lados: feixe fino e alto exigiria mudança pequena no shader); lanterna corrigida (sombra na borda da luz era imune; fora da luz o medo agora passa 4 vezes mais devagar, e a luz desenhada tem o tamanho da zona que espanta); testes do jogo com ajustes próprios (`testes/ajustes.lua`).

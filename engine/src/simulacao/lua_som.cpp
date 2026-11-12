@@ -4,22 +4,15 @@
 
 namespace {
 
-std::string texto(lua_State* L, const char* campo, const std::string& padrao) {
-    lua_getfield(L, 1, campo);
-    std::string r = lua_isstring(L, -1) ? lua_tostring(L, -1) : padrao;
-    lua_pop(L, 1);
-    return r;
-}
-
 // som { nome = "mar", tipo = "ruido", frequencia, duracao, volume, ataque, suave, repetir }
 int l_som_receita(lua_State* L) {
     Mundo& m = mundo(L);
     if (!m.carregando) luaL_error(L, "som{} so pode aparecer na fase (ao carregar); na partida, use jogo.som(nome)");
     luaL_checktype(L, 1, LUA_TTABLE);
     ReceitaSom r;
-    r.nome = texto(L, "nome", "");
+    r.nome = campo_texto(L, "nome");
     if (r.nome.empty()) luaL_error(L, "som{} sem nome. Exemplo: som { nome = \"sino\", frequencia = 440 }");
-    r.tipo = texto(L, "tipo", r.tipo);
+    r.tipo = campo_texto(L, "tipo", r.tipo);
     if (r.tipo != "tom" && r.tipo != "ruido") luaL_error(L, "som '%s': tipo e \"tom\" ou \"ruido\"", r.nome.c_str());
     r.frequencia = campo_num(L, "frequencia", r.frequencia);
     r.duracao = campo_num(L, "duracao", r.duracao);

@@ -50,7 +50,7 @@ Uma linha por decisão, com o custo de voltar atrás. Detalhes, motivos e provas
 
 ## Primeiro jogo — `decisoes/primeiro-jogo.md`
 - Faroleiros (escolha do dono): melancólico, formas simples + luz, dois na mesma tela primeiro, uma noite de ~10 min.
-- Repositório próprio com a engine como submódulo em versão marcada; engine nasce em `engine/`; 4 marcos jogáveis. Médio.
+- Repositório próprio com a engine como submódulo em versão marcada; engine nasce em `engine/`; 4 marcos jogáveis, todos entregues em 12/11/2026 (engine `v0.5`). Médio.
 
 ## Ferramentas — `decisoes/ferramentas.md`
 - CMake + MSVC/gcc; `compilar.bat` para o dono; bibliotecas pequenas em `terceiros/`, grandes por `ferramentas/baixar.py` com conferência. Baixo.

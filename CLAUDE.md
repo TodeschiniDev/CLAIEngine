@@ -1,6 +1,6 @@
 # CLAIEngine — instruções para o Claude
 
-Engine de jogos 3D feita para o Claude trabalhar com eficiência (economia de tokens, testes sem tela, tudo em texto). O dono (Rodrigo) NÃO é programador e delegou as decisões técnicas ao Claude; decisões dele: multijogador sim. Estado (12/11/2026): planejamento concluído; engine em `engine/` (versão `v0.3`); primeiro jogo Faroleiros (repositório próprio) com o marco 2 de 4 entregue; protótipos descartáveis em `prototipos/` (p1 conversa, p2 física, p3 imagem, p4 visualizador); bibliotecas em `terceiros/` e, as grandes, por `python ferramentas/baixar.py`.
+Engine de jogos 3D feita para o Claude trabalhar com eficiência (economia de tokens, testes sem tela, tudo em texto). O dono (Rodrigo) NÃO é programador e delegou as decisões técnicas ao Claude; decisões dele: multijogador sim. Estado (12/11/2026): planejamento concluído; engine em `engine/` (versão `v0.5.1`); primeiro jogo Faroleiros (repositório próprio, pasta ao lado) com os 4 marcos entregues; próximo passo a escolher com o dono (rede pela Steam, polir o Faroleiros ou segundo jogo); protótipos descartáveis em `prototipos/` (p1 conversa, p2 física, p3 imagem, p4 visualizador); bibliotecas em `terceiros/` e, as grandes, por `python ferramentas/baixar.py`.
 
 ## Leia primeiro
 - `docs/DECISOES.md`: resumo das decisões, com o custo de voltar atrás. Não contrarie sem avisar o dono. Detalhes em `docs/decisoes/<assunto>.md`: leia só o do assunto em pauta.

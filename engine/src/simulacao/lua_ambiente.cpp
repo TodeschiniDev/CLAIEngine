@@ -9,26 +9,6 @@ void exigir_carregando(lua_State* L, const char* o_que) {
     luaL_checktype(L, 1, LUA_TTABLE);
 }
 
-// Cor opcional em outro campo (ler_cor usa o campo "cor").
-void ler_cor_campo(lua_State* L, const char* campo, float cor[3]) {
-    if (lua_getfield(L, 1, campo) == LUA_TTABLE) {
-        for (int i = 0; i < 3; i++) {
-            lua_rawgeti(L, -1, i + 1);
-            if (!lua_isnumber(L, -1)) luaL_error(L, "%s e uma lista de 3 numeros de 0 a 1. Exemplo: %s = { 0.1, 0.1, 0.2 }", campo, campo);
-            cor[i] = float(lua_tonumber(L, -1));
-            lua_pop(L, 1);
-        }
-    }
-    lua_pop(L, 1);
-}
-
-std::string campo_texto(lua_State* L, const char* nome) {
-    lua_getfield(L, 1, nome);
-    std::string r = lua_isstring(L, -1) ? lua_tostring(L, -1) : "";
-    lua_pop(L, 1);
-    return r;
-}
-
 // ambiente { ceu = {r,g,b}, nevoa = {r,g,b}, nevoa_inicio = 8, nevoa_fim = 30, luz_geral = 0.1, sol = 0 }
 int l_ambiente(lua_State* L) {
     exigir_carregando(L, "ambiente");

@@ -26,12 +26,6 @@ int l_textos(lua_State* L) {
     return 0;
 }
 
-void ler_trio(lua_State* L, const char* campo, float cor[3]) {
-    if (lua_getfield(L, 1, campo) == LUA_TTABLE)
-        for (int i = 0; i < 3; i++) lua_rawgeti(L, -1, i + 1), cor[i] = float(luaL_checknumber(L, -1)), lua_pop(L, 1);
-    lua_pop(L, 1);
-}
-
 // mudar_ambiente { de = 540, ate = 600, ceu = {...}, nevoa = {...}, luz_geral = 0.4, sol = 0.5 } (segundos)
 int l_mudar_ambiente(lua_State* L) {
     Mundo& m = mundo(L);
@@ -44,8 +38,8 @@ int l_mudar_ambiente(lua_State* L) {
     x.luz_geral = a.luz_geral, x.sol = a.sol;
     x.de = campo_num(L, "de", 0), x.ate = campo_num(L, "ate", 0);
     if (x.ate <= x.de) luaL_error(L, "mudar_ambiente{}: 'ate' precisa ser depois de 'de' (em segundos)");
-    ler_trio(L, "ceu", x.ceu);
-    ler_trio(L, "nevoa", x.nevoa);
+    ler_cor_campo(L, "ceu", x.ceu);
+    ler_cor_campo(L, "nevoa", x.nevoa);
     x.luz_geral = campo_num(L, "luz_geral", x.luz_geral);
     x.sol = campo_num(L, "sol", x.sol);
     return 0;
