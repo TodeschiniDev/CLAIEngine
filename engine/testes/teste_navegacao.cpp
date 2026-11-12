@@ -102,6 +102,17 @@ void testes_navegacao() {
         avancar(j, 180);  // 3 s a 1 rad/s: o feixe virou para o outro lado
         checar(achar(j.mundo, "alvo")->valores["luz"].numero == 0, "feixe virado para o outro lado ainda acerta");
     });
+    teste("jogo.no_feixe: farol preso a objeto, uma volta inteira pega o alvo uma vez", [] {
+        Jogo j;
+        preparar(j, "comportamento('alvo', function(eu) if jogo.no_feixe(eu) then "
+                    "jogo.definir(eu, 'vezes', jogo.valor(eu, 'vezes', 0) + 1) end end) "
+                    "chao {} caixa { nome = 'lampada', y = 5.3, parado = true } "
+                    "farol { objeto = 'lampada', alcance = 45, giro = 0.6, abertura = 0.4, inclinacao = -0.5 } "
+                    "esfera { nome = 'alvo', x = -10, y = 0.35, z = 8.3, parado = true, comportamento = 'alvo' }");
+        avancar(j, 630);  // 10,5 s: uma volta a 0,6 rad/s
+        double vezes = achar(j.mundo, "alvo")->valores["vezes"].numero;
+        checar(vezes > 40 && vezes < 200, "passos no feixe em uma volta: " + num(vezes));
+    });
     teste("erros claros de navegacao", [] {
         Jogo j;
         std::string e = erro_de([&] {

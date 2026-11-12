@@ -32,6 +32,7 @@ Uma linha por decisão, com o custo de voltar atrás. Detalhes, motivos e provas
 ## Imagem — `decisoes/imagem.md`
 - SDL3 + SDL_GPU, só Vulkan por enquanto; só `video.cpp` e `entrada.cpp` (teclado e controle) veem o SDL. Baixo.
 - Fotos de teste pela placa simulada (lavapipe): idênticas no PC do dono, Windows e Linux. Médio.
+- `enfeite{}` (peça só de desenho, pode brilhar), `luz{ borda }` (disco nítido), `jogo.no_feixe` (feixe do farol na simulação). Baixo.
 - glTF 2.0 (cgltf); shaders GLSL→SPIR-V (glslang); recarga de modelo e shaders com o jogo aberto. Baixo.
 
 ## Visualizador — `decisoes/visualizador.md`

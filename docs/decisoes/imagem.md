@@ -12,3 +12,9 @@ Provado no protótipo 3 (11/11/2026, `prototipos/p3-imagem/`).
 - Armadilhas achadas: o carregador do Vulkan no Windows não aceita `/` no caminho; ignora `VK_DRIVER_FILES` em programa de administrador (no GitHub o lavapipe é registrado no registro do Windows); o nome do arquivo do lavapipe muda entre distribuições Linux.
 - Dependências grandes (SDL3 16 MB, Mesa 66 MB, glslang) fora do git: `ferramentas/baixar.py` baixa e confere a assinatura. As pequenas (cgltf, stb) ficam em `terceiros/`. Custo: baixo.
 - Ainda não decidido: empacotar a arte para o jogo final (formato compacto, texturas). Fica para quando houver jogo para distribuir.
+
+## Enfeites, brilho e borda da luz (12/11/2026, pedido do dono: a lanterna precisava "fazer sentido")
+- `enfeite { objeto, forma, tamanho, x, y, z, cor, brilho }`: peça só de desenho, presa a um objeto, sem física (some com ele). `brilho = 1` faz a peça brilhar sozinha (o shader mistura a cor pura com a iluminada pelo quarto número da cor).
+- `luz { borda = 0.2 }`: a luz fica forte até os últimos 20% do alcance e só então cai; aparece um disco nítido no chão. Serve para a regra do jogo ("dentro da luz") ser visível. Sem `borda`, a luz esmaece aos poucos, como antes.
+- Fotos antigas idênticas (0 pixels): o padrão não mudou.
+- `jogo.no_feixe(eu)`: o feixe do `farol{}` passa pelo objeto neste passo? Como muda a partida, usa a matemática própria (não a conta do desenho) e vale o miolo claro do feixe. Não olha o combustível: o jogo decide.

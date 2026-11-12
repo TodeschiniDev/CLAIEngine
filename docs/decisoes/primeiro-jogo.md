@@ -18,7 +18,8 @@ Escolhido pelo dono em 11/11/2026 entre quatro ideias. Puxou as peças da engine
 - Noite de 10 min com barra; no último minuto o céu clareia; amanhecer é vitória.
 - Óleo na lâmpada: baixa sozinho, cada sombra que chega bebe, barril despejado perto do farol enche; o barril vazio volta ao depósito e demora para encher. Sem óleo, feixe e lâmpada enfraquecem e apagam.
 - Sombras: nascem no mar em levas que crescem ao longo da noite, com calmaria no meio; seguem o mapa de caminhos até o farol e contornam caixotes e barris.
-- Lanterna: dentro da luz a sombra foge e ganha medo; com medo demais se desfaz. Fora da luz o medo passa 4 vezes mais devagar (antes a sombra parada na borda era imune). A luz desenhada tem o tamanho da zona que espanta.
+- Lanterna: bolinha acesa ao lado do faroleiro e disco de luz de borda nítida no chão, do tamanho exato da zona que espanta (o dono notou que sem isso a regra não fazia sentido). Dentro do disco a sombra foge e ganha medo; com medo demais se desfaz. Fora, o medo passa 4 vezes mais devagar.
+- Feixe do farol atordoa (decisão do dono): a sombra para enquanto o feixe passa por ela e mais `FAROL_ATORDOA` segundos; sem óleo, não atordoa. Não desfaz, para a lanterna continuar necessária.
 - Feixe do farol: inclinação e abertura nos ajustes, para alcançar perto da ilha. É um cone redondo: alargar para perto alarga para os lados. Feixe fino e alto pede mudança pequena no shader da engine.
 - Menu inicial (Sozinho / Dois faroleiros), pausa e fim; textos em pt e en. Sozinho: levas menores e mais espaçadas, e o faroleiro amarelo obedece ao teclado e ao controle.
 
