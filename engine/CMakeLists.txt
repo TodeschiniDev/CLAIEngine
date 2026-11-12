@@ -41,6 +41,14 @@ set(LUA_AJUSTE ${SIM}/lua_ajuste.h)
 set_source_files_properties(${LUA_FONTES} PROPERTIES COMPILE_OPTIONS
   $<IF:$<CXX_COMPILER_ID:MSVC>,/FI${LUA_AJUSTE},-include${LUA_AJUSTE}>)
 
+# Recast & Detour 1.6.0 (zlib): caminhos. qsort trocado por ordenacao estavel (determinismo).
+set(RECAST ${TERCEIROS}/recastnavigation-1.6.0)
+file(GLOB RECAST_FONTES ${RECAST}/Recast/Source/*.cpp ${RECAST}/Detour/Source/*.cpp)
+add_library(claie_recast STATIC ${RECAST_FONTES})
+target_include_directories(claie_recast PUBLIC ${RECAST}/Recast/Include ${RECAST}/Detour/Include)
+set(RECAST_AJUSTE ${SIM}/recast_ajuste.h)
+target_compile_options(claie_recast PRIVATE $<IF:$<CXX_COMPILER_ID:MSVC>,/FI${RECAST_AJUSTE},-include${RECAST_AJUSTE}>)
+
 # Placa simulada (fotos de teste) e compilador de shaders.
 if(WIN32)
   set(LAVAPIPE ${BAIXADOS}/mesa/x64/lvp_icd.x86_64.json)
@@ -67,7 +75,7 @@ file(GLOB CLAIE_FONTES CONFIGURE_DEPENDS src/simulacao/*.cpp src/imagem/*.cpp sr
 list(REMOVE_ITEM CLAIE_FONTES ${SIM}/matematica.cpp)
 add_library(claie STATIC ${CLAIE_FONTES})
 target_include_directories(claie PUBLIC src/simulacao src/imagem src/aplicacao ${TERCEIROS}/stb)
-target_link_libraries(claie PUBLIC claie_lua Jolt SDL3::SDL3-static)
+target_link_libraries(claie PUBLIC claie_lua claie_recast Jolt SDL3::SDL3-static)
 # Passa adiante para quem usa a engine (o jogo): C++20 e nada de fundir contas (determinismo).
 target_compile_features(claie PUBLIC cxx_std_20)
 if(NOT MSVC)

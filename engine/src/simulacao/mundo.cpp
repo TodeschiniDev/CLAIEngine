@@ -62,3 +62,13 @@ Objeto* achar(Mundo& m, const std::string& nome) {
         if (o.nome == nome) return &o;
     return nullptr;
 }
+
+void construir_navegacao(Mundo& m) {
+    if (!m.config_navegacao.ligada) return;
+    std::vector<CaixaFixa> caixas;
+    for (const Objeto& o : m.estado.objetos)
+        if (!o.movel) caixas.push_back({o.origem, o.meia_altura});
+    std::string erro = m.navegacao.construir(caixas, m.config_navegacao);
+    if (!erro.empty()) throw std::runtime_error("navegacao{}: " + erro);
+    m.registro.anotar(0, "mapa de caminhos: " + std::to_string(m.navegacao.poligonos()) + " poligonos");
+}

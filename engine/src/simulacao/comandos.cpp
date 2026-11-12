@@ -8,7 +8,7 @@
 namespace {
 
 const char* AJUDA =
-    "comandos: onde <nome> | objetos | passo [n] | entrada <jogador> <comando> | registros [n] | pausar | "
+    "comandos: onde <nome> | objetos | caminho <nome> <x> <y> <z> | passo [n] | entrada <jogador> <comando> | registros [n] | pausar | "
     "continuar | salvar | restaurar | impressao | gravar_replay <nome> | replay <nome> | sair";
 
 std::string hex(uint64_t v) {
@@ -42,6 +42,22 @@ std::string onde(Jogo& j, const std::string& nome) {
     std::string r = nome + buf;
     if (j.mundo.fisica.apoiado(o->corpo, o->meia_altura)) r += " apoiado";
     if (j.mundo.fisica.dormindo(o->corpo)) r += " dormindo";
+    return r;
+}
+
+// Pontos de virada do caminho do objeto ate x y z (so x e z, que o y segue o chao).
+std::string caminho(Jogo& j, std::istringstream& in) {
+    std::string nome;
+    Vetor alvo;
+    if (!(in >> nome >> alvo.x >> alvo.y >> alvo.z)) return "erro: exemplo: caminho sombra_1 0 1 2";
+    Objeto* o = achar(j.mundo, nome);
+    if (!o) return "erro: nao ha objeto '" + nome + "'";
+    if (!j.mundo.navegacao.pronta()) return "erro: a fase nao tem navegacao{}";
+    std::vector<Vetor> pts = j.mundo.navegacao.caminho(j.mundo.fisica.posicao(o->corpo), alvo);
+    if (pts.empty()) return "sem caminho";
+    std::string r = std::to_string(pts.size()) + " pontos:";
+    char buf[48];
+    for (const Vetor& p : pts) std::snprintf(buf, sizeof buf, " (%.2f %.2f)", p.x, p.z), r += buf;
     return r;
 }
 
@@ -99,6 +115,7 @@ void carregar(Jogo& j, const std::string& pasta) {
     j.scripts.rodar_texto(comportamentos, "comportamentos.lua", j.mundo);
     j.scripts.rodar_texto(fase, "fase.lua", j.mundo);
     j.mundo.carregando = false;
+    construir_navegacao(j.mundo);
     j.mundo.registro.anotar(0, "fase carregada: " + std::to_string(j.mundo.estado.objetos.size()) + " objetos");
 }
 
@@ -150,6 +167,7 @@ std::string responder(Jogo& j, const std::string& linha) {
     try {
         if (cmd == "onde") return (in >> arg) ? onde(j, arg) : "erro: diga qual objeto. Exemplo: onde heroi";
         if (cmd == "objetos") return objetos(j);
+        if (cmd == "caminho") return caminho(j, in);
         if (cmd == "passo") return avancar(j, in);
         if (cmd == "entrada") return entrada(j, in);
         if (cmd == "registros") {

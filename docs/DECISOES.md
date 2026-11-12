@@ -41,8 +41,8 @@ Uma linha por decisão, com o custo de voltar atrás. Detalhes, motivos e provas
 - Animação: ozz-animation. Som: miniaudio (teste sem caixa de som, perguntas em texto). Médio.
 - Interface: vocabulário Lua + Clay (layout) + SDL_ttf (texto); tradução por chave em tabelas Lua. Médio.
 
-## Navegação — `decisoes/navegacao.md` (no papel)
-- Recast/Detour; navmesh gerada na compilação; consultas no passo; teste Windows × Linux obrigatório ao entrar. Médio.
+## Navegação — `decisoes/navegacao.md`
+- Recast/Detour 1.6.0; mapa feito ao carregar a fase (só objetos parados), qsort trocado por ordenação estável; consultas no passo (`jogo.rumo`); impressão do mapa comparada Windows × Linux. Baixo (volta a arquivo pronto se divergir).
 
 ## Primeiro jogo — `decisoes/primeiro-jogo.md`
 - Faroleiros (escolha do dono): melancólico, formas simples + luz, dois na mesma tela primeiro, uma noite de ~10 min.

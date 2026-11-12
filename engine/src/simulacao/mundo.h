@@ -1,5 +1,6 @@
 #pragma once
 #include "fisica.h"
+#include "navegacao.h"
 #include "registro.h"
 #include "sorteio.h"
 #include <cstdint>
@@ -66,6 +67,9 @@ struct Mundo {
     Ambiente ambiente;
     std::vector<Luz> luzes;
     Farol farol;
+    // Mapa de caminhos: feito ao fim do carregamento, com os objetos parados (nao muda depois).
+    ConfigNavegacao config_navegacao;
+    Navegacao navegacao;
     bool carregando = true;  // fase sendo carregada: caixa{} e esfera{} criam na hora
     // Pedidos feitos pelos comportamentos durante o passo; valem no fim dele, nesta ordem.
     std::vector<Objeto> a_criar;
@@ -87,5 +91,7 @@ Objeto* achar(Mundo& m, const std::string& nome);
 
 // Cria o objeto (e o corpo dele) agora. Use durante o carregamento; na partida, via a_criar.
 void adicionar(Mundo& m, Objeto o);
+// Faz o mapa de caminhos, se a fase pediu navegacao{}. Erro vira excecao.
+void construir_navegacao(Mundo& m);
 // Aplica os pedidos do passo: primeiro destruir, depois criar, na ordem em que foram feitos.
 void aplicar_pedidos(Mundo& m);

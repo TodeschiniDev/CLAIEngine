@@ -26,7 +26,7 @@ Estados: DECIDIDO, ADIADO (motivo), DESCARTADO, ABERTO. O planejamento só termi
 | Métricas automáticas e limites | DECIDIDO | `ferramentas/metricas.py`, a cada envio |
 | Interface (menus, HUD), fontes, tradução | DECIDIDO | no papel: vocabulário Lua + Clay + SDL_ttf; tradução por chave |
 | Animação de personagens | DECIDIDO | no papel: ozz-animation; só apresentação |
-| Caminhos dos inimigos (navegação) | DECIDIDO | no papel: Recast/Detour; prova Win × Linux ao entrar |
+| Caminhos dos inimigos (navegação) | DECIDIDO | no código (12/11/2026): Recast/Detour, mapa ao carregar; prova Win × Linux no `--impressao` |
 | Som 3D | DECIDIDO | no papel: miniaudio; teste por texto |
 | Visualizador de fases para o dono | DECIDIDO | protótipo 4: janela, jogar, recarga, foto pela conversa |
 | Controle de licenças das bibliotecas | DECIDIDO | lista em `docs/LICENCAS.md` |
