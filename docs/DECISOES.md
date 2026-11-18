@@ -55,7 +55,7 @@ Uma linha por decisão, com o custo de voltar atrás. Detalhes, motivos e provas
 
 ## Ferramentas — `decisoes/ferramentas.md`
 - CMake + MSVC/gcc; `compilar.bat` para o dono; bibliotecas pequenas em `terceiros/`, grandes por `ferramentas/baixar.py` com conferência. Baixo.
-- GitHub privado: testes e comparação Windows × Linux a cada envio; compilação guardada entre conferências (`datas_para_cache.py`); marcas não repetem. Baixo.
+- GitHub privado: testes e comparação Windows × Linux a cada envio; compilação guardada entre conferências (`datas_para_cache.py`, também por dentro da engine no jogo); do zero toda segunda; marcas não repetem. Baixo.
 - Métricas com limites; limite só sobe com justificativa escrita. Baixo.
 - Engine em `engine/` com versões marcadas (`v0.1`); jogos a usam por submódulo. Médio.
 - Protótipos ficam como prova executável (decisão do dono). Baixo.
