@@ -12,6 +12,12 @@ Decididas no papel em 11/11/2026 (sem protótipo: são soluções prontas e conh
 - Por quê: maduro, rápido, com mistura de animações, compressão e IK (pé no chão). Converte glTF com a ferramenta dele (`gltf2ozz`) na compilação; o jogo lê o formato dele.
 - Descartado: escrever do zero sobre o cgltf (mais simples no começo, mas reinventa mistura, compressão e IK).
 - Teste sem tela: foto de pose em passo fixo pelo lavapipe, como no protótipo 3.
+- No código (08/12/2026, ozz 0.17.0 + **ufbx 0.24.0**, domínio público ou MIT). Mudou a entrada: os assets do dono vêm em **FBX** (Mixamo/Tripo), então o ufbx lê o FBX direto ao carregar (metros, Y para cima, pé em y = 0) e monta o esqueleto e os clipes do ozz na hora; o `gltf2ozz` e o formato próprio do ozz ficaram de fora (voltar a eles se o carregamento ficar lento: custo baixo). Clipes "no lugar": o avanço do quadril é tirado, a física move o corpo. Mistura de dois clipes na troca (0,2 s). IK de pé fica para depois.
+  - Pele deformada pelos ossos **na placa** (`skinned.vert/frag`, `skinned_gpu.cpp`): ossos de todos os personagens do quadro num só buffer; cor da textura do modelo (com mipmaps); a luz é a mesma da cena (`lighting.glsl`, compartilhado).
+  - Vocabulário: `archetype { visual = "player.fbx", texture = "player.jpg", animations = { idle, walk, run, jump }, walk_speed, run_speed, hold = { visual, texture, bone, x, y, z, turn_x, turn_y, turn_z } }`. O clipe sai do que o corpo faz (parado, andando, correndo, no ar há mais de 0,1 s), o modelo vira para onde anda, a velocidade do clipe acompanha a do corpo (0,6× a 1,6×). Tempo da animação = passos da simulação + fração da suavização: fotos no mesmo passo saem iguais. `Puppets` (graphics) cuida disso; a simulação nunca lê.
+  - Arma na mão: modelo FBX estático preso ao osso (`hold`), cores da paleta do dono. Modelos estáticos `.fbx` também servem em `archetype{}` comum (cores por `texture`).
+  - Testes: foto de uma barra com 2 ossos e textura xadrez (roda no GitHub); com o jogador do dono em `inbox/` (só na máquina dele): 1,8 m, pés no chão, andar no lugar, e na fase parado → correndo → no ar, rifle na mão em escala 1.
+  - Só `character_asset.cpp` (e a ferramenta `asset_info`) veem o ufbx; só `character_asset` e `animator` veem o ozz (regra nas métricas).
 
 ## Som 3D: miniaudio 0.11 (domínio público ou MIT-0). Custo: médio.
 - Por quê: arquivo único, muito usado, mantido em 2026; mistura, som 3D (volume e lado pela posição, efeito Doppler), música em fluxo; MP3/FLAC/WAV embutidos e Vorbis pelo stb_vorbis. Funciona no Steam Deck.

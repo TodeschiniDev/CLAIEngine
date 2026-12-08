@@ -47,7 +47,7 @@ Direção do dono: lutar, atirar, dirigir, explorar num mundo aberto de porte m�
 | Robôs que jogam (testes de jogabilidade) | DECIDIDO | `robot{}` com roteiro, comandos na fila (p5); mais tipos de robô quando um marco pedir |
 | Mundo em pedaços, terreno, coordenadas longe da origem | DECIDIDO | p5: pedaços ao andar, determinístico Win × Linux; até ~4 km sem mudar a origem |
 | Desenho para terceira pessoa (materiais, sombras, muitos objetos, distância) | ABERTO | lotes e corte feitos; medido no PC do dono sem quadro acima de 33 ms (p5); faltam sombras e texturas |
-| Personagem: controle, câmera no ombro, animação (ozz) | ABERTO | cápsula e câmera no ombro feitas (p5); falta a animação |
+| Personagem: controle, câmera no ombro, animação (ozz) | DECIDIDO | cápsula e câmera no ombro (p5); animação com ozz + ufbx, pele na placa, clipe automático e arma na mão (08/12/2026, `decisoes/apresentacao.md`); falta mirar/atirar (vai com o combate) e IK de pé |
 | Veículos | ABERTO | Jolt já tem carro determinístico |
 | Combate e tiro | ABERTO | pode esperar o marco que pedir |
 | Inimigos: percepção, comportamento, caminhos em mundo grande | ABERTO | pode esperar o marco que pedir |

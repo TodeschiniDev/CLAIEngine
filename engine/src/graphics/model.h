@@ -5,7 +5,7 @@
 #include <map>
 #include <string>
 
-// Model file (.glb, glTF 2.0) as one mesh: all its parts with their node transforms, colors from the
+// Model file (.glb, glTF 2.0; .fbx files go through load_fbx_static) as one mesh: all its parts with their node transforms, colors from the
 // material base color (or COLOR_0). Textures are not read yet. Error: exception that explains.
 Mesh load_glb(const std::string& path);
 

@@ -27,6 +27,7 @@ struct Camera {
         meshes.sphere = video.upload(sphere());
         meshes.capsule = video.upload(capsule());
         video.load_overlay(CLAI_SHADERS_BIN "/overlay.vert.spv", CLAI_SHADERS_BIN "/overlay.frag.spv", CLAI_FONT);
+        video.load_skinned_shaders(CLAI_SHADERS_BIN "/skinned.vert.spv", CLAI_SHADERS_BIN "/skinned.frag.spv");
     }
 };
 Camera& camera() {
@@ -58,9 +59,57 @@ environment { fog_start = 60, fog_end = 260 }
 terrain { seed = 11, size = 1024, chunk = 64, height = 40, load_radius = 200, trees = 10, rocks = 5 }
 )";
 
+// Skinned test bar (scene 4): a box 2 m tall on 2 bones (bottom face on bone 0, top face on bone 1) with a
+// checker texture. Bone 1 bends the top around the middle of the bar by 'bend' radians.
+SkinnedItem skinned_bar(float bend) {
+    struct Bar {
+        int mesh = -1, texture = -1;
+    };
+    static Bar bar;
+    if (bar.mesh < 0) {
+        Mesh box = cube();
+        std::vector<SkinnedVertex> vs;
+        for (size_t i = 0; i < box.vertices.size(); i++) {
+            const Vertex& v = box.vertices[i];
+            SkinnedVertex s{};
+            s.pos[0] = v.pos[0] * 0.3f, s.pos[1] = v.pos[1] + 1, s.pos[2] = v.pos[2] * 0.3f;
+            for (int c = 0; c < 3; c++) s.normal[c] = v.normal[c];
+            const float corners[4][2] = {{0, 0}, {1, 0}, {1, 1}, {0, 1}};
+            s.uv[0] = corners[i % 4][0], s.uv[1] = corners[i % 4][1];
+            s.joints[0] = v.pos[1] > 0 ? 1 : 0, s.weights[0] = 1;
+            vs.push_back(s);
+        }
+        bar.mesh = camera().video.upload_skinned(vs, box.indices);
+        Image checker;
+        checker.width = checker.height = 8;
+        for (int y = 0; y < 8; y++)
+            for (int x = 0; x < 8; x++) {
+                const bool red = (x / 2 + y / 2) % 2;
+                checker.rgba.insert(checker.rgba.end(), {255, uint8_t(red ? 60 : 255), uint8_t(red ? 40 : 255), 255});
+            }
+        bar.texture = camera().video.upload_texture(checker);
+    }
+    SkinnedItem it;
+    it.mesh = bar.mesh, it.texture = bar.texture;
+    std::array<float, 16> identity{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1}, bent = identity;
+    const float c = std::cos(bend), s = std::sin(bend);  // rotation about Z around (0, 1, 0)
+    bent[0] = c, bent[1] = s, bent[4] = -s, bent[5] = c, bent[12] = s, bent[13] = 1 - c;
+    it.bones = {identity, bent};
+    const float at[3] = {1.5f, 0, 0}, q[4] = {0, 0, 0, 1};
+    it.model = Mat4::object(at, q, 1);
+    return it;
+}
+
+Image skinned_photo(float bend) {
+    View v;
+    v.target[0] = 1.5f, v.target[1] = 1, v.distance = 6;
+    return camera().video.photo(320, 200, v, {}, Lighting{}, Overlay{}, {skinned_bar(bend)});
+}
+
 // cena: 0 = fase de teste (dados/), 1 = noite, 2 = noite com painel, 3 = terreno
 Image photo_at_step(long steps, int scene = 0) {
     std::unique_ptr<Game> j;
+    if (scene == 4) return skinned_photo(0.6f);
     if (scene == 3) {
         j = std::make_unique<Game>();
         j->scripts.run_text(TERRAIN, "terrain.lua", j->world);
@@ -93,7 +142,7 @@ const struct {
     long step;
     int scene;
 } PHOTOS[] = {{"level_start", 0, 0}, {"level_step_300", 300, 0}, {"night_0", 0, 1}, {"night_60", 60, 1}, {"panel", 0, 2},
-              {"terrain", 0, 3}};
+              {"terrain", 0, 3}, {"skinned", 0, 4}};
 
 void check_photo(const std::string& name, long step, int night) {
     Image current = photo_at_step(step, night);
@@ -128,6 +177,10 @@ int reference_photos(const std::string& mode) {
 }
 
 void tests_graphics() {
+    test("personagem: os ossos dobram a malha na placa", [] {
+        ImageDiff d = compare(skinned_photo(0), skinned_photo(0.6f), 2);
+        check(d.pixels > 300, "so " + std::to_string(d.pixels) + " pixels mudaram");
+    });
     test("noite: farol gira (fotos em passos diferentes mudam)", [] {
         ImageDiff d = compare(photo_at_step(0, 1), photo_at_step(60, 1), 2);
         check(d.pixels > 200, "so " + std::to_string(d.pixels) + " pixels mudaram");

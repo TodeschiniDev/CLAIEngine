@@ -61,14 +61,67 @@ int l_beacon(lua_State* L) {
     return 0;
 }
 
+// Number in the table on top of the stack (or the fallback).
+double number_in(lua_State* L, const char* name, double fallback) {
+    lua_getfield(L, -1, name);
+    const double v = lua_isnil(L, -1) ? fallback : luaL_checknumber(L, -1);
+    lua_pop(L, 1);
+    return v;
+}
+
+std::string text_in(lua_State* L, const char* name, const std::string& fallback) {
+    lua_getfield(L, -1, name);
+    std::string v = lua_isstring(L, -1) ? lua_tostring(L, -1) : fallback;
+    lua_pop(L, 1);
+    return v;
+}
+
+// animations = { idle = "idle.fbx", walk = ..., run = ..., jump = ... }
+void read_animations(lua_State* L, Archetype& a) {
+    if (lua_getfield(L, 1, "animations") == LUA_TTABLE) {
+        lua_pushnil(L);
+        while (lua_next(L, -2)) {
+            const std::string state = lua_type(L, -2) == LUA_TSTRING ? lua_tostring(L, -2) : "";
+            if (state != "idle" && state != "walk" && state != "run" && state != "jump")
+                luaL_error(L, "archetype{}: animations aceita idle, walk, run e jump (veio '%s')", state.c_str());
+            a.animations[state] = luaL_checkstring(L, -1);
+            lua_pop(L, 1);
+        }
+    }
+    lua_pop(L, 1);
+}
+
+// hold = { visual = "rifle.fbx", texture = "palette.png", bone = "mixamorig:RightHand", x, y, z, turn_x, turn_y, turn_z, scale }
+void read_hold(lua_State* L, Archetype& a) {
+    if (lua_getfield(L, 1, "hold") == LUA_TTABLE) {
+        HeldItem& h = a.hold;
+        h.visual = text_in(L, "visual", "");
+        h.texture = text_in(L, "texture", "");
+        h.bone = text_in(L, "bone", h.bone);
+        h.scale = number_in(L, "scale", 1);
+        const char* offset[3] = {"x", "y", "z"};
+        const char* turn[3] = {"turn_x", "turn_y", "turn_z"};
+        for (int i = 0; i < 3; i++) h.offset[i] = number_in(L, offset[i], 0), h.turn[i] = number_in(L, turn[i], 0);
+        if (h.visual.empty()) luaL_error(L, "archetype{}: hold precisa de visual. Exemplo: hold = { visual = \"rifle.fbx\" }");
+    }
+    lua_pop(L, 1);
+}
+
 // archetype { name = "tree", visual = "tree.glb", scale = 1 }: final model for a kind of thing (blockout
 // when the file is not in the assets folder). Terrain props use the archetypes "tree" and "rock".
+// Animated character: visual = "player.fbx", texture = "player.jpg", animations = { idle, walk, run, jump },
+// walk_speed, run_speed (m/s of the clips), hold = { visual, texture, bone, x, y, z, turn_x, turn_y, turn_z }.
 int l_archetype(lua_State* L) {
     require_loading(L, "archetype");
     Archetype a;
     a.name = field_text(L, "name");
     a.visual = field_text(L, "visual");
     a.scale = field_num(L, "scale", 1);
+    a.texture = field_text(L, "texture");
+    a.walk_speed = field_num(L, "walk_speed", a.walk_speed);
+    a.run_speed = field_num(L, "run_speed", a.run_speed);
+    read_animations(L, a);
+    read_hold(L, a);
     if (a.name.empty()) luaL_error(L, "archetype{} precisa de name. Exemplo: archetype { name = \"tree\", visual = \"tree.glb\" }");
     world(L).archetypes[a.name] = a;
     return 0;

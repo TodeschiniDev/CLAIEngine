@@ -3,6 +3,7 @@
 #include "meshes.h"
 #include "matrix.h"
 #include "text.h"
+#include <array>
 #include <memory>
 #include <string>
 #include <vector>
@@ -13,6 +14,15 @@ struct DrawItem {
     Mat4 model;
     float color[3] = {1, 1, 1};
     float glow = 0;  // 0 = so reflete a luz; 1 = brilha sozinho (lampada, lanterna)
+};
+
+// An animated character to draw: its skinned mesh and texture, where, and its bones in this frame
+// (skin matrices from the Animator: mesh space -> posed mesh space, columns).
+struct SkinnedItem {
+    int mesh = 0, texture = -1;  // from upload_skinned / upload_texture (-1 = white)
+    Mat4 model;
+    std::vector<std::array<float, 16>> bones;
+    float tint[3] = {1, 1, 1};
 };
 
 // Luz da cena num quadro (ja em posicoes do mundo). Padrao: dia claro, sem nevoa (como antes).
@@ -92,14 +102,19 @@ public:
     // Shaders da tela (overlay.vert/frag) e a fonte: sem isto, a Tela nao e desenhada.
     void load_overlay(const std::string& vert_spv, const std::string& frag_spv, const std::string& font_ttf);
     const Font& font() const;
+    // Animated characters (skinned.vert/frag): without these shaders, SkinnedItems are not drawn.
+    void load_skinned_shaders(const std::string& vert_spv, const std::string& frag_spv);
+    int upload_skinned(const std::vector<SkinnedVertex>& vertices, const std::vector<uint32_t>& indices);
+    int upload_texture(const Image& img);  // RGBA, with mipmaps; returns the texture number
 
     Image photo(int width, int height, const View& v, const std::vector<DrawItem>& scene,
-                const Lighting& light = Lighting{}, const Overlay& overlay = Overlay{});
+                const Lighting& light = Lighting{}, const Overlay& overlay = Overlay{},
+                const std::vector<SkinnedItem>& skinned = {});
     void open_window(int width, int height, const std::string& title);
     void window_size(int& width, int& height) const;
     void capture_mouse(bool on);  // mouse hidden and moving the camera (third person)  // em pixels
     void frame(const View& v, const std::vector<DrawItem>& scene, const Lighting& light = Lighting{},
-                const Overlay& overlay = Overlay{});
+                const Overlay& overlay = Overlay{}, const std::vector<SkinnedItem>& skinned = {});
     Controls controls();
 
 private:

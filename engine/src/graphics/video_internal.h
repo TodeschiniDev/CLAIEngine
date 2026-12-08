@@ -34,6 +34,31 @@ void draw_scene(SDL_GPURenderPass* rp, SDL_GPUCommandBuffer* cmd, const SceneGpu
 void release_scene_gpu(SDL_GPUDevice* dev, SceneGpu& g);
 Uint32 instance_stride();
 
+// Animated characters (skinned_gpu.cpp): bones of all characters of the frame in one storage buffer.
+struct SkinnedGpu {
+    SDL_GPUShader *vs = nullptr, *fs = nullptr;
+    SDL_GPUGraphicsPipeline* pipe = nullptr;
+    SDL_GPUTextureFormat pipe_format = SDL_GPU_TEXTUREFORMAT_INVALID;
+    std::vector<GpuMesh> meshes;
+    std::vector<SDL_GPUTexture*> textures;
+    SDL_GPUTexture* white = nullptr;
+    SDL_GPUSampler* sampler = nullptr;
+    SDL_GPUBuffer* bones = nullptr;
+    Uint32 capacity = 0;
+};
+void load_skinned_gpu(SDL_GPUDevice* dev, SkinnedGpu& g, const std::vector<unsigned char>& vert,
+                      const std::vector<unsigned char>& frag);
+int upload_skinned_mesh(SDL_GPUDevice* dev, SkinnedGpu& g, const std::vector<SkinnedVertex>& vertices,
+                        const std::vector<uint32_t>& indices);
+int upload_texture_gpu(SDL_GPUDevice* dev, SkinnedGpu& g, const Image& img);
+// Before the render pass: copies the bones to the card. Returns how many characters will be drawn.
+Uint32 prepare_skinned(SDL_GPUDevice* dev, SDL_GPUCommandBuffer* cmd, SkinnedGpu& g, const std::vector<SkinnedItem>& items);
+// Inside the scene's render pass (same depth). 'light' is pushed again for this pipeline.
+void draw_skinned(SDL_GPUDevice* dev, SDL_GPURenderPass* rp, SDL_GPUCommandBuffer* cmd, SkinnedGpu& g,
+                  const std::vector<SkinnedItem>& items, const Mat4& vp, const LightUniforms& light,
+                  SDL_GPUTextureFormat format, SDL_GPUTextureFormat depth_format);
+void release_skinned_gpu(SDL_GPUDevice* dev, SkinnedGpu& g);
+
 // Texto e barras por cima da cena (overlay_gpu.cpp).
 struct OverlayGpu {
     SDL_GPUShader *vs = nullptr, *fs = nullptr;
@@ -62,6 +87,7 @@ struct Video::Impl {
     Uint32 depth_w = 0, depth_h = 0;
     OverlayGpu overlay_gpu;
     SceneGpu scene_gpu;
+    SkinnedGpu skinned_gpu;
     FrameStats stats;
     Font font;
 
@@ -113,7 +139,8 @@ struct Video::Impl {
     }
 
     void draw(SDL_GPUCommandBuffer* cmd, SDL_GPUTexture* target, SDL_GPUTextureFormat format, Uint32 l, Uint32 a,
-                  const View& v, const std::vector<DrawItem>& scene, const Lighting& light, const Overlay& overlay) {
+                  const View& v, const std::vector<DrawItem>& scene, const Lighting& light, const Overlay& overlay,
+                  const std::vector<SkinnedItem>& skinned) {
         if (!vs) throw std::runtime_error("faltam os shaders antes de desenhar");
         pipeline(format);
         ensure_depth(l, a);
@@ -121,7 +148,9 @@ struct Video::Impl {
         v.eye(eye);
         Mat4 vp = Mat4::perspective(0.8f, float(l) / float(a), 0.25f, 300.0f) * Mat4::look_at(eye, v.target);
         SceneBatch batch = prepare_scene(dev, cmd, scene_gpu, meshes, vp, scene);  // before the render pass
-        stats.drawn = batch.drawn, stats.culled = batch.culled, stats.batches = Uint32(batch.groups.size());
+        const Uint32 characters = skinned_gpu.vs ? prepare_skinned(dev, cmd, skinned_gpu, skinned) : 0;
+        stats.drawn = batch.drawn + characters, stats.culled = batch.culled;
+        stats.batches = Uint32(batch.groups.size()) + characters;
         SDL_GPUColorTargetInfo ct{};
         ct.texture = target, ct.clear_color = {light.sky[0], light.sky[1], light.sky[2], 1};
         ct.load_op = SDL_GPU_LOADOP_CLEAR, ct.store_op = SDL_GPU_STOREOP_STORE;
@@ -133,6 +162,7 @@ struct Video::Impl {
         LightUniforms ul = prepare_lighting(light, eye);
         SDL_PushGPUFragmentUniformData(cmd, 0, &ul, sizeof ul);
         draw_scene(rp, cmd, scene_gpu, meshes, batch, vp);
+        if (characters) draw_skinned(dev, rp, cmd, skinned_gpu, skinned, vp, ul, format, depth_format());
         SDL_EndGPURenderPass(rp);
         if (!overlay.empty() && overlay_gpu.vs) draw_overlay(dev, cmd, overlay_gpu, target, format, l, a, overlay, font);
     }

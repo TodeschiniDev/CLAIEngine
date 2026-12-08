@@ -1,5 +1,6 @@
 // Reads .glb models (cgltf 1.15, MIT). Only this file sees cgltf.
 #include "model.h"
+#include "character_asset.h"
 #include <cstdlib>
 #include <filesystem>
 #include <memory>
@@ -79,7 +80,7 @@ Mesh load_glb(const std::string& path) {
 
 int ModelCache::mesh_for(Video& video, const World& w, const std::string& archetype) {
     auto a = w.archetypes.find(archetype);
-    if (a == w.archetypes.end() || a->second.visual.empty()) return -1;
+    if (a == w.archetypes.end() || a->second.visual.empty() || !a->second.animations.empty()) return -1;  // animated: Puppets
     const std::string& file = a->second.visual;
     auto it = loaded.find(file);
     if (it != loaded.end()) return it->second;
@@ -87,7 +88,9 @@ int ModelCache::mesh_for(Video& video, const World& w, const std::string& archet
     const std::string path = folder + "/" + file;
     if (std::filesystem::exists(path)) {
         try {
-            mesh = video.upload(load_glb(path));
+            const bool fbx = path.size() > 4 && path.substr(path.size() - 4) == ".fbx";
+            const std::string palette = a->second.texture.empty() ? "" : folder + "/" + a->second.texture;
+            mesh = video.upload(fbx ? load_fbx_static(path, palette) : load_glb(path));
         } catch (const std::exception& e) {
             notes += std::string("modelo nao usado (fica a blocagem): ") + e.what() + "\n";
         }

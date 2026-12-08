@@ -47,6 +47,7 @@ Video::~Video() {
         for (GpuMesh& m : d->meshes)
             if (m.vb) SDL_ReleaseGPUBuffer(d->dev, m.vb), SDL_ReleaseGPUBuffer(d->dev, m.ib);
         release_scene_gpu(d->dev, d->scene_gpu);
+        release_skinned_gpu(d->dev, d->skinned_gpu);
         if (d->depth) SDL_ReleaseGPUTexture(d->dev, d->depth);
         if (d->pipe) SDL_ReleaseGPUGraphicsPipeline(d->dev, d->pipe);
         release_overlay_gpu(d->dev, d->overlay_gpu);
@@ -131,7 +132,7 @@ void Video::release_mesh(int mesh) {
 FrameStats Video::stats() const { return d->stats; }
 
 Image Video::photo(int width, int height, const View& v, const std::vector<DrawItem>& scene, const Lighting& light,
-                   const Overlay& overlay) {
+                   const Overlay& overlay, const std::vector<SkinnedItem>& skinned) {
     const auto format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
     SDL_GPUTextureCreateInfo ti{};
     ti.type = SDL_GPU_TEXTURETYPE_2D, ti.format = format, ti.usage = SDL_GPU_TEXTUREUSAGE_COLOR_TARGET;
@@ -141,7 +142,7 @@ Image Video::photo(int width, int height, const View& v, const std::vector<DrawI
     SDL_GPUTransferBuffer* tb = SDL_CreateGPUTransferBuffer(d->dev, &bi);
     require(target && tb, "textura da foto");
     SDL_GPUCommandBuffer* cmd = SDL_AcquireGPUCommandBuffer(d->dev);
-    d->draw(cmd, target, format, ti.width, ti.height, v, scene, light, overlay);
+    d->draw(cmd, target, format, ti.width, ti.height, v, scene, light, overlay, skinned);
     SDL_GPUCopyPass* cp = SDL_BeginGPUCopyPass(cmd);
     SDL_GPUTextureRegion reg{};
     reg.texture = target, reg.w = ti.width, reg.h = ti.height, reg.d = 1;
@@ -168,12 +169,13 @@ void Video::open_window(int width, int height, const std::string& title) {
     require(SDL_ClaimWindowForGPUDevice(d->dev, d->window), "ligar janela ao video");
 }
 
-void Video::frame(const View& v, const std::vector<DrawItem>& scene, const Lighting& light, const Overlay& overlay) {
+void Video::frame(const View& v, const std::vector<DrawItem>& scene, const Lighting& light, const Overlay& overlay,
+                  const std::vector<SkinnedItem>& skinned) {
     SDL_GPUCommandBuffer* cmd = SDL_AcquireGPUCommandBuffer(d->dev);
     SDL_GPUTexture* target = nullptr;
     Uint32 l = 0, a = 0;
     require(SDL_WaitAndAcquireGPUSwapchainTexture(cmd, d->window, &target, &l, &a), "imagem da janela");
-    if (target) d->draw(cmd, target, SDL_GetGPUSwapchainTextureFormat(d->dev, d->window), l, a, v, scene, light, overlay);
+    if (target) d->draw(cmd, target, SDL_GetGPUSwapchainTextureFormat(d->dev, d->window), l, a, v, scene, light, overlay, skinned);
     SDL_SubmitGPUCommandBuffer(cmd);
 }
 
@@ -183,6 +185,16 @@ void Video::load_overlay(const std::string& vert_spv, const std::string& frag_sp
 }
 
 const Font& Video::font() const { return d->font; }
+
+void Video::load_skinned_shaders(const std::string& vert_spv, const std::string& frag_spv) {
+    load_skinned_gpu(d->dev, d->skinned_gpu, read_file(vert_spv), read_file(frag_spv));
+}
+
+int Video::upload_skinned(const std::vector<SkinnedVertex>& vertices, const std::vector<uint32_t>& indices) {
+    return upload_skinned_mesh(d->dev, d->skinned_gpu, vertices, indices);
+}
+
+int Video::upload_texture(const Image& img) { return upload_texture_gpu(d->dev, d->skinned_gpu, img); }
 
 void Video::window_size(int& width, int& height) const {
     width = height = 0;

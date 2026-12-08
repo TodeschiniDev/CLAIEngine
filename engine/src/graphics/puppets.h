@@ -1,0 +1,30 @@
+#pragma once
+#include "video.h"
+#include "world.h"
+#include <memory>
+#include <string>
+#include <vector>
+
+struct Smoothing;
+
+// Animated characters: objects whose archetype has animations{} are drawn with the owner's skinned model
+// instead of the blockout. The clip follows what the body does (still, walking, running, in the air) and
+// the model faces where it moves; a held item (weapon) follows its bone. Presentation only: the simulation
+// never reads any of this. Missing files: the object keeps its blockout (and the reason is noted once).
+class Puppets {
+public:
+    explicit Puppets(std::string assets_folder);
+    ~Puppets();
+    // Fills 'characters' for this frame. Objects drawn here get their blockout hidden in 'scene' (whose first
+    // items are the objects, in order) and their held items added to it.
+    void update(Video& video, const World& w, const Smoothing* smooth, std::vector<DrawItem>& scene);
+    void reset();  // new match
+    std::vector<SkinnedItem> characters;
+    std::string notes;
+    // What the object's puppet plays now ("" = no puppet). For the tests.
+    std::string playing(const std::string& object) const;
+
+private:
+    struct Impl;
+    std::unique_ptr<Impl> d;
+};

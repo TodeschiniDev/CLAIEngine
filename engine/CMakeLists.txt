@@ -53,6 +53,23 @@ target_include_directories(claie_recast PUBLIC ${RECAST}/Recast/Include ${RECAST
 set(RECAST_CONFIG ${SIM}/recast_config.h)
 target_compile_options(claie_recast PRIVATE $<IF:$<CXX_COMPILER_ID:MSVC>,/FI${RECAST_CONFIG},-include${RECAST_CONFIG}>)
 
+# ozz-animation 0.17.0 (MIT): skeleton animation (playback, blending). Only the runtime, the offline
+# builders (to build skeletons and animations from the FBX at load time) and base.
+set(OZZ ${THIRD_PARTY}/ozz-animation-0.17.0)
+file(GLOB_RECURSE OZZ_SOURCES ${OZZ}/src/base/*.cc ${OZZ}/src/animation/runtime/*.cc ${OZZ}/src/animation/offline/*.cc)
+add_library(claie_ozz STATIC ${OZZ_SOURCES})
+target_include_directories(claie_ozz PUBLIC ${OZZ}/include PRIVATE ${OZZ}/src)
+if(MSVC)
+  target_compile_options(claie_ozz PRIVATE /W0)
+else()
+  target_compile_options(claie_ozz PRIVATE -w)
+endif()
+
+# ufbx v0.24.0 (public domain or MIT): reads FBX files (models, skeletons, animations, textures).
+set(UFBX ${THIRD_PARTY}/ufbx-0.24.0)
+add_library(claie_ufbx STATIC ${UFBX}/ufbx.c)
+target_include_directories(claie_ufbx PUBLIC ${UFBX})
+
 # Placa simulada (fotos de teste) e compilador de shaders.
 if(WIN32)
   set(LAVAPIPE ${DOWNLOADS}/mesa/x64/lvp_icd.x86_64.json)
@@ -67,10 +84,10 @@ else()
 endif()
 set(SHADERS_BIN ${CMAKE_CURRENT_BINARY_DIR}/shaders)
 file(MAKE_DIRECTORY ${SHADERS_BIN})
-foreach(s scene.vert scene.frag overlay.vert overlay.frag)
+foreach(s scene.vert scene.frag overlay.vert overlay.frag skinned.vert skinned.frag)
   add_custom_command(OUTPUT ${SHADERS_BIN}/${s}.spv
     COMMAND ${GLSLANG} -V ${CMAKE_CURRENT_SOURCE_DIR}/shaders/${s} -o ${SHADERS_BIN}/${s}.spv
-    DEPENDS shaders/${s} VERBATIM)
+    DEPENDS shaders/${s} shaders/lighting.glsl VERBATIM)
   list(APPEND SPV ${SHADERS_BIN}/${s}.spv)
 endforeach()
 add_custom_target(claie_shaders ALL DEPENDS ${SPV})
@@ -79,7 +96,7 @@ file(GLOB CLAIE_SOURCES CONFIGURE_DEPENDS src/simulation/*.cpp src/graphics/*.cp
 list(REMOVE_ITEM CLAIE_SOURCES ${SIM}/detmath.cpp)
 add_library(claie STATIC ${CLAIE_SOURCES})
 target_include_directories(claie PUBLIC src/simulation src/graphics src/audio src/app ${THIRD_PARTY}/stb ${THIRD_PARTY}/miniaudio-0.11.25 ${THIRD_PARTY}/cgltf-1.15)
-target_link_libraries(claie PUBLIC claie_lua claie_recast Jolt SDL3::SDL3-static)
+target_link_libraries(claie PUBLIC claie_lua claie_recast claie_ozz claie_ufbx Jolt SDL3::SDL3-static)
 # Passa adiante para quem usa a engine (o jogo): C++20 e nada de fundir contas (determinismo).
 target_compile_features(claie PUBLIC cxx_std_20)
 if(NOT MSVC)
@@ -102,6 +119,9 @@ add_dependencies(claie claie_shaders)
 
 # Testes da engine (so quando compilada sozinha).
 if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR)
+  # asset_info: describes a model file in text (for Claude, who does not see the screen).
+  add_executable(asset_info tools/asset_info.cpp)
+  target_link_libraries(asset_info PRIVATE claie_ufbx)
   file(GLOB TEST_SOURCES CONFIGURE_DEPENDS tests/*.cpp)
   add_executable(tests ${TEST_SOURCES})
   target_link_libraries(tests PRIVATE claie)

@@ -14,6 +14,15 @@ struct Mesh {
     std::vector<uint32_t> indices;
 };
 
+// Vertex of a skinned mesh (animated character): follows up to 4 bones (index into the skin, weight).
+struct SkinnedVertex {
+    float pos[3];
+    float normal[3];
+    float uv[2];
+    uint16_t joints[4];
+    float weights[4];
+};
+
 // Cubo de meia aresta 1 (de -1 a 1), uma normal por face.
 inline Mesh cube() {
     Mesh m;

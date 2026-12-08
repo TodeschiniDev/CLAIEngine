@@ -21,6 +21,7 @@ const std::string VERT_SPV = CLAI_SHADERS_BIN "/scene.vert.spv", FRAG_SPV = CLAI
 void prepare(Video& v) {
     v.load_shaders(VERT_SPV, FRAG_SPV);
     v.load_overlay(CLAI_SHADERS_BIN "/overlay.vert.spv", CLAI_SHADERS_BIN "/overlay.frag.spv", CLAI_FONT);
+    v.load_skinned_shaders(CLAI_SHADERS_BIN "/skinned.vert.spv", CLAI_SHADERS_BIN "/skinned.frag.spv");
 }
 
 void notify(const std::string& text) {
@@ -36,9 +37,15 @@ int test_photo(const GameConfig& cfg, const std::string& out, long steps) {
     std::string error;
     auto j = new_match(cfg.folder, error);
     if (!j) throw std::runtime_error(error);
-    for (long i = 0; i < steps; i++) step_once(*j);
-    if (!save_png(out, v.photo(320, 200, View{}, drawer.scene(v, j->world), build_lighting(j->world),
-                                  build_overlay(j->world, 320, 200))))
+    for (long i = 0; i < steps; i++) {
+        step_once(*j);
+        if (i >= steps - 30) drawer.scene(v, j->world);  // the last half second: animations get going
+    }
+    View view;
+    CameraRig rig;  // a level with camera{}: the photo looks at what it follows
+    if (!j->world.camera.follow.empty()) rig.update(view, j->world, Controls{}, 1.0f);
+    if (!save_png(out, v.photo(320, 200, view, drawer.scene(v, j->world), build_lighting(j->world),
+                                  build_overlay(j->world, 320, 200), drawer.puppets.characters)))
         throw std::runtime_error("nao consegui gravar " + out);
     notify("foto salva: " + out + " (passo " + std::to_string(steps) + ")");
     return 0;
@@ -100,7 +107,7 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
         std::filesystem::create_directories(photos_dir);
         std::string path = photos_dir + "/" + name + ".png";
         save_png(path, v.photo(640, 400, view, drawer.scene(v, j->world), build_lighting(j->world),
-                                    build_overlay(j->world, 640, 400)));
+                                    build_overlay(j->world, 640, 400), drawer.puppets.characters));
         return path;
     };
 
@@ -200,8 +207,9 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
             overlay.rects.insert(overlay.rects.end(), m.rects.begin(), m.rects.end());
             overlay.texts.insert(overlay.texts.end(), m.texts.begin(), m.texts.end());
         }
-        v.frame(view, scene, build_lighting(j->world), overlay);
+        v.frame(view, scene, build_lighting(j->world), overlay, drawer.puppets.characters);
         if (!drawer.models.notes.empty()) notify(drawer.models.notes), drawer.models.notes.clear();
+        if (!drawer.puppets.notes.empty()) notify(drawer.puppets.notes), drawer.puppets.notes.clear();
     }
 }
 

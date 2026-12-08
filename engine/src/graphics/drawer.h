@@ -1,5 +1,6 @@
 #pragma once
 #include "model.h"
+#include "puppets.h"
 #include "terrain_draw.h"
 
 // Smooth motion: the simulation moves 60 times per second, the screen may draw more often. Each moving
@@ -13,7 +14,8 @@ struct Smoothing {
 };
 
 // Everything drawn in a frame: the objects (blockout or the archetype's model), the terrain chunks loaded
-// now and their props. Used by the window, the photos and the tests. Presentation only.
+// now and their props; animated characters go to 'puppets.characters'. Used by the window, the photos and
+// the tests. Presentation only.
 class Drawer {
 public:
     Drawer(Video& video, const std::string& assets);
@@ -22,5 +24,6 @@ public:
     bool wait_for_terrain = false;  // photos and tests: whole terrain at once (the window builds it in parallel)
     TerrainMeshes terrain;
     ModelCache models;
+    Puppets puppets;
     SceneMeshes meshes;
 };

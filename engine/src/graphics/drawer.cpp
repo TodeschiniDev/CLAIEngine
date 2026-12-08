@@ -1,6 +1,6 @@
 #include "drawer.h"
 
-Drawer::Drawer(Video& video, const std::string& assets) : models(assets) {
+Drawer::Drawer(Video& video, const std::string& assets) : models(assets), puppets(assets) {
     meshes.cube = video.upload(cube());
     meshes.sphere = video.upload(sphere());
     meshes.capsule = video.upload(capsule());
@@ -43,9 +43,13 @@ std::vector<DrawItem> Drawer::scene(Video& video, const World& w, const Smoothin
         s[i].model = Mat4::object(base, q, float(w.archetypes.at(o.archetype).scale));
         s[i].color[0] = s[i].color[1] = s[i].color[2] = 1;  // the model brings its own colors
     }
+    puppets.update(video, w, smooth, s);
     const int tree = models.mesh_for(video, w, "tree"), rock = models.mesh_for(video, w, "rock");
     terrain.add_to_scene(w, meshes, s, tree, rock);
     return s;
 }
 
-void Drawer::reset(Video& video) { terrain.reset(video); }
+void Drawer::reset(Video& video) {
+    terrain.reset(video);
+    puppets.reset();
+}

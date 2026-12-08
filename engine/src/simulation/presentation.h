@@ -88,9 +88,22 @@ struct FollowCamera {
     double distance = 4.5, height = 0.7, shoulder = 0.6;  // meters
 };
 
+// Something an animated character carries on a bone (a weapon in the hand). Offset in meters, turn in
+// degrees (x, y, z), both in the bone's space.
+struct HeldItem {
+    std::string visual, texture, bone = "mixamorig:RightHand";
+    double offset[3] = {0, 0, 0}, turn[3] = {0, 0, 0};
+    double scale = 1;
+};
+
 // Archetype: a kind of thing in the game (tree, crate, enemy). Its rules and collision stay the same;
-// 'visual' is the final model (.glb in the owner's assets folder) that replaces the blockout when present.
+// 'visual' is the final model (.glb or .fbx in the owner's assets folder) that replaces the blockout when present.
 struct Archetype {
     std::string name, visual;
     double scale = 1;  // model size multiplier (the model pivot sits at the base of the blockout)
+    std::string texture;  // image with the colors of an .fbx model (palette of a static one, skin of an animated one)
+    // Animated character: state (idle, walk, run, jump) -> FBX of the clip. Chosen by what the body does.
+    std::map<std::string, std::string> animations;
+    double walk_speed = 1.4, run_speed = 4.5;  // m/s at which the walk and run clips look right
+    HeldItem hold;  // visual empty = holds nothing
 };
