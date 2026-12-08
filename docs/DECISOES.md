@@ -18,9 +18,9 @@ Uma linha por decisão, com o custo de voltar atrás. Detalhes, motivos e provas
 - Fronteira: objeto como número, funções `jogo.*`, comportamentos por nome. Médio.
 
 ## Determinismo e física — `decisoes/determinismo.md`
-- Valores nos objetos (`jogo.valor`/`jogo.definir`, número ou texto): fazem parte do estado, da foto e da impressão; é onde o Lua guarda o que precisa lembrar. Médio.
+- Valores nos objetos (`game.value`/`game.set`, número ou texto): fazem parte do estado, da foto e da impressão; é onde o Lua guarda o que precisa lembrar. Médio.
 - Matemática própria (seno, exp, potência...) no C++ e no Lua; sem fusão de contas de ponto flutuante. Médio.
-- Jolt 5.6.0 determinístico, visto só por `fisica.cpp`; foto = estado + estado do Jolt. Alto.
+- Jolt 5.6.0 determinístico, visto só por `physics.cpp`; foto = estado + estado do Jolt. Alto.
 - Custo medido: 500 objetos a 0,73 ms por passo, de 16,7 ms.
 - Criar/destruir em jogo: pedidos valem no fim do passo; corpos numerados pela engine; restaurar recria a física. Alto.
 
@@ -30,26 +30,26 @@ Uma linha por decisão, com o custo de voltar atrás. Detalhes, motivos e provas
 - Registros em memória, consultados com `registros N`. Baixo.
 
 ## Imagem — `decisoes/imagem.md`
-- SDL3 + SDL_GPU, só Vulkan por enquanto; só `video.cpp` e `entrada.cpp` (teclado e controle) veem o SDL. Baixo.
+- SDL3 + SDL_GPU, só Vulkan por enquanto; só `video.cpp` e `input.cpp` (teclado e controle) veem o SDL. Baixo.
 - Fotos de teste pela placa simulada (lavapipe): idênticas no PC do dono, Windows e Linux. Médio.
-- `enfeite{}` (peça só de desenho, pode brilhar), `luz{ borda }` (disco nítido), `jogo.no_feixe` (feixe do farol na simulação). Baixo.
+- `attachment{}` (peça só de desenho, pode brilhar), `light{ edge }` (disco nítido), `game.in_beam` (feixe do farol na simulação). Baixo.
 - glTF 2.0 (cgltf); shaders GLSL→SPIR-V (glslang); recarga de modelo e shaders com o jogo aberto. Baixo.
 
 ## Visualizador — `decisoes/visualizador.md`
-- Janela com a fase na física de verdade; o dono joga (WASD/Espaço pela fila de entradas); fase recarrega ao editar; `foto` pela conversa. Baixo.
-- Ajustes do dono: `ajustes.lua` do jogo (`ajustes{}`, `jogo.ajuste`), recarrega ao salvar; entra na impressão da fase. Baixo.
-- Menus da janela (início pelo `menu_inicial{}`, pausa, fim por `jogo.fim`); escolha vira comando do jogador 0. Médio.
+- Janela com a fase na física de verdade; o dono joga (WASD/Espaço pela fila de entradas); fase recarrega ao editar; `photo` pela conversa. Baixo.
+- Ajustes do dono: `tuning.lua` do jogo (`tuning{}`, `game.tuning`), recarrega ao salvar; entra na impressão da fase. Baixo.
+- Menus da janela (início pelo `start_menu{}`, pausa, fim por `game.finish`); escolha vira comando do jogador 0. Médio.
 
 ## Apresentação — `decisoes/apresentacao.md` (som e texto no código; animação no papel)
 - Animação, som e interface só leem o mundo; ação do jogador vira entrada na fila; simulação nunca lê ossos. Alto.
 - Animação: ozz-animation. Som: miniaudio (teste sem caixa de som, perguntas em texto). Médio.
-- Interface: vocabulário Lua + Clay (layout, no marco 4); texto por stb_truetype (troca do SDL_ttf, 12/11/2026); `painel{}` já no código; tradução por chave. Médio.
-- Som no código: receitas geradas (`som{}`), `jogo.som`, teste por números. Médio.
+- Interface: vocabulário Lua + Clay (layout, no marco 4); texto por stb_truetype (troca do SDL_ttf, 12/11/2026); `panel{}` já no código; tradução por chave. Médio.
+- Som no código: receitas geradas (`sound{}`), `game.sound`, teste por números. Médio.
 
 ## Navegação — `decisoes/navegacao.md`
-- Recast/Detour 1.6.0; mapa feito ao carregar a fase (só objetos parados), qsort trocado por ordenação estável; consultas no passo (`jogo.rumo`, `jogo.perto`); impressão do mapa comparada Windows × Linux. Baixo (volta a arquivo pronto se divergir).
+- Recast/Detour 1.6.0; mapa feito ao carregar a fase (só objetos parados), qsort trocado por ordenação estável; consultas no passo (`game.heading`, `game.nearby`); impressão do mapa comparada Windows × Linux. Baixo (volta a arquivo pronto se divergir).
 
-## Primeiro jogo — `decisoes/primeiro-jogo.md`
+## Primeiro jogo — `decisoes/primeiro-game.md`
 - Faroleiros (escolha do dono): melancólico, formas simples + luz, dois na mesma tela primeiro, uma noite de ~10 min.
 - Repositório próprio com a engine como submódulo em versão marcada; engine nasce em `engine/`; 4 marcos jogáveis, todos entregues em 12/11/2026 (engine `v0.5`). Médio.
 
@@ -58,9 +58,12 @@ Uma linha por decisão, com o custo de voltar atrás. Detalhes, motivos e provas
 - Assets do dono fora do git, na máquina dele; sem o asset, o arquétipo cai na blocagem (testes e GitHub rodam assim). Médio.
 - 1 unidade = 1 metro, Y para cima; glTF (.glb) e materiais do glTF; terreno em grade de alturas por pedaços; Dear ImGui nos editores. Médio.
 
+## Nomes em inglês — `decisoes/nomes-em-ingles.md`
+- Código, pastas, vocabulário Lua, conversa e nomes do jogo em inglês (dono, 07/12/2026); documentos, textos do jogo e scripts do dono em português. Médio.
+
 ## Ferramentas — `decisoes/ferramentas.md`
 - CMake + MSVC/gcc; `compilar.bat` para o dono; bibliotecas pequenas em `third_party/`, grandes por `tools/download.py` com conferência. Baixo.
-- GitHub privado: testes e comparação Windows × Linux a cada envio; compilação guardada entre conferências (`datas_para_cache.py`, também por dentro da engine no jogo); do zero ao marcar versão; marcas faxina-N não conferem. Baixo.
+- GitHub privado: testes e comparação Windows × Linux a cada envio; compilação guardada entre conferências (`cache_dates.py`, também por dentro da engine no jogo); do zero ao marcar versão; marcas faxina-N não conferem. Baixo.
 - Métricas com limites; limite só sobe com justificativa escrita. Baixo.
 - Engine em `engine/` com versões marcadas (`v0.1`); jogos a usam por submódulo. Médio.
 - Protótipos ficam como prova executável (decisão do dono). Baixo.

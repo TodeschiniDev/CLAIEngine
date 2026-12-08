@@ -56,7 +56,7 @@ int window(const GameConfig& cfg) {
     v.open_window(1024, 640, cfg.title);
     notify("janela aberta (placa: " + v.gpu_name() + "). Jogador 1: WASD e Espaco. Jogador 2: controle "
            "(alavanca e A) ou setas e Enter. Q/E gira, roda aproxima, P/Esc/Start pausa, R recomeca, F12 foto.");
-    const std::string photos_dir = cfg.folder + "/../fotos_tiradas";
+    const std::string photos_dir = cfg.folder + "/../screenshots";
     FileWatcher watcher;
     for (const char* a : {"/level.lua", "/behaviors.lua", "/tuning.lua"}) watcher.watch(cfg.folder + a);
     View view;

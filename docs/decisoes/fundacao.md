@@ -12,7 +12,7 @@ Decididas em 11/11/2026, na conversa de pesquisa iniciada no projeto bússola.
 - Núcleo em C++ (desempenho, padrão da indústria). Custo: alto.
 - Lógica dos jogos em Lua 5.4 padrão: sem LuaJIT (proibido em consoles, porta entreaberta) e "trancado" (sem relógio, arquivos ou qualquer coisa não determinística). Custo: alto.
 - Sem linguagem própria: o Claude não tem treinamento nela e reaprenderia a cada conversa.
-- Mini-linguagens para conteúdo (fases, comportamentos, regras) como vocabulário dentro da sintaxe Lua, com manual de meia página e erros que ensinam (ex.: `sala { 10, 8, porta = "norte" }`). Custo: médio.
+- Mini-linguagens para conteúdo (fases, comportamentos, regras) como vocabulário dentro da sintaxe Lua, com manual de meia página e erros que ensinam (ex.: `sala { 10, 8, port = "norte" }`). Custo: médio.
 
 ## Plataformas
 - PC/Steam: Windows, Linux, Steam Deck; Mac se fizer sentido. Custo: médio.

@@ -24,14 +24,14 @@ Estados: DECIDIDO, ADIADO (motivo), DESCARTADO, ABERTO. O planejamento só termi
 | Build no Windows (CMake, compilador) | DECIDIDO | protótipo 1 |
 | Build no Linux e testes automáticos no GitHub | DECIDIDO | GitHub Actions: Windows + Linux + comparação de determinismo |
 | Métricas automáticas e limites | DECIDIDO | `tools/metrics.py`, a cada envio |
-| Interface (menus, HUD), fontes, tradução | DECIDIDO | no código: texto (stb_truetype), `painel{}`, menus (início, pausa, fim), `textos{}` por idioma. Clay fica para quando os menus crescerem |
+| Interface (menus, HUD), fontes, tradução | DECIDIDO | no código: texto (stb_truetype), `panel{}`, menus (início, pausa, fim), `strings{}` por idioma. Clay fica para quando os menus crescerem |
 | Animação de personagens | DECIDIDO | no papel: ozz-animation; só apresentação |
 | Caminhos dos inimigos (navegação) | DECIDIDO | no código (12/11/2026): Recast/Detour, mapa ao carregar; prova Win × Linux no `--impressao` |
 | Som 3D | DECIDIDO | miniaudio no código (sons gerados, teste por números); som 3D quando um jogo pedir |
 | Visualizador de fases para o dono | DECIDIDO | protótipo 4: janela, jogar, recarga, foto pela conversa |
 | Controle de licenças das bibliotecas | DECIDIDO | lista em `docs/LICENCAS.md` |
 | Licença da engine | ADIADO | só importa se for compartilhada |
-| Mods | ADIADO | base pronta (`ajustes.lua` já é um primeiro passo); decidir quando um jogo for distribuído |
+| Mods | ADIADO | base pronta (`tuning.lua` já é um primeiro passo); decidir quando um jogo for distribuído |
 | Consoles | DESCARTADO | cuidados baratos mantidos |
 
 ## Fase 2: ação em terceira pessoa em mundo aberto (reaberta em 07/12/2026)
@@ -39,7 +39,7 @@ Direção do dono: lutar, atirar, dirigir, explorar num mundo aberto de porte m�
 
 | Área | Estado | Resumo |
 |---|---|---|
-| Nomes em inglês no código | DECIDIDO | sim (dono, 07/12/2026); fazer antes do protótipo 5 |
+| Nomes em inglês no código | DECIDIDO | feito em 07/12/2026 (engine `v0.6`); comentários e mensagens conforme os arquivos forem mexidos |
 | Medidas padrão e arquétipos (blocagem → asset final) | ABERTO | medidas decididas (1 unidade = 1 m, Y para cima); arquétipos a desenhar no p5 |
 | Ferramentas como comandos de texto + editor visual | ABERTO | dono e Claude usam os mesmos comandos; desfazer pela lista de comandos |
 | Caminho dos assets (formatos, importação, onde guardar, licença de cada um) | DECIDIDO | glTF (.glb); fora do git, na máquina do dono; sem o asset, cai na blocagem; ficha por asset ao entrar o primeiro |
