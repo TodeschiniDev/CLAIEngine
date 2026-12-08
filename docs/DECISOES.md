@@ -49,7 +49,7 @@ Uma linha por decisão, com o custo de voltar atrás. Detalhes, motivos e provas
 ## Navegação — `decisoes/navegacao.md`
 - Recast/Detour 1.6.0; mapa feito ao carregar a fase (só objetos parados), qsort trocado por ordenação estável; consultas no passo (`game.heading`, `game.nearby`); impressão do mapa comparada Windows × Linux. Baixo (volta a arquivo pronto se divergir).
 
-## Primeiro jogo — `decisoes/primeiro-game.md`
+## Primeiro jogo — `decisoes/primeiro-jogo.md`
 - Faroleiros (escolha do dono): melancólico, formas simples + luz, dois na mesma tela primeiro, uma noite de ~10 min.
 - Repositório próprio com a engine como submódulo em versão marcada; engine nasce em `engine/`; 4 marcos jogáveis, todos entregues em 12/11/2026 (engine `v0.5`). Médio.
 
