@@ -35,15 +35,15 @@ Estados: DECIDIDO, ADIADO (motivo), DESCARTADO, ABERTO. O planejamento só termi
 | Consoles | DESCARTADO | cuidados baratos mantidos |
 
 ## Fase 2: ação em terceira pessoa em mundo aberto (reaberta em 07/12/2026)
-Direção do dono: lutar, atirar, dirigir, explorar num mundo aberto de porte médio; um jogador; ferramentas que o dono e o Claude usam igual; assets trazidos pelo dono; blocagem trocada pelo asset final sem refazer regras. Ordem: de cima para baixo (os primeiros moldam os outros).
+Direção do dono: lutar, atirar, dirigir, explorar num mundo aberto de porte médio; um jogador; ferramentas que o dono e o Claude usam igual; assets trazidos pelo dono; blocagem trocada pelo asset final sem refazer regras. Ordem: de cima para baixo (os primeiros moldam os outros). Detalhes: `decisoes/mundo-aberto.md`.
 
 | Área | Estado | Resumo |
 |---|---|---|
-| Nomes em inglês no código | ABERTO | proposta pronta (cartão de sessão); fazer antes de a engine crescer |
-| Medidas padrão e arquétipos (blocagem → asset final) | ABERTO | 1 unidade = 1 m; colisão, visual e regras separados |
+| Nomes em inglês no código | DECIDIDO | sim (dono, 07/12/2026); fazer antes do protótipo 5 |
+| Medidas padrão e arquétipos (blocagem → asset final) | ABERTO | medidas decididas (1 unidade = 1 m, Y para cima); arquétipos a desenhar no p5 |
 | Ferramentas como comandos de texto + editor visual | ABERTO | dono e Claude usam os mesmos comandos; desfazer pela lista de comandos |
-| Caminho dos assets (formatos, importação, onde guardar, licença de cada um) | ABERTO | arquivos grandes fora do git? ficha por asset |
-| Máquina-alvo e orçamento de desempenho | ABERTO | Steam Deck? quadros por segundo; teste que reprova envio lento |
+| Caminho dos assets (formatos, importação, onde guardar, licença de cada um) | DECIDIDO | glTF (.glb); fora do git, na máquina do dono; sem o asset, cai na blocagem; ficha por asset ao entrar o primeiro |
+| Máquina-alvo e orçamento de desempenho | DECIDIDO | Steam Deck; buscar o máximo, nunca abaixo de 30 quadros (33 ms); testes de desempenho no p5 |
 | Robôs que jogam (testes de jogabilidade) | ABERTO | partidas gravadas e roteiros viram testes; defeito achado vira teste |
 | Mundo em pedaços, terreno, coordenadas longe da origem | ABERTO | protótipo descartável (p5) |
 | Desenho para terceira pessoa (materiais, sombras, muitos objetos, distância) | ABERTO | protótipo de desempenho no alvo |
@@ -54,7 +54,7 @@ Direção do dono: lutar, atirar, dirigir, explorar num mundo aberto de porte m�
 | Salvar o jogo num mundo aberto | ABERTO | base decidida (versão e migração); falta o que se salva |
 | Interface: HUD, mapa, menus | ABERTO | Clay quando os menus crescerem |
 | Som 3D e música | ABERTO | miniaudio já tem som 3D |
-| Medir o experimento (engine para IA × Unity) | ABERTO | o que anotar a cada marco |
+| Medir o experimento (engine para IA × Unity) | DECIDIDO | o dono compara pela experiência (desenvolve no Unity ao mesmo tempo) |
 
 ## Estado do planejamento
 Fase 1 concluída em 11/11/2026 (Faroleiros entregue em 12/11/2026). Fase 2 reaberta em 07/12/2026: termina quando nenhum item acima estiver ABERTO. Decisões no papel ganham prova quando entrarem no código.

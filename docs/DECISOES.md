@@ -53,6 +53,11 @@ Uma linha por decisão, com o custo de voltar atrás. Detalhes, motivos e provas
 - Faroleiros (escolha do dono): melancólico, formas simples + luz, dois na mesma tela primeiro, uma noite de ~10 min.
 - Repositório próprio com a engine como submódulo em versão marcada; engine nasce em `engine/`; 4 marcos jogáveis, todos entregues em 12/11/2026 (engine `v0.5`). Médio.
 
+## Mundo aberto (fase 2) — `decisoes/mundo-aberto.md`
+- Desempenho: buscar o máximo; nunca abaixo de 30 quadros por segundo no Steam Deck (33 ms por quadro). Alto.
+- Assets do dono fora do git, na máquina dele; sem o asset, o arquétipo cai na blocagem (testes e GitHub rodam assim). Médio.
+- 1 unidade = 1 metro, Y para cima; glTF (.glb) e materiais do glTF; terreno em grade de alturas por pedaços; Dear ImGui nos editores. Médio.
+
 ## Ferramentas — `decisoes/ferramentas.md`
 - CMake + MSVC/gcc; `compilar.bat` para o dono; bibliotecas pequenas em `terceiros/`, grandes por `ferramentas/baixar.py` com conferência. Baixo.
 - GitHub privado: testes e comparação Windows × Linux a cada envio; compilação guardada entre conferências (`datas_para_cache.py`, também por dentro da engine no jogo); do zero ao marcar versão; marcas faxina-N não conferem. Baixo.
