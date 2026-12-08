@@ -1,14 +1,22 @@
 #version 450
-// Vertice: posicao e normal da malha; cor e matrizes por objeto (uniformes no set 1, regra do SDL_GPU).
+// Vertex: mesh position and normal. Per instance (one per object): model matrix columns and color.
+// The view-projection matrix is a uniform (set 1, SDL_GPU rule).
 layout(location = 0) in vec3 pos;
 layout(location = 1) in vec3 normal;
-layout(set = 1, binding = 0) uniform Uniforms { mat4 mvp; mat4 model; vec4 color; };
+layout(location = 2) in vec4 m0;
+layout(location = 3) in vec4 m1;
+layout(location = 4) in vec4 m2;
+layout(location = 5) in vec4 m3;
+layout(location = 6) in vec4 inst_color;  // a = own glow (0 = only reflects light)
+layout(set = 1, binding = 0) uniform SceneUniforms { mat4 vp; };
 layout(location = 0) out vec3 world_normal;
-layout(location = 1) out vec4 color_out;  // a = brilho proprio (0 = so reflete a luz)
+layout(location = 1) out vec4 color_out;
 layout(location = 2) out vec3 world_pos;
 void main() {
-  gl_Position = mvp * vec4(pos, 1.0);
+  mat4 model = mat4(m0, m1, m2, m3);
+  vec4 wp = model * vec4(pos, 1.0);
+  gl_Position = vp * wp;
   world_normal = mat3(model) * normal;
-  color_out = color;
-  world_pos = (model * vec4(pos, 1.0)).xyz;
+  color_out = inst_color;
+  world_pos = wp.xyz;
 }

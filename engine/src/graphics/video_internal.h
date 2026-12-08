@@ -12,15 +12,27 @@ inline void require(bool ok, const char* desc) {
     if (!ok) throw std::runtime_error(std::string(desc) + ": " + SDL_GetError());
 }
 
-struct Uniforms {
-    Mat4 mvp, model;
-    float color[4];
-};
-
 struct GpuMesh {
     SDL_GPUBuffer *vb = nullptr, *ib = nullptr;
     Uint32 index_count = 0;
+    float radius = 0;  // bounding sphere around the mesh origin (for culling)
 };
+
+// Scene in batches (scene_gpu.cpp): one draw call per mesh, objects outside the view skipped.
+struct SceneGpu {
+    SDL_GPUBuffer* instances = nullptr;
+    Uint32 capacity = 0;
+};
+struct SceneBatch {
+    std::vector<std::pair<int, Uint32>> groups;  // mesh, instance count (in buffer order)
+    Uint32 drawn = 0, culled = 0;
+};
+SceneBatch prepare_scene(SDL_GPUDevice* dev, SDL_GPUCommandBuffer* cmd, SceneGpu& g, const std::vector<GpuMesh>& meshes,
+                         const Mat4& vp, const std::vector<DrawItem>& scene);
+void draw_scene(SDL_GPURenderPass* rp, SDL_GPUCommandBuffer* cmd, const SceneGpu& g, const std::vector<GpuMesh>& meshes,
+                const SceneBatch& b, const Mat4& vp);
+void release_scene_gpu(SDL_GPUDevice* dev, SceneGpu& g);
+Uint32 instance_stride();
 
 // Texto e barras por cima da cena (overlay_gpu.cpp).
 struct OverlayGpu {
@@ -49,19 +61,23 @@ struct Video::Impl {
     SDL_GPUTexture* depth = nullptr;
     Uint32 depth_w = 0, depth_h = 0;
     OverlayGpu overlay_gpu;
+    SceneGpu scene_gpu;
+    FrameStats stats;
     Font font;
 
     void pipeline(SDL_GPUTextureFormat format) {
         if (pipe && format == pipe_format) return;
         if (pipe) SDL_ReleaseGPUGraphicsPipeline(dev, pipe);
-        SDL_GPUVertexBufferDescription vbd{0, sizeof(Vertex), SDL_GPU_VERTEXINPUTRATE_VERTEX, 0};
-        SDL_GPUVertexAttribute atr[2] = {{0, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3, 0},
-                                         {1, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3, 12}};
+        SDL_GPUVertexBufferDescription vbd[2] = {{0, sizeof(Vertex), SDL_GPU_VERTEXINPUTRATE_VERTEX, 0},
+                                                 {1, instance_stride(), SDL_GPU_VERTEXINPUTRATE_INSTANCE, 0}};
+        const auto f3 = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3, f4 = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4;
+        SDL_GPUVertexAttribute atr[7] = {{0, 0, f3, 0},  {1, 0, f3, 12}, {2, 1, f4, 0},  {3, 1, f4, 16},
+                                         {4, 1, f4, 32}, {5, 1, f4, 48}, {6, 1, f4, 64}};  // model columns, color
         SDL_GPUColorTargetDescription color{};
         color.format = format;
         SDL_GPUGraphicsPipelineCreateInfo pi{};
         pi.vertex_shader = vs, pi.fragment_shader = fs;
-        pi.vertex_input_state = {&vbd, 1, atr, 2};
+        pi.vertex_input_state = {vbd, 2, atr, 7};
         pi.primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST;
         pi.rasterizer_state.cull_mode = SDL_GPU_CULLMODE_NONE;
         pi.depth_stencil_state.compare_op = SDL_GPU_COMPAREOP_LESS;
@@ -96,6 +112,8 @@ struct Video::Impl {
         float eye[3];
         v.eye(eye);
         Mat4 vp = Mat4::perspective(0.8f, float(l) / float(a), 0.1f, 300.0f) * Mat4::look_at(eye, v.target);
+        SceneBatch batch = prepare_scene(dev, cmd, scene_gpu, meshes, vp, scene);  // before the render pass
+        stats.drawn = batch.drawn, stats.culled = batch.culled, stats.batches = Uint32(batch.groups.size());
         SDL_GPUColorTargetInfo ct{};
         ct.texture = target, ct.clear_color = {light.sky[0], light.sky[1], light.sky[2], 1};
         ct.load_op = SDL_GPU_LOADOP_CLEAR, ct.store_op = SDL_GPU_STOREOP_STORE;
@@ -106,16 +124,7 @@ struct Video::Impl {
         SDL_BindGPUGraphicsPipeline(rp, pipe);
         LightUniforms ul = prepare_lighting(light, eye);
         SDL_PushGPUFragmentUniformData(cmd, 0, &ul, sizeof ul);
-        for (const DrawItem& d : scene) {
-            if (d.mesh < 0 || d.mesh >= int(meshes.size())) continue;
-            const GpuMesh& mg = meshes[size_t(d.mesh)];
-            Uniforms u{vp * d.model, d.model, {d.color[0], d.color[1], d.color[2], d.glow}};
-            SDL_GPUBufferBinding bv{mg.vb, 0}, bi{mg.ib, 0};
-            SDL_BindGPUVertexBuffers(rp, 0, &bv, 1);
-            SDL_BindGPUIndexBuffer(rp, &bi, SDL_GPU_INDEXELEMENTSIZE_32BIT);
-            SDL_PushGPUVertexUniformData(cmd, 0, &u, sizeof u);
-            SDL_DrawGPUIndexedPrimitives(rp, mg.index_count, 1, 0, 0, 0);
-        }
+        draw_scene(rp, cmd, scene_gpu, meshes, batch, vp);
         SDL_EndGPURenderPass(rp);
         if (!overlay.empty() && overlay_gpu.vs) draw_overlay(dev, cmd, overlay_gpu, target, format, l, a, overlay, font);
     }

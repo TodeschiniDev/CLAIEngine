@@ -1,5 +1,6 @@
 #include "video.h"
 #include "video_internal.h"
+#include <cmath>
 #include <cstdlib>
 #include <cstring>
 #include <fstream>
@@ -43,7 +44,9 @@ Video::Video(Mode mode) : d(std::make_unique<Impl>()) {
 Video::~Video() {
     if (d->dev) {
         SDL_WaitForGPUIdle(d->dev);
-        for (GpuMesh& m : d->meshes) SDL_ReleaseGPUBuffer(d->dev, m.vb), SDL_ReleaseGPUBuffer(d->dev, m.ib);
+        for (GpuMesh& m : d->meshes)
+            if (m.vb) SDL_ReleaseGPUBuffer(d->dev, m.vb), SDL_ReleaseGPUBuffer(d->dev, m.ib);
+        release_scene_gpu(d->dev, d->scene_gpu);
         if (d->depth) SDL_ReleaseGPUTexture(d->dev, d->depth);
         if (d->pipe) SDL_ReleaseGPUGraphicsPipeline(d->dev, d->pipe);
         release_overlay_gpu(d->dev, d->overlay_gpu);
@@ -108,9 +111,25 @@ int Video::upload(const Mesh& m) {
     SDL_WaitForGPUIdle(d->dev);
     SDL_ReleaseGPUTransferBuffer(d->dev, tb);
     mg.index_count = Uint32(m.indices.size());
+    for (const Vertex& v : m.vertices)
+        mg.radius = std::fmax(mg.radius, std::sqrt(v.pos[0] * v.pos[0] + v.pos[1] * v.pos[1] + v.pos[2] * v.pos[2]));
+    for (size_t i = 0; i < d->meshes.size(); i++)
+        if (!d->meshes[i].vb) {
+            d->meshes[i] = mg;
+            return int(i);
+        }
     d->meshes.push_back(mg);
     return int(d->meshes.size() - 1);
 }
+
+void Video::release_mesh(int mesh) {
+    if (mesh < 0 || mesh >= int(d->meshes.size()) || !d->meshes[size_t(mesh)].vb) return;
+    GpuMesh& m = d->meshes[size_t(mesh)];
+    SDL_ReleaseGPUBuffer(d->dev, m.vb), SDL_ReleaseGPUBuffer(d->dev, m.ib);
+    m = GpuMesh{};
+}
+
+FrameStats Video::stats() const { return d->stats; }
 
 Image Video::photo(int width, int height, const View& v, const std::vector<DrawItem>& scene, const Lighting& light,
                    const Overlay& overlay) {

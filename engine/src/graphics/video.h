@@ -32,6 +32,11 @@ struct Lighting {
     float beacon_color[3] = {1, 1, 1}, beacon_intensity = 0;
 };
 
+// What the last frame drew (for the on-screen measurements).
+struct FrameStats {
+    unsigned drawn = 0, culled = 0, batches = 0;  // objects drawn, objects outside the view, draw calls
+};
+
 // Desenho por cima da cena (texto e barras), em pixels a partir do canto de cima a esquerda.
 struct Overlay {
     struct Text {
@@ -80,6 +85,8 @@ public:
     std::string gpu_name() const;
     void load_shaders(const std::string& vert_spv, const std::string& frag_spv);
     int upload(const Mesh& m);  // devolve o numero da malha
+    void release_mesh(int mesh);  // frees a mesh (the number may be reused by the next upload)
+    FrameStats stats() const;
     // Shaders da tela (overlay.vert/frag) e a fonte: sem isto, a Tela nao e desenhada.
     void load_overlay(const std::string& vert_spv, const std::string& frag_spv, const std::string& font_ttf);
     const Font& font() const;
