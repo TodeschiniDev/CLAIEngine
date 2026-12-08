@@ -24,6 +24,6 @@ archetype { name = "hero", visual = "player/player.fbx", texture = "player/playe
             animations = { idle = "player/idle.fbx", walk = "player/walk.fbx", run = "player/run.fbx",
                            jump = "player/jump.fbx" },
             walk_speed = 1.4, run_speed = 5,
-            -- Rifle by the grip, barrel forward and a bit down when standing (offset in meters, turns in degrees, in the hand's space)
+            -- Rifle grip in the palm, barrel forward and a bit down when standing (offset in meters, turns in degrees, in the hand's space)
             hold = { visual = "weapons/rifle.fbx", texture = "weapons/palette.png", bone = "RightHand",
-                     x = 0, y = 0.07, z = 0, turn_x = -162.5, turn_y = -32.8, turn_z = 66.8 } }
+                     x = 0.027, y = 0.036, z = -0.014, turn_x = -162.5, turn_y = -32.8, turn_z = 66.8 } }

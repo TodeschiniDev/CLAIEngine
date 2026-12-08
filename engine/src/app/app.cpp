@@ -29,7 +29,7 @@ void notify(const std::string& text) {
     std::fflush(stdout);
 }
 
-int test_photo(const GameConfig& cfg, const std::string& out, long steps) {
+int test_photo(const GameConfig& cfg, const std::string& out, long steps, int width, int height) {
     Video v(Video::Mode::test);
     prepare(v);
     Drawer drawer(v, assets_folder(cfg.folder));
@@ -44,8 +44,8 @@ int test_photo(const GameConfig& cfg, const std::string& out, long steps) {
     View view;
     CameraRig rig;  // a level with camera{}: the photo looks at what it follows
     if (!j->world.camera.follow.empty()) rig.update(view, j->world, Controls{}, 1.0f);
-    if (!save_png(out, v.photo(320, 200, view, drawer.scene(v, j->world), build_lighting(j->world),
-                                  build_overlay(j->world, 320, 200), drawer.puppets.characters)))
+    if (!save_png(out, v.photo(width, height, view, drawer.scene(v, j->world), build_lighting(j->world),
+                                  build_overlay(j->world, width, height), drawer.puppets.characters)))
         throw std::runtime_error("nao consegui gravar " + out);
     notify("foto salva: " + out + " (passo " + std::to_string(steps) + ")");
     return 0;
@@ -219,7 +219,8 @@ int run(const GameConfig& cfg, int argc, char** argv) {
     try {
         std::string mode = argc > 1 ? argv[1] : "";
         if (mode == "--photo")
-            return test_photo(cfg, argc > 2 ? argv[2] : "photo.png", argc > 3 ? std::stol(argv[3]) : 0);
+            return test_photo(cfg, argc > 2 ? argv[2] : "photo.png", argc > 3 ? std::stol(argv[3]) : 0,
+                              argc > 4 ? std::stoi(argv[4]) : 320, argc > 5 ? std::stoi(argv[5]) : 200);
         bool robot = false;
         for (int a = 1; a < argc; a++) robot = robot || std::string(argv[a]) == "--robot";
         return window(cfg, robot);

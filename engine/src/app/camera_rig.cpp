@@ -11,7 +11,8 @@ bool CameraRig::update(View& view, const World& w, const Controls& c, float dt, 
     if (!o) return true;  // followed object gone: keep the last view
     if (zoom < 0) zoom = float(cfg.distance);
     zoom = std::clamp(zoom * std::pow(0.9f, c.wheel), 1.5f, 15.0f);
-    view.yaw += -c.mouse_dx * 0.004f + dt * 1.8f * (float(c.turn_right) - float(c.turn_left) + c.turn);
+    // Right (stick, E, mouse) turns the view clockwise, as seen from above.
+    view.yaw -= c.mouse_dx * 0.004f + dt * 1.8f * (float(c.turn_right) - float(c.turn_left) + c.turn);
     view.tilt = std::clamp(view.tilt + c.mouse_dy * 0.003f + dt * 1.2f * c.look, -0.35f, 1.25f);
 
     const Vector3 p = smooth ? smooth->position(w, *o) : w.physics.position(o->body);
