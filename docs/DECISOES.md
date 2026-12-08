@@ -3,11 +3,11 @@
 Uma linha por decisão, com o custo de voltar atrás. Detalhes, motivos e provas em `docs/decisoes/` (ler só o arquivo do assunto em pauta). Decisão nova: uma linha aqui e o detalhe no arquivo do assunto.
 
 ## Fundação — `decisoes/fundacao.md`
-- Engine para o Claude criar jogos em texto; porte de A Short Hike a Death's Door; vários jogos, cada um no seu repositório. Médio.
+- Engine para o Claude criar jogos em texto; desde 07/12/2026 especializada em ação em terceira pessoa em mundo aberto de porte médio, com ferramentas que o dono e o Claude usam igual e assets trazidos pelo dono; núcleo genérico e camada de especialização; vários jogos, cada um no seu repositório. Médio.
 - C++ no núcleo; Lua 5.4 trancado na lógica; sem linguagem própria; vocabulário de conteúdo dentro do Lua. Alto.
-- PC/Steam (Windows, Linux, Steam Deck); consoles descartados; Steam Deck é a máquina de referência. Médio.
-- Multijogador 2 a 8 pela rede da Steam (decisão do dono); simulação separada da imagem, estado copiável. Alto.
-- Determinismo total; objetos com componentes, dados no C++, Lua sem estado. Alto.
+- PC/Steam (Windows, Linux, Steam Deck; Proton como plano B no Deck); consoles descartados; Steam Deck é a máquina de referência. Médio.
+- Um jogador (multijogador descartado pelo dono em 07/12/2026); simulação separada da imagem, estado copiável. Alto.
+- Determinismo total, mantido sem multijogador (robôs que jogam, reproduzir defeitos, voltar no tempo); objetos com componentes, dados no C++, Lua sem estado. Alto.
 - SDL3 (janela, controle, som, vídeo); Jolt (física); só licenças permissivas. Alto.
 - Saves e fases com versão e migração; cada jogo fixa a versão da engine. Alto.
 - Adiados: licença da engine; mods oficiais.

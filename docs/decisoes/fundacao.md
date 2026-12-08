@@ -1,10 +1,11 @@
-# Fundação: propósito, linguagens, plataformas, multijogador, bibliotecas, dados, processo
+# Fundação: propósito, linguagens, plataformas, um jogador, bibliotecas, dados, processo
 
 Decididas em 11/11/2026, na conversa de pesquisa iniciada no projeto bússola.
 
 ## Propósito
 - Engine feita para o Claude criar jogos com o dono: tudo em texto, testes automáticos sem tela, fotos sob demanda, replay de partidas, perguntas ao jogo rodando. Não compete em recursos com Godot/Unity; o diferencial é o jeito de trabalhar.
-- Porte-alvo: de A Short Hike (garantido) a Death's Door (teto). Fora: mundo aberto enorme, visual realista, centenas de jogadores online.
+- ~~Porte-alvo: de A Short Hike a Death's Door.~~ Mudou em 07/12/2026 (decisão do dono): a engine se especializa em **ação em terceira pessoa em mundo aberto de porte médio** (lutar, atirar, dirigir, explorar; inspiração GTA e Metal Gear, sem o escopo deles). O Claude faz o código e as **ferramentas** (terreno, fase, cidade...), que o dono e o Claude usam igual; o dono traz os assets e monta o conteúdo. A blocagem do protótipo é trocada pelo asset final sem refazer regras. O núcleo continua genérico; a especialização é uma camada por cima. Fora: escala de Breath of the Wild ou GTA (conteúdo e teste de centenas de pessoas), visual realista.
+- É também um experimento do dono: uma engine feita para IA rende mais que o Unity (pensado para humanos)? O dono desenvolve outro projeto em Unity com o Claude; medir e comparar a cada marco.
 - Escopo: engine para vários jogos; cada jogo em repositório próprio. Algo só entra na engine quando dois jogos precisarem. Custo: médio.
 
 ## Linguagens
@@ -16,14 +17,16 @@ Decididas em 11/11/2026, na conversa de pesquisa iniciada no projeto bússola.
 ## Plataformas
 - PC/Steam: Windows, Linux, Steam Deck; Mac se fizer sentido. Custo: médio.
 - Consoles: descartados (empresa, aprovação, kits, contratos). Cuidados baratos mantidos: camadas de plataforma separadas, licenças permissivas (MIT/BSD/zlib/Apache 2.0, nada de GPL), controle como entrada principal.
+- Steam Deck também roda a versão de Windows pelo Proton (pesquisa do dono, 07/12/2026): plano B se a versão de Linux der problema no aparelho. Usamos Vulkan direto, então o Proton quase não traduz nada.
 - Máquina de referência de desempenho: Steam Deck. Custo: baixo. O dono não tem um; pode pegar emprestado no futuro (11/11/2026). Ao conseguir: rodar testes, `--medir` e a janela do protótipo 3.
 
-## Multijogador (decisão do dono)
-- Sim, de 2 a 8 jogadores, pela rede da Steam (sem servidores pagos); rede local antes do cadastro no Steamworks. Servidor dedicado possível no futuro. Fora: centenas de jogadores. Custo: alto.
-- Simulação totalmente separada da imagem; estado inteiro do jogo copiável e restaurável rápido. Serve para passo sincronizado, rollback ou servidor com autoridade, e também para saves, replays e testes. Custo: alto.
+## Um jogador (decisão do dono)
+- ~~Multijogador de 2 a 8 pela rede da Steam.~~ Descartado em 07/12/2026: foco em um jogador, para ganhar velocidade num jogo de mundo aberto (sem esconder atraso de rede no tiro, sem várias regiões carregadas ao mesmo tempo). Jogo a dois na mesma tela continua possível (o Faroleiros usa).
+- Mantidos: simulação separada da imagem e estado inteiro copiável e restaurável rápido. Agora servem a saves, replays, voltar no tempo e aos robôs que jogam. Custo: alto.
 
 ## Simulação
 - Determinismo total: passo de tempo fixo, sorteio com semente, funções matemáticas próprias, física Jolt no modo determinístico entre plataformas. Teste a cada versão: Windows e Linux chegam ao mesmo resultado. Custo: alto.
+- Sem multijogador, o determinismo continua (07/12/2026): é o que faz uma partida gravada se repetir idêntica, base dos robôs que jogam, de reproduzir defeitos do dono e de voltar no tempo. A igualdade Windows × Linux já está paga e é conferida sozinha; pode ser afrouxada se um dia custar desempenho, sem perder o resto (os robôs rodam sempre na mesma máquina).
 - Cena: objetos com componentes; os dados ficam no C++; o Lua só define comportamento, sem estado próprio (garante a cópia do estado). Iteração em ordem definida (nunca depender da ordem do `pairs`). Custo: alto.
 
 ## Bibliotecas

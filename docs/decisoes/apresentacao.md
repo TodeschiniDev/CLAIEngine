@@ -4,7 +4,7 @@ Decididas no papel em 11/11/2026 (sem protótipo: são soluções prontas e conh
 
 ## Regra comum (custo: alto)
 - Animação, som e interface são **apresentação**: leem o mundo e nunca o mudam (como `cena.cpp` no protótipo 4). Não precisam ser determinísticos entre sistemas.
-- Tudo que o jogador faz em menus ou na tela que mude a partida vira **entrada na fila** (mesmo caminho do multijogador e do replay).
+- Tudo que o jogador faz em menus ou na tela que mude a partida vira **entrada na fila** (mesmo caminho do replay e dos robôs que jogam).
 - A simulação nunca lê ossos da animação: tempo de golpe, área de acerto etc. ficam em dados no Lua, contados em passos.
 - A simulação avisa eventos (ex.: "passo do herói", "porta abriu") numa lista de saída de cada passo; o som e a interface reagem. A lista não faz parte do estado.
 

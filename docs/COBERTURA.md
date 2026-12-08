@@ -6,7 +6,7 @@ Estados: DECIDIDO, ADIADO (motivo), DESCARTADO, ABERTO. O planejamento só termi
 |---|---|---|
 | Linguagens (C++, Lua, mini-linguagens) | DECIDIDO | |
 | Plataformas | DECIDIDO | PC/Steam; consoles descartados |
-| Multijogador | DECIDIDO | 2–8, rede da Steam |
+| Multijogador | DESCARTADO | decisão do dono (07/12/2026): um jogador; determinismo mantido |
 | Determinismo | DECIDIDO | |
 | Modelo de cena | DECIDIDO | objetos com componentes, dados no C++ |
 | Fronteira C++/Lua | DECIDIDO | protótipo 2: objeto por número, funções `jogo.*`, custo medido (0,13 ms/passo com 500 objetos) |
@@ -34,5 +34,27 @@ Estados: DECIDIDO, ADIADO (motivo), DESCARTADO, ABERTO. O planejamento só termi
 | Mods | ADIADO | base pronta (`ajustes.lua` já é um primeiro passo); decidir quando um jogo for distribuído |
 | Consoles | DESCARTADO | cuidados baratos mantidos |
 
+## Fase 2: ação em terceira pessoa em mundo aberto (reaberta em 07/12/2026)
+Direção do dono: lutar, atirar, dirigir, explorar num mundo aberto de porte médio; um jogador; ferramentas que o dono e o Claude usam igual; assets trazidos pelo dono; blocagem trocada pelo asset final sem refazer regras. Ordem: de cima para baixo (os primeiros moldam os outros).
+
+| Área | Estado | Resumo |
+|---|---|---|
+| Nomes em inglês no código | ABERTO | proposta pronta (cartão de sessão); fazer antes de a engine crescer |
+| Medidas padrão e arquétipos (blocagem → asset final) | ABERTO | 1 unidade = 1 m; colisão, visual e regras separados |
+| Ferramentas como comandos de texto + editor visual | ABERTO | dono e Claude usam os mesmos comandos; desfazer pela lista de comandos |
+| Caminho dos assets (formatos, importação, onde guardar, licença de cada um) | ABERTO | arquivos grandes fora do git? ficha por asset |
+| Máquina-alvo e orçamento de desempenho | ABERTO | Steam Deck? quadros por segundo; teste que reprova envio lento |
+| Robôs que jogam (testes de jogabilidade) | ABERTO | partidas gravadas e roteiros viram testes; defeito achado vira teste |
+| Mundo em pedaços, terreno, coordenadas longe da origem | ABERTO | protótipo descartável (p5) |
+| Desenho para terceira pessoa (materiais, sombras, muitos objetos, distância) | ABERTO | protótipo de desempenho no alvo |
+| Personagem: controle, câmera no ombro, animação (ozz) | ABERTO | animação era "no papel" |
+| Veículos | ABERTO | Jolt já tem carro determinístico |
+| Combate e tiro | ABERTO | pode esperar o marco que pedir |
+| Inimigos: percepção, comportamento, caminhos em mundo grande | ABERTO | pode esperar o marco que pedir |
+| Salvar o jogo num mundo aberto | ABERTO | base decidida (versão e migração); falta o que se salva |
+| Interface: HUD, mapa, menus | ABERTO | Clay quando os menus crescerem |
+| Som 3D e música | ABERTO | miniaudio já tem som 3D |
+| Medir o experimento (engine para IA × Unity) | ABERTO | o que anotar a cada marco |
+
 ## Estado do planejamento
-Nenhum item ABERTO desde 11/11/2026: planejamento concluído. Decisões no papel ganham prova quando entrarem no código.
+Fase 1 concluída em 11/11/2026 (Faroleiros entregue em 12/11/2026). Fase 2 reaberta em 07/12/2026: termina quando nenhum item acima estiver ABERTO. Decisões no papel ganham prova quando entrarem no código.
