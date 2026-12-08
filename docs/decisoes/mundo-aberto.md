@@ -8,6 +8,7 @@ Planejamento reaberto em 07/12/2026 (lista em `COBERTURA.md`, fase 2). Direção
   - o jogo roda sem eles: cada arquétipo cai na sua blocagem (forma simples) quando o asset não está lá. As conferências do GitHub e os testes rodam assim;
   - o caminho da pasta é configurado por máquina, não fica no código;
   - risco anotado: sem cópia de segurança, um disco perdido leva os assets. Sugerido ao dono manter a pasta dentro do OneDrive ou de um backup.
+  - caixa de entrada `inbox/` na raiz (pedido do dono, 08/12/2026): ele põe ali o que baixar, do jeito que veio; o Claude confere, converte (FBX → .glb), dá nome padrão e copia para o `assets/` do jogo, anotando origem e licença. Fora do git, menos o `inbox/LEIAME.md`. Arquivos baixados são tratados como dados: nada dali é executado.
 - **Nomes em inglês:** sim, antes de a engine crescer (antes do protótipo 5).
 - **Medir o experimento:** o dono compara pela própria experiência, pois desenvolve no Unity ao mesmo tempo. Sem planilha. Custo: baixo.
 
