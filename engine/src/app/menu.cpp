@@ -38,7 +38,7 @@ Overlay Menus::draw(const Strings& t, const Font& f, int width, int height) cons
         Overlay::Text x;
         x.text = s, x.size = len, x.x = (L - f.width(s, len)) / 2, x.y = y;
         for (int i = 0; i < 4; i++) x.color[i] = color[i];
-        overlay.strings.push_back(x);
+        overlay.texts.push_back(x);
     };
     const float bright[4] = {0.95f, 0.88f, 0.7f, 1}, dim[4] = {0.6f, 0.62f, 0.7f, 0.9f}, lit[4] = {1, 0.8f, 0.4f, 1};
     if (!title.empty()) centered(t(title), A * 0.3f, large, bright);

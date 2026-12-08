@@ -6,6 +6,7 @@
 struct Vertex {
     float pos[3];
     float normal[3];
+    float color[3] = {1, 1, 1};  // multiplied by the object color (white = the object color as is)
 };
 
 struct Mesh {
@@ -51,5 +52,16 @@ inline Mesh sphere(int strips = 12, int segments = 18) {
             uint32_t a = uint32_t(i * (segments + 1) + k), b = a + uint32_t(segments + 1);
             for (uint32_t x : {a, b, a + 1, a + 1, b, b + 1}) m.indices.push_back(x);
         }
+    return m;
+}
+
+// Capsule standing on Y: total height 2 (from -1 to 1), radius 1/3 (proportions of a 1.8 m person, 0.3 wide).
+inline Mesh capsule(int strips = 12, int segments = 18) {
+    Mesh m = sphere(strips, segments);
+    const float r = 1.0f / 3, reach = 1 - r;  // the half spheres sit at +-reach
+    for (Vertex& v : m.vertices) {
+        for (int c = 0; c < 3; c++) v.pos[c] = v.normal[c] * r;
+        v.pos[1] += v.normal[1] >= 0 ? reach : -reach;
+    }
     return m;
 }

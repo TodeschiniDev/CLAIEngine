@@ -19,20 +19,18 @@ Planejamento reaberto em 07/12/2026 (lista em `COBERTURA.md`, fase 2). Direção
 - **Terreno:** grade de alturas em pedaços; na física, o formato de grade de alturas do Jolt. Custo: médio.
 - **Distâncias:** mundo de até cerca de 4 km de lado não precisa mudar a origem do mundo (precisão do `float` fica abaixo de 1 mm). Maior que isso: rever. Custo: baixo.
 
-## Protótipo 5: mundo em pedaços (proposta de 07/12/2026, aguardando o dono)
-Prova as partes arriscadas antes de investir em ferramentas. Usa a engine (depois dos nomes em inglês); o que der certo fica na engine, com testes; o jogo de teste em `prototipos/p5-mundo/` é descartável.
-- **Mundo:** ilha de 2 × 2 km gerada por regras a partir de uma semente (morros, vales, praia), em pedaços de 64 m. Só os pedaços perto do personagem existem na física e no desenho; os outros são criados e destruídos conforme ele anda, sem quebrar o determinismo.
-- **Muitos objetos:** uns 20 mil objetos de blocagem (árvores, pedras) espalhados por regras, para medir o desenho e a carga dos pedaços.
-- **Personagem:** cápsula de 1,8 m com o controle de personagem do Jolt (rampa, degrau, pulo, não atravessa nada); câmera no ombro que não entra em morro nem parede.
-- **Arquétipo e asset:** a árvore é um arquétipo; se existir um .glb de árvore na pasta de assets do dono, ele substitui a blocagem sem mudar a colisão nem as regras.
-- **Primeiro robô que joga:** atravessa a ilha de ponta a ponta seguindo um roteiro; a gravação se repete idêntica e vira teste.
-- **Medições na tela:** quadros por segundo, pior quadro dos últimos segundos, pedaços carregados e memória.
+## Protótipo 5: mundo em pedaços (aprovado 07/12/2026; feito 08/12/2026)
+Em `prototipos/p5-world/` (jogo de teste descartável); as peças ficaram na engine, com testes.
+- **Terreno:** `terrain { seed, size, chunk, height, load_radius, focus, trees, rocks }`. Alturas por ruído com contas exatas; pedaços de 64 m como grade de alturas do Jolt (64 amostras por lado: regra do Jolt, número par). Só existem os pedaços perto do foco; nascem no máximo 2 por passo, os mais perto primeiro, e somem ao se afastar. Os pedaços fazem parte do estado: foto e voltar no tempo recriam os mesmos corpos. Árvores e pedras por regras, com corpo parado. Cor por vértice: areia, grama, pedra.
+- **Desenho em lote:** uma chamada à placa por malha, com todos os objetos dela; o que está fora da visão não vai para a placa.
+- **Personagem:** `character{}` = cápsula que não tomba (física de verdade, entra na foto). Câmera: `camera { follow, distance, height, shoulder }`, gira com o mouse e não atravessa morro (raio da cabeça até a câmera).
+- **Arquétipos:** `archetype { name, visual = "x.glb", scale }` e `archetype = "x"` nos objetos; árvores e pedras usam "tree" e "rock". Com o `.glb` na pasta de assets, o modelo (com as cores dos materiais) entra no lugar da blocagem, com a base no chão; a simulação não muda. Texturas ainda não.
+- **Robô que joga:** `robot { object, route = { {x, z}, ... } }` manda os mesmos comandos de um jogador (entram na fila e no replay); preso, pula e desvia. Ligado nos testes e na janela com `--robot`.
+- **Medições:** F3 na janela; `--robot` termina com o resumo (quadros, pior quadro, acima de 33 ms, memória).
 
-Critérios de sucesso (todos medidos, não impressão):
-1. Atravessar 2 km sem nenhum quadro acima de 33 ms no PC do dono, inclusive ao carregar pedaços.
-2. Simulação abaixo de 4 ms por passo com o personagem andando entre os objetos.
-3. A memória não cresce ao andar e voltar (pedaços descarregados de verdade).
-4. A travessia do robô repete a mesma impressão, também restaurando uma foto no meio; Windows igual a Linux.
-5. Pôr um .glb na pasta troca a blocagem sem mudar nada no jogo.
-
-Sem downloads: o Jolt já tem grade de alturas e controle de personagem, e o ruído do terreno é feito na matemática própria. Riscos que ele responde: o desenho de hoje (um pedido à placa por objeto) aguenta milhares de objetos? Criar e destruir corpos ao andar continua determinístico e rápido? O Steam Deck fica para depois (o dono não tem um); o PC dele e a margem do orçamento servem de aproximação.
+Resultados (critérios da proposta):
+1. Quadros no PC do dono: aguardando a medição do dono (`jogar.bat --robot`).
+2. Simulação: travessia de 1,8 km com média de 0,02 ms e pior de 0,8 ms por passo (limite 4 ms).
+3. Memória: no máximo 52 pedaços ao mesmo tempo; 1133 corpos usados ao todo (números reaproveitados).
+4. Determinismo: travessia repete igual, inclusive voltando no tempo; impressões `terrain` e `p5` iguais em Windows e Linux.
+5. Troca blocagem → `.glb`: testada (`test_models.cpp`).

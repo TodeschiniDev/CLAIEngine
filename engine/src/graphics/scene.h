@@ -7,7 +7,7 @@
 
 // Liga a simulacao (Mundo) a imagem (Desenho). So le o mundo: nao muda a partida.
 struct SceneMeshes {
-    int cube = 0, sphere = 0;
+    int cube = 0, sphere = 0, capsule = 0;
 };
 std::vector<DrawItem> build_scene(const World& m, const SceneMeshes& meshes);
 // Luzes da fase nas posicoes de agora; o feixe do farol gira conforme o passo.

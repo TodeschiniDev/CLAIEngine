@@ -25,6 +25,7 @@ struct Camera {
         video.load_shaders(CLAI_SHADERS_BIN "/scene.vert.spv", CLAI_SHADERS_BIN "/scene.frag.spv");
         meshes.cube = video.upload(cube());
         meshes.sphere = video.upload(sphere());
+        meshes.capsule = video.upload(capsule());
         video.load_overlay(CLAI_SHADERS_BIN "/overlay.vert.spv", CLAI_SHADERS_BIN "/overlay.frag.spv", CLAI_FONT);
     }
 };
@@ -107,6 +108,9 @@ void check_photo(const std::string& name, long step, int night) {
 }
 
 }  // namespace
+
+// The test video card, shared with other test files (only one SDL video per program).
+Video& shared_test_video() { return camera().video; }
 
 int reference_photos(const std::string& mode) {
         std::filesystem::create_directories(CLAI_TEST_PHOTOS);

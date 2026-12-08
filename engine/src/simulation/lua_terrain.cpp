@@ -1,4 +1,4 @@
-// Terrain vocabulary: terrain{} in the level; game.ground_height(x, z) in behaviors.
+// Open world vocabulary: terrain{} and robot{} in the level; game.ground_height(x, z) in behaviors.
 #include "lua_support.h"
 #include <cmath>
 
@@ -36,10 +36,34 @@ int l_ground_height(lua_State* L) {
     return 1;
 }
 
+// robot { object = "player", player = 1, route = { { 700, 0 }, { 700, 300 } }, reach = 3 }
+// The route is walked when the robot is switched on (tests, or the window with --robot).
+int l_robot(lua_State* L) {
+    World& m = world(L);
+    if (!m.loading) luaL_error(L, "robot{} so pode aparecer na fase");
+    luaL_checktype(L, 1, LUA_TTABLE);
+    RobotConfig& r = m.robot;
+    r = RobotConfig{};
+    r.defined = true;
+    r.object = field_text(L, "object");
+    r.player = int(field_num(L, "player", 1));
+    r.reach = field_num(L, "reach", r.reach);
+    if (lua_getfield(L, 1, "route") != LUA_TTABLE) luaL_error(L, "robot{} precisa de route = { { x, z }, ... }");
+    for (int i = 1; lua_rawgeti(L, -1, i) == LUA_TTABLE; i++) {
+        lua_rawgeti(L, -1, 1), lua_rawgeti(L, -2, 2);
+        r.route.push_back({luaL_checknumber(L, -2), luaL_checknumber(L, -1)});
+        lua_pop(L, 3);
+    }
+    lua_pop(L, 2);
+    if (r.object.empty() || r.route.empty()) luaL_error(L, "robot{} precisa de object e route");
+    return 0;
+}
+
 }  // namespace
 
 void install_terrain(lua_State* L) {
     lua_register(L, "terrain", l_terrain);
+    lua_register(L, "robot", l_robot);
     lua_getglobal(L, "game");
     lua_pushcfunction(L, l_ground_height), lua_setfield(L, -2, "ground_height");
     lua_pop(L, 1);

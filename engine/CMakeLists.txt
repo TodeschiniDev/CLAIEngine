@@ -78,7 +78,7 @@ add_custom_target(claie_shaders ALL DEPENDS ${SPV})
 file(GLOB CLAIE_SOURCES CONFIGURE_DEPENDS src/simulation/*.cpp src/graphics/*.cpp src/audio/*.cpp src/app/*.cpp)
 list(REMOVE_ITEM CLAIE_SOURCES ${SIM}/detmath.cpp)
 add_library(claie STATIC ${CLAIE_SOURCES})
-target_include_directories(claie PUBLIC src/simulation src/graphics src/audio src/app ${THIRD_PARTY}/stb ${THIRD_PARTY}/miniaudio-0.11.25)
+target_include_directories(claie PUBLIC src/simulation src/graphics src/audio src/app ${THIRD_PARTY}/stb ${THIRD_PARTY}/miniaudio-0.11.25 ${THIRD_PARTY}/cgltf-1.15)
 target_link_libraries(claie PUBLIC claie_lua claie_recast Jolt SDL3::SDL3-static)
 # Passa adiante para quem usa a engine (o jogo): C++20 e nada de fundir contas (determinismo).
 target_compile_features(claie PUBLIC cxx_std_20)

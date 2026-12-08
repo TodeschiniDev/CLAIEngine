@@ -1,0 +1,19 @@
+-- Prototype 5: an island of 2 x 2 km generated from a seed, in chunks of 64 m loaded around the player.
+seed(5)
+environment { sky = { 0.55, 0.7, 0.85 }, fog = { 0.6, 0.72, 0.82 }, fog_start = 90, fog_end = 290,
+              ambient = 0.35, sun = 0.65 }
+terrain { seed = 21, size = 2048, chunk = 64, height = 60, load_radius = 256, loads_per_step = 2,
+          focus = "player", trees = 14, rocks = 6 }
+
+-- The player: a 1.8 m capsule standing on the ground in the middle of the island
+character { name = "player", x = 0, y = game.ground_height(0, 0) + 1.5, z = 0, height = 1.8, radius = 0.3,
+            behavior = "player" }
+camera { follow = "player", distance = 4.5, height = 0.7, shoulder = 0.6 }
+
+-- Robot that plays (window with --robot, and the tests): crosses the island west to east, then back north
+robot { object = "player", route = { { -700, 0 }, { 700, 0 }, { 700, 400 } } }
+
+-- Final art (optional): put tree.glb / rock.glb in prototipos/p5-world/assets (or the folder in CLAI_ASSETS).
+-- Without the files, trees and rocks stay as blockout (block + ball). The model pivot goes on the ground.
+archetype { name = "tree", visual = "tree.glb", scale = 1 }
+archetype { name = "rock", visual = "rock.glb", scale = 1 }

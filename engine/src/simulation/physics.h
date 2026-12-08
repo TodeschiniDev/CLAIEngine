@@ -7,7 +7,7 @@ struct Vector3 {
     double x = 0, y = 0, z = 0;
 };
 
-enum class ShapeKind { box, sphere };
+enum class ShapeKind { box, sphere, capsule };  // capsule: upright, never tips over (characters)
 
 // Fisica 3D (Jolt, modo deterministico entre plataformas). Unica porta de entrada para o Jolt:
 // nada fora de physics.cpp inclui cabecalhos do Jolt.
@@ -20,7 +20,7 @@ public:
 
     // tamanho = metade da aresta (caixa) ou raio (esfera). 'indice' (0 a 4095) e escolhido pela engine
     // (faz parte do estado), nao pelo Jolt: assim restaurar uma foto recria os mesmos corpos.
-    uint32_t create(ShapeKind f, double size, Vector3 pos, bool movable, uint32_t index);
+    uint32_t create(ShapeKind f, double size, Vector3 pos, bool movable, uint32_t index, double radius = 0);
     void remove_body(uint32_t body);
     // Static ground from a grid of heights (samples x samples, row by row along z), corner at (x0, z0).
     uint32_t create_heightfield(double x0, double z0, int samples, double spacing, const float* heights, uint32_t index);

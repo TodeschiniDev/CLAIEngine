@@ -71,13 +71,14 @@ struct Video::Impl {
         SDL_GPUVertexBufferDescription vbd[2] = {{0, sizeof(Vertex), SDL_GPU_VERTEXINPUTRATE_VERTEX, 0},
                                                  {1, instance_stride(), SDL_GPU_VERTEXINPUTRATE_INSTANCE, 0}};
         const auto f3 = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3, f4 = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4;
-        SDL_GPUVertexAttribute atr[7] = {{0, 0, f3, 0},  {1, 0, f3, 12}, {2, 1, f4, 0},  {3, 1, f4, 16},
-                                         {4, 1, f4, 32}, {5, 1, f4, 48}, {6, 1, f4, 64}};  // model columns, color
+        SDL_GPUVertexAttribute atr[8] = {{0, 0, f3, 0},  {1, 0, f3, 12}, {2, 1, f4, 0},  {3, 1, f4, 16},
+                                         {4, 1, f4, 32}, {5, 1, f4, 48}, {6, 1, f4, 64},  // model columns, color
+                                         {7, 0, f3, 24}};                                  // vertex color
         SDL_GPUColorTargetDescription color{};
         color.format = format;
         SDL_GPUGraphicsPipelineCreateInfo pi{};
         pi.vertex_shader = vs, pi.fragment_shader = fs;
-        pi.vertex_input_state = {vbd, 2, atr, 7};
+        pi.vertex_input_state = {vbd, 2, atr, 8};
         pi.primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST;
         pi.rasterizer_state.cull_mode = SDL_GPU_CULLMODE_NONE;
         pi.depth_stencil_state.compare_op = SDL_GPU_COMPAREOP_LESS;

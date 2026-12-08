@@ -136,6 +136,7 @@ void load(Game& j, const std::string& folder) {
 void step_once(Game& j) {
     State& e = j.world.state;
     e.inputs.clear();
+    if (std::string r = robot_command(j.world); !r.empty()) j.queue.push_back({0, j.world.robot.player, r});
     for (InputEntry& en : j.queue) {
         en.step = e.step;
         e.inputs.push_back(en);

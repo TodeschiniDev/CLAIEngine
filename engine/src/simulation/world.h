@@ -1,7 +1,7 @@
 #pragma once
 #include "presentation.h"
 #include "physics.h"
-#include "terrain.h"
+#include "open_world.h"
 #include "navigation.h"
 #include "event_log.h"
 #include "rng.h"
@@ -21,6 +21,8 @@ struct Object {
     std::string name;
     uint32_t body = 0;          // componente de fisica (numero do corpo no Jolt)
     double half_height = 0;
+    double radius = 0;           // capsule only (characters)
+    std::string archetype;       // what it is (drawn with the archetype's model when there is one)
     std::string behavior;   // nome do comportamento em Lua; vazio = nenhum
     ShapeKind shape = ShapeKind::box;  // para desenhar e para recriar o corpo
     float color[3] = {0.8f, 0.8f, 0.8f};
@@ -46,20 +48,24 @@ struct State {
     uint32_t next_body = 0;
     std::vector<uint32_t> free_bodies;
     uint64_t created = 0;  // para dar nome a objeto criado sem nome
-    std::vector<LoadedChunk> chunks;  // terrain chunks that exist now (and their bodies), in load order
+    std::vector<LoadedChunk> chunks;
+    RobotState robot;  // robot that plays (not in the fingerprint: a replay of its commands must match)  // terrain chunks that exist now (and their bodies), in load order
     std::string finish;       // game.finish(chave): a partida acabou (ex.: "amanheceu"); vazio = em andamento
 };
 
 struct World {
     State state;
     PhysicsWorld physics;
-    TerrainConfig terrain;  // terrain{} of the level (rules; the chunks live in the state)
+    TerrainConfig terrain;
+    RobotConfig robot;  // robot{} of the level  // terrain{} of the level (rules; the chunks live in the state)
     EventLog events;  // fora do estado: nao afeta a simulacao
     Environment environment;
     std::vector<Light> lights;
     Beacon beacon;
     std::vector<Panel> panels;
     std::vector<Attachment> attachments;
+    FollowCamera camera;
+    std::map<std::string, Archetype> archetypes;  // archetype{} of the level
     // Numeros do jogo que o dono muda sem programar (tuning.lua). Fixos durante a partida.
     std::map<std::string, Value> tuning;
     Strings strings;

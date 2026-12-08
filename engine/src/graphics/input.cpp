@@ -14,6 +14,7 @@ Controls Video::controls() {
     while (SDL_PollEvent(&e)) {
         if (e.type == SDL_EVENT_QUIT) c.close = true;
         if (e.type == SDL_EVENT_MOUSE_WHEEL) c.wheel += e.wheel.y;
+        if (e.type == SDL_EVENT_MOUSE_MOTION) c.mouse_dx += e.motion.xrel, c.mouse_dy += e.motion.yrel;
         if (e.type == SDL_EVENT_GAMEPAD_ADDED && !gamepad) {
             gamepad = SDL_OpenGamepad(e.gdevice.which);
             c.notice += std::string("controle conectado: ") + (gamepad ? SDL_GetGamepadName(gamepad) : SDL_GetError()) + "\n";
@@ -58,6 +59,7 @@ Controls Video::controls() {
             case SDLK_P: c.toggle_pause = true; break;
             case SDLK_R: c.restart = true; break;
             case SDLK_F12: c.photo = true; break;
+            case SDLK_F3: c.stats = true; break;
             default: break;
         }
     }

@@ -189,3 +189,7 @@ void Video::window_size(int& width, int& height) const {
     width = height = 0;
     if (d->window) SDL_GetWindowSizeInPixels(d->window, &width, &height);
 }
+
+void Video::capture_mouse(bool on) {
+    if (d->window) SDL_SetWindowRelativeMouseMode(d->window, on);
+}

@@ -35,6 +35,7 @@ REGRAS = [
     (re.compile(r'#include\s*"(lua|lauxlib|lualib)\.h"'), {"script.cpp", "lua_math.cpp", "lua_objects.cpp", "lua_environment.cpp", "lua_navigation.cpp", "lua_values.cpp", "lua_sound.cpp", "lua_match.cpp", "lua_terrain.cpp", "lua_support.h", "lua_matematica.cpp", "lua_objetos.cpp", "lua_apoio.h"}, "so script.cpp e os arquivos lua_* veem o Lua"),
     (re.compile(r'#include\s*"(Recast|Detour)\w*\.h"'), {"navigation.cpp"}, "so navigation.cpp ve o Recast e o Detour"),
     (re.compile(r'#include\s*"miniaudio\.h"'), {"audio.cpp"}, "so audio.cpp ve o miniaudio"),
+    (re.compile(r'#include\s*"cgltf\.h"'), {"model.cpp", "modelo.cpp"}, "so model.cpp ve o cgltf"),
     (re.compile(r'#include\s*<SDL3/'), {"video.cpp", "input.cpp", "video_internal.h", "overlay_gpu.cpp"}, "so video.cpp, video_internal.h, overlay_gpu.cpp e input.cpp veem o SDL"),
 ]
 
@@ -100,7 +101,7 @@ def medir_codigo():
 
 def achar_testes(nome):
     pasta = "engine" if nome == "engine" else f"prototipos/{nome}"
-    exe = "tests" if nome == "engine" else "testes"  # os prototipos ficaram como eram
+    exe = "testes" if nome[:3] in ("p1-", "p2-", "p3-", "p4-") else "tests"  # os prototipos 1 a 4 ficaram como eram
     for c in [f"{pasta}/build/Release/{exe}.exe", f"build/{nome}/Release/{exe}.exe",
               f"build/{nome}/{exe}", f"{pasta}/build/{exe}"]:
         if os.path.exists(os.path.join(RAIZ, c)):

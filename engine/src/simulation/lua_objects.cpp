@@ -18,9 +18,12 @@ Object read_object(lua_State* L, ShapeKind f, const char* example, bool name_req
     if (lua_isstring(L, -1)) o.behavior = lua_tostring(L, -1);
     lua_getfield(L, 1, "fixed");
     o.movable = !lua_toboolean(L, -1);
-    lua_pop(L, 3);
+    lua_getfield(L, 1, "archetype");
+    if (lua_isstring(L, -1)) o.archetype = lua_tostring(L, -1);
+    lua_pop(L, 4);
     o.shape = f;
     if (f == ShapeKind::sphere) o.color[0] = 0.85f, o.color[1] = 0.85f, o.color[2] = 0.9f;
+    else if (f == ShapeKind::capsule) o.color[0] = 0.85f, o.color[1] = 0.75f, o.color[2] = 0.45f;
     else o.color[0] = 0.8f, o.color[1] = 0.55f, o.color[2] = 0.3f;
     read_color(L, o.color);
     o.half_height = field_num(L, f == ShapeKind::sphere ? "radius" : "size", 0.5);
@@ -51,6 +54,20 @@ int create_object(lua_State* L, ShapeKind f, const char* example) {
 
 int l_box(lua_State* L) { return create_object(L, ShapeKind::box, "box { name = \"c1\", y = 5, size = 0.5 }"); }
 int l_sphere(lua_State* L) { return create_object(L, ShapeKind::sphere, "sphere { name = \"bola\", y = 5, radius = 0.5 }"); }
+
+// character { name = "player", x, y, z, height = 1.8, radius = 0.3, behavior, color }: upright capsule that
+// never tips over; its behavior moves it by setting the velocity (game.impulse).
+int l_character(lua_State* L) {
+    World& m = world(L);
+    if (!m.loading) luaL_error(L, "character{} so pode aparecer na fase");
+    Object o = read_object(L, ShapeKind::capsule, "character { name = \"player\", y = 2 }", true);
+    const double height = field_num(L, "height", 1.8);
+    o.radius = field_num(L, "radius", 0.3);
+    if (height <= 2 * o.radius || o.radius <= 0) luaL_error(L, "character{}: height precisa ser maior que 2 x radius");
+    o.half_height = height / 2;
+    add_or_error(L, m, o);
+    return 0;
+}
 
 int l_ground(lua_State* L) {
     Object o;
@@ -126,6 +143,7 @@ void install_objects(lua_State* L) {
     lua_register(L, "box", l_box);
     lua_register(L, "sphere", l_sphere);
     lua_register(L, "ground", l_ground);
+    lua_register(L, "character", l_character);
     lua_register(L, "seed", l_seed);
     lua_getglobal(L, "game");
     const luaL_Reg api[] = {{"create", l_create}, {"destroy", l_destroy}, {"find", l_find}, {"step", l_step}};

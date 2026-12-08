@@ -8,7 +8,7 @@ std::vector<DrawItem> build_scene(const World& m, const SceneMeshes& meshes) {
     scene.reserve(m.state.objects.size());
     for (const Object& o : m.state.objects) {
         DrawItem d;
-        d.mesh = o.shape == ShapeKind::sphere ? meshes.sphere : meshes.cube;
+        d.mesh = o.shape == ShapeKind::sphere ? meshes.sphere : o.shape == ShapeKind::capsule ? meshes.capsule : meshes.cube;
         Vector3 p = m.physics.position(o.body);
         float pos[3] = {float(p.x), float(p.y), float(p.z)}, q[4];
         m.physics.rotation(o.body, q);
@@ -108,7 +108,7 @@ Overlay build_overlay(const World& m, int width, int height) {
         tx.x = x, tx.y = y, tx.size = text_size, tx.text = m.strings(p.label);
         for (int i = 0; i < 3; i++) tx.color[i] = p.color[i];
         tx.color[3] = 0.9f;
-        t.strings.push_back(tx);
+        t.texts.push_back(tx);
         Overlay::Rect background{x, y + text_size * 1.25f, w, h, {0, 0, 0, 0.55f}};
         Overlay::Rect full{x, y + text_size * 1.25f, w * frac, h, {p.color[0], p.color[1], p.color[2], 0.85f}};
         t.rects.push_back(background);

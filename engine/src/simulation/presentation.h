@@ -81,3 +81,16 @@ struct StartMenu {
     std::string title;                                       // chave de texto
     std::vector<std::pair<std::string, std::string>> options;  // chave de texto, comando
 };
+
+// Third person camera: follows an object from behind its shoulder; the mouse (or the right stick) turns it.
+struct FollowCamera {
+    std::string follow;   // empty = free camera (as before)
+    double distance = 4.5, height = 0.7, shoulder = 0.6;  // meters
+};
+
+// Archetype: a kind of thing in the game (tree, crate, enemy). Its rules and collision stay the same;
+// 'visual' is the final model (.glb in the owner's assets folder) that replaces the blockout when present.
+struct Archetype {
+    std::string name, visual;
+    double scale = 1;  // model size multiplier (the model pivot sits at the base of the blockout)
+};

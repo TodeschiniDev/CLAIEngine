@@ -76,7 +76,7 @@ void draw_overlay(SDL_GPUDevice* dev, SDL_GPUCommandBuffer* cmd, OverlayGpu& t, 
                    SDL_GPUTextureFormat format, Uint32 l, Uint32 a, const Overlay& overlay, const Font& font) {
     std::vector<Font::Vertex> v;
     for (const Overlay::Rect& r : overlay.rects) Font::add_rect(v, r.x, r.y, r.l, r.a, r.color);
-    for (const Overlay::Text& x : overlay.strings) font.write(v, x.text, x.x, x.y, x.size, x.color);
+    for (const Overlay::Text& x : overlay.texts) font.write(v, x.text, x.x, x.y, x.size, x.color);
     if (v.empty()) return;
     pipeline(dev, t, format);
     const Uint32 len = Uint32(v.size() * sizeof(Font::Vertex));

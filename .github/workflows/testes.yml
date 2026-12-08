@@ -56,17 +56,18 @@ jobs:
           if [ "$RUNNER_OS" = "Windows" ]; then reg add 'HKLM\SOFTWARE\Khronos\Vulkan\Drivers' //v "$(cygpath -w "$PWD/.downloads/mesa/x64/lvp_icd.x86_64.json")" //t REG_DWORD //d 0 //f; fi
       - name: Compilar e testar a engine e cada prototipo
         run: |
-          for p in engine p1-conversa p2-fisica p3-imagem p4-visualizador; do
+          for p in engine p1-conversa p2-fisica p3-imagem p4-visualizador p5-world; do
             # A engine usa nomes em ingles; os prototipos ficaram como eram (prova congelada).
             src=prototipos/$p; exe_nome=testes; dif=--diferencas; imp=--impressao
             if [ "$p" = engine ]; then src=engine; exe_nome=tests; dif=--differences; imp=--fingerprint; fi
+            if [ "$p" = p5-world ]; then exe_nome=tests; imp=--fingerprint; fi
             echo "== $p"
             cmake -S $src -B build/$p -DCMAKE_BUILD_TYPE=Release > /dev/null
             cmake --build build/$p --config Release --parallel > build/$p.log 2>&1 || { grep -iE "error" build/$p.log | head -20; exit 1; }
             exe=build/$p/Release/$exe_nome.exe; [ -f "$exe" ] || exe=build/$p/$exe_nome
             "$exe"
             case "$p" in engine|p3-*|p4-*) "$exe" $dif;; esac
-            case "$p" in engine|p1-*|p2-*) echo "$p $("$exe" $imp | tr -d '\r')" >> impressao-${{ matrix.os }}.txt;; esac
+            case "$p" in engine|p1-*|p2-*|p5-*) echo "$p $("$exe" $imp | tr -d '\r')" >> impressao-${{ matrix.os }}.txt;; esac
           done
           cat impressao-${{ matrix.os }}.txt
           python tools/cache_dates.py build --gravar

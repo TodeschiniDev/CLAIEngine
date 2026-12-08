@@ -61,7 +61,32 @@ int l_beacon(lua_State* L) {
     return 0;
 }
 
-// attachment { objeto = "faroleiro_1", forma = "esfera" | "caixa", tamanho = 0.1, x, y, z (desvio), cor, brilho = 1 }
+// archetype { name = "tree", visual = "tree.glb", scale = 1 }: final model for a kind of thing (blockout
+// when the file is not in the assets folder). Terrain props use the archetypes "tree" and "rock".
+int l_archetype(lua_State* L) {
+    require_loading(L, "archetype");
+    Archetype a;
+    a.name = field_text(L, "name");
+    a.visual = field_text(L, "visual");
+    a.scale = field_num(L, "scale", 1);
+    if (a.name.empty()) luaL_error(L, "archetype{} precisa de name. Exemplo: archetype { name = \"tree\", visual = \"tree.glb\" }");
+    world(L).archetypes[a.name] = a;
+    return 0;
+}
+
+// camera { follow = "player", distance = 4.5, height = 0.7, shoulder = 0.6 }
+int l_camera(lua_State* L) {
+    require_loading(L, "camera");
+    FollowCamera& c = world(L).camera;
+    c.follow = field_text(L, "follow");
+    c.distance = field_num(L, "distance", c.distance);
+    c.height = field_num(L, "height", c.height);
+    c.shoulder = field_num(L, "shoulder", c.shoulder);
+    if (c.follow.empty()) luaL_error(L, "camera{} precisa de follow. Exemplo: camera { follow = \"player\" }");
+    return 0;
+}
+
+// attachment { object = "keeper_1", shape = "sphere" | "box", size = 0.1, x, y, z (offset), color, glow = 1 }
 int l_attachment(lua_State* L) {
     require_loading(L, "attachment");
     Attachment e;
@@ -105,4 +130,6 @@ void install_environment(lua_State* L) {
     lua_register(L, "beacon", l_beacon);
     lua_register(L, "panel", l_panel);
     lua_register(L, "attachment", l_attachment);
+    lua_register(L, "camera", l_camera);
+    lua_register(L, "archetype", l_archetype);
 }

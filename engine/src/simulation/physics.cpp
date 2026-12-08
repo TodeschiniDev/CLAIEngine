@@ -12,6 +12,7 @@
 #include <Jolt/Physics/Collision/CastResult.h>
 #include <Jolt/Physics/Collision/RayCast.h>
 #include <Jolt/Physics/Collision/Shape/BoxShape.h>
+#include <Jolt/Physics/Collision/Shape/CapsuleShape.h>
 #include <Jolt/Physics/Collision/Shape/HeightFieldShape.h>
 #include <Jolt/Physics/Collision/Shape/SphereShape.h>
 #include <Jolt/Physics/PhysicsSystem.h>
@@ -81,13 +82,18 @@ void PhysicsWorld::remove_body(uint32_t c) {
     bi.DestroyBody(body_id(c));
 }
 
-uint32_t PhysicsWorld::create(ShapeKind f, double size, Vector3 p, bool movable, uint32_t index) {
+uint32_t PhysicsWorld::create(ShapeKind f, double size, Vector3 p, bool movable, uint32_t index, double radius) {
     float t = float(size);
     JPH::RefConst<JPH::Shape> shape;
     if (f == ShapeKind::sphere) shape = new JPH::SphereShape(t);
+    else if (f == ShapeKind::capsule) shape = new JPH::CapsuleShape(float(size - radius), float(radius));
     else shape = new JPH::BoxShape(JPH::Vec3::sReplicate(t), t < 0.05f ? t : 0.05f);
     JPH::BodyCreationSettings s(shape, JPH::RVec3(float(p.x), float(p.y), float(p.z)), JPH::Quat::sIdentity(),
                                 movable ? JPH::EMotionType::Dynamic : JPH::EMotionType::Static, movable ? MOVING : NON_MOVING);
+    if (f == ShapeKind::capsule) {  // a character: stands up, only moves (the behavior sets its velocity)
+        s.mAllowedDOFs = JPH::EAllowedDOFs::TranslationX | JPH::EAllowedDOFs::TranslationY | JPH::EAllowedDOFs::TranslationZ;
+        s.mFriction = 0.1f;
+    }
     JPH::BodyInterface& bi = d->reference_fn.GetBodyInterface();
     JPH::Body* body = bi.CreateBodyWithID(JPH::BodyID(index), s);
     if (!body) throw std::runtime_error("corpo " + std::to_string(index) + " ja existe ou passou do limite");

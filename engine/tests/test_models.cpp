@@ -1,0 +1,69 @@
+// Archetypes: the blockout is swapped for the final model when the .glb is in the assets folder.
+#include "drawer.h"
+#include "support.h"
+#include <cstring>
+#include <filesystem>
+#include <fstream>
+
+Video& shared_test_video();  // test_graphics.cpp
+
+namespace {
+
+// Smallest .glb: one red triangle (POSITION and NORMAL), written by hand (GLB = header + JSON + binary).
+void write_triangle_glb(const std::string& path) {
+    const float data[18] = {0, 0, 0, 1, 0, 0, 0, 1, 0,   // positions
+                            0, 0, 1, 0, 0, 1, 0, 0, 1};  // normals
+    std::string json =
+        R"({"asset":{"version":"2.0"},"buffers":[{"byteLength":72}],)"
+        R"("bufferViews":[{"buffer":0,"byteOffset":0,"byteLength":36},{"buffer":0,"byteOffset":36,"byteLength":36}],)"
+        R"("accessors":[{"bufferView":0,"componentType":5126,"count":3,"type":"VEC3","min":[0,0,0],"max":[1,1,0]},)"
+        R"({"bufferView":1,"componentType":5126,"count":3,"type":"VEC3"}],)"
+        R"("materials":[{"pbrMetallicRoughness":{"baseColorFactor":[1,0,0,1]}}],)"
+        R"("meshes":[{"primitives":[{"attributes":{"POSITION":0,"NORMAL":1},"material":0}]}],)"
+        R"("nodes":[{"mesh":0}],"scenes":[{"nodes":[0]}],"scene":0})";
+    while (json.size() % 4) json += ' ';
+    const uint32_t total = 12 + 8 + uint32_t(json.size()) + 8 + 72;
+    std::ofstream f(path, std::ios::binary);
+    auto u32 = [&](uint32_t v) { f.write(reinterpret_cast<const char*>(&v), 4); };
+    u32(0x46546C67), u32(2), u32(total);                    // "glTF", version 2
+    u32(uint32_t(json.size())), u32(0x4E4F534A), f << json;  // "JSON"
+    u32(72), u32(0x004E4942);                               // "BIN"
+    f.write(reinterpret_cast<const char*>(data), 72);
+}
+
+const char* LEVEL = R"(
+archetype { name = "crate", visual = "crate.glb", scale = 2 }
+ground {}
+box { name = "c", y = 0.5, size = 0.5, archetype = "crate" }
+box { name = "plain", x = 3, y = 0.5 }
+)";
+
+}  // namespace
+
+void tests_models() {
+    test("modelo .glb: le triangulos, normais e a cor do material", [] {
+        const std::string dir = std::string(CLAI_FAILED_PHOTOS) + "/assets";
+        std::filesystem::create_directories(dir);
+        write_triangle_glb(dir + "/crate.glb");
+        Mesh m = load_glb(dir + "/crate.glb");
+        check(m.vertices.size() == 3 && m.indices.size() == 3, "malha: " + std::to_string(m.vertices.size()));
+        check(m.vertices[0].color[0] == 1 && m.vertices[0].color[1] == 0 && m.vertices[1].normal[2] == 1, "cor ou normal");
+        check(contains(error_of([&] { load_glb(dir + "/nao_existe.glb"); }), "nao encontrado"), "erro de arquivo faltando");
+    });
+    test("arquetipo: com o .glb usa o modelo; sem ele, a blocagem; a simulacao nao muda", [] {
+        const std::string with = std::string(CLAI_FAILED_PHOTOS) + "/assets", without = std::string(CLAI_FAILED_PHOTOS) + "/sem_assets";
+        std::filesystem::create_directories(with), std::filesystem::create_directories(without);
+        write_triangle_glb(with + "/crate.glb");
+        Game a, b;
+        a.scripts.run_text(LEVEL, "f.lua", a.world), b.scripts.run_text(LEVEL, "f.lua", b.world);
+        a.world.loading = b.world.loading = false;
+        Video& v = shared_test_video();
+        Drawer final_art(v, with), blockout(v, without);
+        auto sa = final_art.scene(v, a.world), sb = blockout.scene(v, b.world);
+        check(sa[1].mesh != final_art.meshes.cube && sa[1].model.m[0] == 2, "modelo nao entrou (ou escala errada)");
+        check(sb[1].mesh == blockout.meshes.cube, "sem o arquivo devia ficar a blocagem");
+        check(sa[2].mesh == final_art.meshes.cube, "objeto sem arquetipo mudou");
+        for (int i = 0; i < 120; i++) step_once(a), step_once(b);
+        check(fingerprint(a.world) == fingerprint(b.world), "o modelo mudou a simulacao");
+    });
+}

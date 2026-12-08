@@ -1,7 +1,9 @@
 #include "app.h"
 #include "scene.h"
-#include "terrain_draw.h"
+#include "drawer.h"
+#include "camera_rig.h"
 #include "conversation.h"
+#include "frame_meter.h"
 #include "menu.h"
 #include "audio.h"
 #include "file_watcher.h"
@@ -16,13 +18,9 @@ namespace {
 
 const std::string VERT_SPV = CLAI_SHADERS_BIN "/scene.vert.spv", FRAG_SPV = CLAI_SHADERS_BIN "/scene.frag.spv";
 
-SceneMeshes prepare(Video& v) {
+void prepare(Video& v) {
     v.load_shaders(VERT_SPV, FRAG_SPV);
     v.load_overlay(CLAI_SHADERS_BIN "/overlay.vert.spv", CLAI_SHADERS_BIN "/overlay.frag.spv", CLAI_FONT);
-    SceneMeshes m;
-    m.cube = v.upload(cube());
-    m.sphere = v.upload(sphere());
-    return m;
 }
 
 void notify(const std::string& text) {
@@ -30,21 +28,10 @@ void notify(const std::string& text) {
     std::fflush(stdout);
 }
 
-// What is drawn each frame: the objects plus the terrain chunks loaded now (uploaded as they appear).
-struct Drawer {
-    SceneMeshes meshes;
-    TerrainMeshes terrain;
-    std::vector<DrawItem> scene(Video& v, const World& w) {
-        terrain.sync(v, w);
-        std::vector<DrawItem> s = build_scene(w, meshes);
-        terrain.add_to_scene(w, meshes, s);
-        return s;
-    }
-};
-
 int test_photo(const GameConfig& cfg, const std::string& out, long steps) {
     Video v(Video::Mode::test);
-    Drawer drawer{prepare(v), {}};
+    prepare(v);
+    Drawer drawer(v, assets_folder(cfg.folder));
     std::string error;
     auto j = new_match(cfg.folder, error);
     if (!j) throw std::runtime_error(error);
@@ -56,12 +43,14 @@ int test_photo(const GameConfig& cfg, const std::string& out, long steps) {
     return 0;
 }
 
-int window(const GameConfig& cfg) {
+int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the level plays
     Video v(Video::Mode::window);
-    Drawer drawer{prepare(v), {}};
+    prepare(v);
+    Drawer drawer(v, assets_folder(cfg.folder));
     std::string error;
     auto j = new_match(cfg.folder, error);
     if (!j) throw std::runtime_error(error);
+    j->world.state.robot.active = robot;
     Conversation conversation(cfg.port);
     Audio sound;
     if (std::string e = sound.open(); !e.empty()) notify("som desligado: " + e);
@@ -90,7 +79,8 @@ int window(const GameConfig& cfg) {
         auto fresh = new_match(cfg.folder, e);
         if (!fresh) return notify("erro na fase (mantida a anterior): " + e);
         j = std::move(fresh);
-        drawer.terrain.reset(v);
+        j->world.state.robot.active = robot;
+        drawer.reset(v);
         sound.recipes(j->world.sound_recipes);
         start(with_menu);
         notify(std::string(reason) + ": fase recomecada");
@@ -113,6 +103,10 @@ int window(const GameConfig& cfg) {
         return path;
     };
 
+    CameraRig rig;
+    FrameMeter meter;
+    bool show_stats = false, captured = false;
+    const auto began = Clock::now();
     for (;;) {
         Controls c = v.controls();
         if (c.close) return 0;
@@ -120,8 +114,13 @@ int window(const GameConfig& cfg) {
         double dt = std::chrono::duration<double>(now - last).count();
         last = now;
         if (!c.notice.empty()) std::printf("%s", c.notice.c_str()), std::fflush(stdout);
-        view.yaw += float(dt) * 1.5f * (float(c.turn_right) - float(c.turn_left) + c.turn);
-        view.distance = std::fmax(3.0f, std::fmin(80.0f, view.distance * std::pow(0.9f, c.wheel)));
+        if (c.stats) show_stats = !show_stats;
+        const bool following = rig.update(view, j->world, c, float(dt));  // third person (camera{})
+        if (!following) {
+            view.yaw += float(dt) * 1.5f * (float(c.turn_right) - float(c.turn_left) + c.turn);
+            view.distance = std::fmax(3.0f, std::fmin(80.0f, view.distance * std::pow(0.9f, c.wheel)));
+        }
+        if (bool want = following && !menus.is_open(); want != captured) v.capture_mouse(captured = want);
         if (menus.is_open()) {
             if (!act(menus.handle(c))) return 0;
         } else if (c.toggle_pause) {
@@ -134,6 +133,7 @@ int window(const GameConfig& cfg) {
         std::string commands[2] = {player_command(c.player[0], view, walking[0]),
                                    player_command(c.player[1], view, walking[1])};
         accumulator = std::fmin(accumulator + dt, 0.25);  // nao tenta recuperar travadas longas
+        const auto sim_began = Clock::now();
         while (accumulator >= STEP_SECONDS) {
             accumulator -= STEP_SECONDS;
             if (j->paused || menus.is_open()) continue;
@@ -149,7 +149,13 @@ int window(const GameConfig& cfg) {
                 notify(std::string("erro no script, jogo pausado: ") + e.what());
             }
         }
+        const double sim_ms = std::chrono::duration<double, std::milli>(Clock::now() - sim_began).count();
+        meter.frame(std::chrono::duration<double>(now - began).count(), dt * 1000, sim_ms);
         if (!j->world.state.finish.empty() && !menus.is_open()) menus.show_finish(j->world.state.finish);
+        if (robot && j->world.state.robot.done) {  // --robot: the walk is over; summary for the owner, and close
+            notify("robo terminou o roteiro: " + meter.summary());
+            return 0;
+        }
         for (const std::string& s : j->world.pending_sounds) sound.play(s);
         j->world.pending_sounds.clear();
         conversation.serve(0, [&](const std::string& line) {
@@ -177,7 +183,14 @@ int window(const GameConfig& cfg) {
         int jl = 0, ja = 0;
         v.window_size(jl, ja);
         Overlay overlay = menus.is_open() ? menus.draw(j->world.strings, v.font(), jl, ja) : build_overlay(j->world, jl, ja);
-        v.frame(view, drawer.scene(v, j->world), build_lighting(j->world), overlay);
+        std::vector<DrawItem> scene = drawer.scene(v, j->world);
+        if (show_stats && !menus.is_open()) {
+            Overlay m = meter.draw(v.font(), jl, ja, v.stats(), drawer.terrain.loaded());
+            overlay.rects.insert(overlay.rects.end(), m.rects.begin(), m.rects.end());
+            overlay.texts.insert(overlay.texts.end(), m.texts.begin(), m.texts.end());
+        }
+        v.frame(view, scene, build_lighting(j->world), overlay);
+        if (!drawer.models.notes.empty()) notify(drawer.models.notes), drawer.models.notes.clear();
     }
 }
 
@@ -188,7 +201,9 @@ int run(const GameConfig& cfg, int argc, char** argv) {
         std::string mode = argc > 1 ? argv[1] : "";
         if (mode == "--photo")
             return test_photo(cfg, argc > 2 ? argv[2] : "photo.png", argc > 3 ? std::stol(argv[3]) : 0);
-        return window(cfg);
+        bool robot = false;
+        for (int a = 1; a < argc; a++) robot = robot || std::string(argv[a]) == "--robot";
+        return window(cfg, robot);
     } catch (const std::exception& e) {
         std::fprintf(stderr, "erro: %s\n", e.what());
         return 1;

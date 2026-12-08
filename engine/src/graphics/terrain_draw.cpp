@@ -2,6 +2,10 @@
 #include <algorithm>
 #include <cmath>
 
+namespace {
+const float SAND[3] = {0.76f, 0.7f, 0.5f}, ROCK[3] = {0.45f, 0.43f, 0.4f};
+}  // namespace
+
 Mesh chunk_mesh_from(const TerrainConfig& c, int cx, int cz) {
     const std::vector<float> h = chunk_heights(c, cx, cz);
     const int n = c.samples;
@@ -14,7 +18,11 @@ Mesh chunk_mesh_from(const TerrainConfig& c, int cx, int cz) {
             // Normal from the neighbors (inside the chunk; the edge uses its own row).
             float dx = (at(i + 1, j) - at(i - 1, j)) / (2 * step), dz = (at(i, j + 1) - at(i, j - 1)) / (2 * step);
             float len = std::sqrt(dx * dx + 1 + dz * dz);
-            m.vertices.push_back({{i * step, at(i, j), j * step}, {-dx / len, 1 / len, -dz / len}});
+            Vertex v{{i * step, at(i, j), j * step}, {-dx / len, 1 / len, -dz / len}};
+            const float hgt = at(i, j), up = 1 / len;  // up: 1 = flat, smaller = steeper
+            const float* tone = hgt < 2.6f ? SAND : up < 0.78f ? ROCK : c.color;
+            for (int k = 0; k < 3; k++) v.color[k] = tone[k];
+            m.vertices.push_back(v);
         }
     for (int j = 0; j + 1 < n; j++)
         for (int i = 0; i + 1 < n; i++) {
@@ -49,7 +57,8 @@ int TerrainMeshes::sync(Video& video, const World& m) {
     return uploaded;
 }
 
-void TerrainMeshes::add_to_scene(const World& m, const SceneMeshes& meshes, std::vector<DrawItem>& scene) const {
+void TerrainMeshes::add_to_scene(const World& m, const SceneMeshes& meshes, std::vector<DrawItem>& scene, int tree_model,
+                                 int rock_model) const {
     if (!m.terrain.enabled) return;
     const float none[4] = {0, 0, 0, 1};
     if (sea >= 0) {
@@ -67,12 +76,20 @@ void TerrainMeshes::add_to_scene(const World& m, const SceneMeshes& meshes, std:
             d.mesh = it->second;
             const float at[3] = {float(c.cx * m.terrain.chunk), 0, float(c.cz * m.terrain.chunk)};
             d.model = Mat4::object(at, none, 1);
-            for (int i = 0; i < 3; i++) d.color[i] = m.terrain.color[i];
+            d.color[0] = d.color[1] = d.color[2] = 1;  // the colors come from the vertices (sand, grass, rock)
             scene.push_back(d);
         }
         for (const Prop& p : c.props) {
             Vector3 b = m.physics.position(p.body);
             DrawItem d;
+            if (int model = p.kind == 0 ? tree_model : rock_model; model >= 0) {  // final art: pivot on the ground
+                auto a = m.archetypes.find(p.kind == 0 ? "tree" : "rock");
+                const double half = p.kind == 0 ? TREE_TRUNK * 1.6 * p.size : p.size * 0.3;
+                const float base[3] = {float(b.x), float(b.y - half), float(b.z)};
+                d.mesh = model, d.model = Mat4::object(base, none, float(p.size * a->second.scale));
+                scene.push_back(d);
+                continue;
+            }
             if (p.kind == 0) {  // tree: trunk block and a round crown above it
                 const float half = float(TREE_TRUNK * 1.6 * p.size), base[3] = {float(b.x), float(b.y), float(b.z)};
                 d.mesh = meshes.cube, d.model = Mat4::object(base, none, half);

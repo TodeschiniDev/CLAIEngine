@@ -47,8 +47,8 @@ struct Overlay {
         float x = 0, y = 0, l = 0, a = 0, color[4] = {1, 1, 1, 1};
     };
     std::vector<Rect> rects;  // desenhados antes dos textos
-    std::vector<Text> strings;
-    bool empty() const { return rects.empty() && strings.empty(); }
+    std::vector<Text> texts;
+    bool empty() const { return rects.empty() && texts.empty(); }
 };
 
 // Um jogador: direcoes seguradas e pulo apertado neste quadro.
@@ -70,6 +70,8 @@ struct Controls {
     bool toggle_pause = false, restart = false, photo = false;     // P/Esc/Start, R, F12 (apertadas)
     bool menu_up = false, menu_down = false, confirm = false;  // setas/W/S/direcional; Enter/Espaco/A
     float wheel = 0;                                           // roda do mouse
+    float mouse_dx = 0, mouse_dy = 0;                          // mouse movement (pixels) while captured
+    bool stats = false;                                        // F3 (pressed): on-screen measurements
 };
 
 // Unica porta para o SDL3/SDL_GPU (so video.cpp, overlay_gpu.cpp, video_internal.h e input.cpp incluem o SDL).
@@ -94,7 +96,8 @@ public:
     Image photo(int width, int height, const View& v, const std::vector<DrawItem>& scene,
                 const Lighting& light = Lighting{}, const Overlay& overlay = Overlay{});
     void open_window(int width, int height, const std::string& title);
-    void window_size(int& width, int& height) const;  // em pixels
+    void window_size(int& width, int& height) const;
+    void capture_mouse(bool on);  // mouse hidden and moving the camera (third person)  // em pixels
     void frame(const View& v, const std::vector<DrawItem>& scene, const Lighting& light = Lighting{},
                 const Overlay& overlay = Overlay{});
     Controls controls();

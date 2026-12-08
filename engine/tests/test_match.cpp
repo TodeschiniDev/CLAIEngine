@@ -101,6 +101,6 @@ void tests_match() {
         f.load(CLAI_FONT);
         m.show_finish("amanheceu");
         Overlay t = m.draw(j.world.strings, f, 640, 400);
-        check(t.strings.size() == 3 && t.strings[1].text == "> Jogar de novo <", "desenho do menu");
+        check(t.texts.size() == 3 && t.texts[1].text == "> Jogar de novo <", "desenho do menu");
     });
 }

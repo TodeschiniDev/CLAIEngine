@@ -40,14 +40,14 @@ Direção do dono: lutar, atirar, dirigir, explorar num mundo aberto de porte m�
 | Área | Estado | Resumo |
 |---|---|---|
 | Nomes em inglês no código | DECIDIDO | feito em 07/12/2026 (engine `v0.6`); comentários e mensagens conforme os arquivos forem mexidos |
-| Medidas padrão e arquétipos (blocagem → asset final) | ABERTO | medidas decididas (1 unidade = 1 m, Y para cima); arquétipos a desenhar no p5 |
+| Medidas padrão e arquétipos (blocagem → asset final) | DECIDIDO | 1 unidade = 1 m; `archetype{}` troca a blocagem pelo `.glb` (p5); texturas ainda não |
 | Ferramentas como comandos de texto + editor visual | ABERTO | dono e Claude usam os mesmos comandos; desfazer pela lista de comandos |
 | Caminho dos assets (formatos, importação, onde guardar, licença de cada um) | DECIDIDO | glTF (.glb); fora do git, na máquina do dono; sem o asset, cai na blocagem; ficha por asset ao entrar o primeiro |
 | Máquina-alvo e orçamento de desempenho | DECIDIDO | Steam Deck; buscar o máximo, nunca abaixo de 30 quadros (33 ms); testes de desempenho no p5 |
-| Robôs que jogam (testes de jogabilidade) | ABERTO | partidas gravadas e roteiros viram testes; defeito achado vira teste |
-| Mundo em pedaços, terreno, coordenadas longe da origem | ABERTO | protótipo descartável (p5) |
-| Desenho para terceira pessoa (materiais, sombras, muitos objetos, distância) | ABERTO | protótipo de desempenho no alvo |
-| Personagem: controle, câmera no ombro, animação (ozz) | ABERTO | animação era "no papel" |
+| Robôs que jogam (testes de jogabilidade) | DECIDIDO | `robot{}` com roteiro, comandos na fila (p5); mais tipos de robô quando um marco pedir |
+| Mundo em pedaços, terreno, coordenadas longe da origem | DECIDIDO | p5: pedaços ao andar, determinístico Win × Linux; até ~4 km sem mudar a origem |
+| Desenho para terceira pessoa (materiais, sombras, muitos objetos, distância) | ABERTO | lotes e corte feitos (p5); falta a medida no PC do dono, sombras e texturas |
+| Personagem: controle, câmera no ombro, animação (ozz) | ABERTO | cápsula e câmera no ombro feitas (p5); falta a animação |
 | Veículos | ABERTO | Jolt já tem carro determinístico |
 | Combate e tiro | ABERTO | pode esperar o marco que pedir |
 | Inimigos: percepção, comportamento, caminhos em mundo grande | ABERTO | pode esperar o marco que pedir |

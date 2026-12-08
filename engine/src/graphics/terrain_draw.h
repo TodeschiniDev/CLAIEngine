@@ -10,7 +10,9 @@ public:
     // Brings the GPU meshes in line with the chunks loaded now. Returns how many were uploaded.
     int sync(Video& video, const World& m);
     // Adds the ground, the sea and the props (trees, rocks) to the scene.
-    void add_to_scene(const World& m, const SceneMeshes& meshes, std::vector<DrawItem>& scene) const;
+    // tree_model / rock_model: mesh of the archetype's model (-1 = blockout).
+    void add_to_scene(const World& m, const SceneMeshes& meshes, std::vector<DrawItem>& scene, int tree_model = -1,
+                      int rock_model = -1) const;
     size_t loaded() const { return chunk_mesh.size(); }
     void reset(Video& video);  // frees everything (new match: the terrain may have changed)
 
