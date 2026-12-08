@@ -48,6 +48,7 @@ Direção do dono: lutar, atirar, dirigir, explorar num mundo aberto de porte m�
 | Mundo em pedaços, terreno, coordenadas longe da origem | DECIDIDO | p5: pedaços ao andar, determinístico Win × Linux; até ~4 km sem mudar a origem |
 | Desenho para terceira pessoa (materiais, sombras, muitos objetos, distância) | ABERTO | lotes e corte feitos; medido no PC do dono sem quadro acima de 33 ms (p5); faltam sombras e texturas |
 | Personagem: controle, câmera no ombro, animação (ozz) | DECIDIDO | cápsula e câmera no ombro (p5); animação com ozz + ufbx, pele na placa, clipe automático e arma na mão (08/12/2026, `decisoes/apresentacao.md`); falta mirar/atirar (vai com o combate) e IK de pé |
+| Travessia (escalar, pular obstáculos) | ADIADO | animações já na inbox (Universal Traversal, esqueleto do Unreal); falta o sistema que detecta a borda e prende o corpo nela, e os nomes do Unreal na adaptação de ossos. Vem depois de mirar e atirar |
 | Motion matching (e a versão "learned", Holden et al. 2020) | ADIADO | precisa de horas de captura de movimento contínua com licença comercial; os assets do dono são ~15 clipes curtos do Mixamo. A versão aprendida só economiza memória (não nos falta) e traz treino em PyTorch. Antes disso: inertialization na troca de clipes, ao polir o movimento. Encaixa sem mexer na simulação (animação é apresentação) |
 | Veículos | ABERTO | Jolt já tem carro determinístico |
 | Combate e tiro | ABERTO | pode esperar o marco que pedir |

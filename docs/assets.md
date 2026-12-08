@@ -26,4 +26,8 @@ Animações (no esqueleto "mixamorig:", 30 quadros/s; origem segundo o dono: Mix
 
 Os `.meta` do Unity foram lidos (escala, laço, quadros, tipo de esqueleto: tudo acima) e apagados a pedido do dono.
 
+Pacotes de animação na inbox (08/12/2026):
+- `Animations/Pro Rifle Pack`: 49 clipes da Mixamo segurando rifle (parado, andar/correr/disparar em 8 direções, agachado, pulo em 3 partes, giro, mortes). Mixamo: uso em jogos permitido, sem redistribuir. No p5 em `assets/player/rifle/` (nomes com `_`).
+- `Animations/Universal_Traversal_Anims`: pacote **pago** da Unity Asset Store (escalar, pular obstáculos etc.), no esqueleto do Unreal (pelvis, spine_01, upperarm_l...). Ficaram só FBX, PDF e 8 `.mat`; os arquivos do Unity foram apagados a pedido do dono. Uso em jogos permitido pela licença da Asset Store, sem redistribuir. Para usar: incluir os nomes do Unreal em `humanoid.cpp` quando a travessia for feita.
+
 Fonte das licenças: `MODEL_LICENSES.md` do projeto MEZ do dono (08/12/2026) e as respostas dele.

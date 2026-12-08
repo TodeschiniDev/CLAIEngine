@@ -90,10 +90,13 @@ struct FollowCamera {
 
 // Something an animated character carries on a bone (a weapon in the hand). Offset in meters, turn in
 // degrees (x, y, z), both in the bone's space.
-// With 'support' (the other hand), a two-handed item: it points from 'bone' to 'support' with its top up, and
-// the offset and turn are in that frame instead.
+// With 'support' (the other hand), a two-handed item: it points from 'bone' to 'support' with its top up (the
+// offset and turn are in that frame instead), and the support hand is pulled onto 'support_at' (in the item,
+// meters): the arm bends to reach it (inverse kinematics).
 struct HeldItem {
     std::string visual, texture, bone = "mixamorig:RightHand", support;
+    double support_at[3] = {0, 0, 0};
+    bool has_support_at = false;
     double offset[3] = {0, 0, 0}, turn[3] = {0, 0, 0};
     double scale = 1;
 };
@@ -110,7 +113,8 @@ struct Archetype {
     std::string name, visual;
     double scale = 1;  // model size multiplier (pivot at the base of the blockout; animated: over the capsule's height)
     std::string texture;  // image with the colors of an .fbx model (palette of a static one, skin of an animated one)
-    // Animated character: state (idle, walk, run, jump) -> clip, chosen by what the body does. "armed": the
+    // Animated character: state -> clip, chosen by what the body does (locomotion.h): idle, walk, run, sprint,
+    // jump (one clip) or jump_up, jump_loop, jump_land; "armed_<state>" while it holds its item. "armed": only the
     // upper body (from the bone 'armed_from' up) while it holds its item, over whatever the legs do.
     std::map<std::string, ClipFile> animations;
     std::string armed_from = "Spine";

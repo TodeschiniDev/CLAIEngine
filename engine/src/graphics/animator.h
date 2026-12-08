@@ -18,6 +18,10 @@ public:
     // legs play: holding a rifle while walking or running. Empty clip = off. Fades in and out.
     void upper_body(const std::string& clip, const std::string& from, bool loop, float fade_seconds = 0.25f);
     void update(float dt, float rate = 1);
+    // After update: bends the arm (or leg) of 'end' so that joint reaches 'target' (model space), keeping the
+    // elbow on the side it is now. Weight 0 to 1. With 'palm', the middle of its children (finger roots) goes
+    // there instead of the joint itself (a hand holding something).
+    void reach(int end, const float target[3], float weight = 1, bool palm = false);
     const std::string& playing() const;
     float length(const std::string& clip) const;  // seconds (0 = no such clip)
     // Per skin bone: mesh space -> posed (columns), for the GPU.
@@ -28,6 +32,7 @@ public:
     std::array<float, 16> joint(int j) const;
 
 private:
+    void solve(int end, const float target[3], float weight);  // one two-bone pass
     struct Impl;
     std::unique_ptr<Impl> d;
     std::vector<std::array<float, 16>> skin_;

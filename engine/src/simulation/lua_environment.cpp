@@ -1,5 +1,6 @@
 // Vocabulario de apresentacao na fase: environment{}, light{}, beacon{}, panel{}. Nao muda a partida.
 #include "lua_support.h"
+#include <algorithm>
 #include <cstring>
 
 namespace {
@@ -82,10 +83,13 @@ void read_animations(lua_State* L, Archetype& a) {
         lua_pushnil(L);
         while (lua_next(L, -2)) {
             const std::string state = lua_type(L, -2) == LUA_TSTRING ? lua_tostring(L, -2) : "";
-            if (state != "idle" && state != "walk" && state != "run" && state != "jump" && state != "armed")
-                luaL_error(L, "archetype{}: animations aceita idle, walk, run, jump e armed (veio '%s')", state.c_str());
+            const std::string base = state.rfind("armed_", 0) == 0 ? state.substr(6) : state;
+            static const char* known[] = {"idle", "walk", "run", "sprint", "jump", "jump_up", "jump_loop", "jump_land"};
+            if (state != "armed" && std::find(std::begin(known), std::end(known), base) == std::end(known))
+                luaL_error(L, "archetype{}: animations aceita idle, walk, run, sprint, jump, jump_up, jump_loop, jump_land "
+                              "(e as mesmas com armed_ na frente) e armed (veio '%s')", state.c_str());
             ClipFile clip;
-            clip.loop = state != "jump";
+            clip.loop = base != "jump" && base != "jump_up" && base != "jump_land";
             if (lua_istable(L, -1)) {
                 clip.file = text_in(L, "file", "");
                 lua_getfield(L, -1, "loop");
@@ -103,6 +107,7 @@ void read_animations(lua_State* L, Archetype& a) {
 }
 
 // hold = { visual = "rifle.fbx", texture = "palette.png", bone = "mixamorig:RightHand", support = "LeftHand",
+//          support_at = { x, y, z } (where the support hand holds the item),
 //          x, y, z, turn_x, turn_y, turn_z, scale }
 void read_hold(lua_State* L, Archetype& a) {
     if (lua_getfield(L, 1, "hold") == LUA_TTABLE) {
@@ -111,6 +116,15 @@ void read_hold(lua_State* L, Archetype& a) {
         h.texture = text_in(L, "texture", "");
         h.bone = text_in(L, "bone", h.bone);
         h.support = text_in(L, "support", "");
+        if (lua_getfield(L, -1, "support_at") == LUA_TTABLE) {  // { x, y, z } in the item
+            for (int i = 0; i < 3; i++) {
+                lua_rawgeti(L, -1, i + 1);
+                h.support_at[i] = luaL_checknumber(L, -1);
+                lua_pop(L, 1);
+            }
+            h.has_support_at = true;
+        }
+        lua_pop(L, 1);
         h.scale = number_in(L, "scale", 1);
         const char* offset[3] = {"x", "y", "z"};
         const char* turn[3] = {"turn_x", "turn_y", "turn_z"};

@@ -19,12 +19,17 @@ archetype { name = "tree", visual = "tree.glb", scale = 1 }
 archetype { name = "rock", visual = "rock.glb", scale = 1 }
 
 -- The player's final art (owner's assets, in prototipos/p5-world/assets/player and /weapons): Tripo model with
--- Mixamo clips (adapted by bone role), as tall as the capsule. Without the files the player stays a capsule. The clip follows the body: idle, walk, run, jump; the rifle goes in the hand.
+-- Mixamo clips (adapted by bone role), as tall as the capsule. Without the files the player stays a capsule.
+-- The clip follows the body: idle, walk, run, jump; with the rifle, the Pro Rifle Pack clips (armed_...).
 archetype { name = "hero", visual = "player/player.fbx", texture = "player/player_albedo.jpg",
             animations = { idle = "player/idle.fbx", walk = "player/walk.fbx", run = "player/run.fbx",
                            jump = "player/jump.fbx",
-                           -- with the rifle: upper body from the end of "raise" (rifle up), legs from the clips above
-                           armed = { file = "player/raise.fbx", loop = false } },
+                           armed_idle = "player/rifle/idle.fbx", armed_walk = "player/rifle/walk_forward.fbx",
+                           armed_run = "player/rifle/run_forward.fbx", armed_sprint = "player/rifle/sprint_forward.fbx",
+                           armed_jump_up = "player/rifle/jump_up.fbx", armed_jump_loop = "player/rifle/jump_loop.fbx",
+                           armed_jump_land = "player/rifle/jump_down.fbx" },
             walk_speed = 1.4, run_speed = 5,
-            -- Rifle held with both hands: grip in the right one, pointing to the left one. F / square puts it away.
-            hold = { visual = "weapons/rifle.fbx", texture = "weapons/palette.png", bone = "RightHand", support = "LeftHand" } }
+            -- Rifle held with both hands: grip in the right one, pointing to the left one, which holds the
+            -- handguard at support_at (meters, in the rifle). F / square puts it away.
+            hold = { visual = "weapons/rifle.fbx", texture = "weapons/palette.png", bone = "RightHand", support = "LeftHand",
+                     support_at = { 0, -0.03, 0.33 } } }

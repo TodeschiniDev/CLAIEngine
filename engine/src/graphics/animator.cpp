@@ -3,9 +3,11 @@
 #include "humanoid.h"
 #include "ozz/animation/runtime/animation.h"
 #include "ozz/animation/runtime/blending_job.h"
+#include "ozz/animation/runtime/ik_two_bone_job.h"
 #include "ozz/animation/runtime/local_to_model_job.h"
 #include "ozz/animation/runtime/sampling_job.h"
 #include "ozz/animation/runtime/skeleton.h"
+#include "ozz/base/maths/simd_quaternion.h"
 #include "ozz/base/maths/soa_transform.h"
 #include <algorithm>
 #include <cstring>
@@ -83,6 +85,70 @@ void Animator::upper_body(const std::string& clip, const std::string& from, bool
     const auto parents = d->c.skeleton->joint_parents();
     for (size_t j = 0; j < d->mask.size(); j++)  // parents come before children
         d->mask[j] = int(j) == root || (parents[j] >= 0 && d->mask[size_t(parents[j])] > 0) ? 1.0f : 0.0f;
+}
+
+namespace {
+
+// Turns the local rotation of 'joint' (inside the SoA arrays) by 'q' (as in the ozz samples).
+void turn_joint(std::vector<ozz::math::SoaTransform>& locals, int joint, const ozz::math::SimdQuaternion& q) {
+    ozz::math::SoaTransform& t = locals[size_t(joint / 4)];
+    ozz::math::SimdFloat4 aos[4];
+    ozz::math::Transpose4x4(&t.rotation.x, aos);
+    ozz::math::SimdQuaternion& r = reinterpret_cast<ozz::math::SimdQuaternion&>(aos[joint % 4]);
+    r = r * q;
+    ozz::math::Transpose4x4(aos, &t.rotation.x);
+}
+
+}  // namespace
+
+void Animator::reach(int end, const float target[3], float weight, bool palm) {
+    if (end < 0 || weight <= 0) return;
+    const auto parents = d->c.skeleton->joint_parents();
+    float aim[3] = {target[0], target[1], target[2]};
+    for (int pass = 0; pass < (palm ? 3 : 1); pass++) {
+        if (palm) {  // the middle of the finger roots on the target: the wrist goes that much short of it
+            float center[3] = {0, 0, 0}, n = 0;
+            for (size_t j = 0; j < parents.size(); j++)
+                if (parents[j] == end) {
+                    const auto m = cols(d->model[j]);
+                    for (int i = 0; i < 3; i++) center[i] += m[size_t(12 + i)];
+                    n++;
+                }
+            if (n == 0) break;
+            const auto e = cols(d->model[size_t(end)]);
+            for (int i = 0; i < 3; i++) aim[i] = target[i] - (center[i] / n - e[size_t(12 + i)]);
+        }
+        solve(end, aim, weight);
+    }
+}
+
+void Animator::solve(int end, const float target[3], float weight) {
+    const auto parents = d->c.skeleton->joint_parents();
+    const int mid = parents[size_t(end)], start = mid >= 0 ? parents[size_t(mid)] : -1;
+    if (start < 0) return;
+    using namespace ozz::math;
+    const SimdFloat4 s = d->model[size_t(start)].cols[3], m = d->model[size_t(mid)].cols[3], e = d->model[size_t(end)].cols[3];
+    // Elbow side: where the elbow is now, away from the shoulder-hand line. Bend axis: in the elbow's own space.
+    const SimdFloat4 line = NormalizeSafe3(e - s, simd_float4::y_axis());
+    const SimdFloat4 out = (m - s) - line * SplatX(Dot3(m - s, line));
+    const SimdFloat4 bend = Cross3(m - s, e - m);
+    ozz::animation::IKTwoBoneJob ik;
+    ik.target = simd_float4::Load(target[0], target[1], target[2], 1);
+    ik.pole_vector = NormalizeSafe3(out, -simd_float4::y_axis());
+    ik.mid_axis = NormalizeSafe3(TransformVector(Invert(d->model[size_t(mid)]), bend), simd_float4::z_axis());
+    ik.weight = std::min(1.0f, weight), ik.soften = 0.97f;
+    ik.start_joint = &d->model[size_t(start)], ik.mid_joint = &d->model[size_t(mid)], ik.end_joint = &d->model[size_t(end)];
+    SimdQuaternion fix_start, fix_mid;
+    ik.start_joint_correction = &fix_start, ik.mid_joint_correction = &fix_mid;
+    if (!ik.Run()) return;
+    turn_joint(d->blended, start, fix_start);
+    turn_joint(d->blended, mid, fix_mid);
+    ozz::animation::LocalToModelJob ltm;
+    ltm.skeleton = d->c.skeleton.get();
+    ltm.input = ozz::make_span(d->blended);
+    ltm.output = ozz::make_span(d->model);
+    ltm.Run();
+    for (size_t k = 0; k < skin_.size(); k++) skin_[k] = mul(cols(d->model[size_t(d->c.skin_joint[k])]), d->c.inverse_bind[k]);
 }
 
 float Animator::length(const std::string& clip) const {

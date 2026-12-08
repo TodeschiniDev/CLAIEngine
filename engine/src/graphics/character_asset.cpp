@@ -119,11 +119,13 @@ void load_clip(CharacterAsset& c, const std::string& clip, const std::string& pa
     raw.duration = float(duration);
     const auto names = c.skeleton->joint_names();
     if (!ufbx_find_node(s.get(), names[0])) {  // made for another skeleton: adapt it by bone role
-        if (!retarget(s.get(), stack->anim, begin, duration, frames, *c.skeleton, raw))
+        float travel = 0;
+        if (!retarget(s.get(), stack->anim, begin, duration, frames, *c.skeleton, raw, travel))
             throw std::runtime_error(path + ": esqueleto da animacao nao combina com o do modelo (nem por nome, nem como humanoide)");
         auto anim = ozz::animation::offline::AnimationBuilder()(raw);
         if (!anim) throw std::runtime_error(path + ": animacao recusada pelo ozz");
         c.clips[clip] = std::move(anim);
+        c.clip_speed[clip] = travel / float(duration);
         return;
     }
     raw.tracks.resize(names.size());
@@ -139,6 +141,10 @@ void load_clip(CharacterAsset& c, const std::string& clip, const std::string& pa
                 x = to_ozz(root ? root_local(n, local) : local);
             } else {  // bone missing in the animation: keep the rest pose
                 x = ozz::animation::GetJointRestPoseLocalSpace(*c.skeleton, int(j));
+            }
+            if (root && f == frames - 1) {  // how far it walked, before taking it out
+                const float dx = x.translation.x - track.translations[0].value.x, dz = x.translation.z - track.translations[0].value.z;
+                c.clip_speed[clip] = std::sqrt(dx * dx + dz * dz) / float(duration);
             }
             if (root && f > 0) x.translation.x = track.translations[0].value.x, x.translation.z = track.translations[0].value.z;  // in place
             track.translations.push_back({float(t), x.translation});

@@ -39,7 +39,8 @@ bool spine_chain(const std::string& h) { return h == "spine" || h == "chest" || 
 }  // namespace
 
 bool retarget(const ufbx_scene* source, const ufbx_anim* anim, double begin, double duration, int frames,
-              const ozz::animation::Skeleton& target, ozz::animation::offline::RawAnimation& raw) {
+              const ozz::animation::Skeleton& target, ozz::animation::offline::RawAnimation& raw, float& travel) {
+    travel = 0;
     std::map<std::string, const ufbx_node*> by_role;
     for (size_t i = 0; i < source->nodes.count; i++)
         if (source->nodes.data[i]->bone) by_role.emplace(humanoid_name(source->nodes.data[i]->name.data), source->nodes.data[i]);
@@ -103,6 +104,7 @@ bool retarget(const ufbx_scene* source, const ufbx_anim* anim, double begin, dou
             if (j == hips) {
                 Float3 at = (s.p - source_rest[size_t(j)].p) * height + target_rest[size_t(j)].p;
                 if (f == 0) start = at;
+                if (f == frames - 1) travel = std::sqrt((at.x - start.x) * (at.x - start.x) + (at.z - start.z) * (at.z - start.z));
                 at.x = start.x, at.z = start.z;  // in place: the physics moves the body
                 local.translation = TransformVector(Conjugate(up.r), at - up.p);
             }

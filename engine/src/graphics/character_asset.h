@@ -22,6 +22,7 @@ struct CharacterAsset {
     std::vector<int> skin_joint;                 // skin bone -> skeleton joint
     std::vector<std::array<float, 16>> inverse_bind;  // skin bone: mesh space -> bone space (columns)
     std::map<std::string, ozz::unique_ptr<ozz::animation::Animation>> clips;
+    std::map<std::string, float> clip_speed;  // how fast the clip walks (model units per second; 0 = in place)
     float height = 0;                            // meters, from the mesh at rest
     CharacterAsset();
     ~CharacterAsset();

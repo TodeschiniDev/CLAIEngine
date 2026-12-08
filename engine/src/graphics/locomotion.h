@@ -1,0 +1,37 @@
+// Which clip an animated character plays, from what its body does: still, walk, run, sprint, in the air,
+// landing, with or without its weapon ("armed_" clips). Pure logic, no files: tested without assets.
+#pragma once
+#include "presentation.h"
+#include <map>
+#include <string>
+
+struct ClipInfo {
+    float length = 0;  // seconds
+    float speed = 0;   // m/s at which its feet do not slide (0 = unknown: the archetype's walk/run speed)
+    bool loop = true;
+};
+using ClipTable = std::map<std::string, ClipInfo>;  // clips the character has, by state name
+
+struct Motion {
+    float speed = 0;  // sideways, m/s
+    float up = 0;     // vertical speed, m/s
+    float air = 0;    // seconds off the ground (0 = on the ground)
+    float dt = 0;
+    bool armed = false;
+};
+
+struct ClipChoice {
+    std::string clip;
+    float rate = 1;
+    bool loop = true;
+};
+
+class Locomotion {
+public:
+    ClipChoice choose(const Archetype& a, const ClipTable& clips, const Motion& m);
+
+private:
+    std::string last;
+    float jump_rate = 1, landing = 0;
+    bool was_in_air = false;
+};

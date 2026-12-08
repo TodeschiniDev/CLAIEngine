@@ -74,6 +74,22 @@ void tests_character() {
         const float hand = a.joint(a.find_joint("mixamorig:RightHand"))[13], chest = a.joint(a.find_joint("Chest"))[13];
         check(hand < chest && hand > 0.3f * h, "mao em " + num(hand / h) + ", peito em " + num(chest / h));
     });
+    test("mao esquerda alcanca um ponto (braco dobra pelo cotovelo)", [] {
+        CharacterAsset c = load_character(PLAYER);
+        load_clip(c, "idle", INBOX + "/Animations/Player/A_Player_Idle.fbx");
+        Animator a(c);
+        a.play("idle", true);
+        a.update(0.5f);
+        const int hand = a.find_joint("LeftHand");
+        const auto shoulder = a.joint(a.find_joint("LeftUpperArm"));
+        const float h = c.height;  // braco: 0,28 alturas; o ponto fica a 0,19, em frente ao peito
+        const float target[3] = {shoulder[12] - 0.05f * h, shoulder[13] - 0.1f * h, shoulder[14] + 0.15f * h};
+        a.reach(hand, target);
+        const auto m = a.joint(hand);
+        const float gap = std::sqrt((m[12] - target[0]) * (m[12] - target[0]) + (m[13] - target[1]) * (m[13] - target[1]) +
+                                    (m[14] - target[2]) * (m[14] - target[2]));
+        check(gap < 0.01f * h, "mao ficou a " + num(gap / h) + " alturas do ponto");
+    });
     test("jogador do dono andando: no lugar, pes no chao, corpo inteiro", [] {
         CharacterAsset c = load_character(PLAYER);
         load_clip(c, "walk", INBOX + "/Animations/Player/A_Player_Walk.fbx");

@@ -5,6 +5,7 @@
 #include "animator.h"
 #include "character_asset.h"
 #include "drawer.h"
+#include "locomotion.h"
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
@@ -13,9 +14,6 @@
 namespace {
 
 const float STILL = 0.4f;    // m/s: slower than this counts as standing
-// In the air: a jump (going up) shows the jump clip at once; a fall only after a while (bumps on a slope do not count).
-const float JUMP_TIME = 0.05f, FALL_TIME = 0.25f;
-const float GRAVITY = 9.81f;
 const float TURN = 12;        // how fast the model turns to face where it moves (per second)
 const float PI = 3.14159265f;
 
@@ -63,11 +61,18 @@ struct Kind {
 
 struct Body {
     std::unique_ptr<Animator> anim;
+    Locomotion locomotion;
+    ClipTable clips;  // its clips, speeds already in m/s for its size
     int hand = -1, support = -1;
     float yaw = 0, air = 0;
-    float jump_rate = 1;  // the jump clip stretched to last until the landing
     bool seen = false;
 };
+
+// Point p (item space) through matrix m.
+void apply(const Mat4& m, const double p[3], float out[3]) {
+    for (int i = 0; i < 3; i++)
+        out[i] = m.m[i] * float(p[0]) + m.m[4 + i] * float(p[1]) + m.m[8 + i] * float(p[2]) + m.m[12 + i];
+}
 
 }  // namespace
 
@@ -97,16 +102,6 @@ struct Puppets::Impl {
             notes += std::string("personagem nao usado (fica a blocagem): ") + e.what() + "\n";
         }
         return k;
-    }
-
-    // Clip for what the body does now, and the playback rate.
-    static std::pair<std::string, float> choose(const Archetype& a, const Kind& k, float speed, const Body& b, float up) {
-        auto has = [&](const char* s) { return k.asset->clips.count(s) > 0; };
-        if ((b.air > FALL_TIME || (b.air > JUMP_TIME && up > 1)) && has("jump")) return {"jump", b.jump_rate};
-        if (speed < STILL || (!has("walk") && !has("run"))) return {"idle", 1.0f};
-        const bool run = has("run") && (!has("walk") || speed > float(a.walk_speed + a.run_speed) / 2);
-        const float ref = float(run ? a.run_speed : a.walk_speed);
-        return {run ? "run" : "walk", std::clamp(speed / std::max(ref, 0.1f), 0.6f, 1.6f)};
     }
 };
 
@@ -139,6 +134,13 @@ void Puppets::update(Video& video, const World& w, const Smoothing* smooth, std:
             b.support = a->second.hold.support.empty() ? -1 : b.anim->find_joint(a->second.hold.support);
         }
         b.seen = true;
+        const float fit = k.asset->height > 0.01f ? float(2 * o.half_height) / k.asset->height : 1;  // model as tall as the capsule
+        if (b.clips.empty())
+            for (const auto& [state, file] : a->second.animations) {
+                auto measured = k.asset->clip_speed.find(state);
+                const float speed = measured == k.asset->clip_speed.end() ? 0 : measured->second;
+                b.clips[state] = ClipInfo{b.anim->length(state), speed * fit * float(a->second.scale), file.loop};
+            }
         const Vector3 v = w.physics.velocity(o.body);
         const float speed = float(std::sqrt(v.x * v.x + v.z * v.z));
         b.air = w.physics.grounded(o.body, o.half_height) ? 0 : b.air + dt;
@@ -148,39 +150,46 @@ void Puppets::update(Video& video, const World& w, const Smoothing* smooth, std:
             while (diff < -PI) diff += 2 * PI;
             b.yaw += diff * std::min(1.0f, dt * TURN);
         }
-        const auto [clip, rate] = Impl::choose(a->second, k, speed, b, float(v.y));
-        if (clip == "jump" && b.anim->playing() != "jump") {  // starts now: last until the landing (flat ground)
-            const float left = v.y > 0 ? 2 * float(v.y) / GRAVITY : 0.4f;
-            b.jump_rate = std::clamp(b.anim->length("jump") / left, 0.3f, 1.5f);
-        }
-        auto spec = a->second.animations.find(clip);
-        b.anim->play(clip, spec == a->second.animations.end() || spec->second.loop);
-        // Holding its item (unless the game set "armed" to 0): the upper body holds it over the legs' clip.
+        // Holding its item (unless the game set "armed" to 0): its armed clips, or else the upper body holds it
+        // over the legs' clip.
         auto armed_value = o.values.find("armed");
         const bool armed = !a->second.hold.visual.empty() &&
                            (armed_value == o.values.end() || armed_value->second.text || armed_value->second.number != 0);
-        auto upper = a->second.animations.find("armed");
-        if (armed && upper != a->second.animations.end()) b.anim->upper_body("armed", a->second.armed_from, upper->second.loop);
+        const ClipChoice choice = b.locomotion.choose(a->second, b.clips, Motion{speed, float(v.y), b.air, dt, armed});
+        b.anim->play(choice.clip, choice.loop);
+        if (armed && choice.clip.rfind("armed_", 0) != 0 && b.clips.count("armed"))
+            b.anim->upper_body("armed", a->second.armed_from, b.clips["armed"].loop);
         else b.anim->upper_body("", "", false);
-        b.anim->update(dt, clip == "jump" ? b.jump_rate : rate);
+        b.anim->update(dt, choice.rate);
+
+        // The item's frame from the hands, and the support hand pulled onto its place on the item.
+        const HeldItem& hold = a->second.hold;
+        const float zero[3] = {0, 0, 0}, none[4] = {0, 0, 0, 1};
+        const Mat4 unfit = Mat4::object(zero, none, 1 / fit);  // the item keeps its own size in meters
+        Mat4 item;
+        if (armed && b.hand >= 0) {
+            const Mat4 frame = b.support >= 0 ? two_handed(b.anim->joint(b.hand), b.anim->joint(b.support))
+                                              : from_columns(b.anim->joint(b.hand));
+            item = frame * unfit * offset_matrix(hold);
+            if (b.support >= 0 && hold.has_support_at) {
+                float target[3];
+                apply(item, hold.support_at, target);
+                b.anim->reach(b.support, target, 1, true);
+            }
+        }
 
         const Vector3 p = smooth ? smooth->position(w, o) : w.physics.position(o.body);
         const float base[3] = {float(p.x), float(p.y - o.half_height), float(p.z)};
         const float q[4] = {0, std::sin(b.yaw / 2), 0, std::cos(b.yaw / 2)};
         SkinnedItem it;
         it.mesh = k.mesh, it.texture = k.texture, it.bones = b.anim->skin();
-        const float fit = k.asset->height > 0.01f ? float(2 * o.half_height) / k.asset->height : 1;  // model as tall as the capsule
         it.model = Mat4::object(base, q, fit * float(a->second.scale));
         characters.push_back(std::move(it));
         scene[i].mesh = -1;  // hide the blockout
         if (armed && k.held_mesh >= 0 && b.hand >= 0) {
             DrawItem held;
             held.mesh = k.held_mesh;
-            const float zero[3] = {0, 0, 0}, none[4] = {0, 0, 0, 1};
-            const Mat4 unfit = Mat4::object(zero, none, 1 / fit);  // the item keeps its own size in meters
-            const Mat4 frame = b.support >= 0 ? two_handed(b.anim->joint(b.hand), b.anim->joint(b.support))
-                                              : from_columns(b.anim->joint(b.hand));
-            held.model = characters.back().model * frame * unfit * offset_matrix(a->second.hold);
+            held.model = characters.back().model * item;
             scene.push_back(held);
         }
     }
