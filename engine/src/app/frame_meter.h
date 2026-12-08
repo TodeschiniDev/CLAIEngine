@@ -8,7 +8,7 @@
 // step, what was drawn, terrain chunks and memory. Presentation only.
 class FrameMeter {
 public:
-    void frame(double seconds_now, double frame_ms, double sim_ms);
+    void frame(double seconds_now, double frame_ms, double sim_ms, double scene_ms);
     std::vector<std::string> lines(const FrameStats& gpu, size_t chunks) const;
     Overlay draw(const Font& font, int width, int height, const FrameStats& gpu, size_t chunks) const;
     double worst_ms() const;  // worst frame in the last 5 seconds
@@ -21,7 +21,7 @@ private:
     };
     std::deque<Sample> samples;
     long frames = 0, slow = 0;
-    double total_s = 0, worst_all = 0, worst_sim_all = 0;
+    double total_s = 0, worst_all = 0, worst_sim_all = 0, worst_scene_all = 0;
 };
 
 double memory_mb();  // memory used by this program (resident), in MB; 0 if unknown

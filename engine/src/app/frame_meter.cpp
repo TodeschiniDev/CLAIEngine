@@ -25,10 +25,11 @@ double memory_mb() {
 #endif
 }
 
-void FrameMeter::frame(double now, double frame_ms, double sim_ms) {
+void FrameMeter::frame(double now, double frame_ms, double sim_ms, double scene_ms) {
     if (frames++ > 30) {  // the first frames (window opening, first chunks) do not count
         total_s += frame_ms / 1000, slow += frame_ms > 33.4;
         worst_all = std::max(worst_all, frame_ms), worst_sim_all = std::max(worst_sim_all, sim_ms);
+        worst_scene_all = std::max(worst_scene_all, scene_ms);
     }
     samples.push_back({now, frame_ms, sim_ms});
     while (!samples.empty() && samples.front().at < now - 5) samples.pop_front();
@@ -73,8 +74,10 @@ Overlay FrameMeter::draw(const Font& font, int width, int height, const FrameSta
 
 std::string FrameMeter::summary() const {
     const long counted = frames > 31 ? frames - 31 : 0;
-    char b[200];
-    std::snprintf(b, sizeof b, "%ld quadros, media %.0f quadros/s, pior quadro %.1f ms, acima de 33 ms: %ld, pior simulacao %.2f ms, memoria %.0f MB",
-                  counted, total_s > 0 ? double(counted) / total_s : 0, worst_all, slow, worst_sim_all, memory_mb());
+    char b[240];
+    std::snprintf(b, sizeof b,
+                  "%ld quadros, media %.0f quadros/s, pior quadro %.1f ms, acima de 33 ms: %ld, pior simulacao %.2f ms, "
+                  "pior montagem da cena %.2f ms, memoria %.0f MB",
+                  counted, total_s > 0 ? double(counted) / total_s : 0, worst_all, slow, worst_sim_all, worst_scene_all, memory_mb());
     return b;
 }

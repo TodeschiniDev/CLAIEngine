@@ -2,7 +2,7 @@
 seed(5)
 environment { sky = { 0.55, 0.7, 0.85 }, fog = { 0.6, 0.72, 0.82 }, fog_start = 90, fog_end = 290,
               ambient = 0.35, sun = 0.65 }
-terrain { seed = 21, size = 2048, chunk = 64, height = 60, load_radius = 256, loads_per_step = 2,
+terrain { seed = 21, size = 2048, chunk = 64, height = 60, load_radius = 256, loads_per_step = 1,
           focus = "player", trees = 14, rocks = 6 }
 
 -- The player: a 1.8 m capsule standing on the ground in the middle of the island

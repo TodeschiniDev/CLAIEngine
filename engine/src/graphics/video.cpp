@@ -108,8 +108,7 @@ int Video::upload(const Mesh& m) {
     SDL_UploadToGPUBuffer(cp, &from, &to, false);
     SDL_EndGPUCopyPass(cp);
     SDL_SubmitGPUCommandBuffer(cmd);
-    SDL_WaitForGPUIdle(d->dev);
-    SDL_ReleaseGPUTransferBuffer(d->dev, tb);
+    SDL_ReleaseGPUTransferBuffer(d->dev, tb);  // freed by SDL when the copy is done: no need to wait for the card
     mg.index_count = Uint32(m.indices.size());
     for (const Vertex& v : m.vertices)
         mg.radius = std::fmax(mg.radius, std::sqrt(v.pos[0] * v.pos[0] + v.pos[1] * v.pos[1] + v.pos[2] * v.pos[2]));

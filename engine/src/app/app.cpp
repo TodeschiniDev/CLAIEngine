@@ -32,6 +32,7 @@ int test_photo(const GameConfig& cfg, const std::string& out, long steps) {
     Video v(Video::Mode::test);
     prepare(v);
     Drawer drawer(v, assets_folder(cfg.folder));
+    drawer.wait_for_terrain = true;
     std::string error;
     auto j = new_match(cfg.folder, error);
     if (!j) throw std::runtime_error(error);
@@ -105,6 +106,7 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
 
     CameraRig rig;
     Smoothing smooth;
+    double last_scene_ms = 0;  // time to put the scene together (terrain uploads included), for the measurements
     FrameMeter meter;
     bool show_stats = false, captured = false;
     const auto began = Clock::now();
@@ -156,7 +158,7 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
         }
         const double sim_ms = std::chrono::duration<double, std::milli>(Clock::now() - sim_began).count();
         smooth.alpha = accumulator / STEP_SECONDS;  // how far into the next step the clock is
-        meter.frame(std::chrono::duration<double>(now - began).count(), dt * 1000, sim_ms);
+        meter.frame(std::chrono::duration<double>(now - began).count(), dt * 1000, sim_ms, last_scene_ms);
         if (!j->world.state.finish.empty() && !menus.is_open()) menus.show_finish(j->world.state.finish);
         if (robot && j->world.state.robot.done) {  // --robot: the walk is over; summary for the owner, and close
             notify("robo terminou o roteiro: " + meter.summary());
@@ -190,7 +192,9 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
         v.window_size(jl, ja);
         Overlay overlay = menus.is_open() ? menus.draw(j->world.strings, v.font(), jl, ja) : build_overlay(j->world, jl, ja);
         if (following) rig.update(view, j->world, c, float(dt), &smooth);
+        const auto scene_began = Clock::now();
         std::vector<DrawItem> scene = drawer.scene(v, j->world, &smooth);
+        last_scene_ms = std::chrono::duration<double, std::milli>(Clock::now() - scene_began).count();
         if (show_stats && !menus.is_open()) {
             Overlay m = meter.draw(v.font(), jl, ja, v.stats(), drawer.terrain.loaded());
             overlay.rects.insert(overlay.rects.end(), m.rects.begin(), m.rects.end());

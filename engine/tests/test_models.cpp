@@ -77,6 +77,7 @@ void tests_models() {
         a.world.loading = b.world.loading = false;
         Video& v = shared_test_video();
         Drawer final_art(v, with), blockout(v, without);
+        final_art.wait_for_terrain = blockout.wait_for_terrain = true;
         auto sa = final_art.scene(v, a.world), sb = blockout.scene(v, b.world);
         check(sa[1].mesh != final_art.meshes.cube && sa[1].model.m[0] == 2, "modelo nao entrou (ou escala errada)");
         check(sb[1].mesh == blockout.meshes.cube, "sem o arquivo devia ficar a blocagem");

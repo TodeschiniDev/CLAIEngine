@@ -21,7 +21,7 @@ Vector3 Smoothing::position(const World& w, const Object& o) const {
 }
 
 std::vector<DrawItem> Drawer::scene(Video& video, const World& w, const Smoothing* smooth) {
-    terrain.sync(video, w);
+    terrain.sync(video, w, wait_for_terrain);
     std::vector<DrawItem> s = build_scene(w, meshes);
     if (smooth)  // build_scene put one item per object first, in order: move each to its smoothed place
         for (size_t i = 0; i < w.state.objects.size() && i < s.size(); i++) {

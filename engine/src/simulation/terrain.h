@@ -15,7 +15,7 @@ struct TerrainConfig {
     int samples = 64;          // height samples per chunk side (even: Jolt rule); spacing = chunk / (samples - 1)
     double height = 60;        // tallest hills (meters)
     double load_radius = 256;  // chunks whose center is this close to the focus exist
-    int loads_per_step = 2;    // chunks created per step at most (spreads the cost); 0 = all at once
+    int loads_per_step = 1;    // chunks created per step at most (spreads the cost); 0 = all at once
     std::string focus;         // object followed by the loading (empty: island center)
     double trees = 12, rocks = 6;  // average per chunk
     float color[3] = {0.32f, 0.42f, 0.25f};

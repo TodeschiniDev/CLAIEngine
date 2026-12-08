@@ -19,6 +19,7 @@ public:
     Drawer(Video& video, const std::string& assets);
     std::vector<DrawItem> scene(Video& video, const World& w, const Smoothing* smooth = nullptr);
     void reset(Video& video);  // new match: the terrain may have changed
+    bool wait_for_terrain = false;  // photos and tests: whole terrain at once (the window builds it in parallel)
     TerrainMeshes terrain;
     ModelCache models;
     SceneMeshes meshes;

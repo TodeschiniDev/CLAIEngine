@@ -41,19 +41,39 @@ Mesh flat_sheet(float half) {
 }
 }  // namespace
 
-int TerrainMeshes::sync(Video& video, const World& m) {
+int TerrainMeshes::sync(Video& video, const World& m, bool wait) {
     if (!m.terrain.enabled) return 0;
     if (sea < 0) sea = video.upload(flat_sheet(float(m.terrain.size) * 2));
+    constexpr int UPLOADS_PER_FRAME = 4;
     std::map<std::pair<int, int>, int> next;
     int uploaded = 0;
     for (const LoadedChunk& c : m.state.chunks) {
         auto key = std::make_pair(c.cx, c.cz);
-        auto it = chunk_mesh.find(key);
-        if (it != chunk_mesh.end()) next[key] = it->second, chunk_mesh.erase(it);
-        else next[key] = video.upload(chunk_mesh_from(m.terrain, c.cx, c.cz)), uploaded++;
+        if (auto it = chunk_mesh.find(key); it != chunk_mesh.end()) {
+            next[key] = it->second, chunk_mesh.erase(it);
+            continue;
+        }
+        if (wait) {
+            next[key] = video.upload(chunk_mesh_from(m.terrain, c.cx, c.cz)), uploaded++;
+            continue;
+        }
+        auto b = building.find(key);
+        if (b == building.end()) {  // new chunk: build its mesh in another thread (the rules are pure functions)
+            building[key] = std::async(std::launch::async, chunk_mesh_from, m.terrain, c.cx, c.cz);
+            continue;
+        }
+        if (uploaded < UPLOADS_PER_FRAME && b->second.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
+            next[key] = video.upload(b->second.get()), uploaded++;
+            building.erase(b);
+        }
     }
     for (const auto& [key, mesh] : chunk_mesh) video.release_mesh(mesh);  // chunks that went away
     chunk_mesh.swap(next);
+    for (auto b = building.begin(); b != building.end();) {  // gone before its mesh was ready: drop it
+        bool wanted = false;
+        for (const LoadedChunk& c : m.state.chunks) wanted = wanted || (c.cx == b->first.first && c.cz == b->first.second);
+        b = wanted ? std::next(b) : building.erase(b);
+    }
     return uploaded;
 }
 
@@ -110,6 +130,7 @@ void TerrainMeshes::add_to_scene(const World& m, const SceneMeshes& meshes, std:
 }
 
 void TerrainMeshes::reset(Video& video) {
+    building.clear();  // waits for the threads still building
     for (const auto& [key, mesh] : chunk_mesh) video.release_mesh(mesh);
     chunk_mesh.clear();
     if (sea >= 0) video.release_mesh(sea);

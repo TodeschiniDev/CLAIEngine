@@ -68,7 +68,7 @@ Image photo_at_step(long steps, int scene = 0) {
         update_terrain(j->world, true);
         static TerrainMeshes terrain;
         terrain.reset(camera().video);
-        terrain.sync(camera().video, j->world);
+        terrain.sync(camera().video, j->world, true);
         std::vector<DrawItem> scene_items = build_scene(j->world, camera().meshes);
         terrain.add_to_scene(j->world, camera().meshes, scene_items);
         View v;
