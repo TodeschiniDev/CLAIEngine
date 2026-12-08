@@ -1,6 +1,7 @@
 // Testes de imagem: cena, fotos de teste (placa simulada), controles.
 #include "support.h"
 #include "scene.h"
+#include "terrain_draw.h"
 #include <cmath>
 #include <filesystem>
 #include <fstream>
@@ -50,9 +51,29 @@ box { name = "tanque", y = -5, fixed = true, values = { oleo = 60 } }
 panel { object = "tanque", value = "oleo", label = "Óleo do farol", max = 100 }
 )";
 
-// cena: 0 = fase de teste (dados/), 1 = noite, 2 = noite com painel
+// Terrain seen from above a hill: ground chunks, sea, trees and rocks (scene 3).
+const char* TERRAIN = R"(
+environment { fog_start = 60, fog_end = 260 }
+terrain { seed = 11, size = 1024, chunk = 64, height = 40, load_radius = 200, trees = 10, rocks = 5 }
+)";
+
+// cena: 0 = fase de teste (dados/), 1 = noite, 2 = noite com painel, 3 = terreno
 Image photo_at_step(long steps, int scene = 0) {
     std::unique_ptr<Game> j;
+    if (scene == 3) {
+        j = std::make_unique<Game>();
+        j->scripts.run_text(TERRAIN, "terrain.lua", j->world);
+        j->world.loading = false;
+        update_terrain(j->world, true);
+        static TerrainMeshes terrain;
+        terrain.reset(camera().video);
+        terrain.sync(camera().video, j->world);
+        std::vector<DrawItem> scene_items = build_scene(j->world, camera().meshes);
+        terrain.add_to_scene(j->world, camera().meshes, scene_items);
+        View v;
+        v.target[1] = float(terrain_height(j->world.terrain, 0, 0)) + 2, v.distance = 90, v.tilt = 0.35f;
+        return camera().video.photo(320, 200, v, scene_items, build_lighting(j->world), build_overlay(j->world, 320, 200));
+    }
     if (scene > 0) {
         j = std::make_unique<Game>();
         j->scripts.run_text(NIGHT, "noite.lua", j->world);
@@ -70,7 +91,8 @@ const struct {
     const char* name;
     long step;
     int scene;
-} PHOTOS[] = {{"level_start", 0, 0}, {"level_step_300", 300, 0}, {"night_0", 0, 1}, {"night_60", 60, 1}, {"panel", 0, 2}};
+} PHOTOS[] = {{"level_start", 0, 0}, {"level_step_300", 300, 0}, {"night_0", 0, 1}, {"night_60", 60, 1}, {"panel", 0, 2},
+              {"terrain", 0, 3}};
 
 void check_photo(const std::string& name, long step, int night) {
     Image current = photo_at_step(step, night);

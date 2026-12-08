@@ -12,6 +12,7 @@
 #include <Jolt/Physics/Collision/CastResult.h>
 #include <Jolt/Physics/Collision/RayCast.h>
 #include <Jolt/Physics/Collision/Shape/BoxShape.h>
+#include <Jolt/Physics/Collision/Shape/HeightFieldShape.h>
 #include <Jolt/Physics/Collision/Shape/SphereShape.h>
 #include <Jolt/Physics/PhysicsSystem.h>
 #include <Jolt/Physics/StateRecorderImpl.h>
@@ -141,4 +142,27 @@ bool PhysicsWorld::restore(const std::string& bytes) {
     JPH::StateRecorderImpl recorder;
     recorder.WriteBytes(bytes.data(), bytes.size());
     return d->reference_fn.RestoreState(recorder);
+}
+
+uint32_t PhysicsWorld::create_heightfield(double x0, double z0, int samples, double spacing, const float* heights,
+                                          uint32_t index) {
+    JPH::HeightFieldShapeSettings hs(heights, JPH::Vec3::sZero(), JPH::Vec3(float(spacing), 1, float(spacing)),
+                                     JPH::uint32(samples));
+    JPH::Shape::ShapeResult r = hs.Create();
+    if (r.HasError()) throw std::runtime_error("terreno recusado pela fisica: " + std::string(r.GetError().c_str()));
+    JPH::BodyCreationSettings s(r.Get(), JPH::RVec3(float(x0), 0, float(z0)), JPH::Quat::sIdentity(),
+                                JPH::EMotionType::Static, NON_MOVING);
+    JPH::BodyInterface& bi = d->reference_fn.GetBodyInterface();
+    JPH::Body* body = bi.CreateBodyWithID(JPH::BodyID(index), s);
+    if (!body) throw std::runtime_error("corpo " + std::to_string(index) + " ja existe ou passou do limite");
+    bi.AddBody(body->GetID(), JPH::EActivation::DontActivate);
+    return body->GetID().GetIndexAndSequenceNumber();
+}
+
+double PhysicsWorld::raycast(Vector3 from, Vector3 to) const {
+    JPH::RRayCast ray{JPH::RVec3(float(from.x), float(from.y), float(from.z)),
+                      JPH::Vec3(float(to.x - from.x), float(to.y - from.y), float(to.z - from.z))};
+    JPH::RayCastResult hit;
+    if (!d->reference_fn.GetNarrowPhaseQuery().CastRay(ray, hit)) return -1;
+    return hit.mFraction;
 }

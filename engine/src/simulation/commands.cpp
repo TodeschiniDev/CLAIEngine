@@ -128,6 +128,7 @@ void load(Game& j, const std::string& folder) {
     j.scripts.run_text(behaviors, "behaviors.lua", j.world);
     j.scripts.run_text(level, "level.lua", j.world);
     j.world.loading = false;
+    update_terrain(j.world, true);
     build_navigation(j.world);
     j.world.events.add(0, "fase carregada: " + std::to_string(j.world.state.objects.size()) + " objetos");
 }

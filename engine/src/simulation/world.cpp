@@ -3,6 +3,81 @@
 
 Snapshot snapshot(const World& m) { return {m.state, m.physics.save()}; }
 
+namespace {
+
+uint32_t new_body_index(State& e) {
+    if (!e.free_bodies.empty()) {
+        uint32_t i = e.free_bodies.back();
+        e.free_bodies.pop_back();
+        return i;
+    }
+    if (e.next_body < PhysicsWorld::MAX_BODIES) return e.next_body++;
+    throw std::runtime_error("limite de " + std::to_string(PhysicsWorld::MAX_BODIES) + " corpos");
+}
+
+void free_body(World& m, uint32_t body) {
+    m.physics.remove_body(body);
+    m.state.free_bodies.push_back(body & 0x7FFFFF);  // index without the sequence number
+}
+
+// Physics of one chunk: the ground and its props. With 'reuse', uses the bodies already in 'c' (restore).
+void create_chunk_bodies(World& m, LoadedChunk& c, bool reuse) {
+    const TerrainConfig& t = m.terrain;
+    const std::vector<float> h = chunk_heights(t, c.cx, c.cz);
+    const uint32_t ground = reuse ? c.body : new_body_index(m.state);
+    c.body = m.physics.create_heightfield(c.cx * t.chunk, c.cz * t.chunk, t.samples, t.chunk / (t.samples - 1), h.data(), ground);
+    const std::vector<PropPlan> plan = chunk_props(t, c.cx, c.cz);
+    if (!reuse) c.props.clear();
+    for (size_t i = 0; i < plan.size(); i++) {
+        const PropPlan& p = plan[i];
+        const uint32_t index = reuse ? c.props[i].body : new_body_index(m.state);
+        // Tree: a block at the foot (the trunk); rock: a ball half buried.
+        const double half = p.kind == 0 ? TREE_TRUNK * 1.6 * p.size : p.size;
+        const Vector3 at{p.x, p.kind == 0 ? p.y + half : p.y + p.size * 0.3, p.z};
+        const uint32_t body = m.physics.create(p.kind == 0 ? ShapeKind::box : ShapeKind::sphere, half, at, false, index);
+        if (reuse) c.props[i].body = body;
+        else c.props.push_back({body, p.kind, p.size});
+    }
+}
+
+Vector3 focus_position(World& m) {
+    if (Object* o = find_object(m, m.terrain.focus)) return m.physics.position(o->body);
+    return {0, 0, 0};
+}
+
+}  // namespace
+
+void update_terrain(World& m, bool all_now) {
+    if (!m.terrain.enabled) return;
+    const Vector3 f = focus_position(m);
+    const auto wanted = wanted_chunks(m.terrain, f.x, f.z);
+    auto& list = m.state.chunks;
+    // Unload what is no longer wanted (in load order), then load the nearest missing ones.
+    for (size_t i = 0; i < list.size();) {
+        bool keep = false;
+        for (const auto& [cx, cz] : wanted) keep = keep || (cx == list[i].cx && cz == list[i].cz);
+        if (keep) {
+            i++;
+            continue;
+        }
+        for (const Prop& p : list[i].props) free_body(m, p.body);
+        free_body(m, list[i].body);
+        list.erase(list.begin() + long(i));
+    }
+    int budget = all_now || m.terrain.loads_per_step <= 0 ? 1 << 30 : m.terrain.loads_per_step;
+    for (const auto& [cx, cz] : wanted) {
+        if (budget <= 0) break;
+        bool loaded = false;
+        for (const LoadedChunk& c : list) loaded = loaded || (c.cx == cx && c.cz == cz);
+        if (loaded) continue;
+        LoadedChunk c;
+        c.cx = cx, c.cz = cz;
+        create_chunk_bodies(m, c, false);
+        list.push_back(c);
+        budget--;
+    }
+}
+
 // Recria a fisica exatamente com os corpos da foto (objetos criados depois somem, destruidos voltam),
 // sempre do mesmo jeito: quem restaurar a mesma foto fica com a mesma fisica.
 void restore(World& m, const Snapshot& f) {
@@ -12,16 +87,14 @@ void restore(World& m, const Snapshot& f) {
     m.physics.clear_all();
     for (const Object& o : m.state.objects)
         m.physics.create(o.shape, o.half_height, o.origin, o.movable, o.body);
+    for (LoadedChunk& c : m.state.chunks) create_chunk_bodies(m, c, true);
     if (!m.physics.restore(f.physics)) throw std::runtime_error("fisica nao aceitou a foto");
 }
 
 void add_object(World& m, Object o) {
     State& e = m.state;
     if (find_object(m, o.name)) throw std::runtime_error("ja existe um objeto chamado '" + o.name + "'");
-    uint32_t index;
-    if (!e.free_bodies.empty()) index = e.free_bodies.back(), e.free_bodies.pop_back();
-    else if (e.next_body < PhysicsWorld::MAX_BODIES) index = e.next_body++;
-    else throw std::runtime_error("limite de " + std::to_string(PhysicsWorld::MAX_BODIES) + " objetos");
+    const uint32_t index = new_body_index(e);
     o.body = m.physics.create(o.shape, o.half_height, o.origin, o.movable, index);
     e.objects.push_back(o);
 }
@@ -31,8 +104,7 @@ void apply_requests(World& m) {
         auto& list = m.state.objects;
         for (size_t i = 0; i < list.size(); i++)
             if (list[i].name == name) {
-                m.physics.remove_body(list[i].body);
-                m.state.free_bodies.push_back(list[i].body & 0x7FFFFF);  // indice sem o numero de sequencia
+                free_body(m, list[i].body);
                 list.erase(list.begin() + long(i));
                 break;
             }
@@ -52,6 +124,7 @@ uint64_t fingerprint(const World& m) {
     bytes(&m.state.step, sizeof m.state.step);
     bytes(&m.state.rng.s, sizeof m.state.rng.s);
     bytes(m.state.finish.data(), m.state.finish.size());
+    for (const LoadedChunk& c : m.state.chunks) bytes(&c.cx, sizeof c.cx), bytes(&c.cz, sizeof c.cz);
     for (const Object& o : m.state.objects) {
         bytes(o.name.data(), o.name.size());
         for (const auto& [key, v] : o.values) {

@@ -17,6 +17,7 @@ void install_navigation(lua_State* L);
 void install_values(lua_State* L);
 void install_sound(lua_State* L);
 void install_match(lua_State* L);
+void install_terrain(lua_State* L);
 
 namespace {
 
@@ -150,6 +151,7 @@ Scripts::Scripts() : L(luaL_newstate()) {
     install_values(L);  // lua_values.cpp
     install_sound(L);  // lua_sound.cpp
     install_match(L);  // lua_match.cpp
+    install_terrain(L);  // lua_terrain.cpp
     lua_register(L, "behavior", l_behavior);
     lua_newtable(L);
     lua_setfield(L, LUA_REGISTRYINDEX, BEHAVIORS_KEY);
@@ -208,6 +210,7 @@ void Scripts::run(World& m) {
 void step(Scripts& s, World& m) {
     s.run(m);
     apply_requests(m);
+    update_terrain(m, false);
     m.physics.step(STEP_SECONDS);
     m.state.step++;
 }

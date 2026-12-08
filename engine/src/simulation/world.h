@@ -1,6 +1,7 @@
 #pragma once
 #include "presentation.h"
 #include "physics.h"
+#include "terrain.h"
 #include "navigation.h"
 #include "event_log.h"
 #include "rng.h"
@@ -45,12 +46,14 @@ struct State {
     uint32_t next_body = 0;
     std::vector<uint32_t> free_bodies;
     uint64_t created = 0;  // para dar nome a objeto criado sem nome
+    std::vector<LoadedChunk> chunks;  // terrain chunks that exist now (and their bodies), in load order
     std::string finish;       // game.finish(chave): a partida acabou (ex.: "amanheceu"); vazio = em andamento
 };
 
 struct World {
     State state;
     PhysicsWorld physics;
+    TerrainConfig terrain;  // terrain{} of the level (rules; the chunks live in the state)
     EventLog events;  // fora do estado: nao afeta a simulacao
     Environment environment;
     std::vector<Light> lights;
@@ -92,3 +95,7 @@ void add_object(World& m, Object o);
 void build_navigation(World& m);
 // Aplica os pedidos do passo: primeiro destruir, depois criar, na ordem em que foram feitos.
 void apply_requests(World& m);
+
+// Terrain: creates and destroys chunks around the focus object (at most terrain.loads_per_step per call,
+// or all at once). Called every step and after loading the level.
+void update_terrain(World& m, bool all_now);

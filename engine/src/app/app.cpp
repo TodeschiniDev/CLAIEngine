@@ -1,5 +1,6 @@
 #include "app.h"
 #include "scene.h"
+#include "terrain_draw.h"
 #include "conversation.h"
 #include "menu.h"
 #include "audio.h"
@@ -29,14 +30,26 @@ void notify(const std::string& text) {
     std::fflush(stdout);
 }
 
+// What is drawn each frame: the objects plus the terrain chunks loaded now (uploaded as they appear).
+struct Drawer {
+    SceneMeshes meshes;
+    TerrainMeshes terrain;
+    std::vector<DrawItem> scene(Video& v, const World& w) {
+        terrain.sync(v, w);
+        std::vector<DrawItem> s = build_scene(w, meshes);
+        terrain.add_to_scene(w, meshes, s);
+        return s;
+    }
+};
+
 int test_photo(const GameConfig& cfg, const std::string& out, long steps) {
     Video v(Video::Mode::test);
-    SceneMeshes meshes = prepare(v);
+    Drawer drawer{prepare(v), {}};
     std::string error;
     auto j = new_match(cfg.folder, error);
     if (!j) throw std::runtime_error(error);
     for (long i = 0; i < steps; i++) step_once(*j);
-    if (!save_png(out, v.photo(320, 200, View{}, build_scene(j->world, meshes), build_lighting(j->world),
+    if (!save_png(out, v.photo(320, 200, View{}, drawer.scene(v, j->world), build_lighting(j->world),
                                   build_overlay(j->world, 320, 200))))
         throw std::runtime_error("nao consegui gravar " + out);
     notify("foto salva: " + out + " (passo " + std::to_string(steps) + ")");
@@ -45,7 +58,7 @@ int test_photo(const GameConfig& cfg, const std::string& out, long steps) {
 
 int window(const GameConfig& cfg) {
     Video v(Video::Mode::window);
-    SceneMeshes meshes = prepare(v);
+    Drawer drawer{prepare(v), {}};
     std::string error;
     auto j = new_match(cfg.folder, error);
     if (!j) throw std::runtime_error(error);
@@ -77,6 +90,7 @@ int window(const GameConfig& cfg) {
         auto fresh = new_match(cfg.folder, e);
         if (!fresh) return notify("erro na fase (mantida a anterior): " + e);
         j = std::move(fresh);
+        drawer.terrain.reset(v);
         sound.recipes(j->world.sound_recipes);
         start(with_menu);
         notify(std::string(reason) + ": fase recomecada");
@@ -94,7 +108,7 @@ int window(const GameConfig& cfg) {
     auto take_photo = [&](const std::string& name) {
         std::filesystem::create_directories(photos_dir);
         std::string path = photos_dir + "/" + name + ".png";
-        save_png(path, v.photo(640, 400, view, build_scene(j->world, meshes), build_lighting(j->world),
+        save_png(path, v.photo(640, 400, view, drawer.scene(v, j->world), build_lighting(j->world),
                                     build_overlay(j->world, 640, 400)));
         return path;
     };
@@ -163,7 +177,7 @@ int window(const GameConfig& cfg) {
         int jl = 0, ja = 0;
         v.window_size(jl, ja);
         Overlay overlay = menus.is_open() ? menus.draw(j->world.strings, v.font(), jl, ja) : build_overlay(j->world, jl, ja);
-        v.frame(view, build_scene(j->world, meshes), build_lighting(j->world), overlay);
+        v.frame(view, drawer.scene(v, j->world), build_lighting(j->world), overlay);
     }
 }
 

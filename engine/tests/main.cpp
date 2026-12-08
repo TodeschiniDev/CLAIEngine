@@ -19,6 +19,8 @@ void tests_navigation();  // test_navigation.cpp
 void tests_values();  // test_values.cpp
 void tests_audio();  // test_audio.cpp
 void tests_match();  // test_match.cpp
+void tests_terrain();  // test_terrain.cpp
+uint64_t fingerprint_terrain();  // test_terrain.cpp
 uint64_t fingerprint_navigation();  // test_navigation.cpp
 void tests_graphics();  // test_graphics.cpp
 int reference_photos(const std::string& mode);  // test_graphics.cpp
@@ -112,9 +114,10 @@ void measure() {
 int main(int argc, char** argv) {
     std::string mode = argc > 1 ? argv[1] : "";
     if (mode == "--fingerprint") {
-        std::printf("physics %016llx math %016llx create %016llx navigation %016llx\n",
+        std::printf("physics %016llx math %016llx create %016llx navigation %016llx terrain %016llx\n",
                     (unsigned long long)simulate(1200), (unsigned long long)fingerprint_math(),
-                    (unsigned long long)fingerprint_create(), (unsigned long long)fingerprint_navigation());
+                    (unsigned long long)fingerprint_create(), (unsigned long long)fingerprint_navigation(),
+                    (unsigned long long)fingerprint_terrain());
         return 0;
     }
     if (mode == "--update-photos" || mode == "--differences") return reference_photos(mode);
@@ -232,6 +235,7 @@ int main(int argc, char** argv) {
     tests_values();
     tests_audio();
     tests_match();
+    tests_terrain();
     tests_graphics();
 
     if (failures) std::printf("%d de %d falharam\n", failures, total);

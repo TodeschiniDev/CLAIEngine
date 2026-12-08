@@ -22,8 +22,12 @@ public:
     // (faz parte do estado), nao pelo Jolt: assim restaurar uma foto recria os mesmos corpos.
     uint32_t create(ShapeKind f, double size, Vector3 pos, bool movable, uint32_t index);
     void remove_body(uint32_t body);
+    // Static ground from a grid of heights (samples x samples, row by row along z), corner at (x0, z0).
+    uint32_t create_heightfield(double x0, double z0, int samples, double spacing, const float* heights, uint32_t index);
+    // First hit of a ray from 'from' to 'to'. Returns the fraction of the way (0 to 1), or -1 if nothing.
+    double raycast(Vector3 from, Vector3 to) const;
     void clear_all();  // apaga todos os corpos e recomeca a fisica do zero
-    static constexpr uint32_t MAX_BODIES = 4096;
+    static constexpr uint32_t MAX_BODIES = 16384;
     void step(double seconds);
 
     Vector3 position(uint32_t body) const;
