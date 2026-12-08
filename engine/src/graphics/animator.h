@@ -16,9 +16,11 @@ public:
     void play(const std::string& clip, bool loop, float fade_seconds = 0.2f);
     void update(float dt, float rate = 1);
     const std::string& playing() const;
+    float length(const std::string& clip) const;  // seconds (0 = no such clip)
     // Per skin bone: mesh space -> posed (columns), for the GPU.
     const std::vector<std::array<float, 16>>& skin() const { return skin_; }
-    // Posed joint in model space (columns), e.g. the hand that holds a weapon. -1 = not found.
+    // Posed joint in model space (columns), e.g. the hand that holds a weapon. By name, or by role in a
+    // humanoid rig ("mixamorig:RightHand" also finds "Right_Hand"). -1 = not found.
     int find_joint(const std::string& name) const;
     std::array<float, 16> joint(int j) const;
 

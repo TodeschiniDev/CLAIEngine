@@ -66,6 +66,7 @@ struct PlayerInput {
     bool forward = false, backward = false, left = false, right = false;
     bool jump = false;
     bool action = false;  // pegar, soltar, usar (vale um passo, como o pulo)
+    float stick[2] = {0, 0};  // analog stick (side, forward), length 0 to 1; 0 = use the directions above
 };
 
 // Teclado, mouse e controle desde o ultimo quadro.
@@ -76,6 +77,7 @@ struct Controls {
     bool close = false;
     bool turn_left = false, turn_right = false;                // Q, E (seguradas)
     float turn = 0;                                          // alavanca direita do controle (-1 a 1)
+    float look = 0;                                          // right stick up/down (-1 = up, 1 = down)
     std::string notice;                                        // ex.: controle conectado (para o dono ver)
     bool toggle_pause = false, restart = false, photo = false;     // P/Esc/Start, R, F12 (apertadas)
     bool menu_up = false, menu_down = false, confirm = false;  // setas/W/S/direcional; Enter/Espaco/A

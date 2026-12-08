@@ -14,7 +14,7 @@ namespace {
 const char* HERO = R"(
 ground {}
 character { name = "p", y = 1, height = 1.8, radius = 0.3, archetype = "hero" }
-archetype { name = "hero", visual = "Animations/Player/SK_PlayerInHouseRig.fbx",
+archetype { name = "hero", visual = "Models/Player/SK_Player.fbx",
             texture = "Models/Player/Textures/T_Player_Albedo.jpg",
             animations = { idle = "Animations/Player/A_Player_Idle.fbx", walk = "Animations/Player/A_Player_Walk.fbx",
                            run = "Animations/Player/A_Player_Run.fbx", jump = "Animations/Player/A_Player_Jump.fbx" },
@@ -22,7 +22,7 @@ archetype { name = "hero", visual = "Animations/Player/SK_PlayerInHouseRig.fbx",
 )";
 
 const std::string INBOX = std::string(CLAI_TEST_DATA) + "/../../../inbox";
-const std::string PLAYER = INBOX + "/Animations/Player/SK_PlayerInHouseRig.fbx";
+const std::string PLAYER = INBOX + "/Models/Player/SK_Player.fbx";  // Tripo rig; the clips are Mixamo
 
 struct Bounds {
     float low[3] = {1e9f, 1e9f, 1e9f}, high[3] = {-1e9f, -1e9f, -1e9f};
@@ -51,12 +51,26 @@ void tests_character() {
         std::printf("(sem o jogador do dono em inbox/: testes do personagem real pulados)\n");
         return;
     }
-    test("jogador do dono: 1,8 m, 65 ossos, parado de pe com os pes no chao", [] {
+    test("jogador do dono: 67 ossos, parado de pe com os pes no chao", [] {
         CharacterAsset c = load_character(PLAYER);
-        check(c.skin_joint.size() == 65 && std::fabs(c.height - 1.8f) < 0.05f, "altura " + num(c.height));
+        check(c.skin_joint.size() == 67 && c.height > 0.5f, "ossos " + std::to_string(c.skin_joint.size()) + ", altura " + num(c.height));
         Animator a(c);
         Bounds b = posed(c, a);
-        check(std::fabs(b.size(1) - 1.8f) < 0.1f && std::fabs(b.low[1]) < 0.05f, "em repouso: altura " + num(b.size(1)) + ", pe em " + num(b.low[1]));
+        check(std::fabs(b.size(1) - c.height) < 0.05f * c.height && std::fabs(b.low[1]) < 0.03f * c.height,
+              "em repouso: altura " + num(b.size(1)) + ", pe em " + num(b.low[1]));
+    });
+    test("animacao do Mixamo no esqueleto do Tripo: bracos para baixo, de pe, mao abaixo do peito", [] {
+        CharacterAsset c = load_character(PLAYER);
+        load_clip(c, "idle", INBOX + "/Animations/Player/A_Player_Idle.fbx");
+        Animator a(c);
+        a.play("idle", true);
+        a.update(0.5f);
+        Bounds b = posed(c, a);
+        const float h = c.height;
+        check(b.size(0) < 0.6f * h && b.size(1) > 0.9f * h && std::fabs(b.low[1]) < 0.06f * h,
+              "largura " + num(b.size(0) / h) + ", altura " + num(b.size(1) / h) + ", pe " + num(b.low[1] / h) + " (em alturas)");
+        const float hand = a.joint(a.find_joint("mixamorig:RightHand"))[13], chest = a.joint(a.find_joint("Chest"))[13];
+        check(hand < chest && hand > 0.3f * h, "mao em " + num(hand / h) + ", peito em " + num(chest / h));
     });
     test("jogador do dono andando: no lugar, pes no chao, corpo inteiro", [] {
         CharacterAsset c = load_character(PLAYER);
@@ -71,8 +85,10 @@ void tests_character() {
             lowest = std::fmin(lowest, b.low[1]), highest = std::fmax(highest, b.high[1]);
             far = std::fmax(far, std::fmax(std::fabs(b.low[0] + b.high[0]) / 2, std::fabs(b.low[2] + b.high[2]) / 2));
         }
-        check(std::fabs(lowest) < 0.1f && highest > 1.6f && highest < 1.95f, "pe em " + num(lowest) + ", topo em " + num(highest));
-        check(far < 0.4f, "saiu do lugar: " + num(far) + " m");
+        const float h = c.height;
+        check(std::fabs(lowest) < 0.06f * h && highest > 0.88f * h && highest < 1.08f * h,
+              "pe em " + num(lowest / h) + ", topo em " + num(highest / h) + " (em alturas)");
+        check(far < 0.22f * h, "saiu do lugar: " + num(far / h) + " alturas");
         a.play("run", true);
         a.update(0.1f);
         check(a.playing() == "run", "nao trocou para correr");

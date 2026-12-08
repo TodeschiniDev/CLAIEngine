@@ -100,7 +100,7 @@ struct HeldItem {
 // 'visual' is the final model (.glb or .fbx in the owner's assets folder) that replaces the blockout when present.
 struct Archetype {
     std::string name, visual;
-    double scale = 1;  // model size multiplier (the model pivot sits at the base of the blockout)
+    double scale = 1;  // model size multiplier (pivot at the base of the blockout; animated: over the capsule's height)
     std::string texture;  // image with the colors of an .fbx model (palette of a static one, skin of an animated one)
     // Animated character: state (idle, walk, run, jump) -> FBX of the clip. Chosen by what the body does.
     std::map<std::string, std::string> animations;

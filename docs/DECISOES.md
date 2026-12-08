@@ -57,7 +57,7 @@ Uma linha por decisão, com o custo de voltar atrás. Detalhes, motivos e provas
 - Desempenho: buscar o máximo; nunca abaixo de 30 quadros por segundo no Steam Deck (33 ms por quadro). Alto.
 - Assets do dono fora do git, na máquina dele; sem o asset, o arquétipo cai na blocagem (testes e GitHub rodam assim). Médio.
 - 1 unidade = 1 metro, Y para cima; glTF (.glb) e materiais do glTF; terreno em grade de alturas por pedaços; Dear ImGui nos editores. Médio.
-- Personagem animado (08/12/2026): FBX do dono lido pelo ufbx direto para o ozz; pele na placa; `archetype { animations, hold }` escolhe o clipe pelo movimento. Médio. Detalhe em `decisoes/apresentacao.md`.
+- Personagem animado (08/12/2026): FBX do dono lido pelo ufbx direto para o ozz; pele na placa; `archetype { animations, hold }` escolhe o clipe pelo movimento; clipe de outro esqueleto humano é adaptado pelo papel dos ossos (como o Humanoid do Unity). Médio. Detalhe em `decisoes/apresentacao.md`.
 - Protótipo 5 feito (08/12/2026): `terrain{}` em pedaços no estado, desenho em lote, `character{}` + `camera{}`, `archetype{}` (blocagem → .glb), `robot{}`. Médio.
 
 ## Nomes em inglês — `decisoes/nomes-em-ingles.md`

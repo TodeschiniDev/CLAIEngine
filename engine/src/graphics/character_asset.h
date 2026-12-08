@@ -30,7 +30,8 @@ struct CharacterAsset {
 
 // Reads the skinned model (mesh, skin and skeleton). Error: exception that explains.
 CharacterAsset load_character(const std::string& fbx_path);
-// Reads an animation (an FBX of the same skeleton, matched by bone name) into 'clip'. The forward motion
+// Reads an animation into 'clip': an FBX of the same skeleton (matched by bone name) or of another humanoid
+// rig (Mixamo clip on a Tripo/Unity model: matched by role, rest poses aligned; see retarget.h). The forward motion
 // of the hips is removed (in place): the physics moves the character, the animation only moves the body.
 void load_clip(CharacterAsset& c, const std::string& clip, const std::string& fbx_path);
 // Static model (weapon, prop) from an FBX. Colors: sampled from 'palette' (an image) at each vertex's

@@ -36,8 +36,8 @@ REGRAS = [
     (re.compile(r'#include\s*"(Recast|Detour)\w*\.h"'), {"navigation.cpp"}, "so navigation.cpp ve o Recast e o Detour"),
     (re.compile(r'#include\s*"miniaudio\.h"'), {"audio.cpp"}, "so audio.cpp ve o miniaudio"),
     (re.compile(r'#include\s*"cgltf\.h"'), {"model.cpp", "modelo.cpp"}, "so model.cpp ve o cgltf"),
-    (re.compile(r'#include\s*"ufbx\.h"'), {"character_asset.cpp", "asset_info.cpp"}, "so character_asset.cpp (e a ferramenta asset_info) veem o ufbx"),
-    (re.compile(r'#include\s*"ozz/'), {"character_asset.cpp", "character_asset.h", "animator.cpp"}, "so character_asset e animator veem o ozz"),
+    (re.compile(r'#include\s*"ufbx\.h"'), {"fbx_import.h", "asset_info.cpp"}, "so fbx_import.h (character_asset, retarget) e a ferramenta asset_info veem o ufbx"),
+    (re.compile(r'#include\s*"ozz/'), {"character_asset.cpp", "character_asset.h", "animator.cpp", "fbx_import.h", "retarget.h", "retarget.cpp"}, "so character_asset, retarget e animator veem o ozz"),
     (re.compile(r'#include\s*<SDL3/'), {"video.cpp", "input.cpp", "video_internal.h", "overlay_gpu.cpp", "skinned_gpu.cpp"}, "so video.cpp, video_internal.h, overlay_gpu.cpp, skinned_gpu.cpp e input.cpp veem o SDL"),
 ]
 

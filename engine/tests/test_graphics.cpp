@@ -274,6 +274,14 @@ void tests_graphics() {
         c.jump = c.right = true;
         check(player_command(c, v, walking) == "jump", "pular tem prioridade");
     });
+    test("alavanca pela metade: comando pela metade (andar em vez de correr)", [] {
+        View v;
+        v.yaw = 0;
+        bool walking = false;
+        PlayerInput c;
+        c.forward = true, c.stick[1] = 0.25f;
+        check(player_command(c, v, walking) == "move 0.000 -0.250", player_command(c, v, walking));
+    });
     test("heroi anda na velocidade certa e para", [] {
         auto j = match();
         for (int i = 0; i < 30; i++) j->queue.push_back({0, 1, "move 1 0"}), step_once(*j);

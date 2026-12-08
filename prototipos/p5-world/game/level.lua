@@ -18,10 +18,12 @@ robot { object = "player", route = { { -700, 0 }, { 700, 0 }, { 700, 400 } } }
 archetype { name = "tree", visual = "tree.glb", scale = 1 }
 archetype { name = "rock", visual = "rock.glb", scale = 1 }
 
--- The player's final art (owner's assets, in prototipos/p5-world/assets/player and /weapons). Without the
--- files the player stays a capsule. The clip follows the body: idle, walk, run, jump; the rifle goes in the hand.
+-- The player's final art (owner's assets, in prototipos/p5-world/assets/player and /weapons): Tripo model with
+-- Mixamo clips (adapted by bone role), as tall as the capsule. Without the files the player stays a capsule. The clip follows the body: idle, walk, run, jump; the rifle goes in the hand.
 archetype { name = "hero", visual = "player/player.fbx", texture = "player/player_albedo.jpg",
             animations = { idle = "player/idle.fbx", walk = "player/walk.fbx", run = "player/run.fbx",
                            jump = "player/jump.fbx" },
             walk_speed = 1.4, run_speed = 5,
-            hold = { visual = "weapons/rifle.fbx", texture = "weapons/palette.png", bone = "mixamorig:RightHand" } }
+            -- Rifle by the grip, barrel forward and a bit down when standing (offset in meters, turns in degrees, in the hand's space)
+            hold = { visual = "weapons/rifle.fbx", texture = "weapons/palette.png", bone = "RightHand",
+                     x = 0, y = 0.07, z = 0, turn_x = -162.5, turn_y = -32.8, turn_z = 66.8 } }

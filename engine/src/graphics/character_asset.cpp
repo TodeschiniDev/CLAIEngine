@@ -1,6 +1,7 @@
-// FBX (ufbx) -> skeleton, skinned mesh and animations (ozz-animation). Only this file sees ufbx and the
-// ozz offline builders.
+// FBX (ufbx) -> skeleton, skinned mesh and animations (ozz-animation). With fbx_import.h and retarget.cpp,
+// the only place that sees ufbx and the ozz offline builders.
 #include "character_asset.h"
+#include "fbx_import.h"
 #include "image.h"
 #include "ozz/animation/offline/animation_builder.h"
 #include "ozz/animation/offline/raw_animation.h"
@@ -8,7 +9,8 @@
 #include "ozz/animation/offline/skeleton_builder.h"
 #include "ozz/animation/runtime/animation.h"
 #include "ozz/animation/runtime/skeleton.h"
-#include "ufbx.h"
+#include "ozz/animation/runtime/skeleton_utils.h"
+#include "retarget.h"
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
@@ -19,26 +21,7 @@ CharacterAsset::CharacterAsset(CharacterAsset&&) noexcept = default;
 
 namespace {
 
-using Scene = std::unique_ptr<ufbx_scene, decltype(&ufbx_free_scene)>;
-
-Scene open(const std::string& path) {
-    ufbx_load_opts o{};
-    o.target_axes = ufbx_axes_right_handed_y_up;
-    o.target_unit_meters = 1.0f;
-    o.space_conversion = UFBX_SPACE_CONVERSION_MODIFY_GEOMETRY;  // meters everywhere, no scaled root
-    ufbx_error e;
-    ufbx_scene* s = ufbx_load_file(path.c_str(), &o, &e);
-    if (!s) throw std::runtime_error(path + ": " + e.description.data);
-    return Scene(s, &ufbx_free_scene);
-}
-
-ozz::math::Transform to_ozz(const ufbx_transform& t) {
-    ozz::math::Transform r;
-    r.translation = {float(t.translation.x), float(t.translation.y), float(t.translation.z)};
-    r.rotation = {float(t.rotation.x), float(t.rotation.y), float(t.rotation.z), float(t.rotation.w)};
-    r.scale = {float(t.scale.x), float(t.scale.y), float(t.scale.z)};
-    return r;
-}
+using Scene = FbxScene;
 
 std::array<float, 16> to_cols(const ufbx_matrix& m) {
     return {float(m.m00), float(m.m10), float(m.m20), 0, float(m.m01), float(m.m11), float(m.m21), 0,
@@ -54,12 +37,6 @@ const ufbx_node* root_bone(const ufbx_scene* s) {
     throw std::runtime_error("o modelo nao tem esqueleto (ossos)");
 }
 
-ufbx_transform root_local(const ufbx_node* root, const ufbx_transform& local) {
-    if (!root->parent) return local;
-    const ufbx_matrix l = ufbx_transform_to_matrix(&local), w = ufbx_matrix_mul(&root->parent->node_to_world, &l);
-    return ufbx_matrix_to_transform(&w);
-}
-
 void add_joint(const ufbx_node* n, bool is_root, ozz::animation::offline::RawSkeleton::Joint& j) {
     j.name = n->name.data;
     j.transform = to_ozz(is_root ? root_local(n, n->local_transform) : n->local_transform);
@@ -70,7 +47,7 @@ void add_joint(const ufbx_node* n, bool is_root, ozz::animation::offline::RawSke
 }  // namespace
 
 CharacterAsset load_character(const std::string& path) {
-    Scene s = open(path);
+    Scene s = open_fbx(path);
     CharacterAsset c;
     ozz::animation::offline::RawSkeleton raw;
     add_joint(root_bone(s.get()), true, raw.roots.emplace_back());
@@ -131,7 +108,7 @@ CharacterAsset load_character(const std::string& path) {
 }
 
 void load_clip(CharacterAsset& c, const std::string& clip, const std::string& path) {
-    Scene s = open(path);
+    Scene s = open_fbx(path);
     if (!s->anim_stacks.count) throw std::runtime_error(path + ": nenhuma animacao no arquivo");
     const ufbx_anim_stack* stack = s->anim_stacks.data[0];
     const double begin = stack->time_begin, duration = stack->time_end - stack->time_begin;
@@ -141,6 +118,14 @@ void load_clip(CharacterAsset& c, const std::string& clip, const std::string& pa
     ozz::animation::offline::RawAnimation raw;
     raw.duration = float(duration);
     const auto names = c.skeleton->joint_names();
+    if (!ufbx_find_node(s.get(), names[0])) {  // made for another skeleton: adapt it by bone role
+        if (!retarget(s.get(), stack->anim, begin, duration, frames, *c.skeleton, raw))
+            throw std::runtime_error(path + ": esqueleto da animacao nao combina com o do modelo (nem por nome, nem como humanoide)");
+        auto anim = ozz::animation::offline::AnimationBuilder()(raw);
+        if (!anim) throw std::runtime_error(path + ": animacao recusada pelo ozz");
+        c.clips[clip] = std::move(anim);
+        return;
+    }
     raw.tracks.resize(names.size());
     for (size_t j = 0; j < names.size(); j++) {
         const ufbx_node* n = ufbx_find_node(s.get(), names[j]);
@@ -153,7 +138,7 @@ void load_clip(CharacterAsset& c, const std::string& clip, const std::string& pa
                 const ufbx_transform local = ufbx_evaluate_transform(stack->anim, n, begin + t);
                 x = to_ozz(root ? root_local(n, local) : local);
             } else {  // bone missing in the animation: keep the rest pose
-                x.translation = ozz::math::Float3::zero(), x.rotation = ozz::math::Quaternion::identity(), x.scale = ozz::math::Float3::one();
+                x = ozz::animation::GetJointRestPoseLocalSpace(*c.skeleton, int(j));
             }
             if (root && f > 0) x.translation.x = track.translations[0].value.x, x.translation.z = track.translations[0].value.z;  // in place
             track.translations.push_back({float(t), x.translation});
@@ -167,7 +152,7 @@ void load_clip(CharacterAsset& c, const std::string& clip, const std::string& pa
 }
 
 Mesh load_fbx_static(const std::string& path, const std::string& palette) {
-    Scene s = open(path);
+    Scene s = open_fbx(path);
     Image pal;
     if (!palette.empty()) {
         pal = read_png(palette);

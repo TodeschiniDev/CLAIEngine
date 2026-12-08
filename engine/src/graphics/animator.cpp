@@ -1,5 +1,6 @@
 // Animation playback with ozz-animation runtime jobs: sample each layer, blend, local -> model, skin.
 #include "animator.h"
+#include "humanoid.h"
 #include "ozz/animation/runtime/animation.h"
 #include "ozz/animation/runtime/blending_job.h"
 #include "ozz/animation/runtime/local_to_model_job.h"
@@ -66,6 +67,11 @@ Animator::~Animator() = default;
 
 const std::string& Animator::playing() const { return d->now.clip; }
 
+float Animator::length(const std::string& clip) const {
+    auto it = d->c.clips.find(clip);
+    return it == d->c.clips.end() ? 0 : it->second->duration();
+}
+
 void Animator::play(const std::string& clip, bool loop, float fade_seconds) {
     if (clip == d->now.clip) return;
     auto it = d->c.clips.find(clip);
@@ -112,6 +118,9 @@ int Animator::find_joint(const std::string& name) const {
     const auto names = d->c.skeleton->joint_names();
     for (size_t i = 0; i < names.size(); i++)
         if (name == names[i]) return int(i);
+    const std::string role = humanoid_name(name.c_str());  // same bone in another rig ("RightHand", "Right_Hand")
+    for (size_t i = 0; i < names.size(); i++)
+        if (humanoid_name(names[i]) == role) return int(i);
     return -1;
 }
 

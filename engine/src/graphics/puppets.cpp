@@ -13,7 +13,9 @@
 namespace {
 
 const float STILL = 0.4f;    // m/s: slower than this counts as standing
-const float AIR_TIME = 0.1f;  // seconds off the ground before the jump clip (small bumps do not count)
+// In the air: a jump (going up) shows the jump clip at once; a fall only after a while (bumps on a slope do not count).
+const float JUMP_TIME = 0.05f, FALL_TIME = 0.25f;
+const float GRAVITY = 9.81f;
 const float TURN = 12;        // how fast the model turns to face where it moves (per second)
 const float PI = 3.14159265f;
 
@@ -47,6 +49,7 @@ struct Body {
     std::unique_ptr<Animator> anim;
     int hand = -1;
     float yaw = 0, air = 0;
+    float jump_rate = 1;  // the jump clip stretched to last until the landing
     bool seen = false;
 };
 
@@ -81,9 +84,9 @@ struct Puppets::Impl {
     }
 
     // Clip for what the body does now, and the playback rate.
-    static std::pair<std::string, float> choose(const Archetype& a, const Kind& k, float speed, float air) {
+    static std::pair<std::string, float> choose(const Archetype& a, const Kind& k, float speed, const Body& b, float up) {
         auto has = [&](const char* s) { return k.asset->clips.count(s) > 0; };
-        if (air > AIR_TIME && has("jump")) return {"jump", 1.0f};
+        if ((b.air > FALL_TIME || (b.air > JUMP_TIME && up > 1)) && has("jump")) return {"jump", b.jump_rate};
         if (speed < STILL || (!has("walk") && !has("run"))) return {"idle", 1.0f};
         const bool run = has("run") && (!has("walk") || speed > float(a.walk_speed + a.run_speed) / 2);
         const float ref = float(run ? a.run_speed : a.walk_speed);
@@ -128,22 +131,29 @@ void Puppets::update(Video& video, const World& w, const Smoothing* smooth, std:
             while (diff < -PI) diff += 2 * PI;
             b.yaw += diff * std::min(1.0f, dt * TURN);
         }
-        const auto [clip, rate] = Impl::choose(a->second, k, speed, b.air);
+        const auto [clip, rate] = Impl::choose(a->second, k, speed, b, float(v.y));
+        if (clip == "jump" && b.anim->playing() != "jump") {  // starts now: last until the landing (flat ground)
+            const float left = v.y > 0 ? 2 * float(v.y) / GRAVITY : 0.4f;
+            b.jump_rate = std::clamp(b.anim->length("jump") / left, 0.3f, 1.5f);
+        }
         b.anim->play(clip, clip != "jump");
-        b.anim->update(dt, rate);
+        b.anim->update(dt, clip == "jump" ? b.jump_rate : rate);
 
         const Vector3 p = smooth ? smooth->position(w, o) : w.physics.position(o.body);
         const float base[3] = {float(p.x), float(p.y - o.half_height), float(p.z)};
         const float q[4] = {0, std::sin(b.yaw / 2), 0, std::cos(b.yaw / 2)};
         SkinnedItem it;
         it.mesh = k.mesh, it.texture = k.texture, it.bones = b.anim->skin();
-        it.model = Mat4::object(base, q, float(a->second.scale));
+        const float fit = k.asset->height > 0.01f ? float(2 * o.half_height) / k.asset->height : 1;  // model as tall as the capsule
+        it.model = Mat4::object(base, q, fit * float(a->second.scale));
         characters.push_back(std::move(it));
         scene[i].mesh = -1;  // hide the blockout
         if (k.held_mesh >= 0 && b.hand >= 0) {
             DrawItem held;
             held.mesh = k.held_mesh;
-            held.model = characters.back().model * from_columns(b.anim->joint(b.hand)) * offset_matrix(a->second.hold);
+            const float zero[3] = {0, 0, 0}, none[4] = {0, 0, 0, 1};
+            const Mat4 unfit = Mat4::object(zero, none, 1 / fit);  // the item keeps its own size in meters
+            held.model = characters.back().model * from_columns(b.anim->joint(b.hand)) * unfit * offset_matrix(a->second.hold);
             scene.push_back(held);
         }
     }

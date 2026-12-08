@@ -12,6 +12,7 @@ int main(int argc, char** argv) {
     ufbx_load_opts opts{};
     opts.target_axes = ufbx_axes_right_handed_y_up;
     opts.target_unit_meters = 1.0f;
+    opts.space_conversion = UFBX_SPACE_CONVERSION_MODIFY_GEOMETRY;  // same as the engine: meters everywhere
     ufbx_error error;
     ufbx_scene* s = ufbx_load_file(argv[1], &opts, &error);
     if (!s) {
@@ -24,17 +25,21 @@ int main(int argc, char** argv) {
     for (size_t i = 0; i < s->meshes.count; i++) {
         const ufbx_mesh* m = s->meshes.data[i];
         vertices += m->num_vertices, triangles += m->num_triangles;
+        float mlo[3] = {1e9f, 1e9f, 1e9f}, mhi[3] = {-1e9f, -1e9f, -1e9f};  // this part alone
         for (size_t n = 0; n < m->instances.count; n++) {
             const ufbx_node* node = m->instances.data[n];
             for (size_t v = 0; v < m->num_vertices; v++) {
                 ufbx_vec3 p = ufbx_transform_position(&node->geometry_to_world, m->vertices.data[v]);
                 const float c[3] = {float(p.x), float(p.y), float(p.z)};
                 for (int k = 0; k < 3; k++) lo[k] = c[k] < lo[k] ? c[k] : lo[k], hi[k] = c[k] > hi[k] ? c[k] : hi[k];
+                for (int k = 0; k < 3; k++) mlo[k] = c[k] < mlo[k] ? c[k] : mlo[k], mhi[k] = c[k] > mhi[k] ? c[k] : mhi[k];
             }
         }
         std::printf("malha '%s': %zu vertices, %zu triangulos, pele com %zu ossos, %zu materiais, uv %s\n", m->name.data,
                     m->num_vertices, m->num_triangles, m->skin_deformers.count ? m->skin_deformers.data[0]->clusters.count : 0,
                     m->materials.count, m->vertex_uv.exists ? "sim" : "nao");
+        if (bones && m->instances.count)  // where the part sits (x, y, z ranges): e.g. which end of a gun is the barrel
+            std::printf("  de (%.2f, %.2f, %.2f) a (%.2f, %.2f, %.2f)\n", mlo[0], mlo[1], mlo[2], mhi[0], mhi[1], mhi[2]);
     }
     if (vertices)
         std::printf("tamanho (m): largura %.2f, altura %.2f, fundo %.2f; base em y=%.2f\n", hi[0] - lo[0], hi[1] - lo[1],
@@ -43,7 +48,8 @@ int main(int argc, char** argv) {
     for (size_t i = 0; i < s->nodes.count; i++)
         if (s->nodes.data[i]->bone) {
             joints++;
-            if (bones) std::printf("  osso %s\n", s->nodes.data[i]->name.data);
+            const ufbx_vec3 w = s->nodes.data[i]->node_to_world.cols[3];  // where it is in the file's own pose
+            if (bones) std::printf("  osso %s em (%.2f, %.2f, %.2f)\n", s->nodes.data[i]->name.data, w.x, w.y, w.z);
         }
     std::printf("ossos: %zu\n", joints);
     for (size_t i = 0; i < s->materials.count; i++) {
