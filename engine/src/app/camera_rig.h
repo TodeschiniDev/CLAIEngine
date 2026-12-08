@@ -1,4 +1,5 @@
 #pragma once
+#include "drawer.h"
 #include "video.h"
 #include "world.h"
 
@@ -8,7 +9,7 @@
 class CameraRig {
 public:
     // Updates the view for this frame. Returns false when the level has no camera{} (free camera).
-    bool update(View& view, const World& w, const Controls& c, float dt);
+    bool update(View& view, const World& w, const Controls& c, float dt, const Smoothing* smooth = nullptr);
 
 private:
     float zoom = -1;  // wanted distance (set from camera{} on the first frame)

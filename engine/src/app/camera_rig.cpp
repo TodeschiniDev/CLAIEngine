@@ -2,7 +2,7 @@
 #include <algorithm>
 #include <cmath>
 
-bool CameraRig::update(View& view, const World& w, const Controls& c, float dt) {
+bool CameraRig::update(View& view, const World& w, const Controls& c, float dt, const Smoothing* smooth) {
     const FollowCamera& cfg = w.camera;
     if (cfg.follow.empty()) return false;
     const Object* o = nullptr;
@@ -14,7 +14,7 @@ bool CameraRig::update(View& view, const World& w, const Controls& c, float dt) 
     view.yaw += -c.mouse_dx * 0.004f + dt * 1.8f * (float(c.turn_right) - float(c.turn_left) + c.turn);
     view.tilt = std::clamp(view.tilt + c.mouse_dy * 0.003f, -0.35f, 1.25f);
 
-    const Vector3 p = w.physics.position(o->body);
+    const Vector3 p = smooth ? smooth->position(w, *o) : w.physics.position(o->body);
     const float right[3] = {std::cos(view.yaw), 0, -std::sin(view.yaw)};
     view.target[0] = float(p.x) + right[0] * float(cfg.shoulder);
     view.target[1] = float(p.y + cfg.height);

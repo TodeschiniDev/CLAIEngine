@@ -1,6 +1,7 @@
 // Archetypes: the blockout is swapped for the final model when the .glb is in the assets folder.
 #include "drawer.h"
 #include "support.h"
+#include <cmath>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -41,6 +42,23 @@ box { name = "plain", x = 3, y = 0.5 }
 }  // namespace
 
 void tests_models() {
+    test("desenho suave: entre a posicao de antes do passo e a de agora", [] {
+        Game j;
+        j.scripts.run_text("sphere { name = 'b', y = 10, radius = 0.5 }", "f.lua", j.world);
+        j.world.loading = false;
+        Smoothing s;
+        s.remember(j.world);
+        const double before = j.world.physics.position(find_object(j.world, "b")->body).y;
+        step_once(j);
+        const double now = j.world.physics.position(find_object(j.world, "b")->body).y;
+        const Object& o = *find_object(j.world, "b");
+        s.alpha = 0;
+        check(s.position(j.world, o).y == before, "alpha 0 devia ser a posicao de antes");
+        s.alpha = 0.5;
+        check(std::fabs(s.position(j.world, o).y - (before + now) / 2) < 1e-9, "alpha 0,5 devia ser o meio");
+        s.before.clear();
+        check(s.position(j.world, o).y == now, "sem lembranca, a posicao de agora");
+    });
     test("modelo .glb: le triangulos, normais e a cor do material", [] {
         const std::string dir = std::string(CLAI_FAILED_PHOTOS) + "/assets";
         std::filesystem::create_directories(dir);

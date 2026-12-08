@@ -104,6 +104,7 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
     };
 
     CameraRig rig;
+    Smoothing smooth;
     FrameMeter meter;
     bool show_stats = false, captured = false;
     const auto began = Clock::now();
@@ -115,7 +116,7 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
         last = now;
         if (!c.notice.empty()) std::printf("%s", c.notice.c_str()), std::fflush(stdout);
         if (c.stats) show_stats = !show_stats;
-        const bool following = rig.update(view, j->world, c, float(dt));  // third person (camera{})
+        const bool following = !j->world.camera.follow.empty();  // third person (camera{}): the rig moves the view
         if (!following) {
             view.yaw += float(dt) * 1.5f * (float(c.turn_right) - float(c.turn_left) + c.turn);
             view.distance = std::fmax(3.0f, std::fmin(80.0f, view.distance * std::pow(0.9f, c.wheel)));
@@ -136,7 +137,11 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
         const auto sim_began = Clock::now();
         while (accumulator >= STEP_SECONDS) {
             accumulator -= STEP_SECONDS;
-            if (j->paused || menus.is_open()) continue;
+            if (j->paused || menus.is_open()) {
+                smooth.before.clear();  // standing still: draw where things are
+                continue;
+            }
+            smooth.remember(j->world);
             for (int k = 0; k < 2; k++) {
                 if (commands[k].empty()) continue;
                 j->queue.push_back({0, k + 1, commands[k]});
@@ -150,6 +155,7 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
             }
         }
         const double sim_ms = std::chrono::duration<double, std::milli>(Clock::now() - sim_began).count();
+        smooth.alpha = accumulator / STEP_SECONDS;  // how far into the next step the clock is
         meter.frame(std::chrono::duration<double>(now - began).count(), dt * 1000, sim_ms);
         if (!j->world.state.finish.empty() && !menus.is_open()) menus.show_finish(j->world.state.finish);
         if (robot && j->world.state.robot.done) {  // --robot: the walk is over; summary for the owner, and close
@@ -183,7 +189,8 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
         int jl = 0, ja = 0;
         v.window_size(jl, ja);
         Overlay overlay = menus.is_open() ? menus.draw(j->world.strings, v.font(), jl, ja) : build_overlay(j->world, jl, ja);
-        std::vector<DrawItem> scene = drawer.scene(v, j->world);
+        if (following) rig.update(view, j->world, c, float(dt), &smooth);
+        std::vector<DrawItem> scene = drawer.scene(v, j->world, &smooth);
         if (show_stats && !menus.is_open()) {
             Overlay m = meter.draw(v.font(), jl, ja, v.stats(), drawer.terrain.loaded());
             overlay.rects.insert(overlay.rects.end(), m.rects.begin(), m.rects.end());

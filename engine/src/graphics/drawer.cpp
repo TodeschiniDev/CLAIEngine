@@ -6,16 +6,36 @@ Drawer::Drawer(Video& video, const std::string& assets) : models(assets) {
     meshes.capsule = video.upload(capsule());
 }
 
-std::vector<DrawItem> Drawer::scene(Video& video, const World& w) {
+void Smoothing::remember(const World& w) {
+    before.clear();
+    for (const Object& o : w.state.objects)
+        if (o.movable) before[o.body] = w.physics.position(o.body);
+}
+
+Vector3 Smoothing::position(const World& w, const Object& o) const {
+    const Vector3 now = w.physics.position(o.body);
+    auto it = before.find(o.body);
+    if (it == before.end()) return now;
+    const Vector3& b = it->second;
+    return {b.x + (now.x - b.x) * alpha, b.y + (now.y - b.y) * alpha, b.z + (now.z - b.z) * alpha};
+}
+
+std::vector<DrawItem> Drawer::scene(Video& video, const World& w, const Smoothing* smooth) {
     terrain.sync(video, w);
     std::vector<DrawItem> s = build_scene(w, meshes);
+    if (smooth)  // build_scene put one item per object first, in order: move each to its smoothed place
+        for (size_t i = 0; i < w.state.objects.size() && i < s.size(); i++) {
+            const Object& o = w.state.objects[i];
+            const Vector3 now = w.physics.position(o.body), at = smooth->position(w, o);
+            s[i].model.m[12] += float(at.x - now.x), s[i].model.m[13] += float(at.y - now.y), s[i].model.m[14] += float(at.z - now.z);
+        }
     // build_scene puts one item per object first, in the same order: swap the blockout for the model.
     for (size_t i = 0; i < w.state.objects.size() && i < s.size(); i++) {
         const Object& o = w.state.objects[i];
         if (o.archetype.empty()) continue;
         const int mesh = models.mesh_for(video, w, o.archetype);
         if (mesh < 0) continue;
-        const Vector3 p = w.physics.position(o.body);
+        const Vector3 p = smooth ? smooth->position(w, o) : w.physics.position(o.body);
         float q[4];
         w.physics.rotation(o.body, q);
         const float base[3] = {float(p.x), float(p.y - o.half_height), float(p.z)};  // model pivot at the base

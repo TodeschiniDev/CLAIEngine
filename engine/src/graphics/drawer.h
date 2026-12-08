@@ -2,12 +2,22 @@
 #include "model.h"
 #include "terrain_draw.h"
 
+// Smooth motion: the simulation moves 60 times per second, the screen may draw more often. Each moving
+// object is drawn between where it was before the last step and where it is now ('alpha' = how far into
+// the next step the clock is). Only the drawing changes; the simulation does not.
+struct Smoothing {
+    std::map<uint32_t, Vector3> before;  // body -> position before the last step
+    double alpha = 1;
+    void remember(const World& w);  // call right before each step
+    Vector3 position(const World& w, const Object& o) const;
+};
+
 // Everything drawn in a frame: the objects (blockout or the archetype's model), the terrain chunks loaded
 // now and their props. Used by the window, the photos and the tests. Presentation only.
 class Drawer {
 public:
     Drawer(Video& video, const std::string& assets);
-    std::vector<DrawItem> scene(Video& video, const World& w);
+    std::vector<DrawItem> scene(Video& video, const World& w, const Smoothing* smooth = nullptr);
     void reset(Video& video);  // new match: the terrain may have changed
     TerrainMeshes terrain;
     ModelCache models;

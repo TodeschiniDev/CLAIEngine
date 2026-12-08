@@ -86,18 +86,25 @@ struct Video::Impl {
         pi.depth_stencil_state.enable_depth_write = true;
         pi.target_info.color_target_descriptions = &color;
         pi.target_info.num_color_targets = 1;
-        pi.target_info.depth_stencil_format = SDL_GPU_TEXTUREFORMAT_D16_UNORM;
+        pi.target_info.depth_stencil_format = depth_format();
         pi.target_info.has_depth_stencil_target = true;
         pipe = SDL_CreateGPUGraphicsPipeline(dev, &pi);
         require(pipe, "pipeline");
         pipe_format = format;
     }
 
+    // Depth with 32 bits (16 made far surfaces flicker); falls back if the card lacks it.
+    SDL_GPUTextureFormat depth_format() const {
+        for (auto f : {SDL_GPU_TEXTUREFORMAT_D32_FLOAT, SDL_GPU_TEXTUREFORMAT_D24_UNORM})
+            if (SDL_GPUTextureSupportsFormat(dev, f, SDL_GPU_TEXTURETYPE_2D, SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET)) return f;
+        return SDL_GPU_TEXTUREFORMAT_D16_UNORM;
+    }
+
     void ensure_depth(Uint32 l, Uint32 a) {
         if (depth && l == depth_w && a == depth_h) return;
         if (depth) SDL_ReleaseGPUTexture(dev, depth);
         SDL_GPUTextureCreateInfo ti{};
-        ti.type = SDL_GPU_TEXTURETYPE_2D, ti.format = SDL_GPU_TEXTUREFORMAT_D16_UNORM;
+        ti.type = SDL_GPU_TEXTURETYPE_2D, ti.format = depth_format();
         ti.usage = SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET;
         ti.width = l, ti.height = a, ti.layer_count_or_depth = 1, ti.num_levels = 1;
         depth = SDL_CreateGPUTexture(dev, &ti);
@@ -112,7 +119,7 @@ struct Video::Impl {
         ensure_depth(l, a);
         float eye[3];
         v.eye(eye);
-        Mat4 vp = Mat4::perspective(0.8f, float(l) / float(a), 0.1f, 300.0f) * Mat4::look_at(eye, v.target);
+        Mat4 vp = Mat4::perspective(0.8f, float(l) / float(a), 0.25f, 300.0f) * Mat4::look_at(eye, v.target);
         SceneBatch batch = prepare_scene(dev, cmd, scene_gpu, meshes, vp, scene);  // before the render pass
         stats.drawn = batch.drawn, stats.culled = batch.culled, stats.batches = Uint32(batch.groups.size());
         SDL_GPUColorTargetInfo ct{};
