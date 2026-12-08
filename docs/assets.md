@@ -5,13 +5,13 @@ Os arquivos ficam fora do git (`inbox/` e as pastas `assets/` dos jogos); aqui f
 ## Personagem e armas (vindos do projeto Unity do dono, 08/12/2026)
 | Arquivo (em `inbox/`) | O que é | Origem / licença |
 |---|---|---|
-| `Models/Player/SK_Player.fbx` | jogador com esqueleto próprio (ossos com nomes do Unity: Hips, Chest, Left_UpperArm...). No Unity era importado com escala 1,604 | gerado no Tripo (nó "tripo_node_..." no arquivo); licença a confirmar com o dono |
+| `Models/Player/SK_Player.fbx` | jogador com esqueleto próprio (ossos com nomes do Unity: Hips, Chest, Left_UpperArm...). No Unity era importado com escala 1,604 | gerado pelo dono no Tripo (tripo3d.ai), **plano pago**, com o auto-rig do Tripo (05/11/2026): os direitos de uso comercial são do dono. Conferir os termos atuais do Tripo antes de lançar |
 | `Animations/Player/SK_PlayerInHouseRig.fbx` | o mesmo jogador, com pele, no esqueleto da Mixamo (ossos "mixamorig:"). **É este que serve**: as animações usam os mesmos ossos, sem precisar converter de um esqueleto para outro. Escala 1 | jogador do Tripo, esqueleto da Mixamo |
 | `Animations/Player/SK_MixamoPoseReference.fbx` | pose de referência da Mixamo | Mixamo (Adobe): uso em jogos permitido, sem redistribuir os arquivos |
 | `Models/Player/Textures/T_Player_Albedo.jpg`, `_Normal.jpg`, `_MetallicSmoothness.png` | texturas do jogador (cor, relevo, metal e brilho no formato do Unity: brilho no canal alfa) | junto do modelo |
-| `Models/Weapons/<Pistol, Rifle, Shotgun, Sniper>/SM_Weapon_*.fbx` | armas sem esqueleto, escala 1 | licença a confirmar com o dono |
+| `Models/Weapons/<Pistol, Rifle, Shotgun, Sniper>/SM_Weapon_*.fbx` | armas sem esqueleto, escala 1; cores vêm da textura de paleta `T_Props_Palette.png` (ainda não está na inbox) | feitas do zero pelo Claude no Blender para o projeto MEZ do dono (03/11/2026): sem licença de terceiros, do dono; uso liberado aqui |
 
-Animações (Mixamo, no esqueleto "mixamorig:", 30 quadros/s; "laço" = repete; todas guardam a altura original do quadril e descartam o andar para a frente, que fica com a física):
+Animações (no esqueleto "mixamorig:", 30 quadros/s; origem segundo o dono: Mixamo ou Unity Asset Store paga, e as de recarregar feitas no próprio MEZ; Mixamo e Asset Store permitem uso dentro do jogo, sem redistribuir os arquivos; "laço" = repete; todas guardam a altura original do quadril e descartam o andar para a frente, que fica com a física):
 
 | Animação | Quadros | Laço | | Animação | Quadros | Laço |
 |---|---|---|---|---|---|---|
@@ -25,3 +25,5 @@ Animações (Mixamo, no esqueleto "mixamorig:", 30 quadros/s; "laço" = repete; 
 | Die | 0-132 | não | | | | |
 
 Os `.meta` do Unity foram lidos (escala, laço, quadros, tipo de esqueleto: tudo acima) e apagados a pedido do dono.
+
+Fonte das licenças: `MODEL_LICENSES.md` do projeto MEZ do dono (08/12/2026) e as respostas dele.
