@@ -90,10 +90,18 @@ struct FollowCamera {
 
 // Something an animated character carries on a bone (a weapon in the hand). Offset in meters, turn in
 // degrees (x, y, z), both in the bone's space.
+// With 'support' (the other hand), a two-handed item: it points from 'bone' to 'support' with its top up, and
+// the offset and turn are in that frame instead.
 struct HeldItem {
-    std::string visual, texture, bone = "mixamorig:RightHand";
+    std::string visual, texture, bone = "mixamorig:RightHand", support;
     double offset[3] = {0, 0, 0}, turn[3] = {0, 0, 0};
     double scale = 1;
+};
+
+// A clip of an animated character: FBX file, and whether it repeats (otherwise it stops on its last pose).
+struct ClipFile {
+    std::string file;
+    bool loop = true;
 };
 
 // Archetype: a kind of thing in the game (tree, crate, enemy). Its rules and collision stay the same;
@@ -102,8 +110,10 @@ struct Archetype {
     std::string name, visual;
     double scale = 1;  // model size multiplier (pivot at the base of the blockout; animated: over the capsule's height)
     std::string texture;  // image with the colors of an .fbx model (palette of a static one, skin of an animated one)
-    // Animated character: state (idle, walk, run, jump) -> FBX of the clip. Chosen by what the body does.
-    std::map<std::string, std::string> animations;
+    // Animated character: state (idle, walk, run, jump) -> clip, chosen by what the body does. "armed": the
+    // upper body (from the bone 'armed_from' up) while it holds its item, over whatever the legs do.
+    std::map<std::string, ClipFile> animations;
+    std::string armed_from = "Spine";
     double walk_speed = 1.4, run_speed = 4.5;  // m/s at which the walk and run clips look right
-    HeldItem hold;  // visual empty = holds nothing
+    HeldItem hold;  // visual empty = holds nothing. Held (and "armed") unless the object's value "armed" is 0
 };

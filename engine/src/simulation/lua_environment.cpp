@@ -76,28 +76,41 @@ std::string text_in(lua_State* L, const char* name, const std::string& fallback)
     return v;
 }
 
-// animations = { idle = "idle.fbx", walk = ..., run = ..., jump = ... }
+// animations = { idle = "idle.fbx", walk = ..., run = ..., jump = ..., armed = { file = "raise.fbx", loop = false } }
 void read_animations(lua_State* L, Archetype& a) {
     if (lua_getfield(L, 1, "animations") == LUA_TTABLE) {
         lua_pushnil(L);
         while (lua_next(L, -2)) {
             const std::string state = lua_type(L, -2) == LUA_TSTRING ? lua_tostring(L, -2) : "";
-            if (state != "idle" && state != "walk" && state != "run" && state != "jump")
-                luaL_error(L, "archetype{}: animations aceita idle, walk, run e jump (veio '%s')", state.c_str());
-            a.animations[state] = luaL_checkstring(L, -1);
+            if (state != "idle" && state != "walk" && state != "run" && state != "jump" && state != "armed")
+                luaL_error(L, "archetype{}: animations aceita idle, walk, run, jump e armed (veio '%s')", state.c_str());
+            ClipFile clip;
+            clip.loop = state != "jump";
+            if (lua_istable(L, -1)) {
+                clip.file = text_in(L, "file", "");
+                lua_getfield(L, -1, "loop");
+                if (!lua_isnil(L, -1)) clip.loop = lua_toboolean(L, -1);
+                lua_pop(L, 1);
+                if (clip.file.empty()) luaL_error(L, "archetype{}: animations.%s precisa de file", state.c_str());
+            } else {
+                clip.file = luaL_checkstring(L, -1);
+            }
+            a.animations[state] = clip;
             lua_pop(L, 1);
         }
     }
     lua_pop(L, 1);
 }
 
-// hold = { visual = "rifle.fbx", texture = "palette.png", bone = "mixamorig:RightHand", x, y, z, turn_x, turn_y, turn_z, scale }
+// hold = { visual = "rifle.fbx", texture = "palette.png", bone = "mixamorig:RightHand", support = "LeftHand",
+//          x, y, z, turn_x, turn_y, turn_z, scale }
 void read_hold(lua_State* L, Archetype& a) {
     if (lua_getfield(L, 1, "hold") == LUA_TTABLE) {
         HeldItem& h = a.hold;
         h.visual = text_in(L, "visual", "");
         h.texture = text_in(L, "texture", "");
         h.bone = text_in(L, "bone", h.bone);
+        h.support = text_in(L, "support", "");
         h.scale = number_in(L, "scale", 1);
         const char* offset[3] = {"x", "y", "z"};
         const char* turn[3] = {"turn_x", "turn_y", "turn_z"};
@@ -120,6 +133,7 @@ int l_archetype(lua_State* L) {
     a.texture = field_text(L, "texture");
     a.walk_speed = field_num(L, "walk_speed", a.walk_speed);
     a.run_speed = field_num(L, "run_speed", a.run_speed);
+    a.armed_from = field_text(L, "armed_from", a.armed_from);
     read_animations(L, a);
     read_hold(L, a);
     if (a.name.empty()) luaL_error(L, "archetype{} precisa de name. Exemplo: archetype { name = \"tree\", visual = \"tree.glb\" }");

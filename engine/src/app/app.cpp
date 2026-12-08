@@ -29,7 +29,8 @@ void notify(const std::string& text) {
     std::fflush(stdout);
 }
 
-int test_photo(const GameConfig& cfg, const std::string& out, long steps, int width, int height) {
+// --photo out.png [steps] [width] [height] [yaw]: yaw = where the camera stands around what it follows (radians).
+int test_photo(const GameConfig& cfg, const std::string& out, long steps, int width, int height, float yaw) {
     Video v(Video::Mode::test);
     prepare(v);
     Drawer drawer(v, assets_folder(cfg.folder));
@@ -39,9 +40,10 @@ int test_photo(const GameConfig& cfg, const std::string& out, long steps, int wi
     if (!j) throw std::runtime_error(error);
     for (long i = 0; i < steps; i++) {
         step_once(*j);
-        if (i >= steps - 30) drawer.scene(v, j->world);  // the last half second: animations get going
+        if (i >= steps - 60) drawer.scene(v, j->world);  // the last second: animations get going
     }
     View view;
+    view.yaw = yaw;
     CameraRig rig;  // a level with camera{}: the photo looks at what it follows
     if (!j->world.camera.follow.empty()) rig.update(view, j->world, Controls{}, 1.0f);
     if (!save_png(out, v.photo(width, height, view, drawer.scene(v, j->world), build_lighting(j->world),
@@ -220,7 +222,8 @@ int run(const GameConfig& cfg, int argc, char** argv) {
         std::string mode = argc > 1 ? argv[1] : "";
         if (mode == "--photo")
             return test_photo(cfg, argc > 2 ? argv[2] : "photo.png", argc > 3 ? std::stol(argv[3]) : 0,
-                              argc > 4 ? std::stoi(argv[4]) : 320, argc > 5 ? std::stoi(argv[5]) : 200);
+                              argc > 4 ? std::stoi(argv[4]) : 320, argc > 5 ? std::stoi(argv[5]) : 200,
+                              argc > 6 ? std::stof(argv[6]) : View{}.yaw);
         bool robot = false;
         for (int a = 1; a < argc; a++) robot = robot || std::string(argv[a]) == "--robot";
         return window(cfg, robot);

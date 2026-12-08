@@ -40,6 +40,22 @@ Mat4 offset_matrix(const HeldItem& h) {
     return m;
 }
 
+// Frame of a two-handed item (model space): at the holding hand, forward (z) toward the other hand, top (y) up.
+Mat4 two_handed(const std::array<float, 16>& hand, const std::array<float, 16>& other) {
+    float z[3] = {other[12] - hand[12], other[13] - hand[13], other[14] - hand[14]};
+    float n = std::sqrt(z[0] * z[0] + z[1] * z[1] + z[2] * z[2]);
+    if (n < 1e-5f) return from_columns(hand);
+    for (float& c : z) c /= n;
+    float x[3] = {z[2], 0, -z[0]};  // up x forward
+    n = std::sqrt(x[0] * x[0] + x[2] * x[2]);
+    if (n < 1e-5f) return from_columns(hand);  // pointing straight up or down
+    x[0] /= n, x[2] /= n;
+    const float y[3] = {z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]};
+    Mat4 m;
+    for (int i = 0; i < 3; i++) m.m[i] = x[i], m.m[4 + i] = y[i], m.m[8 + i] = z[i], m.m[12 + i] = hand[size_t(12 + i)];
+    return m;
+}
+
 struct Kind {
     std::unique_ptr<CharacterAsset> asset;
     int mesh = -1, texture = -1, held_mesh = -1;
@@ -47,7 +63,7 @@ struct Kind {
 
 struct Body {
     std::unique_ptr<Animator> anim;
-    int hand = -1;
+    int hand = -1, support = -1;
     float yaw = 0, air = 0;
     float jump_rate = 1;  // the jump clip stretched to last until the landing
     bool seen = false;
@@ -69,7 +85,7 @@ struct Puppets::Impl {
         if (!std::filesystem::exists(model)) return k;
         try {
             auto c = std::make_unique<CharacterAsset>(load_character(model));
-            for (const auto& [state, file] : a.animations) load_clip(*c, state, folder + "/" + file);
+            for (const auto& [state, clip] : a.animations) load_clip(*c, state, folder + "/" + clip.file);
             k.mesh = video.upload_skinned(c->vertices, c->indices);
             if (!a.texture.empty()) k.texture = video.upload_texture(read_png(folder + "/" + a.texture));
             if (!a.hold.visual.empty()) {
@@ -120,6 +136,7 @@ void Puppets::update(Video& video, const World& w, const Smoothing* smooth, std:
         if (!b.anim) {
             b.anim = std::make_unique<Animator>(*k.asset);
             b.hand = b.anim->find_joint(a->second.hold.bone);
+            b.support = a->second.hold.support.empty() ? -1 : b.anim->find_joint(a->second.hold.support);
         }
         b.seen = true;
         const Vector3 v = w.physics.velocity(o.body);
@@ -136,7 +153,15 @@ void Puppets::update(Video& video, const World& w, const Smoothing* smooth, std:
             const float left = v.y > 0 ? 2 * float(v.y) / GRAVITY : 0.4f;
             b.jump_rate = std::clamp(b.anim->length("jump") / left, 0.3f, 1.5f);
         }
-        b.anim->play(clip, clip != "jump");
+        auto spec = a->second.animations.find(clip);
+        b.anim->play(clip, spec == a->second.animations.end() || spec->second.loop);
+        // Holding its item (unless the game set "armed" to 0): the upper body holds it over the legs' clip.
+        auto armed_value = o.values.find("armed");
+        const bool armed = !a->second.hold.visual.empty() &&
+                           (armed_value == o.values.end() || armed_value->second.text || armed_value->second.number != 0);
+        auto upper = a->second.animations.find("armed");
+        if (armed && upper != a->second.animations.end()) b.anim->upper_body("armed", a->second.armed_from, upper->second.loop);
+        else b.anim->upper_body("", "", false);
         b.anim->update(dt, clip == "jump" ? b.jump_rate : rate);
 
         const Vector3 p = smooth ? smooth->position(w, o) : w.physics.position(o.body);
@@ -148,12 +173,14 @@ void Puppets::update(Video& video, const World& w, const Smoothing* smooth, std:
         it.model = Mat4::object(base, q, fit * float(a->second.scale));
         characters.push_back(std::move(it));
         scene[i].mesh = -1;  // hide the blockout
-        if (k.held_mesh >= 0 && b.hand >= 0) {
+        if (armed && k.held_mesh >= 0 && b.hand >= 0) {
             DrawItem held;
             held.mesh = k.held_mesh;
             const float zero[3] = {0, 0, 0}, none[4] = {0, 0, 0, 1};
             const Mat4 unfit = Mat4::object(zero, none, 1 / fit);  // the item keeps its own size in meters
-            held.model = characters.back().model * from_columns(b.anim->joint(b.hand)) * unfit * offset_matrix(a->second.hold);
+            const Mat4 frame = b.support >= 0 ? two_handed(b.anim->joint(b.hand), b.anim->joint(b.support))
+                                              : from_columns(b.anim->joint(b.hand));
+            held.model = characters.back().model * frame * unfit * offset_matrix(a->second.hold);
             scene.push_back(held);
         }
     }

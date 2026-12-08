@@ -22,8 +22,9 @@ archetype { name = "rock", visual = "rock.glb", scale = 1 }
 -- Mixamo clips (adapted by bone role), as tall as the capsule. Without the files the player stays a capsule. The clip follows the body: idle, walk, run, jump; the rifle goes in the hand.
 archetype { name = "hero", visual = "player/player.fbx", texture = "player/player_albedo.jpg",
             animations = { idle = "player/idle.fbx", walk = "player/walk.fbx", run = "player/run.fbx",
-                           jump = "player/jump.fbx" },
+                           jump = "player/jump.fbx",
+                           -- with the rifle: upper body from the end of "raise" (rifle up), legs from the clips above
+                           armed = { file = "player/raise.fbx", loop = false } },
             walk_speed = 1.4, run_speed = 5,
-            -- Rifle grip in the palm, barrel forward and a bit down when standing (offset in meters, turns in degrees, in the hand's space)
-            hold = { visual = "weapons/rifle.fbx", texture = "weapons/palette.png", bone = "RightHand",
-                     x = 0.027, y = 0.036, z = -0.014, turn_x = -162.5, turn_y = -32.8, turn_z = 66.8 } }
+            -- Rifle held with both hands: grip in the right one, pointing to the left one. F / square puts it away.
+            hold = { visual = "weapons/rifle.fbx", texture = "weapons/palette.png", bone = "RightHand", support = "LeftHand" } }

@@ -17,8 +17,10 @@ character { name = "p", y = 1, height = 1.8, radius = 0.3, archetype = "hero" }
 archetype { name = "hero", visual = "Models/Player/SK_Player.fbx",
             texture = "Models/Player/Textures/T_Player_Albedo.jpg",
             animations = { idle = "Animations/Player/A_Player_Idle.fbx", walk = "Animations/Player/A_Player_Walk.fbx",
-                           run = "Animations/Player/A_Player_Run.fbx", jump = "Animations/Player/A_Player_Jump.fbx" },
-            hold = { visual = "Models/Weapons/Rifle/SM_Weapon_Rifle.fbx", texture = "Models/Weapons/T_Weapons_Palette.png" } }
+                           run = "Animations/Player/A_Player_Run.fbx", jump = "Animations/Player/A_Player_Jump.fbx",
+                           armed = { file = "Animations/Player/A_Player_Raise.fbx", loop = false } },
+            hold = { visual = "Models/Weapons/Rifle/SM_Weapon_Rifle.fbx", texture = "Models/Weapons/T_Weapons_Palette.png",
+                     support = "LeftHand" } }
 )";
 
 const std::string INBOX = std::string(CLAI_TEST_DATA) + "/../../../inbox";
@@ -119,5 +121,18 @@ void tests_character() {
         j.world.physics.impulse(body, {0, 6, 0});
         for (int i = 0; i < 12; i++) step_once(j), d.scene(v, j.world);
         check(d.puppets.playing("p") == "jump", "no ar: " + d.puppets.playing("p"));
+        j.world.state.objects[p].values["armed"] = Value{false, 0, ""};
+        check(d.scene(v, j.world).size() == 2, "desarmado: o rifle some");
+    });
+    test("jogador do dono armado: rifle entre as maos, apontando para a frente", [] {
+        Game j;
+        j.scripts.run_text(HERO, "heroi.lua", j.world);
+        j.world.loading = false;
+        Video& v = shared_test_video();
+        Drawer d(v, INBOX);
+        std::vector<DrawItem> s;
+        for (int i = 0; i < 60; i++) step_once(j), s = d.scene(v, j.world);
+        const float* m = s.back().model.m;  // rifle: z = forward of the gun; the player faces +z
+        check(m[10] > 0.5f && m[13] > 0.8f && m[13] < 1.6f, "cano para " + num(m[8]) + " " + num(m[9]) + " " + num(m[10]) + ", altura " + num(m[13]));
     });
 }
