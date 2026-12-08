@@ -29,7 +29,7 @@ Em `prototipos/p5-world/` (jogo de teste descartável); as peças ficaram na eng
 - **Medições:** F3 na janela; `--robot` termina com o resumo (quadros, pior quadro, acima de 33 ms, memória).
 
 Resultados (critérios da proposta):
-1. Quadros no PC do dono: aguardando a medição do dono (`jogar.bat --robot`).
+1. Quadros no PC do dono (RTX 4080 SUPER, tela a 60): primeira medição com 604 quadros acima de 33 ms (pior 38,3 ms), por travadas ao carregar o terreno. Corrigido (envio de malha sem esperar a placa, malha montada em paralelo, 1 pedaço por passo): **0 quadros acima de 33 ms**, pior 20,2 ms, pior simulação 3,0 ms, pior montagem da cena 1,5 ms, memória 153 MB (08/12/2026). Tremido (desenho entre dois passos) e piscadas (profundidade em 32 bits) corrigidos e confirmados pelo dono.
 2. Simulação: travessia de 1,8 km com média de 0,02 ms e pior de 0,8 ms por passo (limite 4 ms).
 3. Memória: no máximo 52 pedaços ao mesmo tempo; 1133 corpos usados ao todo (números reaproveitados).
 4. Determinismo: travessia repete igual, inclusive voltando no tempo; impressões `terrain` e `p5` iguais em Windows e Linux.
