@@ -1,0 +1,134 @@
+// Vocabulario de objetos: box{}, sphere{}, ground{}, seed() na fase; game.create/destruir/achar/passo.
+#include "lua_support.h"
+#include <string>
+
+void read_values(lua_State* L, Object& o);  // lua_values.cpp
+
+namespace {
+
+// --- vocabulario da fase ---
+// Le a tabela no indice 1: { nome, x, y, z, tamanho|raio, cor, comportamento, parado }.
+Object read_object(lua_State* L, ShapeKind f, const char* example, bool name_required) {
+    luaL_checktype(L, 1, LUA_TTABLE);
+    Object o;
+    lua_getfield(L, 1, "name");
+    if (lua_isstring(L, -1)) o.name = lua_tostring(L, -1);
+    else if (name_required) luaL_error(L, "objeto sem nome. Exemplo: %s", example);
+    lua_getfield(L, 1, "behavior");
+    if (lua_isstring(L, -1)) o.behavior = lua_tostring(L, -1);
+    lua_getfield(L, 1, "fixed");
+    o.movable = !lua_toboolean(L, -1);
+    lua_pop(L, 3);
+    o.shape = f;
+    if (f == ShapeKind::sphere) o.color[0] = 0.85f, o.color[1] = 0.85f, o.color[2] = 0.9f;
+    else o.color[0] = 0.8f, o.color[1] = 0.55f, o.color[2] = 0.3f;
+    read_color(L, o.color);
+    o.half_height = field_num(L, f == ShapeKind::sphere ? "radius" : "size", 0.5);
+    if (o.half_height <= 0) luaL_error(L, "'%s' precisa ser maior que zero", f == ShapeKind::sphere ? "radius" : "size");
+    o.origin = {field_num(L, "x", 0), field_num(L, "y", 0), field_num(L, "z", 0)};
+    read_values(L, o);
+    return o;
+}
+
+// Erro do C++ vira erro do Lua (com arquivo e linha), em vez de atravessar o Lua.
+void add_or_error(lua_State* L, World& m, const Object& o) {
+    std::string error;
+    try {
+        add_object(m, o);
+    } catch (const std::exception& e) {
+        error = e.what();
+    }
+    if (!error.empty()) luaL_error(L, "%s", error.c_str());
+}
+
+int create_object(lua_State* L, ShapeKind f, const char* example) {
+    World& m = world(L);
+    if (!m.loading)
+        luaL_error(L, "durante a partida, crie com game.create(\"%s\", { ... })", f == ShapeKind::sphere ? "sphere" : "box");
+    add_or_error(L, m, read_object(L, f, example, true));
+    return 0;
+}
+
+int l_box(lua_State* L) { return create_object(L, ShapeKind::box, "box { name = \"c1\", y = 5, size = 0.5 }"); }
+int l_sphere(lua_State* L) { return create_object(L, ShapeKind::sphere, "sphere { name = \"bola\", y = 5, radius = 0.5 }"); }
+
+int l_ground(lua_State* L) {
+    Object o;
+    o.name = "ground";
+    o.half_height = 50, o.origin = {0, -50, 0}, o.movable = false;  // topo em y = 0
+    o.color[0] = 0.45f, o.color[1] = 0.6f, o.color[2] = 0.4f;
+    if (lua_istable(L, 1)) read_color(L, o.color);
+    add_or_error(L, world(L), o);
+    return 0;
+}
+
+// game.create("caixa" | "esfera", { ... }) -> nome. Na partida, o objeto nasce no fim do passo.
+int l_create(lua_State* L) {
+    std::string kind = luaL_checkstring(L, 1);
+    if (kind != "box" && kind != "sphere") luaL_error(L, "game.create aceita \"box\" ou \"sphere\", veio \"%s\"", kind.c_str());
+    luaL_checktype(L, 2, LUA_TTABLE);
+    lua_remove(L, 1);
+    ShapeKind f = kind == "sphere" ? ShapeKind::sphere : ShapeKind::box;
+    Object o = read_object(L, f, "game.create(\"box\", { x = 1, y = 5 })", false);
+    World& m = world(L);
+    m.state.created++;
+    if (o.name.empty()) o.name = kind + "_" + std::to_string(m.state.created);
+    if (m.loading) {
+        add_or_error(L, m, o);
+    } else {
+        bool duplicate = find_object(m, o.name) != nullptr;
+        for (const Object& p : m.to_create) duplicate = duplicate || p.name == o.name;
+        if (duplicate) luaL_error(L, "ja existe um objeto chamado '%s'", o.name.c_str());
+        m.to_create.push_back(o);
+    }
+    lua_pushstring(L, o.name.c_str());
+    return 1;
+}
+
+// game.destroy(eu): o objeto some no fim do passo.
+int l_destroy(lua_State* L) {
+    World& m = world(L);
+    const std::string name = object_arg(L, 1).name;
+    for (const std::string& n : m.to_destroy)
+        if (n == name) return 0;
+    m.to_destroy.push_back(name);
+    return 0;
+}
+
+// game.step() -> numero do passo atual da partida.
+int l_step(lua_State* L) {
+    lua_pushinteger(L, lua_Integer(world(L).state.step));
+    return 1;
+}
+
+// game.find(nome) -> numero do objeto, ou nil.
+int l_find(lua_State* L) {
+    World& m = world(L);
+    const char* name = luaL_checkstring(L, 1);
+    for (size_t i = 0; i < m.state.objects.size(); i++)
+        if (m.state.objects[i].name == name) {
+            lua_pushinteger(L, lua_Integer(i + 1));
+            return 1;
+        }
+    lua_pushnil(L);
+    return 1;
+}
+
+int l_seed(lua_State* L) {
+    world(L).state.rng.s = (uint64_t)luaL_checkinteger(L, 1);
+    return 0;
+}
+
+}  // namespace
+
+// Registra o vocabulario (antes de trancar as tabelas).
+void install_objects(lua_State* L) {
+    lua_register(L, "box", l_box);
+    lua_register(L, "sphere", l_sphere);
+    lua_register(L, "ground", l_ground);
+    lua_register(L, "seed", l_seed);
+    lua_getglobal(L, "game");
+    const luaL_Reg api[] = {{"create", l_create}, {"destroy", l_destroy}, {"find", l_find}, {"step", l_step}};
+    for (const luaL_Reg& r : api) lua_pushcfunction(L, r.func), lua_setfield(L, -2, r.name);
+    lua_pop(L, 1);
+}

@@ -1,0 +1,144 @@
+#include "physics.h"
+#include <stdexcept>
+#include <string>
+
+#include <Jolt/Jolt.h>
+
+#include <Jolt/Core/Factory.h>
+#include <Jolt/Core/JobSystemSingleThreaded.h>
+#include <Jolt/Core/TempAllocator.h>
+#include <Jolt/Physics/Body/BodyCreationSettings.h>
+#include <Jolt/Physics/Body/BodyFilter.h>
+#include <Jolt/Physics/Collision/CastResult.h>
+#include <Jolt/Physics/Collision/RayCast.h>
+#include <Jolt/Physics/Collision/Shape/BoxShape.h>
+#include <Jolt/Physics/Collision/Shape/SphereShape.h>
+#include <Jolt/Physics/PhysicsSystem.h>
+#include <Jolt/Physics/StateRecorderImpl.h>
+#include <Jolt/RegisterTypes.h>
+
+namespace {
+
+// Duas camadas: parado (chao, paredes) e movel. Parado nao colide com parado.
+constexpr JPH::ObjectLayer NON_MOVING = 0, MOVING = 1;
+
+class BPLayers final : public JPH::BroadPhaseLayerInterface {
+public:
+    JPH::uint GetNumBroadPhaseLayers() const override { return 2; }
+    JPH::BroadPhaseLayer GetBroadPhaseLayer(JPH::ObjectLayer c) const override { return JPH::BroadPhaseLayer(JPH::uint8(c)); }
+#if defined(JPH_EXTERNAL_PROFILE) || defined(JPH_PROFILE_ENABLED)
+    const char* GetBroadPhaseLayerName(JPH::BroadPhaseLayer) const override { return "camada"; }
+#endif
+};
+
+class ObjectVsBP final : public JPH::ObjectVsBroadPhaseLayerFilter {
+public:
+    bool ShouldCollide(JPH::ObjectLayer o, JPH::BroadPhaseLayer b) const override {
+        return o == MOVING || b.GetValue() == MOVING;
+    }
+};
+
+class ObjectVsObject final : public JPH::ObjectLayerPairFilter {
+public:
+    bool ShouldCollide(JPH::ObjectLayer a, JPH::ObjectLayer b) const override { return a == MOVING || b == MOVING; }
+};
+
+bool init_jolt() {
+    JPH::RegisterDefaultAllocator();
+    JPH::Factory::sInstance = new JPH::Factory();
+    JPH::RegisterTypes();
+    return true;
+}
+
+JPH::BodyID body_id(uint32_t c) { return JPH::BodyID(c); }
+
+}  // namespace
+
+struct PhysicsWorld::Impl {
+    JPH::TempAllocatorImpl temp{16 * 1024 * 1024};
+    JPH::JobSystemSingleThreaded tasks{JPH::cMaxPhysicsJobs};
+    BPLayers layers;
+    ObjectVsBP object_vs_bp;
+    ObjectVsObject object_vs_object;
+    JPH::PhysicsSystem reference_fn;
+};
+
+PhysicsWorld::PhysicsWorld() { clear_all(); }
+
+void PhysicsWorld::clear_all() {
+    static bool started = init_jolt();
+    (void)started;
+    d = std::make_unique<Impl>();
+    d->reference_fn.Init(MAX_BODIES, 0, 8192, 8192, d->layers, d->object_vs_bp, d->object_vs_object);
+}
+
+PhysicsWorld::~PhysicsWorld() = default;
+
+void PhysicsWorld::remove_body(uint32_t c) {
+    JPH::BodyInterface& bi = d->reference_fn.GetBodyInterface();
+    bi.RemoveBody(body_id(c));
+    bi.DestroyBody(body_id(c));
+}
+
+uint32_t PhysicsWorld::create(ShapeKind f, double size, Vector3 p, bool movable, uint32_t index) {
+    float t = float(size);
+    JPH::RefConst<JPH::Shape> shape;
+    if (f == ShapeKind::sphere) shape = new JPH::SphereShape(t);
+    else shape = new JPH::BoxShape(JPH::Vec3::sReplicate(t), t < 0.05f ? t : 0.05f);
+    JPH::BodyCreationSettings s(shape, JPH::RVec3(float(p.x), float(p.y), float(p.z)), JPH::Quat::sIdentity(),
+                                movable ? JPH::EMotionType::Dynamic : JPH::EMotionType::Static, movable ? MOVING : NON_MOVING);
+    JPH::BodyInterface& bi = d->reference_fn.GetBodyInterface();
+    JPH::Body* body = bi.CreateBodyWithID(JPH::BodyID(index), s);
+    if (!body) throw std::runtime_error("corpo " + std::to_string(index) + " ja existe ou passou do limite");
+    bi.AddBody(body->GetID(), movable ? JPH::EActivation::Activate : JPH::EActivation::DontActivate);
+    return body->GetID().GetIndexAndSequenceNumber();
+}
+
+void PhysicsWorld::step(double seconds) { d->reference_fn.Update(float(seconds), 1, &d->temp, &d->tasks); }
+
+Vector3 PhysicsWorld::position(uint32_t c) const {
+    JPH::RVec3 p = d->reference_fn.GetBodyInterface().GetCenterOfMassPosition(body_id(c));
+    return {p.GetX(), p.GetY(), p.GetZ()};
+}
+
+Vector3 PhysicsWorld::velocity(uint32_t c) const {
+    JPH::Vec3 v = d->reference_fn.GetBodyInterface().GetLinearVelocity(body_id(c));
+    return {v.GetX(), v.GetY(), v.GetZ()};
+}
+
+void PhysicsWorld::rotation(uint32_t c, float q[4]) const {
+    JPH::Quat r = d->reference_fn.GetBodyInterface().GetRotation(body_id(c));
+    q[0] = r.GetX(), q[1] = r.GetY(), q[2] = r.GetZ(), q[3] = r.GetW();
+}
+
+void PhysicsWorld::impulse(uint32_t c, Vector3 v) {
+    d->reference_fn.GetBodyInterface().AddLinearVelocity(body_id(c), JPH::Vec3(float(v.x), float(v.y), float(v.z)));
+}
+
+void PhysicsWorld::place(uint32_t c, Vector3 p) {
+    JPH::BodyInterface& bi = d->reference_fn.GetBodyInterface();
+    bi.SetPositionAndRotation(body_id(c), JPH::RVec3(float(p.x), float(p.y), float(p.z)), JPH::Quat::sIdentity(),
+                              JPH::EActivation::Activate);
+    bi.SetLinearAndAngularVelocity(body_id(c), JPH::Vec3::sZero(), JPH::Vec3::sZero());
+}
+
+bool PhysicsWorld::grounded(uint32_t c, double half_height) const {
+    JPH::RVec3 origin = d->reference_fn.GetBodyInterface().GetCenterOfMassPosition(body_id(c));
+    JPH::RRayCast radius{origin, JPH::Vec3(0, -float(half_height + 0.1), 0)};
+    JPH::RayCastResult fix;
+    return d->reference_fn.GetNarrowPhaseQuery().CastRay(radius, fix, {}, {}, JPH::IgnoreSingleBodyFilter(body_id(c)));
+}
+
+bool PhysicsWorld::sleeping(uint32_t c) const { return !d->reference_fn.GetBodyInterface().IsActive(body_id(c)); }
+
+std::string PhysicsWorld::save() const {
+    JPH::StateRecorderImpl recorder;
+    d->reference_fn.SaveState(recorder);
+    return recorder.GetData();
+}
+
+bool PhysicsWorld::restore(const std::string& bytes) {
+    JPH::StateRecorderImpl recorder;
+    recorder.WriteBytes(bytes.data(), bytes.size());
+    return d->reference_fn.RestoreState(recorder);
+}

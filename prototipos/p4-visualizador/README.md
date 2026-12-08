@@ -2,7 +2,7 @@
 
 Junta a simulação do protótipo 2 (Jolt, Lua, entradas, replay) com a imagem do protótipo 3 (SDL3, lavapipe). Código copiado deles e adaptado; os dois ficam intactos.
 
-Antes da primeira vez, na raiz do projeto: `python ferramentas\baixar.py`.
+Antes da primeira vez, na raiz do projeto: `python tools\download.py`.
 
 No Prompt de Comando (cmd), dentro desta pasta:
 - Compilar e testar: `.\compilar.bat` (mostra "8 ok" ou só as falhas).

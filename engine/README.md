@@ -1,7 +1,7 @@
 # CLAIEngine (engine)
 
-Biblioteca `claie`, montada a partir dos protótipos 1 a 4. Código por assunto: `src/simulacao/` (determinístico: matemática, física, Lua, replay), `src/imagem/` (só lê o mundo: cena, luz, texto na tela), `src/som/` (sons gerados), `src/aplicacao/` (janela, menus, conversa, recarga).
+Biblioteca `claie`, montada a partir dos protótipos 1 a 4. Código por assunto: `src/simulation/` (determinístico: matemática, física, Lua, replay), `src/graphics/` (só lê o mundo: cena, luz, texto na tela), `src/audio/` (sons gerados), `src/app/` (janela, menus, conversa, recarga). Nomes do código em inglês desde 07/12/2026 (glossário em `docs/decisoes/nomes-em-ingles.md`).
 
-- Testes: `.\compilar.bat` (Prompt de Comando) ou `sh compilar.sh`. Antes, uma vez, na raiz: `python ferramentas\baixar.py`.
-- Modos dos testes: `--impressao`, `--medir`, `--diferencas`, `--atualizar-fotos`, `--gravar-exemplo`.
-- Num jogo: submódulo do repositório CLAIEngine preso a uma versão (`v0.5.1`...), `add_subdirectory(motor/engine)` e `target_link_libraries(jogo PRIVATE claie)`. O `main` do jogo preenche `ConfigJogo` e chama `executar()`.
+- Testes: `.\build.bat` (Prompt de Comando) ou `sh build.sh`. Antes, uma vez, na raiz: `python tools\download.py`.
+- Modos dos testes: `--fingerprint`, `--measure`, `--differences`, `--update-photos`, `--record-example`.
+- Num jogo: submódulo do repositório CLAIEngine preso a uma versão (`v0.6`...), `add_subdirectory(claiengine/engine)` e `target_link_libraries(game PRIVATE claie)`. O `main` do jogo preenche `GameConfig` e chama `run()`. A pasta do jogo tem `level.lua`, `behaviors.lua` e, opcional, `tuning.lua`.

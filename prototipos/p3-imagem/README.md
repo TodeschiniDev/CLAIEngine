@@ -2,7 +2,7 @@
 
 Testa: fotos de teste iguais em qualquer placa de vídeo (placa simulada, lavapipe), leitura de modelo 3D glTF, comparação com fotos de referência e recarregar modelo e shaders sem fechar.
 
-Antes da primeira vez, na raiz do projeto: `python ferramentas\baixar.py` (SDL3, glslang e lavapipe, com conferência).
+Antes da primeira vez, na raiz do projeto: `python tools\download.py` (SDL3, glslang e lavapipe, com conferência).
 
 No Prompt de Comando (cmd), dentro desta pasta:
 - Compilar e testar: `.\compilar.bat` (mostra "9 ok" ou só as falhas).

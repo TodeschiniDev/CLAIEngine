@@ -1,0 +1,98 @@
+#pragma once
+#include "image.h"
+#include "meshes.h"
+#include "matrix.h"
+#include "text.h"
+#include <memory>
+#include <string>
+#include <vector>
+
+// Um objeto a desenhar: qual malha, onde (matriz) e de que cor.
+struct DrawItem {
+    int mesh = 0;
+    Mat4 model;
+    float color[3] = {1, 1, 1};
+    float glow = 0;  // 0 = so reflete a luz; 1 = brilha sozinho (lampada, lanterna)
+};
+
+// Luz da cena num quadro (ja em posicoes do mundo). Padrao: dia claro, sem nevoa (como antes).
+struct Lighting {
+    float sky[3] = {0.55f, 0.7f, 0.85f};
+    float ambient_light = 0.35f, sun = 0.65f;
+    float fog[3] = {0.55f, 0.7f, 0.85f};
+    float fog_start = 0, fog_end = 0;  // fim <= inicio: sem nevoa
+    struct Point {
+        float pos[3], range, color[3], intensity;
+        float edge = 0;  // 0 = esmaece aos poucos; ex. 0.2 = forte ate os ultimos 20% do alcance
+    };
+    Point points[8];
+    int point_count = 0;
+    bool has_beacon = false;
+    float beacon_pos[3] = {0, 0, 0}, beacon_dir[3] = {1, 0, 0}, beacon_cos = 0.9f, beacon_range = 30;
+    float beacon_color[3] = {1, 1, 1}, beacon_intensity = 0;
+};
+
+// Desenho por cima da cena (texto e barras), em pixels a partir do canto de cima a esquerda.
+struct Overlay {
+    struct Text {
+        float x = 0, y = 0, size = 20, color[4] = {1, 1, 1, 1};
+        std::string text;  // UTF-8
+    };
+    struct Rect {
+        float x = 0, y = 0, l = 0, a = 0, color[4] = {1, 1, 1, 1};
+    };
+    std::vector<Rect> rects;  // desenhados antes dos textos
+    std::vector<Text> strings;
+    bool empty() const { return rects.empty() && strings.empty(); }
+};
+
+// Um jogador: direcoes seguradas e pulo apertado neste quadro.
+struct PlayerInput {
+    bool forward = false, backward = false, left = false, right = false;
+    bool jump = false;
+    bool action = false;  // pegar, soltar, usar (vale um passo, como o pulo)
+};
+
+// Teclado, mouse e controle desde o ultimo quadro.
+// Jogador 1: WASD + Espaco, F age. Jogador 2: controle (alavanca esquerda + A, X/quadrado age) ou setas + Enter, Shift direito age.
+struct Controls {
+    PlayerInput player[2];
+    bool gamepad_connected = false;
+    bool close = false;
+    bool turn_left = false, turn_right = false;                // Q, E (seguradas)
+    float turn = 0;                                          // alavanca direita do controle (-1 a 1)
+    std::string notice;                                        // ex.: controle conectado (para o dono ver)
+    bool toggle_pause = false, restart = false, photo = false;     // P/Esc/Start, R, F12 (apertadas)
+    bool menu_up = false, menu_down = false, confirm = false;  // setas/W/S/direcional; Enter/Espaco/A
+    float wheel = 0;                                           // roda do mouse
+};
+
+// Unica porta para o SDL3/SDL_GPU (so video.cpp, overlay_gpu.cpp, video_internal.h e input.cpp incluem o SDL).
+// Modo teste: placa simulada (lavapipe), sem janela. Modo janela: placa de verdade.
+class Video {
+public:
+    enum class Mode { test, window };
+    explicit Video(Mode mode);
+    ~Video();
+    Video(const Video&) = delete;
+    Video& operator=(const Video&) = delete;
+
+    std::string gpu_name() const;
+    void load_shaders(const std::string& vert_spv, const std::string& frag_spv);
+    int upload(const Mesh& m);  // devolve o numero da malha
+    // Shaders da tela (overlay.vert/frag) e a fonte: sem isto, a Tela nao e desenhada.
+    void load_overlay(const std::string& vert_spv, const std::string& frag_spv, const std::string& font_ttf);
+    const Font& font() const;
+
+    Image photo(int width, int height, const View& v, const std::vector<DrawItem>& scene,
+                const Lighting& light = Lighting{}, const Overlay& overlay = Overlay{});
+    void open_window(int width, int height, const std::string& title);
+    void window_size(int& width, int& height) const;  // em pixels
+    void frame(const View& v, const std::vector<DrawItem>& scene, const Lighting& light = Lighting{},
+                const Overlay& overlay = Overlay{});
+    Controls controls();
+
+private:
+    struct Impl;
+    std::unique_ptr<Impl> d;
+};

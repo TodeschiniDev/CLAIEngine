@@ -7,7 +7,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 if(NOT MSVC)
   add_compile_options(-ffp-contract=off)
 endif()
-set(TERCEIROS ${CMAKE_CURRENT_SOURCE_DIR}/../../terceiros)
+set(TERCEIROS ${CMAKE_CURRENT_SOURCE_DIR}/../../third_party)
 
 # Jolt 5.6.0 (MIT), modo deterministico entre plataformas (desliga FMA, /fp:precise).
 set(CROSS_PLATFORM_DETERMINISTIC ON CACHE BOOL "" FORCE)

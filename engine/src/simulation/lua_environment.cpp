@@ -1,0 +1,108 @@
+// Vocabulario de apresentacao na fase: environment{}, light{}, beacon{}, panel{}. Nao muda a partida.
+#include "lua_support.h"
+#include <cstring>
+
+namespace {
+
+void require_loading(lua_State* L, const char* desc) {
+    if (!world(L).loading) luaL_error(L, "%s{} so pode aparecer na fase (ao carregar)", desc);
+    luaL_checktype(L, 1, LUA_TTABLE);
+}
+
+// environment { ceu = {r,g,b}, nevoa = {r,g,b}, nevoa_inicio = 8, nevoa_fim = 30, luz_geral = 0.1, sol = 0 }
+int l_environment(lua_State* L) {
+    require_loading(L, "environment");
+    Environment& a = world(L).environment;
+    read_color_field(L, "sky", a.sky);
+    std::memcpy(a.fog, a.sky, sizeof a.fog);
+    read_color_field(L, "fog", a.fog);
+    a.fog_start = field_num(L, "fog_start", a.fog_start);
+    a.fog_end = field_num(L, "fog_end", a.fog_end);
+    a.ambient_light = field_num(L, "ambient", a.ambient_light);
+    a.sun = field_num(L, "sun", a.sun);
+    return 0;
+}
+
+// light { objeto = "faroleiro_1" ou x, y, z, cor = {...}, alcance = 5, intensidade = 1, combustivel = "oleo", reserva = 20 }
+int l_light(lua_State* L) {
+    require_loading(L, "light");
+    World& m = world(L);
+    if (m.lights.size() >= 8) luaL_error(L, "no maximo 8 luzes por fase");
+    Light l;
+    l.object = field_text(L, "object");
+    l.pos = {field_num(L, "x", 0), field_num(L, "y", 0), field_num(L, "z", 0)};
+    read_color(L, l.color);
+    l.range = field_num(L, "range", l.range);
+    l.intensity = field_num(L, "intensity", l.intensity);
+    l.edge = field_num(L, "edge", l.edge);
+    if (l.edge < 0 || l.edge > 1) luaL_error(L, "light{}: borda de 0 a 1");
+    l.fuel = field_text(L, "fuel");
+    l.low_fuel = field_num(L, "low_fuel", l.low_fuel);
+    m.lights.push_back(l);
+    return 0;
+}
+
+// beacon { objeto = "farol_lampada" ou x, y, z, cor, alcance, intensidade, abertura, giro, inclinacao, combustivel, reserva }
+int l_beacon(lua_State* L) {
+    require_loading(L, "beacon");
+    Beacon& f = world(L).beacon;
+    if (f.exists) luaL_error(L, "so um farol por fase");
+    f.exists = true;
+    f.object = field_text(L, "object");
+    f.pos = {field_num(L, "x", 0), field_num(L, "y", 0), field_num(L, "z", 0)};
+    read_color(L, f.color);
+    f.range = field_num(L, "range", f.range);
+    f.intensity = field_num(L, "intensity", f.intensity);
+    f.aperture = field_num(L, "aperture", f.aperture);
+    f.yaw = field_num(L, "spin", f.yaw);
+    f.tilt = field_num(L, "tilt", f.tilt);
+    f.fuel = field_text(L, "fuel");
+    f.low_fuel = field_num(L, "low_fuel", f.low_fuel);
+    return 0;
+}
+
+// attachment { objeto = "faroleiro_1", forma = "esfera" | "caixa", tamanho = 0.1, x, y, z (desvio), cor, brilho = 1 }
+int l_attachment(lua_State* L) {
+    require_loading(L, "attachment");
+    Attachment e;
+    e.object = field_text(L, "object");
+    if (e.object.empty()) luaL_error(L, "attachment{} precisa de objeto. Exemplo: attachment { object = \"heroi\", y = 0.5 }");
+    std::string shape = field_text(L, "shape", "box");
+    if (shape != "box" && shape != "sphere") luaL_error(L, "attachment{}: forma e \"box\" ou \"sphere\"");
+    e.shape = shape == "sphere" ? ShapeKind::sphere : ShapeKind::box;
+    e.size = field_num(L, "size", e.size);
+    e.offset = {field_num(L, "x", 0), field_num(L, "y", 0), field_num(L, "z", 0)};
+    read_color(L, e.color);
+    e.glow = field_num(L, "glow", 0);
+    world(L).attachments.push_back(e);
+    return 0;
+}
+
+// panel { objeto = "farol_lampada", valor = "oleo", rotulo = "Oleo", maximo = 100, x, y, largura, cor }
+int l_panel(lua_State* L) {
+    require_loading(L, "panel");
+    Panel p;
+    p.object = field_text(L, "object");
+    p.value = field_text(L, "value");
+    if (p.object.empty() || p.value.empty())
+        luaL_error(L, "panel{} precisa de objeto e valor. Exemplo: panel { object = \"farol\", value = \"oleo\" }");
+    p.label = field_text(L, "label");
+    p.max_value = field_num(L, "max", p.max_value);
+    p.x = field_num(L, "x", p.x);
+    p.y = field_num(L, "y", p.y);
+    p.width = field_num(L, "width", p.width);
+    read_color(L, p.color);
+    if (p.max_value <= 0) luaL_error(L, "panel{}: maximo precisa ser maior que zero");
+    world(L).panels.push_back(p);
+    return 0;
+}
+
+}  // namespace
+
+void install_environment(lua_State* L) {
+    lua_register(L, "environment", l_environment);
+    lua_register(L, "light", l_light);
+    lua_register(L, "beacon", l_beacon);
+    lua_register(L, "panel", l_panel);
+    lua_register(L, "attachment", l_attachment);
+}

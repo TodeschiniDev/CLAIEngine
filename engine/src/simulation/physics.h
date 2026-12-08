@@ -1,0 +1,44 @@
+#pragma once
+#include <cstdint>
+#include <memory>
+#include <string>
+
+struct Vector3 {
+    double x = 0, y = 0, z = 0;
+};
+
+enum class ShapeKind { box, sphere };
+
+// Fisica 3D (Jolt, modo deterministico entre plataformas). Unica porta de entrada para o Jolt:
+// nada fora de physics.cpp inclui cabecalhos do Jolt.
+class PhysicsWorld {
+public:
+    PhysicsWorld();
+    ~PhysicsWorld();
+    PhysicsWorld(const PhysicsWorld&) = delete;
+    PhysicsWorld& operator=(const PhysicsWorld&) = delete;
+
+    // tamanho = metade da aresta (caixa) ou raio (esfera). 'indice' (0 a 4095) e escolhido pela engine
+    // (faz parte do estado), nao pelo Jolt: assim restaurar uma foto recria os mesmos corpos.
+    uint32_t create(ShapeKind f, double size, Vector3 pos, bool movable, uint32_t index);
+    void remove_body(uint32_t body);
+    void clear_all();  // apaga todos os corpos e recomeca a fisica do zero
+    static constexpr uint32_t MAX_BODIES = 4096;
+    void step(double seconds);
+
+    Vector3 position(uint32_t body) const;
+    Vector3 velocity(uint32_t body) const;
+    void rotation(uint32_t body, float quat[4]) const;  // x, y, z, w
+    void impulse(uint32_t body, Vector3 velocity_change);
+    void place(uint32_t body, Vector3 pos);  // leva para pos, parado e de pe
+    bool grounded(uint32_t body, double half_height) const;  // ha algo logo abaixo?
+    bool sleeping(uint32_t body) const;
+
+    // Estado inteiro da fisica em bytes (para salvar, voltar no tempo e comparar partidas).
+    std::string save() const;
+    bool restore(const std::string& bytes);
+
+private:
+    struct Impl;
+    std::unique_ptr<Impl> d;
+};

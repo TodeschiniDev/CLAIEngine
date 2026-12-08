@@ -1,0 +1,182 @@
+#include "app.h"
+#include "scene.h"
+#include "conversation.h"
+#include "menu.h"
+#include "audio.h"
+#include "file_watcher.h"
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <filesystem>
+#include <stdexcept>
+
+namespace {
+
+const std::string VERT_SPV = CLAI_SHADERS_BIN "/scene.vert.spv", FRAG_SPV = CLAI_SHADERS_BIN "/scene.frag.spv";
+
+SceneMeshes prepare(Video& v) {
+    v.load_shaders(VERT_SPV, FRAG_SPV);
+    v.load_overlay(CLAI_SHADERS_BIN "/overlay.vert.spv", CLAI_SHADERS_BIN "/overlay.frag.spv", CLAI_FONT);
+    SceneMeshes m;
+    m.cube = v.upload(cube());
+    m.sphere = v.upload(sphere());
+    return m;
+}
+
+void notify(const std::string& text) {
+    std::printf("%s\n", text.c_str());
+    std::fflush(stdout);
+}
+
+int test_photo(const GameConfig& cfg, const std::string& out, long steps) {
+    Video v(Video::Mode::test);
+    SceneMeshes meshes = prepare(v);
+    std::string error;
+    auto j = new_match(cfg.folder, error);
+    if (!j) throw std::runtime_error(error);
+    for (long i = 0; i < steps; i++) step_once(*j);
+    if (!save_png(out, v.photo(320, 200, View{}, build_scene(j->world, meshes), build_lighting(j->world),
+                                  build_overlay(j->world, 320, 200))))
+        throw std::runtime_error("nao consegui gravar " + out);
+    notify("foto salva: " + out + " (passo " + std::to_string(steps) + ")");
+    return 0;
+}
+
+int window(const GameConfig& cfg) {
+    Video v(Video::Mode::window);
+    SceneMeshes meshes = prepare(v);
+    std::string error;
+    auto j = new_match(cfg.folder, error);
+    if (!j) throw std::runtime_error(error);
+    Conversation conversation(cfg.port);
+    Audio sound;
+    if (std::string e = sound.open(); !e.empty()) notify("som desligado: " + e);
+    sound.recipes(j->world.sound_recipes);
+    v.open_window(1024, 640, cfg.title);
+    notify("janela aberta (placa: " + v.gpu_name() + "). Jogador 1: WASD e Espaco. Jogador 2: controle "
+           "(alavanca e A) ou setas e Enter. Q/E gira, roda aproxima, P/Esc/Start pausa, R recomeca, F12 foto.");
+    const std::string photos_dir = cfg.folder + "/../fotos_tiradas";
+    FileWatcher watcher;
+    for (const char* a : {"/level.lua", "/behaviors.lua", "/tuning.lua"}) watcher.watch(cfg.folder + a);
+    View view;
+    bool walking[2] = {false, false};
+    int photos = 0;
+    using Clock = std::chrono::steady_clock;
+    auto last = Clock::now(), last_watch = last;
+    double accumulator = 0;
+
+    Menus menus;
+    std::string choice;  // ultima opcao do menu inicial (ex.: "jogadores 1"): recomecar volta com ela
+    auto start = [&](bool with_menu) {
+        if (with_menu || choice.empty()) menus.show_start(j->world.start_menu);
+        else menus.close(), j->queue.push_back({0, 0, choice});
+    };
+    auto restart = [&](const char* reason, bool with_menu) {
+        std::string e;
+        auto fresh = new_match(cfg.folder, e);
+        if (!fresh) return notify("erro na fase (mantida a anterior): " + e);
+        j = std::move(fresh);
+        sound.recipes(j->world.sound_recipes);
+        start(with_menu);
+        notify(std::string(reason) + ": fase recomecada");
+    };
+    // Acao vinda do menu (teclas, controle ou conversa). Devolve false para fechar o jogo.
+    auto act = [&](const std::string& a) {
+        if (a == "quit") return false;
+        if (a == "restart") restart("menu", false);
+        if (a == "start_menu") restart("play de novo", true);
+        if (a.rfind("play ", 0) == 0) choice = a.substr(5),  // "play <command>"
+            j->queue.push_back({0, 0, choice});
+        return true;
+    };
+    start(true);
+    auto take_photo = [&](const std::string& name) {
+        std::filesystem::create_directories(photos_dir);
+        std::string path = photos_dir + "/" + name + ".png";
+        save_png(path, v.photo(640, 400, view, build_scene(j->world, meshes), build_lighting(j->world),
+                                    build_overlay(j->world, 640, 400)));
+        return path;
+    };
+
+    for (;;) {
+        Controls c = v.controls();
+        if (c.close) return 0;
+        auto now = Clock::now();
+        double dt = std::chrono::duration<double>(now - last).count();
+        last = now;
+        if (!c.notice.empty()) std::printf("%s", c.notice.c_str()), std::fflush(stdout);
+        view.yaw += float(dt) * 1.5f * (float(c.turn_right) - float(c.turn_left) + c.turn);
+        view.distance = std::fmax(3.0f, std::fmin(80.0f, view.distance * std::pow(0.9f, c.wheel)));
+        if (menus.is_open()) {
+            if (!act(menus.handle(c))) return 0;
+        } else if (c.toggle_pause) {
+            menus.show_pause();
+        } else if (c.restart) {
+            restart("R", false);
+        }
+        if (c.photo) notify("foto salva: " + take_photo("foto_" + std::to_string(++photos)));
+
+        std::string commands[2] = {player_command(c.player[0], view, walking[0]),
+                                   player_command(c.player[1], view, walking[1])};
+        accumulator = std::fmin(accumulator + dt, 0.25);  // nao tenta recuperar travadas longas
+        while (accumulator >= STEP_SECONDS) {
+            accumulator -= STEP_SECONDS;
+            if (j->paused || menus.is_open()) continue;
+            for (int k = 0; k < 2; k++) {
+                if (commands[k].empty()) continue;
+                j->queue.push_back({0, k + 1, commands[k]});
+                if (c.player[k].jump || c.player[k].action) commands[k].clear();  // vale um passo so
+            }
+            try {
+                step_once(*j);
+            } catch (const std::exception& e) {
+                j->paused = true;
+                notify(std::string("erro no script, jogo pausado: ") + e.what());
+            }
+        }
+        if (!j->world.state.finish.empty() && !menus.is_open()) menus.show_finish(j->world.state.finish);
+        for (const std::string& s : j->world.pending_sounds) sound.play(s);
+        j->world.pending_sounds.clear();
+        conversation.serve(0, [&](const std::string& line) {
+            if (line.rfind("photo", 0) == 0) {
+                std::string name = line.size() > 6 ? line.substr(6) : "conversation";  // "photo <name>"
+                for (char ch : name)
+                    if (!isalnum((unsigned char)ch) && ch != '_' && ch != '-')
+                        return std::string("erro: nome so com letras, numeros, _ e -");
+                return "foto salva: " + take_photo(name);
+            }
+            if (line == "screen") return menus.describe(j->world.strings);
+            if (line.rfind("menu ", 0) == 0) {  // menu <n>: escolhe a opcao n (comeca em 1)
+                std::string a = menus.choose(size_t(std::atoi(line.c_str() + 5)));
+                if (a.empty()) return std::string("erro: nao ha menu aberto ou opcao ") + line.substr(5);
+                if (!act(a)) j->quit = true;
+                return "escolhido: " + a + ". " + menus.describe(j->world.strings);
+            }
+            return respond(*j, line);
+        });
+        if (j->quit) return 0;
+        if (now - last_watch > std::chrono::milliseconds(500)) {
+            if (!watcher.changed().empty()) restart("arquivo da fase mudou", false);
+            last_watch = now;
+        }
+        int jl = 0, ja = 0;
+        v.window_size(jl, ja);
+        Overlay overlay = menus.is_open() ? menus.draw(j->world.strings, v.font(), jl, ja) : build_overlay(j->world, jl, ja);
+        v.frame(view, build_scene(j->world, meshes), build_lighting(j->world), overlay);
+    }
+}
+
+}  // namespace
+
+int run(const GameConfig& cfg, int argc, char** argv) {
+    try {
+        std::string mode = argc > 1 ? argv[1] : "";
+        if (mode == "--photo")
+            return test_photo(cfg, argc > 2 ? argv[2] : "photo.png", argc > 3 ? std::stol(argv[3]) : 0);
+        return window(cfg);
+    } catch (const std::exception& e) {
+        std::fprintf(stderr, "erro: %s\n", e.what());
+        return 1;
+    }
+}

@@ -1,4 +1,4 @@
-"""Gera jogo/robo.gltf: um robo de caixas coloridas (arte propria, sem licenca de terceiros).
+"""Gera jogo/robo.gltf: um robo de caixas coloridas (arte propria, sem licenca de third_party).
 
 Uso: python ferramentas/gerar_modelo.py   (edite PECAS para mudar o robo)
 glTF 2.0 com dados embutidos: POSITION, NORMAL, COLOR_0 e indices.

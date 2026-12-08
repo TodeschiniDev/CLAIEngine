@@ -1,0 +1,15 @@
+# replay da CLAIEngine. Gerado pelo jogo; editar a mao invalida as marcas.
+version 1
+level a07597356d9de406
+input 40 1 move 1 0
+input 90 1 jump
+input 150 1 move 0 -1
+input 200 1 jump
+input 260 1 move -1 1
+checkpoint 60 d2a57a4ca38ddb24
+checkpoint 120 26396dd95f16d137
+checkpoint 180 381fa6c90df18cad
+checkpoint 240 31a7180eefdefd26
+checkpoint 300 55d8ab1f12d606e2
+checkpoint 360 3d65325e09748a9e
+finish 400

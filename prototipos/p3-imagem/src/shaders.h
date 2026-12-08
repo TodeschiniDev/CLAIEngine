@@ -5,7 +5,7 @@
 #include <sstream>
 #include <string>
 
-// Compila um shader GLSL para SPIR-V com o glslang (baixado por ferramentas/baixar.py).
+// Compila um shader GLSL para SPIR-V com o glslang (baixado por tools/download.py).
 // Devolve "" se deu certo, ou a mensagem de erro do glslang (curta).
 inline std::string compilar_shader(const std::string& fonte, const std::string& destino) {
     std::string log = destino + ".log";

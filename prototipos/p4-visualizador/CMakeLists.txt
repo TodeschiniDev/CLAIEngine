@@ -8,10 +8,10 @@ if(NOT MSVC)
   add_compile_options(-ffp-contract=off)
 endif()
 set(RAIZ ${CMAKE_CURRENT_SOURCE_DIR}/../..)
-set(TERCEIROS ${RAIZ}/terceiros)
-set(BAIXADOS ${RAIZ}/.baixados)
+set(TERCEIROS ${RAIZ}/third_party)
+set(BAIXADOS ${RAIZ}/.downloads)
 if(NOT EXISTS ${BAIXADOS}/SDL3-3.4.18)
-  message(FATAL_ERROR "Falta baixar as dependencias: python ferramentas/baixar.py (na raiz do projeto)")
+  message(FATAL_ERROR "Falta baixar as dependencias: python tools/download.py (na raiz do projeto)")
 endif()
 
 # Jolt 5.6.0 (MIT), modo deterministico entre plataformas (como no prototipo 2).

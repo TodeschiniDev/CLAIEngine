@@ -59,7 +59,7 @@ Uma linha por decisão, com o custo de voltar atrás. Detalhes, motivos e provas
 - 1 unidade = 1 metro, Y para cima; glTF (.glb) e materiais do glTF; terreno em grade de alturas por pedaços; Dear ImGui nos editores. Médio.
 
 ## Ferramentas — `decisoes/ferramentas.md`
-- CMake + MSVC/gcc; `compilar.bat` para o dono; bibliotecas pequenas em `terceiros/`, grandes por `ferramentas/baixar.py` com conferência. Baixo.
+- CMake + MSVC/gcc; `compilar.bat` para o dono; bibliotecas pequenas em `third_party/`, grandes por `tools/download.py` com conferência. Baixo.
 - GitHub privado: testes e comparação Windows × Linux a cada envio; compilação guardada entre conferências (`datas_para_cache.py`, também por dentro da engine no jogo); do zero ao marcar versão; marcas faxina-N não conferem. Baixo.
 - Métricas com limites; limite só sobe com justificativa escrita. Baixo.
 - Engine em `engine/` com versões marcadas (`v0.1`); jogos a usam por submódulo. Médio.

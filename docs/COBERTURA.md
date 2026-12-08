@@ -23,7 +23,7 @@ Estados: DECIDIDO, ADIADO (motivo), DESCARTADO, ABERTO. O planejamento só termi
 | Empacotar a arte para o jogo final | ADIADO | decidir quando houver jogo para distribuir |
 | Build no Windows (CMake, compilador) | DECIDIDO | protótipo 1 |
 | Build no Linux e testes automáticos no GitHub | DECIDIDO | GitHub Actions: Windows + Linux + comparação de determinismo |
-| Métricas automáticas e limites | DECIDIDO | `ferramentas/metricas.py`, a cada envio |
+| Métricas automáticas e limites | DECIDIDO | `tools/metrics.py`, a cada envio |
 | Interface (menus, HUD), fontes, tradução | DECIDIDO | no código: texto (stb_truetype), `painel{}`, menus (início, pausa, fim), `textos{}` por idioma. Clay fica para quando os menus crescerem |
 | Animação de personagens | DECIDIDO | no papel: ozz-animation; só apresentação |
 | Caminhos dos inimigos (navegação) | DECIDIDO | no código (12/11/2026): Recast/Detour, mapa ao carregar; prova Win × Linux no `--impressao` |

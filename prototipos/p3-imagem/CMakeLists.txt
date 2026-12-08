@@ -4,9 +4,9 @@ project(p3_imagem C CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(RAIZ ${CMAKE_CURRENT_SOURCE_DIR}/../..)
-set(BAIXADOS ${RAIZ}/.baixados)
+set(BAIXADOS ${RAIZ}/.downloads)
 if(NOT EXISTS ${BAIXADOS}/SDL3-3.4.18)
-  message(FATAL_ERROR "Falta baixar as dependencias: python ferramentas/baixar.py (na raiz do projeto)")
+  message(FATAL_ERROR "Falta baixar as dependencias: python tools/download.py (na raiz do projeto)")
 endif()
 
 # SDL 3.4.18 (zlib), estatico. So video.cpp o inclui.
@@ -41,7 +41,7 @@ endforeach()
 add_custom_target(shaders ALL DEPENDS ${SPV})
 
 add_library(nucleo STATIC src/modelo.cpp src/foto.cpp src/video.cpp)
-target_include_directories(nucleo PUBLIC src ${RAIZ}/terceiros/cgltf-1.15 ${RAIZ}/terceiros/stb)
+target_include_directories(nucleo PUBLIC src ${RAIZ}/third_party/cgltf-1.15 ${RAIZ}/third_party/stb)
 target_link_libraries(nucleo PUBLIC SDL3::SDL3-static)
 target_compile_definitions(nucleo PUBLIC
   CLAI_PASTA_JOGO="${CMAKE_CURRENT_SOURCE_DIR}/jogo"

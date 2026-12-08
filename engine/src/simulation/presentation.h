@@ -1,0 +1,83 @@
+// Apresentacao definida na fase: luzes, ceu, paineis, sons, textos. Nao muda a partida (fica fora do estado).
+#pragma once
+#include "physics.h"
+#include <map>
+#include <string>
+#include <vector>
+
+// Luz pontual: presa a um objeto (segue ele) ou parada em x, y, z.
+struct Light {
+    std::string object;
+    Vector3 pos;
+    float color[3] = {1, 0.85f, 0.6f};
+    double range = 5, intensity = 1;
+    double edge = 0;  // 0 = esmaece aos poucos; ex. 0.2 = forte ate os ultimos 20% do alcance (disco nitido)
+    // Opcional: nome de um valor do objeto (ex.: "oleo"). Abaixo de 'reserva' a luz enfraquece; em 0, apaga.
+    std::string fuel;
+    double low_fuel = 20;
+};
+// Enfeite: peca so de desenho (sem fisica), presa a um objeto. Ex.: a lanterna na mao do faroleiro.
+struct Attachment {
+    std::string object;
+    ShapeKind shape = ShapeKind::box;
+    double size = 0.1;  // metade da aresta ou raio
+    Vector3 offset;          // posicao em relacao ao centro do objeto (nao gira com ele)
+    float color[3] = {1, 1, 1};
+    double glow = 0;     // 1 = brilha sozinho
+};
+// Farol: feixe que gira em volta do eixo vertical. Angulo vem do passo (igual em todas as maquinas).
+struct Beacon {
+    bool exists = false;
+    std::string object;
+    Vector3 pos;
+    float color[3] = {1, 0.9f, 0.6f};
+    double range = 30, intensity = 3, aperture = 0.35, yaw = 0.8, tilt = -0.12;  // radianos, rad/s
+    std::string fuel;  // como na Luz
+    double low_fuel = 20;
+};
+// Painel na tela: rotulo e barra de um valor de um objeto (ex.: o oleo da lampada). Posicao em fracao da tela.
+struct Panel {
+    std::string object, value, label;
+    double max_value = 100, x = 0.03, y = 0.04, width = 0.22;
+    float color[3] = {1, 0.8f, 0.4f};
+};
+// Receita de som, definida na fase com sound{} (o som e gerado, nao gravado). Apresentacao: nao muda a partida.
+struct SoundRecipe {
+    std::string name;
+    std::string kind = "tone";  // "tom" (nota que se apaga) ou "ruido" (mar, vento, sopro)
+    double frequency = 220, duration = 0.5, volume = 0.1, attack = 0.01;
+    double smooth = 0.5;    // ruido: 0 = chiado, perto de 1 = grave e abafado
+    bool loop = false;  // toca em laco desde o comeco da partida (ambiente)
+};
+// Ceu que muda com o tempo (ex.: amanhecer): de 'de' ate 'ate' segundos, vai do environment{} para este.
+struct EnvironmentChange {
+    bool exists = false;
+    double from = 0, to = 0;
+    float sky[3] = {0, 0, 0}, fog[3] = {0, 0, 0};
+    double ambient_light = 0, sun = 0;
+};
+struct Environment {
+    float sky[3] = {0.55f, 0.7f, 0.85f};
+    float fog[3] = {0.55f, 0.7f, 0.85f};
+    double fog_start = 0, fog_end = 0;  // fim <= inicio: sem nevoa
+    double ambient_light = 0.35, sun = 0.65;
+    EnvironmentChange change;
+};
+
+
+// Textos por chave e idioma: strings { pt = { amanheceu = "Amanheceu" }, en = { ... } }. Falta no idioma: usa o pt.
+struct Strings {
+    Strings();  // ja vem com os textos dos menus da engine (pausado, continuar...); strings{} pode trocar
+    std::string language = "pt";
+    std::map<std::string, std::map<std::string, std::string>> by_language;
+    // Texto da chave; se nao houver, a propria chave (assim rotulos escritos direto continuam valendo).
+    std::string operator()(const std::string& key) const;
+    bool has(const std::string& key) const;
+};
+
+// Menu do comeco da partida: cada opcao manda um comando do "jogador 0" no passo 0 (ex.: "jogadores 1").
+struct StartMenu {
+    bool exists = false;
+    std::string title;                                       // chave de texto
+    std::vector<std::pair<std::string, std::string>> options;  // chave de texto, comando
+};

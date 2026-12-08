@@ -38,45 +38,49 @@ jobs:
         with:
           path: |
             build
-            .baixados
+            .downloads
           # Versoes das bibliotecas baixadas na chave: biblioteca nova = compila do zero.
-          key: compilacao-${{ matrix.os }}-${{ steps.maquina.outputs.versao }}-${{ hashFiles('ferramentas/baixar.py') }}-${{ github.sha }}
-          restore-keys: compilacao-${{ matrix.os }}-${{ steps.maquina.outputs.versao }}-${{ hashFiles('ferramentas/baixar.py') }}-
+          key: compilacao-${{ matrix.os }}-${{ steps.maquina.outputs.versao }}-${{ hashFiles('tools/download.py') }}-${{ github.sha }}
+          restore-keys: compilacao-${{ matrix.os }}-${{ steps.maquina.outputs.versao }}-${{ hashFiles('tools/download.py') }}-
       - name: Dependencias (baixadas com conferencia; lavapipe no Linux vem do Mesa)
         env:
           COMPILAR_DO_ZERO: ${{ startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch' }}
         run: |
-          python ferramentas/baixar.py
-          python ferramentas/teste_datas_para_cache.py
-          python ferramentas/datas_para_cache.py build
+          python tools/download.py
+          python tools/test_cache_dates.py
+          python tools/cache_dates.py build
           if [ "$RUNNER_OS" = "Linux" ]; then sudo apt-get install -y -qq mesa-vulkan-drivers libvulkan1 libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev libxi-dev libxss-dev libxtst-dev libxkbcommon-dev libwayland-dev wayland-protocols libegl1-mesa-dev > /dev/null; fi
           # O carregador do Vulkan ignora VK_DRIVER_FILES em programa de administrador (o GitHub roda assim):
           # registra o lavapipe no registro. Esta maquina nao tem placa de video, entao ele e o unico.
-          if [ "$RUNNER_OS" = "Windows" ]; then reg add 'HKLM\SOFTWARE\Khronos\Vulkan\Drivers' //v "$(cygpath -w "$PWD/.baixados/mesa/x64/lvp_icd.x86_64.json")" //t REG_DWORD //d 0 //f; fi
-      - name: Compilar e testar cada prototipo
+          if [ "$RUNNER_OS" = "Windows" ]; then reg add 'HKLM\SOFTWARE\Khronos\Vulkan\Drivers' //v "$(cygpath -w "$PWD/.downloads/mesa/x64/lvp_icd.x86_64.json")" //t REG_DWORD //d 0 //f; fi
+      - name: Compilar e testar a engine e cada prototipo
         run: |
           for p in engine p1-conversa p2-fisica p3-imagem p4-visualizador; do
-            src=prototipos/$p; [ "$p" = engine ] && src=engine
+            # A engine usa nomes em ingles; os prototipos ficaram como eram (prova congelada).
+            src=prototipos/$p; exe_nome=testes; dif=--diferencas; imp=--impressao
+            if [ "$p" = engine ]; then src=engine; exe_nome=tests; dif=--differences; imp=--fingerprint; fi
             echo "== $p"
             cmake -S $src -B build/$p -DCMAKE_BUILD_TYPE=Release > /dev/null
             cmake --build build/$p --config Release --parallel > build/$p.log 2>&1 || { grep -iE "error" build/$p.log | head -20; exit 1; }
-            exe=build/$p/Release/testes.exe; [ -f "$exe" ] || exe=build/$p/testes
+            exe=build/$p/Release/$exe_nome.exe; [ -f "$exe" ] || exe=build/$p/$exe_nome
             "$exe"
-            case "$p" in engine|p3-*|p4-*) "$exe" --diferencas;; esac
-            case "$p" in engine|p1-*|p2-*) echo "$p $("$exe" --impressao | tr -d '\r')" >> impressao-${{ matrix.os }}.txt;; esac
+            case "$p" in engine|p3-*|p4-*) "$exe" $dif;; esac
+            case "$p" in engine|p1-*|p2-*) echo "$p $("$exe" $imp | tr -d '\r')" >> impressao-${{ matrix.os }}.txt;; esac
           done
           cat impressao-${{ matrix.os }}.txt
-          python ferramentas/datas_para_cache.py build --gravar
+          python tools/cache_dates.py build --gravar
       - name: Guardar fotos que nao conferiram
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: fotos-falhas-${{ matrix.os }}
-          path: build/*/fotos_falhas/
+          path: |
+            build/*/fotos_falhas/
+            build/*/failed_photos/
       - name: Metricas (alerta reprova; tabela na pagina do envio)
         run: |
           echo "#### ${{ matrix.os }}" >> "$GITHUB_STEP_SUMMARY"
-          python ferramentas/metricas.py --resumo "$GITHUB_STEP_SUMMARY"
+          python tools/metrics.py --resumo "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: impressao-${{ matrix.os }}

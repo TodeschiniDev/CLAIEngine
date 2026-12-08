@@ -1,0 +1,106 @@
+// Testes da partida inteira: tuning.lua, fim, textos por idioma, ceu que muda, menus.
+#include "support.h"
+#include "scene.h"
+#include "menu.h"
+#include <filesystem>
+#include <cmath>
+#include <fstream>
+
+namespace {
+
+void simulate(Game& j, const char* source) { j.scripts.run_text(source, "t.lua", j.world); }
+
+// Pasta de jogo de mentira, com ou sem tuning.lua.
+std::string game_folder(const char* name, const char* tuning) {
+    std::string p = std::string(CLAI_FAILED_PHOTOS) + "/" + name;
+    std::filesystem::create_directories(p);
+    std::ofstream(p + "/behaviors.lua") << "behavior('v', function(eu) "
+                                                "game.impulse(eu, game.tuning('VELOCIDADE'), 0, 0) end)";
+    std::ofstream(p + "/level.lua") << "ground {} sphere { name = 'a', y = 0.5, behavior = 'v' }";
+    if (tuning) std::ofstream(p + "/tuning.lua") << tuning;
+    else std::filesystem::remove(p + "/tuning.lua");
+    return p;
+}
+
+}  // namespace
+
+void tests_match() {
+    test("tuning.lua: o jogo le, e mudar muda a impressao da fase", [] {
+        Game a, b;
+        load(a, game_folder("ajustes_a", "tuning { VELOCIDADE = 1 }"));
+        load(b, game_folder("ajustes_b", "tuning { VELOCIDADE = 2 }"));
+        step_once(a), step_once(b);
+        check(b.world.physics.velocity(find_object(b.world, "a")->body).x > a.world.physics.velocity(find_object(a.world, "a")->body).x,
+               "ajuste nao chegou ao comportamento");
+        check(a.recording.level != b.recording.level, "replay nao perceberia ajustes diferentes");
+    });
+    test("ajuste com nome errado explica", [] {
+        Game j;
+        std::string e = error_of([&] {
+            load(j, game_folder("ajustes_c", "tuning { VELOCIDAD = 1 }"));
+            step_once(j);
+        });
+        check(contains(e, "ajuste 'VELOCIDADE' nao existe"), e);
+    });
+    test("game.finish: vale o primeiro, entra na foto e na impressao", [] {
+        Game j;
+        simulate(j, "behavior('f', function(eu) local p = game.step() "
+                 "if p == 3 then game.finish('amanheceu') end if p == 5 then game.finish('apagou') end end) "
+                 "ground {} box { name = 'f', y = 0.5, fixed = true, behavior = 'f' }");
+        j.world.loading = false;
+        Snapshot f = snapshot(j.world);
+        for (int i = 0; i < 8; i++) step_once(j);
+        check(j.world.state.finish == "amanheceu", "fim: " + j.world.state.finish);
+        check(contains(j.world.events.recent(3), "fim da partida: amanheceu"), j.world.events.recent(3));
+        uint64_t has_end = fingerprint(j.world);
+        restore(j.world, f);
+        check(j.world.state.finish.empty() && fingerprint(j.world) != has_end, "restaurar nao desfez o fim");
+    });
+    test("textos por idioma: cai no portugues, depois na chave", [] {
+        Game j;
+        simulate(j, "strings { pt = { a = 'Amanheceu', b = 'Só pt' }, en = { a = 'Dawn' } }");
+        j.world.strings.language = "en";
+        check(j.world.strings("a") == "Dawn" && j.world.strings("b") == "Só pt" && j.world.strings("c") == "c", "traducao");
+        check(j.world.strings.has("b") && !j.world.strings.has("c"), "tem()");
+    });
+    test("ceu muda com o tempo e luz de objeto sumido apaga", [] {
+        Game j;
+        simulate(j, "environment { sky = { 0, 0, 0 }, ambient = 0 } change_environment { from = 1, to = 3, sky = { 1, 0.5, 0 }, "
+                 "ambient = 0.4 } ground {} sphere { name = 'l', y = 1 } light { object = 'l' } light { x = 1 }");
+        j.world.loading = false;
+        check(build_lighting(j.world).sky[0] == 0 && build_lighting(j.world).point_count == 2, "comeco");
+        j.world.state.step = 120;  // 2 s: metade
+        Lighting l = build_lighting(j.world);
+        check(std::fabs(l.sky[0] - 0.5f) < 1e-5f && std::fabs(l.ambient_light - 0.2f) < 1e-5f, "metade: " + num(l.sky[0]));
+        j.world.state.step = 600;
+        check(build_lighting(j.world).sky[1] == 0.5f, "finish");
+        j.world.to_destroy.push_back("l");
+        apply_requests(j.world);
+        check(build_lighting(j.world).point_count == 1, "luz do objeto sumido continuou acesa");
+    });
+    test("menus: inicio, pausa e fim pelos controles", [] {
+        Game j;
+        simulate(j, "start_menu { title = 'titulo', options = { { 'um', 'jogadores 1' }, { 'dois', 'jogadores 2' } } }");
+        Menus m;
+        m.show_start(j.world.start_menu);
+        check(m.describe(j.world.strings) == "titulo: [um] dois Sair", m.describe(j.world.strings));
+        Controls c;
+        c.menu_down = true;
+        m.handle(c);
+        c = Controls{}, c.confirm = true;
+        check(m.handle(c) == "play jogadores 2" && !m.is_open(), "escolha do inicio");
+        m.show_pause();
+        c = Controls{}, c.menu_up = true;
+        m.handle(c);  // volta do primeiro para o ultimo
+        check(m.describe(j.world.strings) == "Pausado: Continuar Recomeçar [Sair]", m.describe(j.world.strings));
+        c = Controls{}, c.toggle_pause = true;
+        check(m.handle(c) == "resume" && !m.is_open(), "pausa nao fechou com a mesma tecla");
+        m.show_finish("amanheceu");
+        check(m.choose(1) == "start_menu", "fim: play de novo");
+        Font f;
+        f.load(CLAI_FONT);
+        m.show_finish("amanheceu");
+        Overlay t = m.draw(j.world.strings, f, 640, 400);
+        check(t.strings.size() == 3 && t.strings[1].text == "> Jogar de novo <", "desenho do menu");
+    });
+}

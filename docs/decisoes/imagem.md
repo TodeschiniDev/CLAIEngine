@@ -10,7 +10,7 @@ Provado no protótipo 3 (11/11/2026, `prototipos/p3-imagem/`).
 - Modelos 3D em glTF 2.0 (cgltf 1.15): todas as malhas da cena na posição do mundo; cor por vértice ou do material. Erros explicam o que falta. Modelo de teste gerado por script (arte própria).
 - Recarregar sem fechar: o jogo vigia a data dos arquivos (modelo e shaders) a cada meio segundo. Testado com a janela aberta.
 - Armadilhas achadas: o carregador do Vulkan no Windows não aceita `/` no caminho; ignora `VK_DRIVER_FILES` em programa de administrador (no GitHub o lavapipe é registrado no registro do Windows); o nome do arquivo do lavapipe muda entre distribuições Linux.
-- Dependências grandes (SDL3 16 MB, Mesa 66 MB, glslang) fora do git: `ferramentas/baixar.py` baixa e confere a assinatura. As pequenas (cgltf, stb) ficam em `terceiros/`. Custo: baixo.
+- Dependências grandes (SDL3 16 MB, Mesa 66 MB, glslang) fora do git: `tools/download.py` baixa e confere a assinatura. As pequenas (cgltf, stb) ficam em `third_party/`. Custo: baixo.
 - Ainda não decidido: empacotar a arte para o jogo final (formato compacto, texturas). Fica para quando houver jogo para distribuir.
 
 ## Enfeites, brilho e borda da luz (12/11/2026, pedido do dono: a lanterna precisava "fazer sentido")

@@ -1,0 +1,94 @@
+#pragma once
+#include "presentation.h"
+#include "physics.h"
+#include "navigation.h"
+#include "event_log.h"
+#include "rng.h"
+#include <cstdint>
+#include <map>
+#include <string>
+#include <vector>
+
+// Valor guardado num objeto pelos comportamentos (numero ou texto). Faz parte do estado.
+struct Value {
+    bool text = false;
+    double number = 0;
+    std::string str;
+};
+
+struct Object {
+    std::string name;
+    uint32_t body = 0;          // componente de fisica (numero do corpo no Jolt)
+    double half_height = 0;
+    std::string behavior;   // nome do comportamento em Lua; vazio = nenhum
+    ShapeKind shape = ShapeKind::box;  // para desenhar e para recriar o corpo
+    float color[3] = {0.8f, 0.8f, 0.8f};
+    bool movable = true;
+    Vector3 origin;                 // onde nasceu (recriar corpos parados ao restaurar)
+    std::map<std::string, Value> values;  // game.value / game.set (ordem fixa: por nome)
+};
+
+// Entrada de um jogador, valida em um passo. Junto com a semente, e o que decide a partida.
+struct InputEntry {
+    uint64_t step = 0;
+    int player = 1;
+    std::string command;  // ex.: "pular", "move 1 0"
+};
+
+// Estado do jogo fora da fisica. Copiavel por atribuicao.
+struct State {
+    uint64_t step = 0;
+    Rng rng;
+    std::vector<Object> objects;   // ordem fixa: e nela que tudo e processado
+    std::vector<InputEntry> inputs;  // so as do passo em andamento
+    // Numeros dos corpos da fisica: escolhidos aqui (e nao pelo Jolt) para a foto recriar os mesmos.
+    uint32_t next_body = 0;
+    std::vector<uint32_t> free_bodies;
+    uint64_t created = 0;  // para dar nome a objeto criado sem nome
+    std::string finish;       // game.finish(chave): a partida acabou (ex.: "amanheceu"); vazio = em andamento
+};
+
+struct World {
+    State state;
+    PhysicsWorld physics;
+    EventLog events;  // fora do estado: nao afeta a simulacao
+    Environment environment;
+    std::vector<Light> lights;
+    Beacon beacon;
+    std::vector<Panel> panels;
+    std::vector<Attachment> attachments;
+    // Numeros do jogo que o dono muda sem programar (tuning.lua). Fixos durante a partida.
+    std::map<std::string, Value> tuning;
+    Strings strings;
+    StartMenu start_menu;
+    std::vector<SoundRecipe> sound_recipes;
+    std::vector<std::string> pending_sounds;                      // game.sound(): a aplicacao toca e limpa
+    std::vector<std::pair<uint64_t, std::string>> played_sounds;  // ultimos 50 (passo, nome), para a conversa
+    // Mapa de caminhos: feito ao fim do carregamento, com os objetos parados (nao muda depois).
+    NavConfig nav_config;
+    Navigation navigation;
+    bool loading = true;  // fase sendo carregada: box{} e sphere{} criam na hora
+    // Pedidos feitos pelos comportamentos durante o passo; valem no fim dele, nesta ordem.
+    std::vector<Object> to_create;
+    std::vector<std::string> to_destroy;
+};
+
+// Foto do mundo inteiro: estado + bytes da fisica.
+struct Snapshot {
+    State state;
+    std::string physics;
+};
+
+constexpr double STEP_SECONDS = 1.0 / 60.0;
+
+Snapshot snapshot(const World& m);
+void restore(World& m, const Snapshot& f);
+uint64_t fingerprint(const World& m);  // resume o mundo inteiro num numero
+Object* find_object(World& m, const std::string& name);
+
+// Cria o objeto (e o corpo dele) agora. Use durante o carregamento; na partida, via a_criar.
+void add_object(World& m, Object o);
+// Faz o mapa de caminhos, se a fase pediu navigation{}. Erro vira excecao.
+void build_navigation(World& m);
+// Aplica os pedidos do passo: primeiro destruir, depois criar, na ordem em que foram feitos.
+void apply_requests(World& m);
