@@ -1,4 +1,5 @@
 #include "editor_ui.h"
+#include "editor_ui_layout.h"
 #include "imgui.h"
 #include <algorithm>
 #include <cctype>
@@ -45,9 +46,8 @@ void selected_panel(Editor& e, std::vector<std::string>& commands) {
         commands.push_back("recollide " + p->archetype);
 }
 
-void place_panel(Editor& e, const World& w, std::vector<std::string>& commands) {
+void place_panel(Editor& e, std::vector<std::string>& commands) {
     static char filter[64] = "";
-    ImGui::Text("Colocar: %s", e.place_archetype.c_str());
     ImGui::InputTextWithHint("##busca", "buscar (ex.: wall door)", filter, sizeof filter);
     // Every word typed must be in the name (any case).
     auto lower = [](std::string s) {
@@ -62,7 +62,7 @@ void place_panel(Editor& e, const World& w, std::vector<std::string>& commands) 
         } else {
             word += c;
         }
-    if (ImGui::BeginListBox("##pecas", {-1, 180})) {
+    if (ImGui::BeginListBox("##pecas", {-1, -ImGui::GetFrameHeightWithSpacing()})) {
         for (const std::string& name : e.catalog) {
             const std::string low = lower(name);
             if (!std::all_of(words.begin(), words.end(), [&](const std::string& word) { return low.find(word) != std::string::npos; }))
@@ -71,19 +71,8 @@ void place_panel(Editor& e, const World& w, std::vector<std::string>& commands) 
         }
         ImGui::EndListBox();
     }
-    (void)w;
-    ImGui::Checkbox("Clique no chao coloca", &e.click_places);
-    ImGui::Checkbox("Grade (G)", &e.grid);
-    if (e.grid) {
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(60);
-        ImGui::DragFloat("m", &e.grid_step, 0.05f, 0.25f, 8, "%.2f");
-        ImGui::SameLine();
-        ImGui::SetNextItemWidth(60);
-        ImGui::DragFloat("andar", &e.floor_step, 0.05f, 0.5f, 10, "%.2f");
-    }
     ImGui::BeginDisabled(!e.center_hit || e.place_archetype.empty());
-    if (ImGui::Button("Colocar no centro da tela")) commands.push_back(e.place_command(e.center[0], e.center[1], e.center[2]));
+    if (ImGui::Button("Colocar no centro da tela", {-1, 0})) commands.push_back(e.place_command(e.center[0], e.center[1], e.center[2]));
     ImGui::EndDisabled();
 }
 
@@ -118,64 +107,94 @@ void archetype_panel(World& w, std::vector<std::string>& commands) {
     }
 }
 
-void terrain_panel(Editor& e) {
-    static const char* const NAMES[] = {"Desligado", "Levantar", "Abaixar", "Suavizar", "Aplainar"};
-    for (int i = 0; i < 5; i++) {
-        if (i) ImGui::SameLine();
-        if (ImGui::RadioButton(NAMES[i], e.brush == i)) e.brush = Editor::Brush(i), e.road_tool = e.road_tool && i == 0;
-    }
-    ImGui::SliderFloat("raio (m)", &e.brush_radius, 1, 30, "%.1f");
-    ImGui::SliderFloat("forca", &e.brush_strength, 0.1f, 5, "%.1f");
-    ImGui::TextWrapped("Com um pincel escolhido, o botao esquerdo esculpe (cada pincelada desfaz de uma vez). "
-                        "Aplainar: deixa na altura onde a pincelada comecou. Salvo em game/terrain/.");
+enum class Tool { pick, place, brush, road };
+const char* const TOOL_NAMES[] = {"Escolher", "Colocar", "Pincel", "Estrada"};
+const char* const TOOL_TIPS[] = {
+    "Clique numa peca: escolhe. Arrastar: move. Q/E: gira. PageUp/PageDown: sobe/desce um andar. Ctrl+D: copia ao lado. Delete: apaga.",
+    "Clique no chao: poe a peca escolhida em Pecas. Clique numa peca: escolhe ela (como em Escolher).",
+    "Segure o botao esquerdo no chao: pinta o terreno. Tipo, raio e forca em Propriedades. Ctrl+Z desfaz a pincelada.",
+    "Clique no chao: poe ponto no fim da estrada escolhida (ou comeca uma). Arrastar ponto: move. Pontas brancas: curva. Delete: tira o ponto."};
+
+Tool tool_of(const Editor& e) {
+    return e.road_tool ? Tool::road : e.brush != Editor::none ? Tool::brush : e.click_places ? Tool::place : Tool::pick;
 }
 
-void road_panel(Editor& e, std::vector<std::string>& commands) {
-    if (ImGui::Checkbox("Desenhar estradas", &e.road_tool) && e.road_tool) e.brush = Editor::none;
-    static const char* const KINDS[] = {"street", "highway", "dirt"}, *const NAMES[] = {"Rua", "Rodovia", "Terra"};
-    static const float WIDTHS[] = {8, 10, 5};
-    for (int i = 0; i < 3; i++) {
+void set_tool(Editor& e, Tool t) {
+    e.road_tool = t == Tool::road;
+    e.click_places = t == Tool::place;
+    if (t != Tool::brush) e.brush = Editor::none;
+    else if (e.brush == Editor::none) e.brush = Editor::raise;
+}
+
+void toolbar(Editor& e, const World& w, std::vector<std::string>& commands) {
+    const int count = w.terrain.enabled ? 4 : 2;
+    const Tool now = tool_of(e);
+    for (int i = 0; i < count; i++) {  // keys 1..4 too
+        if (!ImGui::GetIO().WantTextInput && ImGui::IsKeyPressed(ImGuiKey(ImGuiKey_1 + i), false)) set_tool(e, Tool(i));
         if (i) ImGui::SameLine();
-        if (ImGui::RadioButton(NAMES[i], e.road_kind == KINDS[i])) e.road_kind = KINDS[i], e.road_width = WIDTHS[i];
+        const bool on = now == Tool(i);
+        if (on) ImGui::PushStyleColor(ImGuiCol_Button, ImVec4{0.85f, 0.62f, 0.1f, 1});  // yellow = the tool in use
+        const std::string label = std::to_string(i + 1) + " " + TOOL_NAMES[i];
+        if (ImGui::Button(label.c_str())) set_tool(e, Tool(i));
+        if (on) ImGui::PopStyleColor();
+        ImGui::SetItemTooltip("%s", TOOL_TIPS[i]);
     }
-    ImGui::SliderFloat("largura (m)", &e.road_width, 3, 20, "%.1f");
-    if (const Road* r = e.edits.road(e.road)) {
-        ImGui::Text("%s: %zu pontos, ponto escolhido %d", r->name.c_str(), r->points.size(), e.road_point + 1);
-        char b[64];
-        std::snprintf(b, sizeof b, " %.2f", e.road_width);
-        if (ImGui::Button("Aplicar tipo e largura")) commands.push_back("road_set " + r->name + " " + e.road_kind + b);
+    ImGui::SameLine(0, 30);
+    ImGui::BeginDisabled(!e.edits.can_undo());
+    if (ImGui::Button("< Desfazer")) commands.push_back("undo");
+    ImGui::SetItemTooltip("Ctrl+Z");
+    ImGui::EndDisabled();
+    ImGui::SameLine();
+    ImGui::BeginDisabled(!e.edits.can_redo());
+    if (ImGui::Button("Refazer >")) commands.push_back("redo");
+    ImGui::SetItemTooltip("Ctrl+Y");
+    ImGui::EndDisabled();
+    ImGui::SameLine(0, 30);
+    ImGui::Checkbox("Grade", &e.grid);
+    ImGui::SetItemTooltip("G liga/desliga. Pecas e pontos caem na grade; giro de 90 graus.");
+    if (e.grid) {
         ImGui::SameLine();
-        if (ImGui::Button("Curva automatica no ponto") && e.road_point >= 0)
-            commands.push_back("road_handle " + r->name + " " + std::to_string(e.road_point) + " auto");
-        if (ImGui::Button("Nova estrada (proximo clique)")) e.road.clear(), e.road_point = -1;
+        ImGui::SetNextItemWidth(70 * ImGui::GetStyle().FontScaleMain);
+        ImGui::DragFloat("##passo", &e.grid_step, 0.05f, 0.25f, 8, "%.2f m");
+        ImGui::SetItemTooltip("Tamanho da grade");
         ImGui::SameLine();
-        if (ImGui::Button("Apagar estrada")) commands.push_back("road_delete " + r->name);
+        ImGui::SetNextItemWidth(70 * ImGui::GetStyle().FontScaleMain);
+        ImGui::DragFloat("##andar", &e.floor_step, 0.05f, 0.5f, 10, "andar %.2f m");
+        ImGui::SetItemTooltip("Altura de um andar (PageUp / PageDown)");
     }
-    ImGui::TextWrapped("Clique no chao: poe um ponto no fim da estrada escolhida (ou comeca uma). Arrastar um ponto o move; "
-                       "arrastar as pontas brancas muda a curva. Delete tira o ponto escolhido. Salvo em game/roads/.");
+}
+
+void help(const Editor& e) {
+    ImGui::TextColored({1, 0.78f, 0.15f, 1}, "%s:", TOOL_NAMES[int(tool_of(e))]);
+    ImGui::SameLine();
+    ImGui::TextWrapped("%s", TOOL_TIPS[int(tool_of(e))]);
+    ImGui::TextDisabled("Camera: botao direito + mouse olha; WASD anda; botao direito + Q/E desce/sobe; Shift rapido; roda aproxima.");
+    if (!e.message.empty()) ImGui::TextWrapped("> %s", e.message.c_str());
 }
 
 }  // namespace
 
 void editor_ui(Editor& e, World& w, std::vector<std::string>& commands) {
-    ImGui::SetNextWindowPos({10, 10}, ImGuiCond_FirstUseEver);
-    ImGui::SetNextWindowSize({380, 0}, ImGuiCond_FirstUseEver);
-    ImGui::Begin("Editor (Tab sai)");
-    ImGui::TextWrapped("Botao direito + mouse: mira. W: vai para onde mira (S volta, A/D lados). Espaco / Shift: sobe / desce. Roda: aproxima. Clique: escolhe. "
-                       "Arrastar: move. Q/E: gira. Ctrl+Z / Ctrl+Y: desfaz / refaz.");
-    ImGui::BeginDisabled(!e.edits.can_undo());
-    if (ImGui::Button("Desfazer")) commands.push_back("undo");
-    ImGui::EndDisabled();
-    ImGui::SameLine();
-    ImGui::BeginDisabled(!e.edits.can_redo());
-    if (ImGui::Button("Refazer")) commands.push_back("redo");
-    ImGui::EndDisabled();
-    if (!e.message.empty()) ImGui::TextWrapped("%s", e.message.c_str());
-    if (ImGui::CollapsingHeader("Objeto escolhido", ImGuiTreeNodeFlags_DefaultOpen)) selected_panel(e, commands);
-    if (ImGui::CollapsingHeader("Colocar", ImGuiTreeNodeFlags_DefaultOpen)) place_panel(e, w, commands);
-    if (w.terrain.enabled && ImGui::CollapsingHeader("Terreno (pincel)")) terrain_panel(e);
-    if (w.terrain.enabled && ImGui::CollapsingHeader("Estradas")) road_panel(e, commands);
-    if (ImGui::CollapsingHeader("Arquetipos (so a aparencia, vale na hora)")) archetype_panel(w, commands);
-    ImGui::TextDisabled("Tudo e salvo sozinho em game/placed.lua.");
-    ImGui::End();
+    static bool shown[PANEL_COUNT] = {true, true, true, true, true}, hidden = false;
+    if (!ImGui::GetIO().WantTextInput && ImGui::IsKeyPressed(ImGuiKey_F1, false)) hidden = !hidden;
+    if (hidden) return;
+    layout_frame(shown);
+    if (shown[0] && ImGui::Begin(PANEL_NAMES[0], &shown[0])) toolbar(e, w, commands);
+    if (shown[0]) ImGui::End();
+    if (shown[1] && ImGui::Begin(PANEL_NAMES[1], &shown[1])) place_panel(e, commands);
+    if (shown[1]) ImGui::End();
+    if (shown[2] && ImGui::Begin(PANEL_NAMES[2], &shown[2])) {
+        const Tool t = tool_of(e);
+        if (t == Tool::brush) terrain_panel(e);
+        else if (t == Tool::road) road_panel(e, commands);
+        else selected_panel(e, commands);
+    }
+    if (shown[2]) ImGui::End();
+    if (shown[3] && ImGui::Begin(PANEL_NAMES[3], &shown[3])) {
+        ImGui::TextDisabled("So a aparencia; vale na hora.");
+        archetype_panel(w, commands);
+    }
+    if (shown[3]) ImGui::End();
+    if (shown[4] && ImGui::Begin(PANEL_NAMES[4], &shown[4])) help(e);
+    if (shown[4]) ImGui::End();
 }

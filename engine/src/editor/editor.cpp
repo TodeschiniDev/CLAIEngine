@@ -83,9 +83,9 @@ std::string Editor::pick(const World& w, const float from[3], const float dir[3]
 std::vector<std::string> Editor::input(const World& w, View& view, const Controls& c, float dt, int width, int height) {
     std::vector<std::string> out;
     if (width <= 0 || height <= 0) return out;
-    // Flying camera. Right button held: looks around (the eye stays, what it looks at turns). W/S go where it
-    // looks (up and down too), A/D to the sides, Space / Shift straight up / down; faster when far. Wheel: how
-    // far the eye is from the point it turns around.
+    // Flying camera (as in Unity). Right button held: looks around (the eye stays, what it looks at turns), and
+    // Q / E go straight down / up. W/S go where it looks (up and down too), A/D to the sides; faster when far,
+    // and with Shift. Wheel: how far the eye is from the point it turns around.
     float eye[3];
     view.eye(eye);
     if (c.mouse_right) {
@@ -97,9 +97,9 @@ std::vector<std::string> Editor::input(const World& w, View& view, const Control
     const float ct = std::cos(view.tilt), ahead_dir[3] = {-ct * std::sin(view.yaw), -std::sin(view.tilt), -ct * std::cos(view.yaw)};
     const float right_dir[3] = {std::cos(view.yaw), 0, -std::sin(view.yaw)};
     const PlayerInput& keys = c.player[0];
-    const float speed = (4 + view.distance) * dt;
+    const float speed = (4 + view.distance) * dt * (c.fast ? 3.0f : 1.0f);
     const float ahead = float(keys.forward) - float(keys.backward), side = float(keys.right) - float(keys.left);
-    const float up = float(c.fly_up) - float(c.fly_down);
+    const float up = c.mouse_right ? float(c.turn_right) - float(c.turn_left) : 0.0f;
     for (int i = 0; i < 3; i++) eye[i] += (ahead_dir[i] * ahead + right_dir[i] * side) * speed;
     eye[1] += up * speed;
     const float ground = w.terrain.enabled ? float(terrain_height(w.terrain, eye[0], eye[2])) : 0;
@@ -129,7 +129,7 @@ std::vector<std::string> Editor::input(const World& w, View& view, const Control
         dragging = false;
     }
     if (const Placement* p = road_tool ? nullptr : edits.find(selected)) {
-        if (c.rotate_left || c.rotate_right) {
+        if (!c.mouse_right && (c.rotate_left || c.rotate_right)) {
             const float step = grid ? 90.0f : 15.0f, yaw = float(p->yaw) + (c.rotate_left ? step : -step);
             out.push_back("turn " + selected + " " + fixed(std::round(yaw / step) * step));
         }

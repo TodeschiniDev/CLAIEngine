@@ -18,6 +18,7 @@ Controls Video::controls() {
     while (SDL_PollEvent(&e)) {
         if (d->layer) d->layer->event(&e);
         if (e.type == SDL_EVENT_QUIT) c.close = true;
+        if (e.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED && e.window.windowID == SDL_GetWindowID(d->window)) c.close = true;
         if (!ui_mouse) {
             if (e.type == SDL_EVENT_MOUSE_WHEEL) c.wheel += e.wheel.y;
             if (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN && e.button.button == SDL_BUTTON_LEFT) c.mouse_left_down = true;
@@ -113,7 +114,6 @@ Controls Video::controls() {
         j2.forward = t[SDL_SCANCODE_UP], j2.backward = t[SDL_SCANCODE_DOWN], j2.left = t[SDL_SCANCODE_LEFT], j2.right = t[SDL_SCANCODE_RIGHT];
     }
     c.turn_left = t[SDL_SCANCODE_Q], c.turn_right = t[SDL_SCANCODE_E];
-    if (!(d->layer && d->layer->wants_keyboard()))
-        c.fly_up = t[SDL_SCANCODE_SPACE], c.fly_down = t[SDL_SCANCODE_LSHIFT] || t[SDL_SCANCODE_RSHIFT];
+    c.fast = t[SDL_SCANCODE_LSHIFT] || t[SDL_SCANCODE_RSHIFT];
     return c;
 }

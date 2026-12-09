@@ -16,7 +16,7 @@ endif()
 set(CLAI_RAIZ ${CMAKE_CURRENT_SOURCE_DIR}/..)
 set(THIRD_PARTY ${CLAI_RAIZ}/third_party)
 set(DOWNLOADS ${CLAI_RAIZ}/.downloads)
-if(NOT EXISTS ${DOWNLOADS}/SDL3-3.4.18 OR NOT EXISTS ${DOWNLOADS}/imgui-1.93.0)
+if(NOT EXISTS ${DOWNLOADS}/SDL3-3.4.18 OR NOT EXISTS ${DOWNLOADS}/imgui-1.93.0-docking)
   message(FATAL_ERROR "Falta baixar as dependencias: python ${CLAI_RAIZ}/tools/download.py")
 endif()
 
@@ -93,7 +93,7 @@ endforeach()
 add_custom_target(claie_shaders ALL DEPENDS ${SPV})
 
 # Dear ImGui (MIT, baixado): paineis do editor. Fica numa biblioteca a parte; so src/editor o ve.
-set(IMGUI ${DOWNLOADS}/imgui-1.93.0/imgui-1.93.0)
+set(IMGUI ${DOWNLOADS}/imgui-1.93.0-docking/imgui-1.93.0-docking)
 add_library(claie_imgui STATIC ${IMGUI}/imgui.cpp ${IMGUI}/imgui_draw.cpp ${IMGUI}/imgui_tables.cpp
   ${IMGUI}/imgui_widgets.cpp ${IMGUI}/backends/imgui_impl_sdl3.cpp ${IMGUI}/backends/imgui_impl_sdlgpu3.cpp)
 target_include_directories(claie_imgui PUBLIC ${IMGUI} ${IMGUI}/backends)

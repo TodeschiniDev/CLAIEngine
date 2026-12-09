@@ -18,7 +18,7 @@ Uma linha por decisão, com o custo de voltar atrás; detalhes em `docs/decisoes
 - Fronteira: objeto como número, funções `game.*`, comportamentos por nome. Médio.
 
 ## Determinismo e física — `decisoes/determinismo.md`
-- Valores nos objetos (`game.value`/`game.set`, número ou texto): fazem parte do estado, da foto e da impressão; é onde o Lua guarda o que precisa lembrar. Médio.
+- Valores nos objetos (`game.value`/`game.set`, número ou texto): parte do estado; é onde o Lua guarda o que precisa lembrar. Médio.
 - Matemática própria (seno, exp, potência...) no C++ e no Lua; sem fusão de contas de ponto flutuante. Médio.
 - Jolt 5.6.0 determinístico, visto só por `physics.cpp`; foto = estado + estado do Jolt. Alto.
 - Criar/destruir em jogo: pedidos valem no fim do passo; corpos numerados pela engine; restaurar recria a física. Alto.
@@ -67,13 +67,14 @@ Uma linha por decisão, com o custo de voltar atrás; detalhes em `docs/decisoes
 ## Editor — `decisoes/editor.md`
 - Dentro da janela do jogo (Tab), só no PC de desenvolvimento; escreve `game/placed.lua`; tudo é comando de texto, com desfazer. Baixo.
 - Relevo: regras + pincel; estradas (`estradas.md`); prédio como marca a fazer. Médio.
+- Interface (`editor-interface.md`): layout livre salvo por pessoa; atalhos do Unity. Baixo.
 
 ## Fatia jogável 1 — `decisoes/fatia-1.md`
 - Área urbana pequena; zumbis e inimigos armados; 8 etapas (nova ordem 09/12/2026), cada uma testada jogando. Baixo.
 - Etapa 1 (v0.9.4): `kit{}`, textura por material, sombras; colisão por caixas do modelo, em arquivo no git. Médio.
 
 ## Prédios, interiores e luz — `decisoes/predios.md`
-- Gerador de prédios no editor sobre kit modular com curvas e recuos; decalques; mundo menor com muitos interiores, montados pela história do morador; gera uma vez e o dono retoca. Alto.
+- Gerador de prédios sobre kit modular com curvas; decalques; mundo menor com muitos interiores, pela história do morador; gera uma vez, o dono retoca. Alto.
 - Luz pré-calculada em camadas, com ciclo de dia e noite contínuo. Alto.
 - Engine para uma pessoa e para equipes: conteúdo por área, arquivos gerados fora do git. Médio.
 

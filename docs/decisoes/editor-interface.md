@@ -1,0 +1,13 @@
+# Interface do editor (padrões)
+
+Decidido com o dono em 09/12/2026. Toda ferramenta nova segue isto. Feito na `v0.9.9` (parte A).
+
+- **Layout livre:** Dear ImGui na versão "docking" (mesmo autor, MIT). Painéis presos às bordas, em abas ou soltos, inclusive fora da janela (outro monitor). O meio é o jogo.
+- **Padrão:** Ferramentas em cima, Peças à esquerda, Propriedades e Arquétipos à direita, Ajuda embaixo. "Layout > Voltar ao padrão" refaz.
+- **Cada pessoa com o seu:** o layout fica no computador (`%APPDATA%/CLAIEngine/editor/layout.ini`), fora do jogo e do git. Layouts com nome em `layouts/`; tamanho dos painéis (escala) em `scale.txt`.
+- **Uma ferramenta de cada vez** (teclas 1 a 4): Escolher, Colocar, Pincel, Estrada. Propriedades mostra o que vale para a ferramenta ativa; Ajuda diz o que o mouse faz agora e mostra a última mensagem. F1 esconde os painéis.
+- **Atalhos do Unity** onde não houver conflito. Câmera: botão direito + mouse olha; WASD anda; botão direito + Q/E desce/sobe; Shift mais rápido; roda aproxima. Sem o botão direito, Q/E giram a peça.
+- **Cores com significado**, iguais no painel e no mundo: amarelo = escolhido/ativo, azul = onde vai cair, verde = colisão, laranja = estrada e pincel, vermelho = apagar.
+- **Texto curto:** o botão diz pouco; a explicação vai na dica (parar o mouse em cima). Números com unidade.
+- **Fora da janela:** fechar a janela principal fecha o jogo, mesmo com painéis soltos.
+- **A fazer:** B = miniaturas das peças (foto tirada pela engine, fora do git) e ícones (fonte gratuita, a baixar); C = setas no mundo para mover e girar, e lista do que foi colocado (como a Hierarchy).

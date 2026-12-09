@@ -39,12 +39,12 @@ Direção do dono: lutar, atirar, dirigir, explorar num mundo aberto de porte m�
 
 | Área | Estado | Resumo |
 |---|---|---|
-| Nomes em inglês no código | DECIDIDO | feito em 07/12/2026 (engine `v0.6`); comentários e mensagens conforme os arquivos forem mexidos |
+| Nomes em inglês no código | DECIDIDO | feito em 07/12/2026 (`v0.6`); comentários conforme os arquivos forem mexidos |
 | Medidas padrão e arquétipos (blocagem → asset final) | DECIDIDO | 1 unidade = 1 m; `archetype{}` e `kit{}` trocam a blocagem pelo modelo, com texturas |
 | Ferramentas como comandos de texto + editor visual | DECIDIDO | `decisoes/editor.md`; terreno com marcas planejado |
 | Caminho dos assets (formatos, importação, onde guardar, licença de cada um) | DECIDIDO | FBX e .glb fora do git; sem o asset, blocagem; origem em `docs/assets.md` |
 | Máquina-alvo e orçamento de desempenho | DECIDIDO | Steam Deck; buscar o máximo, nunca abaixo de 30 quadros (33 ms); testes de desempenho no p5 |
-| Robôs que jogam (testes de jogabilidade) | DECIDIDO | `robot{}` com roteiro, comandos na fila (p5); mais tipos de robô quando um marco pedir |
+| Robôs que jogam (testes de jogabilidade) | DECIDIDO | `robot{}` com roteiro e comandos na fila; mais tipos quando um marco pedir |
 | Mundo em pedaços, terreno, coordenadas longe da origem | DECIDIDO | p5: pedaços ao andar, determinístico Win × Linux; até ~4 km sem mudar a origem |
 | Desenho para terceira pessoa (materiais, sombras, muitos objetos, distância) | ABERTO | lotes, corte, texturas, sombras; falta medir a área urbana |
 | Prédios, interiores, luz com ciclo de dia | ABERTO | plano em `decisoes/predios.md` (etapas 3 a 5 da fatia) |

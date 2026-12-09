@@ -1,8 +1,10 @@
 #include "editor_panel.h"
+#include "editor_ui_layout.h"
 #include "imgui.h"
 #include "imgui_impl_sdl3.h"
 #include "imgui_impl_sdlgpu3.h"
 #include <SDL3/SDL.h>
+#include <string>
 
 namespace {
 
@@ -14,10 +16,11 @@ public:
         IMGUI_CHECKVERSION();
         ImGui::CreateContext();
         ImGuiIO& io = ImGui::GetIO();
-        io.IniFilename = nullptr;  // no imgui.ini next to the game
-        ImGui::StyleColorsDark();
-        ImGui::GetStyle().FontScaleMain = 1.3f;
-        ImGui::GetStyle().ScaleAllSizes(1.3f);
+        // Panels dock to the edges or go loose, even out of the window (another monitor). Where they are is saved
+        // on this computer (not next to the game, not in git): each person keeps their own.
+        io.ConfigFlags |= ImGuiConfigFlags_DockingEnable | ImGuiConfigFlags_ViewportsEnable;
+        ini = std::string(editor_settings_folder()) + "layout.ini";
+        io.IniFilename = ini.c_str();
         ImGui_ImplSDL3_InitForSDLGPU(window);
         ImGui_ImplSDLGPU3_InitInfo info;
         info.Device = device;
@@ -36,6 +39,7 @@ public:
         auto* cmd = static_cast<SDL_GPUCommandBuffer*>(command_buffer);
         ImGui_ImplSDLGPU3_NewFrame();
         ImGui_ImplSDL3_NewFrame();
+        layout_before_frame();
         ImGui::NewFrame();
         ui();
         ImGui::Render();
@@ -47,14 +51,29 @@ public:
         SDL_GPURenderPass* pass = SDL_BeginGPURenderPass(cmd, &color, 1, nullptr);
         ImGui_ImplSDLGPU3_RenderDrawData(data, cmd, pass);
         SDL_EndGPURenderPass(pass);
+        if (ImGui::GetIO().ConfigFlags & ImGuiConfigFlags_ViewportsEnable)  // panels out of the window
+            ImGui::UpdatePlatformWindows(), ImGui::RenderPlatformWindowsDefault();
     }
 
 private:
     std::function<void()> ui;
+    std::string ini;
 };
 
 }  // namespace
 
 std::unique_ptr<FrameLayer> make_editor_layer(Video& video, std::function<void()> ui) {
     return std::make_unique<ImGuiLayer>(video, std::move(ui));
+}
+
+const char* editor_settings_folder() {
+    static std::string folder;
+    if (folder.empty()) {
+        char* p = SDL_GetPrefPath("CLAIEngine", "editor");
+        folder = p ? p : "./";
+        SDL_free(p);
+        for (char& c : folder)
+            if (c == '\\') c = '/';
+    }
+    return folder.c_str();
 }

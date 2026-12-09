@@ -87,7 +87,7 @@ struct Controls {
     // Mouse in window pixels and the editor's keys (Tab, Ctrl+Z, Ctrl+Y, Delete, Q/E pressed).
     float mouse_x = 0, mouse_y = 0;
     bool mouse_left = false, mouse_left_down = false, mouse_left_up = false, mouse_right = false;
-    bool fly_up = false, fly_down = false;  // Space, Shift (held): the editor's camera goes up / down
+    bool fast = false;  // Shift (held): the editor's camera goes faster
     bool duplicate = false;  // Ctrl+D (the editor)
     bool edit_toggle = false, undo = false, redo = false, erase = false, rotate_left = false, rotate_right = false;
     bool grid_toggle = false, raise = false, lower = false;  // G, Page Up, Page Down (the editor)
