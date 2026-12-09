@@ -183,8 +183,11 @@ void tests_editor() {
         };
         block(0, 0, 0, 0.8f, 3, 0.1f), block(1.6f, 0, 0, 2, 3, 0.1f), block(0.8f, 2.2f, 0, 1.6f, 3, 0.1f);
         block(0.3f, 1, 0.1f, 0.35f, 1.05f, 0.15f);  // a handle: too small to count
+        block(0, 0.38f, 0.1f, 0.8f, 0.43f, 0.15f), block(1.6f, 0.38f, 0.1f, 2, 0.43f, 0.15f);  // trims on both sides
+        block(0.75f, 0, 0.1f, 0.8f, 2.2f, 0.15f);                                              // and on the frame
+        block(0.7f, 0, 0.1f, 1.7f, 0.07f, 0.3f);                                               // a sill
         const CollisionMesh c = fit_boxes(weld(points, tris));
-        check(!c.boxes.empty() && c.boxes.size() / 6 <= 4, std::to_string(c.boxes.size() / 6) + " caixas");
+        check(!c.boxes.empty() && c.boxes.size() / 6 <= 3, std::to_string(c.boxes.size() / 6) + " caixas");
         CollisionMesh back;
         check(read_collision(write_collision(c, "teste"), back).empty() && back.boxes.size() == c.boxes.size(), "ida e volta");
         const std::string folder = (std::filesystem::temp_directory_path() / "claie_box_test").string();
@@ -199,6 +202,8 @@ void tests_editor() {
         check(p.raycast({1.9, 2, -1}, {1.9, 2, 1}) > 0, "bate do outro lado");
         check(p.raycast({1.2, 2.6, -1}, {1.2, 2.6, 1}) > 0, "bate em cima do vao");
         check(p.raycast({1.2, 1, -1}, {1.2, 1, 1}) < 0, "passa pelo vao da porta");
+        check(p.raycast({1.2, 0.4, -1}, {1.2, 0.4, 1}) < 0, "os frisos nao fecham o vao");
+        check(p.raycast({1.2, 0.03, -1}, {1.2, 0.03, 1}) < 0, "a soleira baixa nao segura o personagem");
         check(std::fabs(p.raycast({0.4, 1, -1}, {0.4, 1, 1}) - 0.5) < 0.02, "a caixa fica onde a parede esta");
         std::filesystem::remove_all(folder);
     });

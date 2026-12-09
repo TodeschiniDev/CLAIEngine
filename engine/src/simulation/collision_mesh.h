@@ -21,6 +21,8 @@ std::string read_collision(const std::string& text, CollisionMesh& out);
 // Joins points closer than half a millimeter (the model repeats them per face) and drops flat triangles.
 CollisionMesh weld(const std::vector<float>& points, const std::vector<uint32_t>& triangles);
 // A few boxes covering the triangles: the model in 5 cm cubes (filled inside), joined into big boxes; bits
-// smaller than 20 cm (handles, screws) left out, neighbors that fit together joined; coarser cubes while more
-// than 'most' boxes come out.
+// smaller than 20 cm (handles, screws), thin trims on a bigger box and sills under 10 cm left out, touching ones that fit
+// together joined (never across a gap); coarser cubes while more than 'most' boxes come out.
 CollisionMesh fit_boxes(const CollisionMesh& triangles, int most = 16);
+// Goes up when fit_boxes changes: files made by an older rule are made again when the editor turns on.
+constexpr int BOX_RULE = 2;

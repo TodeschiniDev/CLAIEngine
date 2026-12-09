@@ -41,6 +41,8 @@ void selected_panel(Editor& e, std::vector<std::string>& commands) {
     if (ImGui::Button("Duplicar (Ctrl+D)")) commands.push_back("copy " + p->name);
     ImGui::SameLine();
     if (ImGui::Button("Apagar (Delete)")) commands.push_back("delete " + p->name);
+    if (p->archetype.find('/') != std::string::npos && ImGui::Button("Refazer colisao"))  // kit pieces
+        commands.push_back("recollide " + p->archetype);
 }
 
 void place_panel(Editor& e, const World& w, std::vector<std::string>& commands) {

@@ -171,7 +171,7 @@ Image Video::photo(int width, int height, const View& v, const std::vector<DrawI
 }
 
 void Video::open_window(int width, int height, const std::string& title) {
-    d->window = SDL_CreateWindow(title.c_str(), width, height, SDL_WINDOW_RESIZABLE);
+    d->window = SDL_CreateWindow(title.c_str(), width, height, SDL_WINDOW_RESIZABLE | SDL_WINDOW_MAXIMIZED);
     require(d->window, "janela");
     require(SDL_ClaimWindowForGPUDevice(d->dev, d->window), "ligar janela ao video");
 }

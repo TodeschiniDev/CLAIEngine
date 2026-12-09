@@ -21,8 +21,16 @@ public:
     const std::vector<int>& parts_for(Video& video, const World& w, const std::string& archetype);
     // Makes the collision file of a kit piece (game/collision/<archetype>.col) from its model, when missing.
     // Done on the owner's machine while editing; the file goes to git and the simulation reads only it.
-    // "" = nothing to do or done; otherwise what went wrong (the piece then collides as its box).
-    std::string bake_collision(World& w, const std::string& archetype) const;
+    // Made again when the file is missing or was made by the editor from another model or rule (or 'again');
+    // a file written by hand is never replaced. note: "" or what went wrong (the piece then collides as its box).
+    struct Baked {
+        bool made = false;
+        std::string note;
+    };
+    Baked bake_collision(World& w, const std::string& archetype, bool again = false) const;
+    // bake_collision for each kit piece (once each); when any file was made, the placed pieces are rebuilt
+    // with it (the copy in memory forgotten). Returns what went wrong ("" = fine); 'made' says if any was made.
+    std::string refresh_collisions(World& w, const std::vector<std::string>& archetypes, bool again, bool& made) const;
     // Half sides of the archetype's model with its scale (loads it if needed). False: no usable model.
     bool half_size(Video& video, const World& w, const std::string& archetype, float half[3]);
     std::string notes;  // why models were not used (shown once)

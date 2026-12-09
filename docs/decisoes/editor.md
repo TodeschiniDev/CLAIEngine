@@ -21,3 +21,8 @@ Conversado com o dono em 09/12/2026 ("registre"). Não implementado.
 - **Limites:** túnel e caverna não cabem numa grade de alturas (só com peça especial, se o jogo pedir); ~1 ponto de altura por metro: borda do barranco serrilhada de perto, pista e prédio lisos.
 - **Relevo: misto (decisão do dono, 09/12/2026).** As regras geram a base e o dono edita como quiser. Consequências: o **pincel de terreno** (levantar, abaixar, suavizar, aplainar) é ferramenta principal, não detalhe. As pinceladas ficam guardadas como uma **camada de ajuste** (grade de diferenças de altura por pedaço, somada às regras), não como lista de marcas: milhares de pinceladas numa lista ficariam lentas de recalcular. Rodovia e base de prédio continuam marcas (se movem e se refazem). Custo de voltar atrás: médio.
 - **Regras congeladas depois de editar:** a camada guarda diferenças sobre a base; mudar a semente ou os números das regras depois de esculpir muda o chão por baixo e estraga o que foi feito naquela área. Ao começar o mapa de verdade, escolher as regras e não mexer mais (o editor avisa se mudarem com edições salvas).
+
+## Planejado: editar por área, jogar completo
+Ideia do dono, 09/12/2026. Não implementado; vale quando o mapa crescer.
+- Editando, os pedaços do mundo seguem a câmera do editor (só a área em uso), com o mundo vivo parado.
+- Botão de jogar: "daqui" (personagem onde está a câmera) ou "do começo".

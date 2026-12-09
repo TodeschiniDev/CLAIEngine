@@ -5,6 +5,7 @@
 #include "editing.h"
 #include "static_model.h"
 #include <algorithm>
+#include <cstdio>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -141,20 +142,60 @@ std::string assets_folder(const std::string& game_folder) {
     return game_folder + "/../assets";
 }
 
-std::string ModelCache::bake_collision(World& w, const std::string& archetype) const {
-    if (w.folder.empty() || !ensure_archetype(w, archetype)) return "";
+namespace {
+// The first line of an editor-made collision file: which model (its bytes) and which box rule made it.
+std::string stamp(const std::string& visual, const std::string& model) {
+    std::ifstream f(model, std::ios::binary);
+    uint64_t h = 1469598103934665603ull;  // FNV-1a
+    for (char c; f.get(c);) h = (h ^ uint8_t(c)) * 1099511628211ull;
+    char b[64];
+    std::snprintf(b, sizeof b, ", regra %d, modelo %016llx)", BOX_RULE, (unsigned long long)h);
+    return "colisao de " + visual + " (feita pelo editor" + b;
+}
+}  // namespace
+
+ModelCache::Baked ModelCache::bake_collision(World& w, const std::string& archetype, bool again) const {
+    if (w.folder.empty() || !ensure_archetype(w, archetype)) return {};
     const Archetype& a = w.archetypes.at(archetype);
     const std::string out = collision_path(w.folder, archetype), model = folder + "/" + a.visual;
     const bool fbx = model.size() > 4 && model.substr(model.size() - 4) == ".fbx";
-    if (!fbx || !a.animations.empty() || std::filesystem::exists(out) || !std::filesystem::exists(model)) return "";
+    if (!fbx || !a.animations.empty() || !std::filesystem::exists(model)) return {};
+    const std::string comment = stamp(a.visual, model);
+    if (std::filesystem::exists(out)) {
+        std::string first;
+        std::getline(std::ifstream(out, std::ios::binary), first);
+        if (first.find("(feita pelo editor") == std::string::npos) return {};  // written by hand: kept
+        if (!again && first == "-- " + comment) return {};                     // up to date
+    }
     try {
         const auto kit = w.kits.find(archetype.substr(0, archetype.find('/')));
         const bool exact = kit != w.kits.end() && kit->second.exact;
         const CollisionMesh tri = collision_of(load_fbx_parts(model)), c = exact ? tri : fit_boxes(tri);
         std::filesystem::create_directories(std::filesystem::path(out).parent_path());
-        std::ofstream(out, std::ios::binary) << write_collision(c, "colisao de " + a.visual + " (feita pelo editor)");
+        std::ofstream(out, std::ios::binary) << write_collision(c, comment);
     } catch (const std::exception& e) {
-        return std::string("colisao nao feita: ") + e.what();
+        return {false, std::string("colisao nao feita: ") + e.what()};
     }
-    return "";
+    return {true, ""};
+}
+
+std::string ModelCache::refresh_collisions(World& w, const std::vector<std::string>& archetypes, bool again,
+                                           bool& made) const {
+    std::string notes;
+    std::vector<std::string> seen;
+    made = false;
+    for (const std::string& a : archetypes) {
+        if (a.find('/') == std::string::npos || std::find(seen.begin(), seen.end(), a) != seen.end()) continue;
+        seen.push_back(a);
+        const Baked b = bake_collision(w, a, again);
+        notes += b.note;
+        made = made || b.made;
+        if (b.made || !std::filesystem::exists(collision_path(w.folder, a))) w.collisions.erase(a);  // the file rules
+    }
+    if (made) {
+        const std::vector<Placement> keep = w.placed;
+        apply_placements(w, {});
+        apply_placements(w, keep);
+    }
+    return notes;
 }

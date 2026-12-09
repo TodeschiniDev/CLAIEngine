@@ -127,9 +127,15 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
         return ensure_archetype(j->world, archetype) && drawer.models.half_size(v, j->world, archetype, half);
     };
     auto edit = [&](const std::string& command) {
+        char arch[200];
+        bool made = false;
+        if (std::sscanf(command.c_str(), "recollide %199s", arch) == 1) {  // panel: "Refazer colisao"
+            const std::string note = drawer.models.refresh_collisions(j->world, {arch}, true, made);
+            return made ? "colisao refeita: " + std::string(arch) : "colisao nao refeita " + note;
+        }
         std::string note;
-        if (char arch[200]; std::sscanf(command.c_str(), "place %199s", arch) == 1)  // a new kit piece: its collision first
-            note = drawer.models.bake_collision(j->world, arch);
+        if (std::sscanf(command.c_str(), "place %199s", arch) == 1)  // a kit piece: its collision first
+            note = drawer.models.refresh_collisions(j->world, {arch}, false, made);
         EditResult r = editor.run(command, j->world);
         if (!note.empty()) r.message += " (" + note + ")";
         if (!r.ok) return r.message;
@@ -142,22 +148,12 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
     auto toggle_editor = [&] {
         if (!cfg.editor) return std::string("erro: este jogo saiu sem o editor");
         editor.toggle(j->world);
-        if (editor.on) {  // placed kit pieces without a collision file (new, or the file erased to redo it)
-            std::string notes;
+        if (editor.on) {  // kit pieces whose collision is missing or stale (model or box rule changed)
+            std::vector<std::string> pieces;
+            for (const Placement& p : j->world.placed) pieces.push_back(p.archetype);
             bool made = false;
-            for (const Placement& p : j->world.placed)
-                if (p.archetype.find('/') != std::string::npos
-                    && !std::filesystem::exists(collision_path(j->world.folder, p.archetype))) {
-                    j->world.collisions.erase(p.archetype);  // the file is the truth: forget the copy in memory
-                    notes += drawer.models.bake_collision(j->world, p.archetype);
-                    made = made || collision_for(j->world, p.archetype);
-                }
-            if (made) {  // made again, now with their boxes
-                const std::vector<Placement> keep = j->world.placed;
-                apply_placements(j->world, {});
-                apply_placements(j->world, keep);
-            }
-            if (!notes.empty()) notify(notes);
+            if (const std::string notes = drawer.models.refresh_collisions(j->world, pieces, false, made); !notes.empty())
+                notify(notes);
         }
         if (editor.on && !panels) panels = make_editor_layer(v, [&] { editor_ui(editor, j->world, panel_commands); });
         v.set_layer(editor.on ? panels.get() : nullptr);
