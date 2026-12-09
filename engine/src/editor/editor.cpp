@@ -18,7 +18,6 @@ void Editor::toggle(const World& w) {
     on = !on;
     dragging = false;
     if (on && !loaded) edits.load(w), loaded = true;
-    if (on) lift = 1;  // starts close to the ground (the game's camera height comes from the rig)
     if (on && place_archetype.empty())
         for (const auto& [name, a] : w.archetypes)
             if (a.animations.empty()) {  // something still, to place
@@ -73,22 +72,28 @@ std::string Editor::pick(const World& w, const float from[3], const float dir[3]
 std::vector<std::string> Editor::input(const World& w, View& view, const Controls& c, float dt, int width, int height) {
     std::vector<std::string> out;
     if (width <= 0 || height <= 0) return out;
-    // Camera: right button held turns it; WASD slides what it looks at (faster when far); Space / Shift fly up
-    // and down; wheel zooms.
+    // Flying camera. Right button held: looks around (the eye stays, what it looks at turns). W/S go where it
+    // looks (up and down too), A/D to the sides, Space / Shift straight up / down; faster when far. Wheel: how
+    // far the eye is from the point it turns around.
+    float eye[3];
+    view.eye(eye);
     if (c.mouse_right) {
         view.yaw -= c.mouse_dx * 0.005f;
-        view.tilt = std::clamp(view.tilt + c.mouse_dy * 0.005f, -0.2f, 1.5f);
+        view.tilt = std::clamp(view.tilt + c.mouse_dy * 0.005f, -1.45f, 1.45f);
     }
     view.distance = std::clamp(view.distance * std::pow(0.88f, c.wheel), 1.5f, 300.0f);
+    // Looking direction (eye -> target) and the side, flat on the ground.
+    const float ct = std::cos(view.tilt), ahead_dir[3] = {-ct * std::sin(view.yaw), -std::sin(view.tilt), -ct * std::cos(view.yaw)};
+    const float right_dir[3] = {std::cos(view.yaw), 0, -std::sin(view.yaw)};
     const PlayerInput& keys = c.player[0];
     const float speed = (4 + view.distance) * dt;
-    const float fx = -std::sin(view.yaw), fz = -std::cos(view.yaw);  // forward on the ground, away from the eye
     const float ahead = float(keys.forward) - float(keys.backward), side = float(keys.right) - float(keys.left);
-    view.target[0] += (fx * ahead - fz * side) * speed;
-    view.target[2] += (fz * ahead + fx * side) * speed;
-    lift = std::clamp(lift + (float(c.fly_up) - float(c.fly_down)) * speed, 0.3f, 500.0f);
-    const float ground = w.terrain.enabled ? float(terrain_height(w.terrain, view.target[0], view.target[2])) : 0;
-    view.target[1] = ground + lift;
+    const float up = float(c.fly_up) - float(c.fly_down);
+    for (int i = 0; i < 3; i++) eye[i] += (ahead_dir[i] * ahead + right_dir[i] * side) * speed;
+    eye[1] += up * speed;
+    const float ground = w.terrain.enabled ? float(terrain_height(w.terrain, eye[0], eye[2])) : 0;
+    eye[1] = std::clamp(eye[1], ground + 0.3f, ground + 800);  // never under the ground
+    for (int i = 0; i < 3; i++) view.target[i] = eye[i] + ahead_dir[i] * view.distance;
 
     float from[3], dir[3];
     view.ray(float(width) / 2, float(height) / 2, width, height, from, dir);

@@ -19,7 +19,7 @@ public:
 
     // Tab: turns edit mode on or off. The first time, reads what the level loaded from placed.lua.
     void toggle(const World& w);
-    // Edit mode, every frame: camera (right button turns, WASD moves, wheel zooms) and mouse (click picks,
+    // Edit mode, every frame: flying camera (right button aims, W goes where it aims, Space/Shift up/down) and mouse (click picks,
     // drag moves on the ground), Q/E turn, Delete deletes, Ctrl+Z/Ctrl+Y. Returns the commands to run.
     std::vector<std::string> input(const World& w, View& view, const Controls& c, float dt, int width, int height);
     // Runs a command. An adjustment is applied to 'w' right away; on reload the caller writes placed.lua
@@ -30,7 +30,6 @@ public:
 
 private:
     bool loaded = false, dragging = false, drag_hit = false;
-    float lift = 1;  // how high the camera's point floats over the ground (Space / Shift)
     float drag_at[3] = {0, 0, 0}, press_x = 0, press_y = 0;
     // First point of the ground on the ray (terrain, or the plane y = 0 without terrain{}).
     static bool ground_hit(const World& w, const float from[3], const float dir[3], float out[3]);

@@ -1,4 +1,5 @@
 // Editor without a window: commands, undo/redo, and placed.lua read back by the level loader.
+#include "editor.h"
 #include "edits.h"
 #include "terrain_draw.h"
 #include "support.h"
@@ -85,6 +86,24 @@ void tests_editor() {
         other.seed = 4;
         t.reset(test_video(), other);
         check(t.loaded() == 0, "terreno diferente: refeito");
+    });
+    test("editor: W voa para onde a camera mira (subindo se olha para cima), sem entrar no chao", [] {
+        Game j;
+        j.scripts.run_text(ARCHETYPES, "level.lua", j.world);
+        Editor e;
+        View v;
+        v.tilt = -0.5f, v.yaw = 0, v.distance = 5;  // eye below the point: looking up, toward -z
+        float before[3], after[3];
+        v.eye(before);
+        Controls c;
+        c.player[0].forward = true;
+        for (int k = 0; k < 10; k++) e.input(j.world, v, c, 0.1f, 640, 400);
+        v.eye(after);
+        check(after[1] > before[1] + 1 && after[2] < before[2] - 1, "subiu " + num(after[1] - before[1]) + ", z " + num(after[2] - before[2]));
+        v.tilt = 1.2f;  // looking down: stops just above the ground (y = 0 without terrain)
+        for (int k = 0; k < 200; k++) e.input(j.world, v, c, 0.1f, 640, 400);
+        v.eye(after);
+        check(after[1] >= 0.29f && after[1] < 0.5f, "altura " + num(after[1]));
     });
     test("editor: place{} com arquetipo que nao existe explica", [] {
         Game j;
