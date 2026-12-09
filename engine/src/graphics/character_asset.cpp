@@ -60,48 +60,77 @@ CharacterAsset load_character(const std::string& path) {
         return -1;
     };
 
-    const ufbx_mesh* mesh = nullptr;
-    for (size_t i = 0; i < s->meshes.count && !mesh; i++)
-        if (s->meshes.data[i]->skin_deformers.count) mesh = s->meshes.data[i];
-    if (!mesh) throw std::runtime_error(path + ": nenhuma malha com pele (ossos)");
-    const ufbx_skin_deformer* skin = mesh->skin_deformers.data[0];
-    for (size_t k = 0; k < skin->clusters.count; k++) {
-        const ufbx_skin_cluster* cl = skin->clusters.data[k];
-        const int j = cl->bone_node ? joint_index(cl->bone_node->name.data) : -1;
-        if (j < 0) throw std::runtime_error(path + ": osso da pele fora do esqueleto");
-        c.skin_joint.push_back(j);
-        c.inverse_bind.push_back(to_cols(cl->geometry_to_bone));
-    }
-    std::vector<uint32_t> tri(mesh->max_face_triangles * 3);
+    // Every skinned mesh (a model can come in parts: body, joints...). Each keeps its own skin bones.
+    // Material without a texture: its color goes into a small generated image ('colors') and the
+    // vertices point at that pixel.
+    std::vector<std::array<uint8_t, 4>> palette;
     float low = 1e9f, high = -1e9f;
-    for (size_t f = 0; f < mesh->faces.count; f++) {
-        const uint32_t n = ufbx_triangulate_face(tri.data(), tri.size(), mesh, mesh->faces.data[f]);
-        for (uint32_t k = 0; k < n * 3; k++) {
-            const uint32_t idx = tri[k], vert = mesh->vertex_indices.data[idx];
-            SkinnedVertex v{};
-            const ufbx_vec3 p = ufbx_get_vertex_vec3(&mesh->vertex_position, idx), nr = ufbx_get_vertex_vec3(&mesh->vertex_normal, idx);
-            v.pos[0] = float(p.x), v.pos[1] = float(p.y), v.pos[2] = float(p.z);
-            v.normal[0] = float(nr.x), v.normal[1] = float(nr.y), v.normal[2] = float(nr.z);
-            if (mesh->vertex_uv.exists) {
-                const ufbx_vec2 uv = ufbx_get_vertex_vec2(&mesh->vertex_uv, idx);
-                v.uv[0] = float(uv.x), v.uv[1] = 1 - float(uv.y);  // FBX: v up; images: rows from the top
-            }
-            // The 4 strongest bones, weights adding up to 1.
-            const ufbx_skin_vertex& sv = skin->vertices.data[vert];
-            std::vector<std::pair<float, uint32_t>> w;
-            for (uint32_t i = 0; i < sv.num_weights; i++) {
-                const ufbx_skin_weight& sw = skin->weights.data[sv.weight_begin + i];
-                w.push_back({float(sw.weight), sw.cluster_index});
-            }
-            std::sort(w.begin(), w.end(), [](auto a, auto b) { return a.first > b.first; });
-            float sum = 0;
-            for (size_t i = 0; i < w.size() && i < 4; i++) sum += w[i].first;
-            for (size_t i = 0; i < w.size() && i < 4 && sum > 0; i++) v.joints[i] = uint16_t(w[i].second), v.weights[i] = w[i].first / sum;
-            const ufbx_vec3 placed = mesh->instances.count ? ufbx_transform_position(&mesh->instances.data[0]->geometry_to_world, p) : p;
-            low = std::min(low, float(placed.y)), high = std::max(high, float(placed.y));  // height as placed in the file
-            c.indices.push_back(uint32_t(c.vertices.size()));
-            c.vertices.push_back(v);
+    for (size_t m = 0; m < s->meshes.count; m++) {
+        const ufbx_mesh* mesh = s->meshes.data[m];
+        if (!mesh->skin_deformers.count) continue;
+        const ufbx_skin_deformer* skin = mesh->skin_deformers.data[0];
+        const uint32_t first_bone = uint32_t(c.skin_joint.size());
+        for (size_t k = 0; k < skin->clusters.count; k++) {
+            const ufbx_skin_cluster* cl = skin->clusters.data[k];
+            const int j = cl->bone_node ? joint_index(cl->bone_node->name.data) : -1;
+            if (j < 0) throw std::runtime_error(path + ": osso da pele fora do esqueleto");
+            c.skin_joint.push_back(j);
+            c.inverse_bind.push_back(to_cols(cl->geometry_to_bone));
         }
+        std::vector<int> color_of(mesh->materials.count, -1);  // material -> palette pixel (-1 = has a texture)
+        for (size_t k = 0; k < mesh->materials.count; k++) {
+            const ufbx_material_map& bc = mesh->materials.data[k]->pbr.base_color;
+            if (bc.texture) continue;
+            auto byte = [](double v) { return uint8_t(std::clamp(v, 0.0, 1.0) * 255 + 0.5); };
+            const ufbx_vec4 v = bc.has_value ? bc.value_vec4 : ufbx_vec4{0.8, 0.8, 0.8, 1};
+            color_of[k] = int(palette.size());
+            palette.push_back({byte(v.x), byte(v.y), byte(v.z), 255});
+        }
+        std::vector<uint32_t> tri(mesh->max_face_triangles * 3);
+        for (size_t f = 0; f < mesh->faces.count; f++) {
+            const uint32_t n = ufbx_triangulate_face(tri.data(), tri.size(), mesh, mesh->faces.data[f]);
+            const size_t material = mesh->face_material.count ? mesh->face_material.data[f] : 0;
+            const int color = material < color_of.size() ? color_of[material] : -1;
+            for (uint32_t k = 0; k < n * 3; k++) {
+                const uint32_t idx = tri[k], vert = mesh->vertex_indices.data[idx];
+                SkinnedVertex v{};
+                const ufbx_vec3 p = ufbx_get_vertex_vec3(&mesh->vertex_position, idx), nr = ufbx_get_vertex_vec3(&mesh->vertex_normal, idx);
+                v.pos[0] = float(p.x), v.pos[1] = float(p.y), v.pos[2] = float(p.z);
+                v.normal[0] = float(nr.x), v.normal[1] = float(nr.y), v.normal[2] = float(nr.z);
+                if (color >= 0) {
+                    v.uv[0] = -1 - float(color);  // fixed up below, once the palette size is known
+                } else if (mesh->vertex_uv.exists) {
+                    const ufbx_vec2 uv = ufbx_get_vertex_vec2(&mesh->vertex_uv, idx);
+                    v.uv[0] = float(uv.x), v.uv[1] = 1 - float(uv.y);  // FBX: v up; images: rows from the top
+                }
+                // The 4 strongest bones, weights adding up to 1.
+                const ufbx_skin_vertex& sv = skin->vertices.data[vert];
+                std::vector<std::pair<float, uint32_t>> w;
+                for (uint32_t i = 0; i < sv.num_weights; i++) {
+                    const ufbx_skin_weight& sw = skin->weights.data[sv.weight_begin + i];
+                    w.push_back({float(sw.weight), sw.cluster_index});
+                }
+                std::sort(w.begin(), w.end(), [](auto a, auto b) { return a.first > b.first; });
+                float sum = 0;
+                for (size_t i = 0; i < w.size() && i < 4; i++) sum += w[i].first;
+                for (size_t i = 0; i < w.size() && i < 4 && sum > 0; i++)
+                    v.joints[i] = uint16_t(first_bone + w[i].second), v.weights[i] = w[i].first / sum;
+                const ufbx_vec3 placed = mesh->instances.count ? ufbx_transform_position(&mesh->instances.data[0]->geometry_to_world, p) : p;
+                low = std::min(low, float(placed.y)), high = std::max(high, float(placed.y));  // height as placed in the file
+                c.indices.push_back(uint32_t(c.vertices.size()));
+                c.vertices.push_back(v);
+            }
+        }
+    }
+    if (c.vertices.empty()) throw std::runtime_error(path + ": nenhuma malha com pele (ossos)");
+    if (!palette.empty()) {  // one square per material color, in a row (squares: smaller mipmaps keep the colors apart)
+        const int side = 32;
+        c.colors.width = side * int(palette.size()), c.colors.height = side;
+        for (int y = 0; y < side; y++)
+            for (const auto& px : palette)
+                for (int x = 0; x < side; x++) c.colors.rgba.insert(c.colors.rgba.end(), px.begin(), px.end());
+        for (SkinnedVertex& v : c.vertices)
+            if (v.uv[0] < 0) v.uv[0] = (-1 - v.uv[0] + 0.5f) / float(palette.size()), v.uv[1] = 0.5f;
     }
     c.height = high - low;
     return c;

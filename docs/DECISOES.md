@@ -59,6 +59,7 @@ Uma linha por decisão, com o custo de voltar atrás. Detalhes, motivos e provas
 - 1 unidade = 1 metro, Y para cima; glTF (.glb) e materiais do glTF; terreno em grade de alturas por pedaços; Dear ImGui nos editores. Médio.
 - Personagem animado (08/12/2026): FBX do dono lido pelo ufbx direto para o ozz; pele na placa; `archetype { animations, hold }` escolhe o clipe pelo movimento; clipe de outro esqueleto humano é adaptado pelo papel dos ossos (como o Humanoid do Unity). Médio. Detalhe em `decisoes/apresentacao.md`.
 - Animações armadas de corpo inteiro (`armed_<estado>`), pulo em 3 partes, ritmo pela velocidade medida no clipe; mão de apoio presa à arma por IK, com ponto e giro da pegada no jogo (`hold.support_at`, `support_turn`). Baixo.
+- Personagem em várias malhas e com cor só no material (Y Bot da Mixamo, jogador de teste do p5 a pedido do dono). Baixo.
 - Protótipo 5 feito (08/12/2026): `terrain{}` em pedaços no estado, desenho em lote, `character{}` + `camera{}`, `archetype{}` (blocagem → .glb), `robot{}`. Médio.
 
 ## Nomes em inglês — `decisoes/nomes-em-ingles.md`

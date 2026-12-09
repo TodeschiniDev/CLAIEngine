@@ -18,10 +18,11 @@ robot { object = "player", route = { { -700, 0 }, { 700, 0 }, { 700, 400 } } }
 archetype { name = "tree", visual = "tree.glb", scale = 1 }
 archetype { name = "rock", visual = "rock.glb", scale = 1 }
 
--- The player's final art (owner's assets, in prototipos/p5-world/assets/player and /weapons): Tripo model with
--- Mixamo clips (adapted by bone role), as tall as the capsule. Without the files the player stays a capsule.
+-- The player's art (owner's assets, in prototipos/p5-world/assets/player and /weapons): Y Bot from Mixamo (for
+-- testing; colors from its materials), as tall as the capsule. The Tripo model (player.fbx with
+-- texture = "player/player_albedo.jpg") also works. Without the files the player stays a capsule.
 -- The clip follows the body: idle, walk, run, jump; with the rifle, the Pro Rifle Pack clips (armed_...).
-archetype { name = "hero", visual = "player/player.fbx", texture = "player/player_albedo.jpg",
+archetype { name = "hero", visual = "player/ybot.fbx",
             animations = { idle = "player/idle.fbx", walk = "player/walk.fbx", run = "player/run.fbx",
                            jump = "player/jump.fbx",
                            armed_idle = "player/rifle/idle.fbx", armed_walk = "player/rifle/walk_forward.fbx",
@@ -33,4 +34,4 @@ archetype { name = "hero", visual = "player/player.fbx", texture = "player/playe
             -- handguard: its palm at support_at (meters, in the rifle), at the angle the clip gives it;
             -- support_turn = { x, y, z } (degrees) turns that hand from there. F / square puts it away.
             hold = { visual = "weapons/rifle.fbx", texture = "weapons/palette.png", bone = "RightHand", support = "LeftHand",
-                     support_at = { 0, -0.02, 0.45 } } }
+                     support_at = { 0, 0.03, 0.40 } } }

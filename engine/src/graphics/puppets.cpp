@@ -105,6 +105,7 @@ struct Puppets::Impl {
             for (const auto& [state, clip] : a.animations) load_clip(*c, state, folder + "/" + clip.file);
             k.mesh = video.upload_skinned(c->vertices, c->indices);
             if (!a.texture.empty()) k.texture = video.upload_texture(read_png(folder + "/" + a.texture));
+            else if (!c->colors.rgba.empty()) k.texture = video.upload_texture(c->colors);  // the materials' colors
             if (!a.hold.visual.empty()) {
                 const std::string palette = a.hold.texture.empty() ? "" : folder + "/" + a.hold.texture;
                 k.held_mesh = video.upload(load_fbx_static(folder + "/" + a.hold.visual, palette));

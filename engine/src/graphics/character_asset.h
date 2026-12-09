@@ -1,4 +1,5 @@
 #pragma once
+#include "image.h"
 #include "meshes.h"
 #include "ozz/base/memory/unique_ptr.h"
 #include <array>
@@ -24,6 +25,7 @@ struct CharacterAsset {
     std::map<std::string, ozz::unique_ptr<ozz::animation::Animation>> clips;
     std::map<std::string, float> clip_speed;  // how fast the clip walks (model units per second; 0 = in place)
     float height = 0;                            // meters, from the mesh at rest
+    Image colors;  // materials without a texture: one pixel per color (empty when all have textures)
     CharacterAsset();
     ~CharacterAsset();
     CharacterAsset(CharacterAsset&&) noexcept;

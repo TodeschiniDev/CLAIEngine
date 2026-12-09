@@ -25,6 +25,7 @@ archetype { name = "hero", visual = "Models/Player/SK_Player.fbx",
 
 const std::string INBOX = std::string(CLAI_TEST_DATA) + "/../../../inbox";
 const std::string PLAYER = INBOX + "/Models/Player/SK_Player.fbx";  // Tripo rig; the clips are Mixamo
+const std::string YBOT = INBOX + "/Models/Player/Y Bot.fbx";  // Mixamo: two meshes, colors only in the materials
 
 struct Bounds {
     float low[3] = {1e9f, 1e9f, 1e9f}, high[3] = {-1e9f, -1e9f, -1e9f};
@@ -53,6 +54,23 @@ void tests_character() {
         std::printf("(sem o jogador do dono em inbox/: testes do personagem real pulados)\n");
         return;
     }
+    if (std::filesystem::exists(YBOT))
+        test("Y Bot da Mixamo: as duas malhas (corpo e juntas), cores dos materiais, 1,8 m, anima sem adaptar", [] {
+            CharacterAsset c = load_character(YBOT);
+            check(c.vertices.size() > 50000 && c.colors.width == 64 && c.colors.height == 32 && std::fabs(c.height - 1.8f) < 0.05f,
+                  "vertices " + std::to_string(c.vertices.size()) + ", cores " + std::to_string(c.colors.width / 32) +
+                      ", altura " + num(c.height));
+            bool on_color = true;  // every vertex points at the middle of one color square
+            for (const SkinnedVertex& v : c.vertices) on_color = on_color && v.uv[1] == 0.5f && v.uv[0] > 0 && v.uv[0] < 1;
+            check(on_color, "vertice fora das cores");
+            load_clip(c, "walk", INBOX + "/Animations/Player/A_Player_Walk.fbx");
+            Animator a(c);
+            a.play("walk", true);
+            a.update(0.3f);
+            Bounds b = posed(c, a);
+            check(b.size(1) > 0.85f * c.height && std::fabs(b.low[1]) < 0.06f * c.height,
+                  "andando: altura " + num(b.size(1) / c.height) + ", pe " + num(b.low[1] / c.height));
+        });
     test("jogador do dono: 67 ossos, parado de pe com os pes no chao", [] {
         CharacterAsset c = load_character(PLAYER);
         check(c.skin_joint.size() == 67 && c.height > 0.5f, "ossos " + std::to_string(c.skin_joint.size()) + ", altura " + num(c.height));
