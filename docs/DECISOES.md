@@ -29,7 +29,7 @@ Uma linha por decisão, com o custo de voltar atrás; detalhes em `docs/decisoes
 - Registros em memória, consultados com `registros N`. Baixo.
 
 ## Imagem — `decisoes/imagem.md`
-- SDL3 + SDL_GPU, só Vulkan por enquanto; só `video.cpp` e `input.cpp` (teclado e controle) veem o SDL. Baixo.
+- SDL3 + SDL_GPU, só Vulkan por enquanto; só a parte gráfica vê o SDL (lista nas métricas). Baixo.
 - Fotos de teste pela placa simulada (lavapipe): idênticas no PC do dono, Windows e Linux. Médio.
 - `attachment{}` (peça só de desenho, pode brilhar), `light{ edge }` (disco nítido), `game.in_beam` (feixe do farol na simulação). Baixo.
 - glTF 2.0 (cgltf); shaders GLSL→SPIR-V (glslang); recarga de modelo e shaders com o jogo aberto. Baixo.
@@ -71,7 +71,7 @@ Uma linha por decisão, com o custo de voltar atrás; detalhes em `docs/decisoes
 
 ## Fatia jogável 1 — `decisoes/fatia-1.md`
 - Área urbana pequena; zumbis e inimigos armados; 8 etapas (nova ordem 09/12/2026), cada uma testada jogando. Baixo.
-- Etapa 1 (v0.9.4): `kit{}`, textura por material, sombras; colisão por caixas do modelo, em arquivo no git. Médio.
+- Etapa 1 (v0.9.4): `kit{}`, texturas, sombras, colisão por caixas em arquivo no git. Etapa 2 até `v0.9.9`. Médio.
 
 ## Prédios, interiores e luz — `decisoes/predios.md`
 - Gerador de prédios sobre kit modular com curvas; decalques; mundo menor com muitos interiores, pela história do morador; gera uma vez, o dono retoca. Alto.
