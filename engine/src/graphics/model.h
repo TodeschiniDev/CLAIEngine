@@ -19,6 +19,7 @@ public:
     // GPU meshes of the archetype's model, one per material (each with its texture); empty = draw the
     // blockout instead.
     const std::vector<int>& parts_for(Video& video, const World& w, const std::string& archetype);
+    const std::vector<int>& parts_of(Video& video, const Archetype& a);  // the same, for an archetype not in the world
     // Makes the collision file of a kit piece (game/collision/<archetype>.col) from its model, when missing.
     // Done on the owner's machine while editing; the file goes to git and the simulation reads only it.
     // Made again when the file is missing or was made by the editor from another model or rule (or 'again');
@@ -33,6 +34,8 @@ public:
     std::string refresh_collisions(World& w, const std::vector<std::string>& archetypes, bool again, bool& made) const;
     // Half sides of the archetype's model with its scale (loads it if needed). False: no usable model.
     bool half_size(Video& video, const World& w, const std::string& archetype, float half[3]);
+    // Middle and half sides of the model's box (from its pivot, with its scale), for pictures of it alone.
+    bool box_of(Video& video, const Archetype& a, float middle[3], float half[3]);
     std::string notes;  // why models were not used (shown once)
 
 private:
@@ -41,6 +44,7 @@ private:
     std::map<std::string, int> textures;                // image file -> texture (shared by the models)
     int texture_for(Video& video, const std::string& image);
     std::map<std::string, std::array<float, 3>> sizes;  // visual file -> half sides of the model
+    std::map<std::string, std::array<float, 3>> middles;  // visual file -> middle of its box
 };
 
 // Folder of the owner's assets: CLAI_ASSETS if set, otherwise <game folder>/../assets.

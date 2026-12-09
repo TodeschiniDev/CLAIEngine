@@ -140,6 +140,7 @@ public:
     void set_layer(FrameLayer* layer);  // nullptr = none
     void* native_window() const;        // SDL_Window*, for the layer
     void* native_device() const;        // SDL_GPUDevice*
+    void* native_texture(int texture) const;  // SDL_GPUTexture* of upload_texture's number (nullptr: none)
 
 private:
     struct Impl;

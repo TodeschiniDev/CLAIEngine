@@ -10,7 +10,7 @@ void layout_before_frame();
 void layout_frame(bool shown[]);
 
 constexpr int PANEL_COUNT = 5;
-extern const char* const PANEL_NAMES[PANEL_COUNT];  // Ferramentas, Pecas, Propriedades, Arquetipos, Ajuda
+extern const char* const PANEL_NAMES[PANEL_COUNT];  // Ferramentas, Peças, Propriedades, Arquétipos, Ajuda
 
 // This computer's folder for the editor (layouts, scale): ends with '/' (editor_panel.cpp, which sees SDL).
 const char* editor_settings_folder();

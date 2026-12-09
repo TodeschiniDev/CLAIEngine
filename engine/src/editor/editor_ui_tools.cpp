@@ -1,5 +1,6 @@
 // The panels of the brush and the road tools (shown in Propriedades while that tool is on).
 #include "editor_ui.h"
+#include "editor_icons.h"
 #include "imgui.h"
 #include <cstdio>
 
@@ -10,9 +11,9 @@ void terrain_panel(Editor& e) {
         if (ImGui::RadioButton(NAMES[i], e.brush == i)) e.brush = Editor::Brush(i);
     }
     ImGui::SliderFloat("raio (m)", &e.brush_radius, 1, 30, "%.1f");
-    ImGui::SliderFloat("forca", &e.brush_strength, 0.1f, 5, "%.1f");
-    ImGui::TextWrapped("Com um pincel escolhido, o botao esquerdo esculpe (cada pincelada desfaz de uma vez). "
-                        "Aplainar: deixa na altura onde a pincelada comecou. Salvo em game/terrain/.");
+    ImGui::SliderFloat("força", &e.brush_strength, 0.1f, 5, "%.1f");
+    ImGui::TextWrapped("Com um pincel escolhido, o botão esquerdo esculpe (cada pincelada desfaz de uma vez). "
+                        "Aplainar: deixa na altura onde a pincelada começou. Salvo em game/terrain/.");
 }
 
 void road_panel(Editor& e, std::vector<std::string>& commands) {
@@ -31,11 +32,11 @@ void road_panel(Editor& e, std::vector<std::string>& commands) {
         std::snprintf(b, sizeof b, " %.2f", e.road_width);
         if (ImGui::Button("Aplicar tipo e largura")) commands.push_back("road_set " + r->name + " " + e.road_kind + b);
         ImGui::SameLine();
-        if (ImGui::Button("Curva automatica no ponto") && e.road_point >= 0)
+        if (ImGui::Button(ICON_CURVE " Curva automática no ponto") && e.road_point >= 0)
             commands.push_back("road_handle " + r->name + " " + std::to_string(e.road_point) + " auto");
-        if (ImGui::Button("Nova estrada (proximo clique)")) e.road.clear(), e.road_point = -1;
+        if (ImGui::Button(ICON_PLUS " Nova estrada (próximo clique)")) e.road.clear(), e.road_point = -1;
         ImGui::SameLine();
-        if (ImGui::Button("Apagar estrada")) commands.push_back("road_delete " + r->name);
+        if (ImGui::Button(ICON_TRASH " Apagar estrada")) commands.push_back("road_delete " + r->name);
     }
     ImGui::TextDisabled("Cada estrada fica num arquivo em game/roads/.");
 }

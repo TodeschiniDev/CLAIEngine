@@ -7,6 +7,8 @@
 
 // Makes sure 'name' is an archetype: one of the level, or a kit piece ("kit/piece", made now). False: neither.
 bool ensure_archetype(World& w, const std::string& name);
+// The archetype a kit piece ("city/SM_Door") would get, without putting it in the world. False: not a kit piece.
+bool kit_archetype(const World& w, const std::string& name, Archetype& a);
 
 // The model's triangles of an archetype, from folder/collision/<archetype>.col (read once); null = none (a box).
 const CollisionMesh* collision_for(World& w, const std::string& archetype);

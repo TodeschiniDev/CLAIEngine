@@ -198,6 +198,10 @@ void tests_editor() {
         check(std::fabs(p.raycast({1.5, 1, -1}, {1.5, 1, 1}) - 0.5) < 0.01, "bate na parede onde o modelo esta");
         check(p.raycast({-0.5, 1, -1}, {-0.5, 1, 1}) < 0, "passa onde so a caixa estaria");
         check(!ensure_archetype(j.world, "kit/a/b") && !ensure_archetype(j.world, "outro/wall"), "nomes que nao sao pecas");
+        Archetype door;  // the picture of a piece not placed yet: its archetype, without touching the world
+        const size_t before = j.world.archetypes.size();
+        check(kit_archetype(j.world, "kit/door", door) && door.visual == "kit/door.fbx" && j.world.archetypes.size() == before,
+              "peca ainda nao colocada");
         std::filesystem::remove_all(folder);
     });
     test("colisao: parede com porta vira poucas caixas e o vao fica livre", [] {

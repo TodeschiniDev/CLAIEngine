@@ -16,4 +16,5 @@ Só entra código com licença permissiva (MIT, BSD, zlib, Apache 2.0, FTL do Fr
 | Atkinson Hyperlegible (fonte) | Regular | OFL 1.1 | github.com/google/fonts, ofl/atkinsonhyperlegible (commit c30b221b; sha256 7fb917c8…) | `third_party/fonts/atkinson-hyperlegible/` |
 | ozz-animation | 0.17.0 | MIT | github.com/guillaumeblanc/ozz-animation, tag 0.17.0 (commit 744eb9d9) | `third_party/ozz-animation-0.17.0/` (só base, animation/runtime e animation/offline; sem as ferramentas de FBX/glTF) |
 | Dear ImGui (só o editor) | 1.93.0-docking | MIT | github.com/ocornut/imgui, tag v1.93.0-docking (sha256 302ccb19…) | baixado: `.downloads/` |
+| Lucide (ícones do editor) | 1.89.0 | ISC | github.com/lucide-icons/lucide, release 1.89.0, lucide-font (sha256 3fdec165…) | baixado: `.downloads/` |
 | ufbx | v0.24.0 | domínio público ou MIT | github.com/ufbx/ufbx, tag v0.24.0 (commit 11d3539f; sha256 ufbx.c ec1de4ae…, ufbx.h ef3169e7…) | `third_party/ufbx-0.24.0/` |

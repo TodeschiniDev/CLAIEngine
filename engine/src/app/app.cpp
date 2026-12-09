@@ -121,6 +121,7 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
 
     // Editor (Tab): pauses the match, frees the camera, draws its panels over the game.
     std::unique_ptr<FrameLayer> panels;
+    Thumbnails thumbs(cfg.folder);
     std::vector<std::string> panel_commands;
     editor.assets = assets_folder(cfg.folder);
     editor.measure = [&](const std::string& archetype, float half[3]) {
@@ -156,7 +157,7 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
             if (const std::string notes = drawer.models.refresh_collisions(j->world, pieces, false, made); !notes.empty())
                 notify(notes);
         }
-        if (editor.on && !panels) panels = make_editor_layer(v, [&] { editor_ui(editor, j->world, panel_commands); });
+        if (editor.on && !panels) panels = make_editor_layer(v, [&] { editor_ui(editor, j->world, thumbs, panel_commands); });
         v.set_layer(editor.on ? panels.get() : nullptr);
         return std::string(editor.on ? "editor ligado (Tab desliga)" : "editor desligado");
     };
@@ -269,6 +270,7 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
             overlay.rects.insert(overlay.rects.end(), m.rects.begin(), m.rects.end());
             overlay.texts.insert(overlay.texts.end(), m.texts.begin(), m.texts.end());
         }
+        if (editor.on) thumbs.work(v, drawer.models, j->world);  // pictures of the pieces, a few per frame
         v.frame(view, scene, build_lighting(j->world), overlay, drawer.puppets.characters);
         if (!drawer.models.notes.empty()) notify(drawer.models.notes), drawer.models.notes.clear();
         if (!drawer.puppets.notes.empty()) notify(drawer.puppets.notes), drawer.puppets.notes.clear();

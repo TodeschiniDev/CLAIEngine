@@ -96,8 +96,13 @@ int ModelCache::texture_for(Video& video, const std::string& image) {
 const std::vector<int>& ModelCache::parts_for(Video& video, const World& w, const std::string& archetype) {
     static const std::vector<int> none;
     auto a = w.archetypes.find(archetype);
-    if (a == w.archetypes.end() || a->second.visual.empty() || !a->second.animations.empty()) return none;  // animated: Puppets
-    const std::string& file = a->second.visual;
+    return a == w.archetypes.end() ? none : parts_of(video, a->second);
+}
+
+const std::vector<int>& ModelCache::parts_of(Video& video, const Archetype& a) {
+    static const std::vector<int> none;
+    if (a.visual.empty() || !a.animations.empty()) return none;  // animated: Puppets
+    const std::string& file = a.visual;
     auto it = loaded.find(file);
     if (it != loaded.end()) return it->second;
     std::vector<int>& meshes = loaded[file];
@@ -106,10 +111,10 @@ const std::vector<int>& ModelCache::parts_for(Video& video, const World& w, cons
     try {
         const bool fbx = path.size() > 4 && path.substr(path.size() - 4) == ".fbx";
         std::vector<ModelPart> parts;
-        if (fbx && a->second.texture.empty()) {
+        if (fbx && a.texture.empty()) {
             parts = load_fbx_parts(path);  // one part per material, each with its image
         } else {  // .glb, or an .fbx colored by a palette image (texture = "...")
-            const std::string palette = a->second.texture.empty() ? "" : folder + "/" + a->second.texture;
+            const std::string palette = a.texture.empty() ? "" : folder + "/" + a.texture;
             parts.push_back({fbx ? load_fbx_static(path, palette) : load_glb(path), ""});
         }
         float low[3] = {1e30f, 1e30f, 1e30f}, high[3] = {-1e30f, -1e30f, -1e30f};
@@ -117,6 +122,7 @@ const std::vector<int>& ModelCache::parts_for(Video& video, const World& w, cons
             for (const Vertex& v : p.mesh.vertices)
                 for (int i = 0; i < 3; i++) low[i] = std::min(low[i], v.pos[i]), high[i] = std::max(high[i], v.pos[i]);
         sizes[file] = {(high[0] - low[0]) / 2, (high[1] - low[1]) / 2, (high[2] - low[2]) / 2};
+        middles[file] = {(high[0] + low[0]) / 2, (high[1] + low[1]) / 2, (high[2] + low[2]) / 2};
         for (ModelPart& p : parts) {
             p.mesh.texture = texture_for(video, p.texture);
             meshes.push_back(video.upload(p.mesh));
@@ -134,6 +140,13 @@ bool ModelCache::half_size(Video& video, const World& w, const std::string& arch
     auto it = sizes.find(a.visual);
     if (it == sizes.end()) return false;
     for (int i = 0; i < 3; i++) half[i] = it->second[size_t(i)] * float(a.scale);
+    return true;
+}
+
+bool ModelCache::box_of(Video& video, const Archetype& a, float middle[3], float half[3]) {
+    if (parts_of(video, a).empty() || !middles.count(a.visual)) return false;
+    for (int i = 0; i < 3; i++)
+        middle[i] = middles[a.visual][size_t(i)] * float(a.scale), half[i] = sizes[a.visual][size_t(i)] * float(a.scale);
     return true;
 }
 

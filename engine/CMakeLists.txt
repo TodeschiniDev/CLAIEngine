@@ -16,7 +16,7 @@ endif()
 set(CLAI_RAIZ ${CMAKE_CURRENT_SOURCE_DIR}/..)
 set(THIRD_PARTY ${CLAI_RAIZ}/third_party)
 set(DOWNLOADS ${CLAI_RAIZ}/.downloads)
-if(NOT EXISTS ${DOWNLOADS}/SDL3-3.4.18 OR NOT EXISTS ${DOWNLOADS}/imgui-1.93.0-docking)
+if(NOT EXISTS ${DOWNLOADS}/SDL3-3.4.18 OR NOT EXISTS ${DOWNLOADS}/imgui-1.93.0-docking OR NOT EXISTS ${DOWNLOADS}/lucide-font-1.89.0)
   message(FATAL_ERROR "Falta baixar as dependencias: python ${CLAI_RAIZ}/tools/download.py")
 endif()
 
@@ -123,7 +123,8 @@ if(NOT WIN32)
   target_link_libraries(claie PUBLIC m)
 endif()
 target_compile_definitions(claie PUBLIC CLAI_SHADERS_BIN="${SHADERS_BIN}" CLAI_LAVAPIPE="${LAVAPIPE}"
-  CLAI_FONT="${THIRD_PARTY}/fonts/atkinson-hyperlegible/AtkinsonHyperlegible-Regular.ttf")
+  CLAI_FONT="${THIRD_PARTY}/fonts/atkinson-hyperlegible/AtkinsonHyperlegible-Regular.ttf"
+  CLAI_ICON_FONT="${DOWNLOADS}/lucide-font-1.89.0/lucide-font/lucide.ttf")
 add_dependencies(claie claie_shaders)
 
 # Testes da engine (so quando compilada sozinha).

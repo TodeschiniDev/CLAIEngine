@@ -207,6 +207,9 @@ int Video::upload_texture(const Image& img) { return upload_texture_gpu(d->dev, 
 void Video::set_layer(FrameLayer* layer) { d->layer = layer; }
 void* Video::native_window() const { return d->window; }
 void* Video::native_device() const { return d->dev; }
+void* Video::native_texture(int t) const {
+    return t >= 0 && size_t(t) < d->skinned_gpu.textures.size() ? d->skinned_gpu.textures[size_t(t)] : nullptr;
+}
 
 void Video::window_size(int& width, int& height) const {
     width = height = 0;

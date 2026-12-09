@@ -28,6 +28,9 @@ ITENS = [
     # Dear ImGui (MIT), versao docking: paineis do editor que se prendem e saem da janela (so no PC de desenvolvimento).
     ("imgui-1.93.0-docking", None, f"{GH}/ocornut/imgui/archive/refs/tags/v1.93.0-docking.zip",
      "302ccb19cf6ff803ebc970b4f96d59c95dd3a32169453ad5c503cab67c057992"),
+    # Lucide (ISC): icones dos paineis do editor, como fonte (so no PC de desenvolvimento).
+    ("lucide-font-1.89.0", None, f"{GH}/lucide-icons/lucide/releases/download/1.89.0/lucide-font-1.89.0.zip",
+     "3fdec16592a90b7475e0be544ae525c13c717af0d6b56d49fc2d11ec6eb2617b"),
     # Lavapipe (placa de video simulada) para Windows; no Linux vem do pacote mesa-vulkan-drivers.
     ("mesa", "Windows", f"{GH}/pal1000/mesa-dist-win/releases/download/26.2.5/mesa3d-26.2.5-release-msvc.7z",
      "997123ef4ce8896204ab912d5b54f19372c487ff9835bcefafa2fca23b8953c2"),

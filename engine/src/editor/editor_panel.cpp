@@ -4,6 +4,7 @@
 #include "imgui_impl_sdl3.h"
 #include "imgui_impl_sdlgpu3.h"
 #include <SDL3/SDL.h>
+#include <filesystem>
 #include <string>
 
 namespace {
@@ -19,8 +20,15 @@ public:
         // Panels dock to the edges or go loose, even out of the window (another monitor). Where they are is saved
         // on this computer (not next to the game, not in git): each person keeps their own.
         io.ConfigFlags |= ImGuiConfigFlags_DockingEnable | ImGuiConfigFlags_ViewportsEnable;
-        ini = std::string(editor_settings_folder()) + "layout.ini";
+        ini = std::string(editor_settings_folder()) + "paineis.ini";
         io.IniFilename = ini.c_str();
+        // Text with accents (Atkinson Hyperlegible) and the icons (Lucide) merged into it.
+        if (std::filesystem::exists(CLAI_FONT)) {
+            io.Fonts->AddFontFromFileTTF(CLAI_FONT, 15);
+            ImFontConfig icons;
+            icons.MergeMode = true, icons.GlyphOffset.y = 2, icons.GlyphMinAdvanceX = 15;
+            if (std::filesystem::exists(CLAI_ICON_FONT)) io.Fonts->AddFontFromFileTTF(CLAI_ICON_FONT, 15, &icons);
+        }
         ImGui_ImplSDL3_InitForSDLGPU(window);
         ImGui_ImplSDLGPU3_InitInfo info;
         info.Device = device;

@@ -23,15 +23,21 @@ std::vector<double*> slots(Archetype& a, const std::string& field) {
 
 }  // namespace
 
-bool ensure_archetype(World& w, const std::string& name) {
-    if (w.archetypes.count(name)) return true;
+bool kit_archetype(const World& w, const std::string& name, Archetype& a) {
     const size_t slash = name.find('/');
     if (slash == std::string::npos) return false;
     auto kit = w.kits.find(name.substr(0, slash));
     const std::string piece = name.substr(slash + 1);
     if (kit == w.kits.end() || piece.empty() || piece.find('/') != std::string::npos) return false;
-    Archetype a;
+    a = Archetype{};
     a.name = name, a.visual = kit->second.folder + "/" + piece + ".fbx", a.scale = kit->second.scale;
+    return true;
+}
+
+bool ensure_archetype(World& w, const std::string& name) {
+    if (w.archetypes.count(name)) return true;
+    Archetype a;
+    if (!kit_archetype(w, name, a)) return false;
     w.archetypes[name] = a;
     return true;
 }

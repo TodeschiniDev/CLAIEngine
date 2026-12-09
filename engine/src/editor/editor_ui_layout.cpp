@@ -1,4 +1,5 @@
 #include "editor_ui_layout.h"
+#include "editor_icons.h"
 #include "imgui.h"
 #include "imgui_internal.h"
 #include <algorithm>
@@ -8,7 +9,7 @@
 #include <string>
 #include <vector>
 
-const char* const PANEL_NAMES[PANEL_COUNT] = {"Ferramentas", "Pecas", "Propriedades", "Arquetipos", "Ajuda"};
+const char* const PANEL_NAMES[PANEL_COUNT] = {"Ferramentas", "Peças", "Propriedades", "Arquétipos", "Ajuda"};
 
 namespace {
 
@@ -61,8 +62,8 @@ void default_layout(ImGuiID space) {
 
 void layout_menu(bool shown[]) {
     static char name[48] = "";
-    if (ImGui::BeginMenu("Layout")) {
-        if (ImGui::MenuItem("Voltar ao padrao")) make_default = true;
+    if (ImGui::BeginMenu(ICON_LAYOUT " Layout")) {
+        if (ImGui::MenuItem("Voltar ao padrão")) make_default = true;
         const std::vector<std::string> mine = saved_layouts();
         if (!mine.empty()) ImGui::SeparatorText("Salvos");
         for (const std::string& n : mine)
@@ -86,14 +87,14 @@ void layout_menu(bool shown[]) {
             name[0] = 0;
             ImGui::CloseCurrentPopup();
         }
-        ImGui::SeparatorText("Tamanho dos paineis");
+        ImGui::SeparatorText("Tamanho dos painéis");
         float s = scale;
         ImGui::SetNextItemWidth(160 * scale);
         ImGui::SliderFloat("##escala", &s, 0.8f, 2.5f, "%.1fx");
         if (ImGui::IsItemDeactivatedAfterEdit()) pending_scale = s;
         ImGui::EndMenu();
     }
-    if (ImGui::BeginMenu("Janelas")) {
+    if (ImGui::BeginMenu(ICON_EYE " Janelas")) {
         for (int i = 0; i < PANEL_COUNT; i++) ImGui::MenuItem(PANEL_NAMES[i], nullptr, &shown[i]);
         ImGui::EndMenu();
     }
@@ -114,7 +115,7 @@ void layout_before_frame() {
 void layout_frame(bool shown[]) {
     if (ImGui::BeginMainMenuBar()) {
         layout_menu(shown);
-        ImGui::TextDisabled("   Tab: volta ao jogo   F1: esconde os paineis");
+        ImGui::TextDisabled("   Tab: volta ao jogo   F1: esconde os painéis");
         ImGui::EndMainMenuBar();
     }
     const ImGuiID space = ImGui::GetID("editor_space");
