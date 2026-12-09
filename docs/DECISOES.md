@@ -15,7 +15,7 @@ Uma linha por decisão, com o custo de voltar atrás. Detalhes, motivos e provas
 ## Lua — `decisoes/lua.md`
 - Compilado como C++, semente de hash fixa, sem os/io/require/load/corrotinas, globais trancadas. Médio.
 - Comportamento sem estado verificado ao carregar; erros que ensinam. Médio.
-- Fronteira: objeto como número, funções `jogo.*`, comportamentos por nome. Médio.
+- Fronteira: objeto como número, funções `game.*`, comportamentos por nome. Médio.
 
 ## Determinismo e física — `decisoes/determinismo.md`
 - Valores nos objetos (`game.value`/`game.set`, número ou texto): fazem parte do estado, da foto e da impressão; é onde o Lua guarda o que precisa lembrar. Médio.
@@ -40,11 +40,17 @@ Uma linha por decisão, com o custo de voltar atrás. Detalhes, motivos e provas
 - Ajustes do dono: `tuning.lua` do jogo (`tuning{}`, `game.tuning`), recarrega ao salvar; entra na impressão da fase. Baixo.
 - Menus da janela (início pelo `start_menu{}`, pausa, fim por `game.finish`); escolha vira comando do jogador 0. Médio.
 
-## Apresentação — `decisoes/apresentacao.md` (som e texto no código; animação no papel)
+## Apresentação — `decisoes/apresentacao.md`
 - Animação, som e interface só leem o mundo; ação do jogador vira entrada na fila; simulação nunca lê ossos. Alto.
-- Animação: ozz-animation. Som: miniaudio (teste sem caixa de som, perguntas em texto). Médio.
+- Som: miniaudio (teste sem caixa de som, perguntas em texto). Médio.
 - Interface: vocabulário Lua + Clay (layout, no marco 4); texto por stb_truetype (troca do SDL_ttf, 12/11/2026); `panel{}` já no código; tradução por chave. Médio.
 - Som no código: receitas geradas (`sound{}`), `game.sound`, teste por números. Médio.
+
+## Animação — `decisoes/animacao.md`
+- ozz-animation + ufbx: FBX do dono lido direto ao carregar; pele na placa; só apresentação. Médio.
+- Clipe escolhido pelo movimento (ritmo medido no clipe), pulo em 3 partes, armado de corpo inteiro ou só tronco. Baixo.
+- Esqueleto diferente adaptado pelo papel dos ossos, como o Humanoid do Unity. Médio.
+- Mão de apoio por IK: ponto e giro da pegada ficam no jogo, ângulo natural vem do clipe. Baixo.
 
 ## Navegação — `decisoes/navegacao.md`
 - Recast/Detour 1.6.0; mapa feito ao carregar a fase (só objetos parados), qsort trocado por ordenação estável; consultas no passo (`game.heading`, `game.nearby`); impressão do mapa comparada Windows × Linux. Baixo (volta a arquivo pronto se divergir).
@@ -57,9 +63,6 @@ Uma linha por decisão, com o custo de voltar atrás. Detalhes, motivos e provas
 - Desempenho: buscar o máximo; nunca abaixo de 30 quadros por segundo no Steam Deck (33 ms por quadro). Alto.
 - Assets do dono fora do git, na máquina dele; sem o asset, o arquétipo cai na blocagem (testes e GitHub rodam assim). Médio.
 - 1 unidade = 1 metro, Y para cima; glTF (.glb) e materiais do glTF; terreno em grade de alturas por pedaços; Dear ImGui nos editores. Médio.
-- Personagem animado (08/12/2026): FBX do dono lido pelo ufbx direto para o ozz; pele na placa; `archetype { animations, hold }` escolhe o clipe pelo movimento; clipe de outro esqueleto humano é adaptado pelo papel dos ossos (como o Humanoid do Unity). Médio. Detalhe em `decisoes/apresentacao.md`.
-- Animações armadas de corpo inteiro (`armed_<estado>`), pulo em 3 partes, ritmo pela velocidade medida no clipe; mão de apoio presa à arma por IK, com ponto e giro da pegada no jogo (`hold.support_at`, `support_turn`). Baixo.
-- Personagem em várias malhas e com cor só no material (Y Bot da Mixamo, jogador de teste do p5 a pedido do dono). Baixo.
 - Protótipo 5 feito (08/12/2026): `terrain{}` em pedaços no estado, desenho em lote, `character{}` + `camera{}`, `archetype{}` (blocagem → .glb), `robot{}`. Médio.
 
 ## Nomes em inglês — `decisoes/nomes-em-ingles.md`

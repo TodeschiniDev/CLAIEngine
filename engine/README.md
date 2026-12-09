@@ -1,6 +1,6 @@
 # CLAIEngine (engine)
 
-Biblioteca `claie`, montada a partir dos protótipos 1 a 4. Código por assunto: `src/simulation/` (determinístico: matemática, física, Lua, replay), `src/graphics/` (só lê o mundo: cena, luz, texto na tela), `src/audio/` (sons gerados), `src/app/` (janela, menus, conversa, recarga). Nomes do código em inglês desde 07/12/2026 (glossário em `docs/decisoes/nomes-em-ingles.md`).
+Biblioteca `claie`, montada a partir dos protótipos 1 a 4. Código por assunto: `src/simulation/` (determinístico: matemática, física, Lua, replay), `src/graphics/` (só lê o mundo: cena, luz, texto na tela, personagens animados), `src/audio/` (sons gerados), `src/app/` (janela, menus, conversa, recarga). Nomes do código em inglês desde 07/12/2026 (glossário em `docs/decisoes/nomes-em-ingles.md`).
 
 - Testes: `.\build.bat` (Prompt de Comando) ou `sh build.sh`. Antes, uma vez, na raiz: `python tools\download.py`.
 - Modos dos testes: `--fingerprint`, `--measure`, `--differences`, `--update-photos`, `--record-example`.

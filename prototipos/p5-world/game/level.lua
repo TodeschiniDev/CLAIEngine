@@ -34,4 +34,4 @@ archetype { name = "hero", visual = "player/ybot.fbx",
             -- handguard: its palm at support_at (meters, in the rifle), at the angle the clip gives it;
             -- support_turn = { x, y, z } (degrees) turns that hand from there. F / square puts it away.
             hold = { visual = "weapons/rifle.fbx", texture = "weapons/palette.png", bone = "RightHand", support = "LeftHand",
-                     support_at = { 0, 0.03, 0.40 } } }
+                     support_at = { 0, 0.03, 0.35 } } }
