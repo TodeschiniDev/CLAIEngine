@@ -3,7 +3,7 @@
 Uma linha por decisão, com o custo de voltar atrás. Detalhes, motivos e provas em `docs/decisoes/` (ler só o arquivo do assunto em pauta). Decisão nova: uma linha aqui e o detalhe no arquivo do assunto.
 
 ## Fundação — `decisoes/fundacao.md`
-- Engine para o Claude criar jogos em texto; desde 07/12/2026 especializada em ação em terceira pessoa em mundo aberto de porte médio, com ferramentas que o dono e o Claude usam igual e assets trazidos pelo dono; núcleo genérico e camada de especialização; vários jogos, cada um no seu repositório. Médio.
+- Engine para o Claude criar jogos em texto; desde 07/12/2026 especializada em ação em terceira pessoa em mundo aberto de porte médio, assets do dono; núcleo genérico e camada de especialização; um repositório por jogo. Médio.
 - C++ no núcleo; Lua 5.4 trancado na lógica; sem linguagem própria; vocabulário de conteúdo dentro do Lua. Alto.
 - PC/Steam (Windows, Linux, Steam Deck; Proton como plano B no Deck); consoles descartados; Steam Deck é a máquina de referência. Médio.
 - Um jogador (multijogador descartado pelo dono em 07/12/2026); simulação separada da imagem, estado copiável. Alto.
@@ -68,6 +68,9 @@ Uma linha por decisão, com o custo de voltar atrás. Detalhes, motivos e provas
 ## Editor — `decisoes/editor.md`
 - Dentro da janela do jogo (Tab), só no PC de desenvolvimento; escreve `game/placed.lua`; tudo é comando de texto, com desfazer. Baixo.
 - Relevo misto (planejado): regras + escultura do dono; rodovia e prédio como marcas. Médio.
+
+## Fatia jogável 1 — `decisoes/fatia-1.md`
+- Área urbana pequena com o kit do Studio; zumbis e inimigos armados; 5 etapas, cada uma testada jogando. Baixo.
 
 ## Nomes em inglês — `decisoes/nomes-em-ingles.md`
 - Código, pastas, vocabulário Lua, conversa e nomes do jogo em inglês (dono, 07/12/2026); documentos, textos do jogo e scripts do dono em português. Médio.

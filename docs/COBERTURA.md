@@ -35,7 +35,7 @@ Estados: DECIDIDO, ADIADO (motivo), DESCARTADO, ABERTO. O planejamento só termi
 | Consoles | DESCARTADO | cuidados baratos mantidos |
 
 ## Fase 2: ação em terceira pessoa em mundo aberto (reaberta em 07/12/2026)
-Direção do dono: lutar, atirar, dirigir, explorar num mundo aberto de porte médio; um jogador; ferramentas que o dono e o Claude usam igual; assets trazidos pelo dono; blocagem trocada pelo asset final sem refazer regras. Ordem: de cima para baixo (os primeiros moldam os outros). Detalhes: `decisoes/mundo-aberto.md`.
+Direção do dono: lutar, atirar, dirigir, explorar num mundo aberto de porte médio; um jogador; assets do dono. Prioridade: o que a fatia jogável pede (`decisoes/fatia-1.md`). Detalhes: `decisoes/mundo-aberto.md`.
 
 | Área | Estado | Resumo |
 |---|---|---|
