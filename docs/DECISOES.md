@@ -6,7 +6,7 @@ Uma linha por decisão, com o custo de voltar atrás; detalhes em `docs/decisoes
 - Engine para o Claude criar jogos em texto; desde 07/12/2026 especializada em ação em terceira pessoa em mundo aberto, assets do dono; núcleo genérico e camada especializada; um repositório por jogo. Médio.
 - C++ no núcleo; Lua 5.4 trancado na lógica; sem linguagem própria; vocabulário de conteúdo dentro do Lua. Alto.
 - PC/Steam (Windows, Linux, Steam Deck; Proton como plano B no Deck); consoles descartados; Steam Deck é a máquina de referência. Médio.
-- Um jogador (multijogador descartado pelo dono em 07/12/2026); simulação separada da imagem, estado copiável. Alto.
+- Um jogador; multijogador adiado (09/12/2026); simulação separada da imagem, estado copiável. Alto.
 - Determinismo total, mantido sem multijogador (robôs que jogam, reproduzir defeitos, voltar no tempo); objetos com componentes, dados no C++, Lua sem estado. Alto.
 - SDL3 (janela, controle, som, vídeo); Jolt (física); só licenças permissivas. Alto.
 - Saves e fases com versão e migração; cada jogo fixa a versão da engine. Alto.

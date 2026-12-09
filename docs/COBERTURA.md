@@ -6,7 +6,7 @@ Estados: DECIDIDO, ADIADO (motivo), DESCARTADO, ABERTO. O planejamento só termi
 |---|---|---|
 | Linguagens (C++, Lua, mini-linguagens) | DECIDIDO | |
 | Plataformas | DECIDIDO | PC/Steam; consoles descartados |
-| Multijogador | DESCARTADO | decisão do dono (07/12/2026): um jogador; determinismo mantido |
+| Multijogador | ADIADO | dono (09/12/2026): cooperativo online possível depois; determinismo mantido |
 | Determinismo | DECIDIDO | |
 | Modelo de cena | DECIDIDO | objetos com componentes, dados no C++ |
 | Fronteira C++/Lua | DECIDIDO | protótipo 2 |

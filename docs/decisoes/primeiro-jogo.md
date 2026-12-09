@@ -6,7 +6,7 @@ Escolhido pelo dono em 11/11/2026 entre quatro ideias. Puxou as peças da engine
 - Dois faroleiros numa ilhota durante uma noite. Sombras saem do mar e andam até o farol para apagar a luz. Os jogadores carregam barris de óleo para manter o farol aceso e espantam as sombras com lanternas. O dia nasce: fim.
 - Tom: melancólico. Solidão, mar escuro, névoa, quase silêncio (pedido do dono: sons bem baixos). Tenso, sem sustos.
 - Visual: formas simples, quase tudo escuro; a luz do farol e das lanternas faz o clima. Arte e sons gerados por script.
-- A dois na mesma tela (teclado e controle) ou sozinho (pedido do dono). Rede pela Steam: descartada em 07/12/2026 (a engine passou a ser para um jogador).
+- A dois na mesma tela (teclado e controle) ou sozinho (pedido do dono). Rede pela Steam: adiada (a engine é para um jogador; multijogador adiado em 09/12/2026).
 - Óleo zerado: 0,5 s para despejar um barril antes da derrota. Não é chance de reagir: é para "vencer no último instante", como o pulo logo depois da beirada.
 - O dono achou fácil no marco 3 e passou a regular a dificuldade ele mesmo, pelo `game/tuning.lua`.
 

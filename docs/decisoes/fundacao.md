@@ -21,12 +21,12 @@ Decididas em 11/11/2026, na conversa de pesquisa iniciada no projeto bússola.
 - Máquina de referência de desempenho: Steam Deck. Custo: baixo. O dono não tem um; pode pegar emprestado no futuro (11/11/2026). Ao conseguir: rodar testes, `--medir` e a janela do protótipo 3.
 
 ## Um jogador (decisão do dono)
-- ~~Multijogador de 2 a 8 pela rede da Steam.~~ Descartado em 07/12/2026: foco em um jogador, para ganhar velocidade num jogo de mundo aberto (sem esconder atraso de rede no tiro, sem várias regiões carregadas ao mesmo tempo). Jogo a dois na mesma tela continua possível (o Faroleiros usa).
+- Multijogador pela rede: fora de agora (07/12/2026), para ganhar velocidade num jogo de mundo aberto (atraso no tiro, várias regiões carregadas). **Adiado, não descartado** (09/12/2026): não fechar a porta de um cooperativo online de 2 a 4 (rollback sobre o determinismo). A dois na mesma tela continua possível (o Faroleiros usa).
 - Mantidos: simulação separada da imagem e estado inteiro copiável e restaurável rápido. Agora servem a saves, replays, voltar no tempo e aos robôs que jogam. Custo: alto.
 
 ## Simulação
 - Determinismo total: passo de tempo fixo, sorteio com semente, funções matemáticas próprias, física Jolt no modo determinístico entre plataformas. Teste a cada versão: Windows e Linux chegam ao mesmo resultado. Custo: alto.
-- Sem multijogador, o determinismo continua (07/12/2026): é o que faz uma partida gravada se repetir idêntica, base dos robôs que jogam, de reproduzir defeitos do dono e de voltar no tempo. A igualdade Windows × Linux já está paga e é conferida sozinha; pode ser afrouxada se um dia custar desempenho, sem perder o resto (os robôs rodam sempre na mesma máquina).
+- Sem multijogador, o determinismo continua (07/12/2026): é o que faz uma partida gravada se repetir idêntica, base dos robôs que jogam, de reproduzir defeitos do dono e de voltar no tempo. A igualdade Windows × Linux já está paga e é conferida sozinha; afrouxá-la fecharia a porta do cooperativo online: avisar o dono antes.
 - Cena: objetos com componentes; os dados ficam no C++; o Lua só define comportamento, sem estado próprio (garante a cópia do estado). Iteração em ordem definida (nunca depender da ordem do `pairs`). Custo: alto.
 
 ## Bibliotecas
