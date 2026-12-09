@@ -21,9 +21,10 @@ public:
     // After update: bends the arm (or leg) of 'end' so that joint reaches 'target' (model space), keeping the
     // elbow on the side it is now. Weight 0 to 1.
     void reach(int end, const float target[3], float weight = 1);
-    // A hand holding something: the palm on 'target', the fingers pointing along 'fingers' and the palm facing
-    // 'facing' (model space directions; the arm bends to get there). Needs the finger roots (index, pinky).
-    void grip(int hand, const float target[3], const float fingers[3], const float facing[3]);
+    // A hand holding something: its palm (middle of the finger roots) on 'target', keeping the angle the clip
+    // gives it, turned by 'turn' (model space rotation, columns; identity = as the clip). The arm bends to get
+    // there and the forearm takes half of the wrist's new twist.
+    void grip(int hand, const float target[3], const std::array<float, 16>& turn);
     const std::string& playing() const;
     float length(const std::string& clip) const;  // seconds (0 = no such clip)
     // Per skin bone: mesh space -> posed (columns), for the GPU.
@@ -36,7 +37,7 @@ public:
 private:
     void solve(int end, const float target[3], float weight);  // one two-bone pass
     bool palm_center(int hand, float out[3]) const;
-    bool turn_hand(int hand, const float fingers[3], const float facing[3]);
+    void set_rotation(int joint, const float want[4]);  // model space quaternion (x, y, z, w)
     void pose_changed();  // locals -> model space and skin again
     struct Impl;
     std::unique_ptr<Impl> d;

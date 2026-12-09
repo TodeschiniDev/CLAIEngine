@@ -90,7 +90,7 @@ void tests_character() {
                                     (m[14] - target[2]) * (m[14] - target[2]));
         check(gap < 0.01f * h, "mao ficou a " + num(gap / h) + " alturas do ponto");
     });
-    test("mao segurando: palma no ponto, dedos para a frente, palma para cima", [] {
+    test("mao segurando: palma no ponto, com o angulo que a animacao da a ela", [] {
         CharacterAsset c = load_character(PLAYER);
         load_clip(c, "idle", INBOX + "/Animations/Player/A_Player_Idle.fbx");
         Animator a(c);
@@ -100,24 +100,28 @@ void tests_character() {
         const auto shoulder = a.joint(a.find_joint("LeftUpperArm"));
         const float h = c.height;
         const float target[3] = {shoulder[12] - 0.08f * h, shoulder[13] - 0.12f * h, shoulder[14] + 0.12f * h};
-        const float forward[3] = {0, 0, 1}, up[3] = {0, 1, 0};
-        a.grip(hand, target, forward, up);
         auto at = [&](const char* name, int i) { return a.joint(a.find_joint(name))[size_t(12 + i)]; };
-        float palm[3], fingers[3], across[3];
-        for (int i = 0; i < 3; i++) {
+        auto direction = [&](const char* from, const char* to) {
+            std::array<float, 3> v;
+            for (int i = 0; i < 3; i++) v[size_t(i)] = at(to, i) - at(from, i);
+            const float n = std::hypot(v[0], v[1], v[2]);
+            for (float& x : v) x /= n;
+            return v;
+        };
+        const auto fingers0 = direction("LeftHand", "LeftMiddleProximal"), across0 = direction("LeftPinkyProximal", "LeftIndexProximal");
+        std::array<float, 16> none{};
+        none[0] = none[5] = none[10] = none[15] = 1;
+        a.grip(hand, target, none);
+        float palm[3];
+        for (int i = 0; i < 3; i++)
             palm[i] = (at("LeftIndexProximal", i) + at("LeftMiddleProximal", i) + at("LeftRingProximal", i) +
                        at("LeftPinkyProximal", i) + at("LeftThumbProximal", i)) / 5;
-            fingers[i] = at("LeftMiddleProximal", i) - at("LeftHand", i);
-            across[i] = at("LeftIndexProximal", i) - at("LeftPinkyProximal", i);
-        }
         const float gap = std::hypot(palm[0] - target[0], palm[1] - target[1], palm[2] - target[2]);
-        const float f = fingers[2] / std::hypot(fingers[0], fingers[1], fingers[2]);
-        // Palma da mao esquerda: dedos x (indicador - mindinho).
-        const float n[3] = {fingers[1] * across[2] - fingers[2] * across[1], fingers[2] * across[0] - fingers[0] * across[2],
-                            fingers[0] * across[1] - fingers[1] * across[0]};
-        const float up_dot = n[1] / std::hypot(n[0], n[1], n[2]);
-        check(gap < 0.02f * h && f > 0.9f && up_dot > 0.9f,
-              "palma a " + num(gap / h) + " alturas (" + num((palm[0] - target[0]) / h) + ", " + num((palm[1] - target[1]) / h) + ", " + num((palm[2] - target[2]) / h) + "), dedos para a frente " + num(f) + ", palma para cima " + num(up_dot));
+        const auto fingers1 = direction("LeftHand", "LeftMiddleProximal"), across1 = direction("LeftPinkyProximal", "LeftIndexProximal");
+        const float same_f = fingers0[0] * fingers1[0] + fingers0[1] * fingers1[1] + fingers0[2] * fingers1[2];
+        const float same_a = across0[0] * across1[0] + across0[1] * across1[1] + across0[2] * across1[2];
+        check(gap < 0.01f * h && same_f > 0.99f && same_a > 0.99f,
+              "palma a " + num(gap / h) + " alturas; angulo mantido: dedos " + num(same_f) + ", palma " + num(same_a));
     });
     test("jogador do dono andando: no lugar, pes no chao, corpo inteiro", [] {
         CharacterAsset c = load_character(PLAYER);

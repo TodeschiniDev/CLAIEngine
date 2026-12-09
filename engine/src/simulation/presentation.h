@@ -96,7 +96,7 @@ struct FollowCamera {
 struct HeldItem {
     std::string visual, texture, bone = "mixamorig:RightHand", support;
     double support_at[3] = {0, 0, 0};
-    // How the support hand turns there (degrees x, y, z, in the item). 0: palm up, fingers along the item (+z).
+    // How the support hand turns there (degrees x, y, z, about the item's axes). 0: the angle the clip gives it.
     double support_turn[3] = {0, 0, 0};
     bool has_support_at = false;
     double offset[3] = {0, 0, 0}, turn[3] = {0, 0, 0};

@@ -35,6 +35,14 @@ Mat4 turn_matrix(const double degrees[3]) {
     return axis(2, degrees[2]) * axis(1, degrees[1]) * axis(0, degrees[0]);
 }
 
+// Rotation part, inverted (transposed); no translation.
+Mat4 transposed(const Mat4& m) {
+    Mat4 r;
+    for (int c = 0; c < 3; c++)
+        for (int l = 0; l < 3; l++) r.m[c * 4 + l] = m.m[l * 4 + c];
+    return r;
+}
+
 Mat4 offset_matrix(const HeldItem& h) {
     const float zero[3] = {0, 0, 0}, none[4] = {0, 0, 0, 1};
     Mat4 m = turn_matrix(h.turn) * Mat4::object(zero, none, float(h.scale));
@@ -178,10 +186,12 @@ void Puppets::update(Video& video, const World& w, const Smoothing* smooth, std:
             if (b.support >= 0 && hold.has_support_at) {
                 float target[3];
                 apply(item, hold.support_at, target);
-                // Palm up against the item, fingers along it (+z), then the archetype's own turn.
-                const Mat4 turn = item * turn_matrix(hold.support_turn);
-                const float fingers[3] = {turn.m[8], turn.m[9], turn.m[10]}, facing[3] = {turn.m[4], turn.m[5], turn.m[6]};
-                b.anim->grip(b.support, target, fingers, facing);
+                // The hand keeps the clip's angle, turned by support_turn about the item's own axes.
+                const Mat4 axes = frame * turn_matrix(hold.turn);  // the item's axes, no scale
+                const Mat4 turn = axes * turn_matrix(hold.support_turn) * transposed(axes);
+                std::array<float, 16> columns;
+                std::copy(std::begin(turn.m), std::end(turn.m), columns.begin());
+                b.anim->grip(b.support, target, columns);
             }
         }
 
