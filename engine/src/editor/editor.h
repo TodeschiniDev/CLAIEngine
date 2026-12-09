@@ -30,6 +30,7 @@ public:
 
 private:
     bool loaded = false, dragging = false, drag_hit = false;
+    float lift = 1;  // how high the camera's point floats over the ground (Space / Shift)
     float drag_at[3] = {0, 0, 0}, press_x = 0, press_y = 0;
     // First point of the ground on the ray (terrain, or the plane y = 0 without terrain{}).
     static bool ground_hit(const World& w, const float from[3], const float dir[3], float out[3]);

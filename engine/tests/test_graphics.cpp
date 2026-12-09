@@ -116,7 +116,7 @@ Image photo_at_step(long steps, int scene = 0) {
         j->world.loading = false;
         update_terrain(j->world, true);
         static TerrainMeshes terrain;
-        terrain.reset(camera().video);
+        terrain.reset(camera().video, TerrainConfig{});  // each photo builds its terrain from scratch
         terrain.sync(camera().video, j->world, true);
         std::vector<DrawItem> scene_items = build_scene(j->world, camera().meshes);
         terrain.add_to_scene(j->world, camera().meshes, scene_items);
@@ -157,6 +157,8 @@ void check_photo(const std::string& name, long step, int night) {
 }
 
 }  // namespace
+
+Video& test_video() { return camera().video; }  // the test GPU, for other test files
 
 // The test video card, shared with other test files (only one SDL video per program).
 Video& shared_test_video() { return camera().video; }

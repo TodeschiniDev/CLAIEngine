@@ -18,6 +18,7 @@ void Editor::toggle(const World& w) {
     on = !on;
     dragging = false;
     if (on && !loaded) edits.load(w), loaded = true;
+    if (on) lift = 1;  // starts close to the ground (the game's camera height comes from the rig)
     if (on && place_archetype.empty())
         for (const auto& [name, a] : w.archetypes)
             if (a.animations.empty()) {  // something still, to place
@@ -72,7 +73,8 @@ std::string Editor::pick(const World& w, const float from[3], const float dir[3]
 std::vector<std::string> Editor::input(const World& w, View& view, const Controls& c, float dt, int width, int height) {
     std::vector<std::string> out;
     if (width <= 0 || height <= 0) return out;
-    // Camera: right button held turns it; WASD slides what it looks at (faster when far); wheel zooms.
+    // Camera: right button held turns it; WASD slides what it looks at (faster when far); Space / Shift fly up
+    // and down; wheel zooms.
     if (c.mouse_right) {
         view.yaw -= c.mouse_dx * 0.005f;
         view.tilt = std::clamp(view.tilt + c.mouse_dy * 0.005f, -0.2f, 1.5f);
@@ -84,7 +86,9 @@ std::vector<std::string> Editor::input(const World& w, View& view, const Control
     const float ahead = float(keys.forward) - float(keys.backward), side = float(keys.right) - float(keys.left);
     view.target[0] += (fx * ahead - fz * side) * speed;
     view.target[2] += (fz * ahead + fx * side) * speed;
-    if (w.terrain.enabled) view.target[1] = float(terrain_height(w.terrain, view.target[0], view.target[2])) + 1;
+    lift = std::clamp(lift + (float(c.fly_up) - float(c.fly_down)) * speed, 0.3f, 500.0f);
+    const float ground = w.terrain.enabled ? float(terrain_height(w.terrain, view.target[0], view.target[2])) : 0;
+    view.target[1] = ground + lift;
 
     float from[3], dir[3];
     view.ray(float(width) / 2, float(height) / 2, width, height, from, dir);

@@ -49,7 +49,7 @@ std::vector<DrawItem> Drawer::scene(Video& video, const World& w, const Smoothin
     return s;
 }
 
-void Drawer::reset(Video& video) {
-    terrain.reset(video);
+void Drawer::reset(Video& video, const World& next) {
+    terrain.reset(video, next.terrain);
     puppets.reset();
 }

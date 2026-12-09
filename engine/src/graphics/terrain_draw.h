@@ -17,13 +17,16 @@ public:
     void add_to_scene(const World& m, const SceneMeshes& meshes, std::vector<DrawItem>& scene, int tree_model = -1,
                       int rock_model = -1) const;
     size_t loaded() const { return chunk_mesh.size(); }
-    void reset(Video& video);  // frees everything (new match: the terrain may have changed)
+    // New match: frees everything only if the terrain changed shape. Same terrain (e.g. the editor moved an
+    // object): keeps the meshes, so the scenery does not vanish and come back.
+    void reset(Video& video, const TerrainConfig& next);
 
 private:
     std::map<std::pair<int, int>, int> chunk_mesh;
     // Meshes being built in parallel (another thread), uploaded when ready: the frame never waits for them.
     std::map<std::pair<int, int>, std::future<Mesh>> building;
     int sea = -1;
+    TerrainConfig built_for;  // the terrain the meshes above were made from
 };
 
 // Mesh of one chunk from its heights (positions relative to the chunk corner).

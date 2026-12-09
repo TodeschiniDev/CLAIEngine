@@ -20,7 +20,7 @@ class Drawer {
 public:
     Drawer(Video& video, const std::string& assets);
     std::vector<DrawItem> scene(Video& video, const World& w, const Smoothing* smooth = nullptr);
-    void reset(Video& video);  // new match: the terrain may have changed
+    void reset(Video& video, const World& next);  // new match (keeps the terrain meshes if the terrain is the same)
     bool wait_for_terrain = false;  // photos and tests: whole terrain at once (the window builds it in parallel)
     TerrainMeshes terrain;
     ModelCache models;

@@ -4,7 +4,7 @@ Ilha de 2 × 2 km gerada por regras, em pedaços de 64 m carregados em volta do 
 
 - Compilar e testar (Prompt de Comando, nesta pasta): `.\compilar.bat` (3 testes).
 - Jogar: `.\jogar.bat`. WASD ou analógico anda, Espaço pula, mouse ou analógico direito gira a câmera, roda aproxima, F ou quadrado guarda e saca o rifle, F3 mostra as medições, Esc pausa.
-- Editor: Tab liga e desliga (o jogo para). Botão direito + mouse gira a câmera, WASD anda, roda aproxima; clique escolhe um objeto colocado pelo editor e arrastar o move; Q/E gira, Delete apaga, Ctrl+Z / Ctrl+Y desfaz e refaz. O painel coloca o arquétipo escolhido no centro da tela, mostra os números do objeto e os da aparência dos arquétipos (ex.: a pegada do rifle, vista na hora). Tudo é salvo sozinho em `game/placed.lua`.
+- Editor: Tab liga e desliga (o jogo para). Botão direito + mouse gira a câmera, WASD anda, Espaço sobe e Shift desce (voar), roda aproxima; clique escolhe um objeto colocado pelo editor e arrastar o move; Q/E gira, Delete apaga, Ctrl+Z / Ctrl+Y desfaz e refaz. O painel coloca o arquétipo escolhido no centro da tela, mostra os números do objeto e os da aparência dos arquétipos (ex.: a pegada do rifle, vista na hora). Tudo é salvo sozinho em `game/placed.lua`.
 - Medir: `.\jogar.bat --robot` — o robô atravessa a ilha (cerca de 7 minutos) e no fim escreve no Prompt de Comando os quadros por segundo, o pior quadro e quantos passaram de 33 ms.
 - Travessia sem tela: `build\Release\tests.exe --cross` (tempo de simulação por passo, pedaços, corpos).
 - Arte final (opcional): ponha `tree.glb` e `rock.glb` em `assets/` (não vai para o git). Sem eles, fica a blocagem.

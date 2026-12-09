@@ -109,5 +109,7 @@ Controls Video::controls() {
         j2.forward = t[SDL_SCANCODE_UP], j2.backward = t[SDL_SCANCODE_DOWN], j2.left = t[SDL_SCANCODE_LEFT], j2.right = t[SDL_SCANCODE_RIGHT];
     }
     c.turn_left = t[SDL_SCANCODE_Q], c.turn_right = t[SDL_SCANCODE_E];
+    if (!(d->layer && d->layer->wants_keyboard()))
+        c.fly_up = t[SDL_SCANCODE_SPACE], c.fly_down = t[SDL_SCANCODE_LSHIFT] || t[SDL_SCANCODE_RSHIFT];
     return c;
 }

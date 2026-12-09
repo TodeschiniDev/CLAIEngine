@@ -88,7 +88,7 @@ void editor_ui(Editor& e, World& w, std::vector<std::string>& commands) {
     ImGui::SetNextWindowPos({10, 10}, ImGuiCond_FirstUseEver);
     ImGui::SetNextWindowSize({380, 0}, ImGuiCond_FirstUseEver);
     ImGui::Begin("Editor (Tab sai)");
-    ImGui::TextWrapped("Botao direito + mouse: gira a camera. WASD: anda. Roda: aproxima. Clique: escolhe. "
+    ImGui::TextWrapped("Botao direito + mouse: gira a camera. WASD: anda. Espaco / Shift: sobe / desce. Roda: aproxima. Clique: escolhe. "
                        "Arrastar: move. Q/E: gira. Ctrl+Z / Ctrl+Y: desfaz / refaz.");
     ImGui::BeginDisabled(!e.edits.can_undo());
     if (ImGui::Button("Desfazer")) commands.push_back("undo");

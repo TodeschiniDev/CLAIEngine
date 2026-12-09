@@ -1,5 +1,6 @@
 // Editor without a window: commands, undo/redo, and placed.lua read back by the level loader.
 #include "edits.h"
+#include "terrain_draw.h"
 #include "support.h"
 #include <cmath>
 
@@ -12,6 +13,8 @@ archetype { name = "hero", visual = "hero.fbx", hold = { visual = "rifle.fbx", s
 )";
 
 }  // namespace
+
+Video& test_video();  // test_graphics.cpp
 
 void tests_editor() {
     test("editor: colocar, mover, girar, apagar, desfazer e refazer", [] {
@@ -67,6 +70,21 @@ void tests_editor() {
         Edits again;
         again.load(j.world);
         check(again.to_lua() == text, "ler e escrever de novo da o mesmo arquivo");
+    });
+    test("editor: recomecar com o mesmo terreno mantem os pedacos na tela (sem piscar)", [] {
+        Game j;
+        j.scripts.run_text("terrain { seed = 3, size = 256, chunk = 64, height = 20, load_radius = 64 }", "t.lua", j.world);
+        j.world.loading = false;
+        update_terrain(j.world, true);
+        TerrainMeshes t;
+        t.sync(test_video(), j.world, true);
+        const size_t loaded = t.loaded();
+        t.reset(test_video(), j.world.terrain);
+        check(loaded > 0 && t.loaded() == loaded, "mesmo terreno: " + std::to_string(t.loaded()) + " de " + std::to_string(loaded));
+        TerrainConfig other = j.world.terrain;
+        other.seed = 4;
+        t.reset(test_video(), other);
+        check(t.loaded() == 0, "terreno diferente: refeito");
     });
     test("editor: place{} com arquetipo que nao existe explica", [] {
         Game j;

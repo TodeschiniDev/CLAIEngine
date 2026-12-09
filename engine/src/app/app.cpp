@@ -93,7 +93,7 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
         if (!fresh) return notify("erro na fase (mantida a anterior): " + e);
         j = std::move(fresh);
         j->world.state.robot.active = robot;
-        drawer.reset(v);
+        drawer.reset(v, j->world);
         sound.recipes(j->world.sound_recipes);
         start(with_menu);
         notify(std::string(reason) + ": fase recomecada");

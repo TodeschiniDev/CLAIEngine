@@ -43,7 +43,7 @@ Mesh flat_sheet(float half) {
 
 int TerrainMeshes::sync(Video& video, const World& m, bool wait) {
     if (!m.terrain.enabled) return 0;
-    if (sea < 0) sea = video.upload(flat_sheet(float(m.terrain.size) * 2));
+    if (sea < 0) sea = video.upload(flat_sheet(float(m.terrain.size) * 2)), built_for = m.terrain;
     constexpr int UPLOADS_PER_FRAME = 4;
     std::map<std::pair<int, int>, int> next;
     int uploaded = 0;
@@ -129,7 +129,13 @@ void TerrainMeshes::add_to_scene(const World& m, const SceneMeshes& meshes, std:
     }
 }
 
-void TerrainMeshes::reset(Video& video) {
+void TerrainMeshes::reset(Video& video, const TerrainConfig& next) {
+    const TerrainConfig& a = built_for;
+    const bool same = a.enabled == next.enabled && a.seed == next.seed && a.size == next.size && a.chunk == next.chunk &&
+                      a.samples == next.samples && a.height == next.height && a.color[0] == next.color[0] &&
+                      a.color[1] == next.color[1] && a.color[2] == next.color[2];
+    built_for = next;
+    if (same) return;
     building.clear();  // waits for the threads still building
     for (const auto& [key, mesh] : chunk_mesh) video.release_mesh(mesh);
     chunk_mesh.clear();
