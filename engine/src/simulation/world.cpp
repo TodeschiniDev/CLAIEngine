@@ -1,5 +1,6 @@
 #include "world.h"
 #include "collision_mesh.h"
+#include <algorithm>
 #include <stdexcept>
 
 Snapshot snapshot(const World& m) { return {m.state, m.physics.save()}; }
@@ -47,6 +48,15 @@ Vector3 focus_position(World& m) {
 }
 
 }  // namespace
+
+void refresh_chunks(World& m, const std::vector<std::pair<int, int>>& chunks) {
+    for (LoadedChunk& c : m.state.chunks) {
+        if (std::find(chunks.begin(), chunks.end(), std::make_pair(c.cx, c.cz)) == chunks.end()) continue;
+        for (const Prop& p : c.props) free_body(m, p.body);
+        free_body(m, c.body);
+        create_chunk_bodies(m, c, false);
+    }
+}
 
 void update_terrain(World& m, bool all_now) {
     if (!m.terrain.enabled) return;

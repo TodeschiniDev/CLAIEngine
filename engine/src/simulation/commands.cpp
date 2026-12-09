@@ -132,6 +132,25 @@ void load(Game& j, const std::string& folder) {
     }
     j.scripts.run_text(behaviors, "behaviors.lua", j.world);
     j.scripts.run_text(level, "level.lua", j.world);
+    if (j.world.terrain.enabled && std::filesystem::is_directory(folder + "/terrain")) {  // the owner's sculpting
+        auto layer = std::make_shared<TerrainLayer>();
+        layer->points = j.world.terrain.samples - 1;
+        std::vector<std::filesystem::path> files;
+        for (const auto& f : std::filesystem::directory_iterator(folder + "/terrain")) files.push_back(f.path());
+        std::sort(files.begin(), files.end());  // the same order everywhere (fingerprint)
+        for (const auto& path : files) {
+            TileKey k;
+            if (!tile_of(path.filename().string(), k)) continue;
+            const std::string text = read_text_file(path.string());
+            auto t = std::make_shared<TerrainTile>();
+            if (const std::string problem = read_tile(text, layer->points, *t); !problem.empty())
+                throw std::runtime_error(path.string() + ": " + problem);
+            t->version = uint32_t(layer->tiles.size() + 1);
+            layer->tiles[k] = t;
+            j.recording.level = fingerprint_text(j.recording.level, text);
+        }
+        if (!layer->tiles.empty()) j.world.terrain.layer = layer;
+    }
     if (!placed.empty()) {
         j.recording.level = fingerprint_text(j.recording.level, placed);
         j.scripts.run_text(placed, "placed.lua", j.world);

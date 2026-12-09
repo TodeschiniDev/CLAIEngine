@@ -23,6 +23,7 @@ public:
 
 private:
     std::map<std::pair<int, int>, int> chunk_mesh;
+    std::map<std::pair<int, int>, uint64_t> stamp;  // the sculpting each mesh was made with (layer_stamp)
     // Meshes being built in parallel (another thread), uploaded when ready: the frame never waits for them.
     std::map<std::pair<int, int>, std::future<Mesh>> building;
     int sea = -1;

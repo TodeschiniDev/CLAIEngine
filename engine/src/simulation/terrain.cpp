@@ -35,7 +35,8 @@ double smoothstep(double e0, double e1, double x) {
 
 }  // namespace
 
-double terrain_height(const TerrainConfig& c, double x, double z) {
+namespace {
+double rules_height(const TerrainConfig& c, double x, double z) {
     // Hills: 4 octaves of noise (big shapes first, then detail).
     double h = 0, amp = 1, freq = 1.0 / 220, total = 0;
     for (int o = 0; o < 4; o++) {
@@ -49,11 +50,27 @@ double terrain_height(const TerrainConfig& c, double x, double z) {
     return 2 + h * c.height * land - 14 * smoothstep(0.75, 1.0, d);
 }
 
+double calm_height(const TerrainConfig& c, double x, double z) {
+    const double h = rules_height(c, x, z);
+    if (c.flat_radius <= 0) return h;
+    const double level = std::isnan(c.flat_height) ? rules_height(c, 0, 0) : c.flat_height;
+    return level + (h - level) * smoothstep(c.flat_radius, c.flat_radius + c.flat_blend, std::sqrt(x * x + z * z));
+}
+}  // namespace
+
+double terrain_height(const TerrainConfig& c, double x, double z) {
+    const double h = calm_height(c, x, z);
+    return c.layer ? h + layer_height(*c.layer, c.chunk / (c.samples - 1), x, z) : h;
+}
+
 std::vector<float> chunk_heights(const TerrainConfig& c, int cx, int cz) {
     std::vector<float> h(size_t(c.samples) * size_t(c.samples));
     const double step = c.chunk / (c.samples - 1), x0 = cx * c.chunk, z0 = cz * c.chunk;
+    const int64_t g0 = int64_t(cx) * (c.samples - 1), h0 = int64_t(cz) * (c.samples - 1);  // first sample point
     for (int j = 0; j < c.samples; j++)
-        for (int i = 0; i < c.samples; i++) h[size_t(j) * size_t(c.samples) + size_t(i)] = float(terrain_height(c, x0 + i * step, z0 + j * step));
+        for (int i = 0; i < c.samples; i++)
+            h[size_t(j) * size_t(c.samples) + size_t(i)] =
+                float(calm_height(c, x0 + i * step, z0 + j * step) + (c.layer ? layer_point(*c.layer, g0 + i, h0 + j) : 0));
     return h;
 }
 
@@ -67,6 +84,7 @@ std::vector<PropPlan> chunk_props(const TerrainConfig& c, int cx, int cz) {
         const double z = (cz + hash01(c.seed ^ 0xB2, cx, cz * 977 + k)) * c.chunk;
         const double y = terrain_height(c, x, z);
         if (y < 1.5) continue;  // nothing grows on the beach or under the sea
+        if (c.flat_radius > 0 && x * x + z * z < c.flat_radius * c.flat_radius) continue;  // the city
         const double size = kind == 0 ? 0.8 + 0.4 * hash01(c.seed ^ 0xC3, k, cx + cz) : 0.5 + 0.9 * hash01(c.seed ^ 0xD4, k, cx - cz);
         r.push_back({kind, x, y, z, size});
     }

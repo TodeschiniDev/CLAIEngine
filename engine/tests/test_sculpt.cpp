@@ -1,0 +1,86 @@
+// Terrain sculpting (the editor's brush): the layer over the rules, its files per tile, undo, the calm city.
+#include "editor.h"
+#include "scene.h"
+#include "support.h"
+#include <cmath>
+#include <filesystem>
+#include <fstream>
+
+namespace {
+
+const char* LAND = R"(
+terrain { seed = 3, size = 512, chunk = 64, height = 20, load_radius = 100 }
+)";
+
+void prepare(Game& j, const std::string& folder = "") {
+    j.world.folder = folder;
+    j.scripts.run_text(LAND, "level.lua", j.world);
+    j.world.loading = false;
+    update_terrain(j.world, true);
+}
+
+}  // namespace
+
+void tests_sculpt() {
+    test("pincel: levantar sobe no meio, nada fora do raio; o chao da fisica sobe junto", [] {
+        Game j;
+        prepare(j);
+        Editor e;
+        e.toggle(j.world);
+        const double before = terrain_height(j.world.terrain, 10, 10), far = terrain_height(j.world.terrain, 30, 10);
+        for (int i = 0; i < 5; i++) check(e.run(std::string(i ? "sculpt+" : "sculpt") + " raise 10 10 6 0.4", j.world).ok, "comando");
+        check(std::fabs(terrain_height(j.world.terrain, 10, 10) - before - 2) < 0.05, "subiu " + num(terrain_height(j.world.terrain, 10, 10) - before));
+        check(terrain_height(j.world.terrain, 30, 10) == far, "fora do raio mudou");
+        const double hit = j.world.physics.raycast({10, 100, 10}, {10, -100, 10});
+        check(std::fabs((100 - hit * 200) - terrain_height(j.world.terrain, 10, 10)) < 0.1, "fisica em " + num(100 - hit * 200));
+        check(e.run("undo", j.world).ok && std::fabs(terrain_height(j.world.terrain, 10, 10) - before) < 1e-9, "desfazer volta a pincelada toda");
+        check(e.run("redo", j.world).ok && terrain_height(j.world.terrain, 10, 10) > before + 1.9, "refazer");
+    });
+    test("pincel: aplainar chega na altura; borda entre pedacos fica igual dos dois lados", [] {
+        Game j;
+        prepare(j);
+        Editor e;
+        e.toggle(j.world);
+        for (int i = 0; i < 30; i++) e.run(std::string(i ? "sculpt+" : "sculpt") + " flatten 64 0 8 1 5", j.world);
+        check(std::fabs(terrain_height(j.world.terrain, 64, 0) - 5) < 0.02, "altura " + num(terrain_height(j.world.terrain, 64, 0)));
+        check(std::fabs(terrain_height(j.world.terrain, 63, 1) - 5) < 0.3, "perto " + num(terrain_height(j.world.terrain, 63, 1)));
+        const std::vector<float> a = chunk_heights(j.world.terrain, 0, 0), b = chunk_heights(j.world.terrain, 1, 0);
+        for (int r = 0; r < 64; r++) check(a[size_t(r * 64 + 63)] == b[size_t(r * 64)], "borda diferente na linha " + std::to_string(r));
+        check(!e.run("sculpt dig 0 0 4 1", j.world).ok && !e.run("sculpt raise 0 0", j.world).ok, "erros explicam");
+    });
+    test("pincel: arquivos por pedaco, lidos de volta pela fase; vazio apaga o arquivo", [] {
+        const std::string folder = (std::filesystem::temp_directory_path() / "claie_sculpt_test").string();
+        std::filesystem::remove_all(folder);
+        std::filesystem::create_directories(folder);
+        std::ofstream(folder + "/behaviors.lua") << "";
+        std::ofstream(folder + "/level.lua") << LAND;
+        Game j;
+        prepare(j, folder);
+        Editor e;
+        e.toggle(j.world);
+        e.run("sculpt raise 70 -2 5 1.5", j.world);  // across the line z = 0: two tiles
+        e.edits.save_terrain(folder);
+        check(std::filesystem::exists(folder + "/terrain/1_-1.ter") && std::filesystem::exists(folder + "/terrain/1_0.ter"), "arquivos dos pedacos tocados");
+        check(!std::filesystem::exists(folder + "/terrain/0_0.ter"), "pedaco nao tocado sem arquivo");
+        const double h = terrain_height(j.world.terrain, 70, -2);
+        std::string error;
+        auto k = new_match(folder, error);
+        check(k != nullptr, error);
+        check(terrain_height(k->world.terrain, 70, -2) == h, "lido de volta: " + num(terrain_height(k->world.terrain, 70, -2)) + " x " + num(h));
+        e.run("undo", j.world);
+        e.edits.save_terrain(folder);
+        check(!std::filesystem::exists(folder + "/terrain/1_-1.ter"), "desfeito: arquivo apagado");
+        std::filesystem::remove_all(folder);
+    });
+    test("terreno calmo: plano no meio, sem arvores; morros voltam depois da borda", [] {
+        Game j;
+        j.scripts.run_text("terrain { seed = 3, size = 1024, chunk = 64, height = 40, flat_radius = 100, flat_blend = 50, trees = 20 }", "l.lua", j.world);
+        const TerrainConfig& t = j.world.terrain;
+        const double mid = terrain_height(t, 0, 0);
+        check(terrain_height(t, 60, -70) == mid && terrain_height(t, -99, 0) == mid, "plano no meio");
+        double spread = 0;
+        for (int i = 0; i < 20; i++) spread = std::fmax(spread, std::fabs(terrain_height(t, 200 + i * 7, 0) - mid));
+        check(spread > 1, "morros fora: " + num(spread));
+        for (const PropPlan& p : chunk_props(t, 0, 0)) check(p.x * p.x + p.z * p.z >= 100 * 100, "arvore na cidade");
+    });
+}

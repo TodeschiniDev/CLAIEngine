@@ -5,7 +5,7 @@
 namespace {
 
 // terrain { seed = 7, size = 2048, chunk = 64, height = 60, load_radius = 256, focus = "player",
-//           trees = 12, rocks = 6, color = { r, g, b } }
+//           trees = 12, rocks = 6, color = { r, g, b }, flat_radius = 150, flat_blend = 120, flat_height = 30 }
 int l_terrain(lua_State* L) {
     World& m = world(L);
     if (!m.loading) luaL_error(L, "terrain{} so pode aparecer na fase (ao carregar)");
@@ -21,6 +21,9 @@ int l_terrain(lua_State* L) {
     t.trees = field_num(L, "trees", t.trees);
     t.rocks = field_num(L, "rocks", t.rocks);
     t.focus = field_text(L, "focus");
+    t.flat_radius = field_num(L, "flat_radius", t.flat_radius);
+    t.flat_blend = field_num(L, "flat_blend", t.flat_blend);
+    t.flat_height = field_num(L, "flat_height", t.flat_height);
     read_color(L, t.color);
     if (t.size <= 0 || t.chunk <= 0 || t.load_radius <= 0)
         luaL_error(L, "terrain{}: size, chunk e load_radius precisam ser maiores que zero");

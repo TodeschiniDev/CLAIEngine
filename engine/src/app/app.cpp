@@ -140,6 +140,7 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
         if (!note.empty()) r.message += " (" + note + ")";
         if (!r.ok) return r.message;
         std::ofstream(cfg.folder + "/placed.lua", std::ios::binary) << editor.edits.to_lua();
+        editor.edits.save_terrain(cfg.folder);
         watcher.changed();  // written by us: not a reason to start again
         if (r.restart) restart(r.message.c_str(), false);
         return r.message;

@@ -1,4 +1,6 @@
 #include "edits.h"
+#include <fstream>
+#include <filesystem>
 #include <algorithm>
 #include <cstdlib>
 #include <cmath>
@@ -35,6 +37,8 @@ bool numbers(std::istringstream& in, int count, std::vector<double>& out) {
 
 void Edits::load(const World& w) {
     doc.placed = w.placed, doc.adjustments = w.adjustments;
+    rules = w.terrain, rules.layer = nullptr;
+    doc.terrain = saved = w.terrain.layer ? w.terrain.layer->tiles : TerrainTiles{};
     past.clear(), future.clear();
 }
 
@@ -71,6 +75,7 @@ EditResult Edits::run(const std::string& command) {
         EditResult r;
         r.objects = doc.placed != to.back().placed;
         r.restart = doc.adjustments != to.back().adjustments;  // an archetype number goes back: read the level again
+        r.terrain = changed_chunks(doc.terrain, to.back().terrain);
         r.message = verb == "undo" ? "desfeito" : "refeito";
         return r;
     }
@@ -85,7 +90,18 @@ EditResult Edits::run(const std::string& command) {
         for (int i = 0; i < 3; i++) p.box[i] = v[v.size() == 1 ? 0 : size_t(i)];
         return std::all_of(p.box, p.box + 3, [](double h) { return h > 0; });
     };
-    if (verb == "place") {
+    if (verb == "sculpt" || verb == "sculpt+") {
+        std::string mode;
+        in >> mode;
+        if (!rules.enabled) return fail("esta fase nao tem terreno (terrain{})");
+        if (!numbers(in, -1, v) || v.size() < 4 || v.size() > 5)
+            return fail("sculpt <raise|lower|smooth|flatten> <x> <z> <raio> <forca> [altura]. Exemplo: sculpt raise 10 5 4 0.2");
+        std::string problem;
+        r.terrain = sculpt(doc.terrain, rules, mode, v[0], v[1], v[2], v[3], v.size() == 5 ? v[4] : 0, version, problem);
+        if (!problem.empty()) return fail(problem);
+        r.message = "terreno: " + std::to_string(r.terrain.size()) + " pedacos mudados";
+        if (verb == "sculpt+" && !past.empty()) return r;  // same stroke: the undo step before it covers it
+    } else if (verb == "place") {
         Placement p;
         if (!(in >> p.archetype) || !numbers(in, 3, v))
             return fail("place <arquetipo> <x> <y> <z> [giro] [caixa: 1 ou 3 numeros]. Exemplo: place rock 10 0 5");
@@ -138,11 +154,36 @@ EditResult Edits::run(const std::string& command) {
         r.archetype = a.archetype, r.field = a.field, r.values = a.values;
         r.message = a.archetype + "." + a.field + " ajustado";
     } else {
-        return fail("comando '" + verb + "' nao existe (place, move, turn, resize, copy, delete, adjust, undo, redo)");
+        return fail("comando '" + verb + "' nao existe (place, move, turn, resize, copy, delete, adjust, sculpt, undo, redo)");
     }
     past.push_back(before);
     future.clear();
     return r;
+}
+
+std::shared_ptr<const TerrainLayer> Edits::layer() const {
+    if (doc.terrain.empty()) return nullptr;
+    auto l = std::make_shared<TerrainLayer>();
+    l->points = rules.samples - 1;
+    l->tiles = doc.terrain;
+    return l;
+}
+
+void Edits::save_terrain(const std::string& folder) {
+    for (const TileKey& k : changed_chunks(saved, doc.terrain)) {  // the tile and the 3 before it: check each
+        auto now = doc.terrain.find(k), was = saved.find(k);
+        if (now == doc.terrain.end() && was == saved.end()) continue;
+        if (now != doc.terrain.end() && was != saved.end() && now->second == was->second) continue;
+        const std::filesystem::path file = std::filesystem::path(folder) / tile_path(k);
+        std::error_code e;
+        if (now == doc.terrain.end()) {
+            std::filesystem::remove(file, e);
+        } else {
+            std::filesystem::create_directories(file.parent_path(), e);
+            std::ofstream(file, std::ios::binary) << write_tile(*now->second, rules.samples - 1);
+        }
+    }
+    saved = doc.terrain;
 }
 
 std::string Edits::to_lua() const {

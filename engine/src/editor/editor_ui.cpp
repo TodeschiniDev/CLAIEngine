@@ -118,6 +118,18 @@ void archetype_panel(World& w, std::vector<std::string>& commands) {
     }
 }
 
+void terrain_panel(Editor& e) {
+    static const char* const NAMES[] = {"Desligado", "Levantar", "Abaixar", "Suavizar", "Aplainar"};
+    for (int i = 0; i < 5; i++) {
+        if (i) ImGui::SameLine();
+        if (ImGui::RadioButton(NAMES[i], e.brush == i)) e.brush = Editor::Brush(i);
+    }
+    ImGui::SliderFloat("raio (m)", &e.brush_radius, 1, 30, "%.1f");
+    ImGui::SliderFloat("forca", &e.brush_strength, 0.1f, 5, "%.1f");
+    ImGui::TextWrapped("Com um pincel escolhido, o botao esquerdo esculpe (cada pincelada desfaz de uma vez). "
+                        "Aplainar: deixa na altura onde a pincelada comecou. Salvo em game/terrain/.");
+}
+
 }  // namespace
 
 void editor_ui(Editor& e, World& w, std::vector<std::string>& commands) {
@@ -136,6 +148,7 @@ void editor_ui(Editor& e, World& w, std::vector<std::string>& commands) {
     if (!e.message.empty()) ImGui::TextWrapped("%s", e.message.c_str());
     if (ImGui::CollapsingHeader("Objeto escolhido", ImGuiTreeNodeFlags_DefaultOpen)) selected_panel(e, commands);
     if (ImGui::CollapsingHeader("Colocar", ImGuiTreeNodeFlags_DefaultOpen)) place_panel(e, w, commands);
+    if (w.terrain.enabled && ImGui::CollapsingHeader("Terreno (pincel)")) terrain_panel(e);
     if (ImGui::CollapsingHeader("Arquetipos (so a aparencia, vale na hora)")) archetype_panel(w, commands);
     ImGui::TextDisabled("Tudo e salvo sozinho em game/placed.lua.");
     ImGui::End();

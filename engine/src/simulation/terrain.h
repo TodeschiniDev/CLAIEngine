@@ -1,6 +1,8 @@
 #pragma once
 #include "physics.h"
+#include "terrain_layer.h"
 #include <cstdint>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -17,6 +19,10 @@ struct TerrainConfig {
     double load_radius = 256;  // chunks whose center is this close to the focus exist
     int loads_per_step = 1;    // chunks created per step at most (spreads the cost); 0 = all at once
     std::string focus;         // object followed by the loading (empty: island center)
+    // Calm middle (a city): within flat_radius of x = z = 0 the ground is flat at flat_height (not given: the
+    // height the rules have there) and has no trees or rocks; the hills come back over flat_blend meters.
+    double flat_radius = 0, flat_blend = 120, flat_height = std::numeric_limits<double>::quiet_NaN();
+    std::shared_ptr<const TerrainLayer> layer;  // the owner's sculpting (game/terrain/), added to the rules
     double trees = 12, rocks = 6;  // average per chunk
     float color[3] = {0.32f, 0.42f, 0.25f};
 };
@@ -34,7 +40,7 @@ struct LoadedChunk {
     std::vector<Prop> props;
 };
 
-// Height of the generated ground at x, z (meters). Below 0 = under the sea.
+// Height of the ground at x, z (meters): the rules plus the sculpting. Below 0 = under the sea.
 double terrain_height(const TerrainConfig& c, double x, double z);
 // Heights of one chunk, row by row (z), samples x samples.
 std::vector<float> chunk_heights(const TerrainConfig& c, int cx, int cz);

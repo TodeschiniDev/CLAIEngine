@@ -1,0 +1,183 @@
+#include "terrain_layer.h"
+#include "terrain.h"
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <set>
+#include <sstream>
+
+namespace {
+
+int64_t floor_div(int64_t a, int64_t b) { return a >= 0 ? a / b : -((-a + b - 1) / b); }
+
+int16_t cm_of(const TerrainTiles& tiles, int points, int64_t gx, int64_t gz) {
+    const int64_t tx = floor_div(gx, points), tz = floor_div(gz, points);
+    auto it = tiles.find({int(tx), int(tz)});
+    if (it == tiles.end()) return 0;
+    return it->second->cm[size_t((gz - tz * points) * points + (gx - tx * points))];
+}
+
+// The chunks that use point (gx, gz): its tile's chunk, and the ones before it when it is on their far edge.
+void chunks_of_point(int points, int64_t gx, int64_t gz, std::set<TileKey>& out) {
+    const int64_t tx = floor_div(gx, points), tz = floor_div(gz, points);
+    const bool first_x = gx == tx * points, first_z = gz == tz * points;
+    out.insert({int(tx), int(tz)});
+    if (first_x) out.insert({int(tx - 1), int(tz)});
+    if (first_z) out.insert({int(tx), int(tz - 1)});
+    if (first_x && first_z) out.insert({int(tx - 1), int(tz - 1)});
+}
+
+uint64_t mix(uint64_t x) {
+    x += 0x9E3779B97F4A7C15ull;
+    x = (x ^ (x >> 30)) * 0xBF58476D1CE4E5B9ull;
+    return x ^ (x >> 31);
+}
+
+}  // namespace
+
+double layer_point(const TerrainLayer& l, int64_t gx, int64_t gz) { return cm_of(l.tiles, l.points, gx, gz) / 100.0; }
+
+double layer_height(const TerrainLayer& l, double step, double x, double z) {
+    if (l.tiles.empty()) return 0;
+    const double fx = std::floor(x / step), fz = std::floor(z / step), tx = x / step - fx, tz = z / step - fz;
+    const int64_t gx = int64_t(fx), gz = int64_t(fz);
+    const double a = layer_point(l, gx, gz), b = layer_point(l, gx + 1, gz);
+    const double c = layer_point(l, gx, gz + 1), d = layer_point(l, gx + 1, gz + 1);
+    return (a + (b - a) * tx) + ((c + (d - c) * tx) - (a + (b - a) * tx)) * tz;
+}
+
+uint64_t layer_stamp(const TerrainLayer* l, int cx, int cz) {
+    if (!l) return 0;
+    uint64_t h = 0;
+    for (int k = 0; k < 4; k++) {
+        auto it = l->tiles.find({cx + (k & 1), cz + (k >> 1)});
+        h = mix(h ^ (it == l->tiles.end() ? 0 : it->second->version) ^ uint64_t(k) << 40);
+    }
+    return h;
+}
+
+std::string tile_path(TileKey k) { return "terrain/" + std::to_string(k.first) + "_" + std::to_string(k.second) + ".ter"; }
+
+bool tile_of(const std::string& file_name, TileKey& out) {
+    int a, b;
+    char tail[8] = {};
+    if (std::sscanf(file_name.c_str(), "%d_%d.%7s", &a, &b, tail) != 3 || std::string(tail) != "ter") return false;
+    out = {a, b};
+    return true;
+}
+
+// Text: a comment line, then one line per row of centimeters; "N*v" repeats v N times (most points are 0).
+std::string write_tile(const TerrainTile& t, int points) {
+    std::string s = "-- escultura do terreno (centimetros somados ao terreno das regras), feita pelo editor\n";
+    for (int j = 0; j < points; j++) {
+        const int16_t* row = &t.cm[size_t(j) * size_t(points)];
+        for (int i = 0; i < points;) {
+            int n = 1;
+            while (i + n < points && row[i + n] == row[i]) n++;
+            if (i) s += ' ';
+            s += n > 1 ? std::to_string(n) + "*" + std::to_string(row[i]) : std::to_string(row[i]);
+            i += n;
+        }
+        s += '\n';
+    }
+    return s;
+}
+
+std::string read_tile(const std::string& text, int points, TerrainTile& out) {
+    std::istringstream in(text);
+    std::string line, word;
+    std::getline(in, line);  // comment
+    out.cm.clear();
+    while (in >> word) {
+        long n = 1, v;
+        const size_t star = word.find('*');
+        try {
+            if (star != std::string::npos) n = std::stol(word.substr(0, star)), v = std::stol(word.substr(star + 1));
+            else v = std::stol(word);
+        } catch (const std::exception&) {
+            return "numero estranho: " + word;
+        }
+        if (n < 1 || v < -32768 || v > 32767) return "numero fora do limite: " + word;
+        out.cm.insert(out.cm.end(), size_t(n), int16_t(v));
+    }
+    if (out.cm.size() != size_t(points) * size_t(points))
+        return std::to_string(out.cm.size()) + " pontos, esperava " + std::to_string(points * points);
+    return "";
+}
+
+std::vector<TileKey> sculpt(TerrainTiles& tiles, const TerrainConfig& rules, const std::string& mode, double x, double z,
+                            double radius, double amount, double level, uint32_t& version, std::string& problem) {
+    problem.clear();
+    const int points = rules.samples - 1;
+    const double step = rules.chunk / points;
+    TerrainConfig bare = rules;  // the rules alone: the layer is in 'tiles'
+    bare.layer = nullptr;
+    if (mode != "raise" && mode != "lower" && mode != "smooth" && mode != "flatten") {
+        problem = "pincel '" + mode + "' nao existe (raise, lower, smooth, flatten)";
+        return {};
+    }
+    if (radius <= 0 || radius > 64) {
+        problem = "raio entre 0 e 64 m";
+        return {};
+    }
+    auto height = [&](int64_t gx, int64_t gz) {  // the ground there now: rules + layer
+        return terrain_height(bare, double(gx) * step, double(gz) * step) + cm_of(tiles, points, gx, gz) / 100.0;
+    };
+    const int64_t x0 = int64_t(std::floor((x - radius) / step)), x1 = int64_t(std::ceil((x + radius) / step));
+    const int64_t z0 = int64_t(std::floor((z - radius) / step)), z1 = int64_t(std::ceil((z + radius) / step));
+    struct Change {
+        int64_t gx, gz;
+        int16_t cm;
+    };
+    std::vector<Change> changes;  // all computed from the ground before this dab
+    for (int64_t gz = z0; gz <= z1; gz++)
+        for (int64_t gx = x0; gx <= x1; gx++) {
+            const double dx = double(gx) * step - x, dz = double(gz) * step - z, d2 = (dx * dx + dz * dz) / (radius * radius);
+            if (d2 >= 1) continue;
+            const double w = (1 - d2) * (1 - d2);  // soft edge
+            const double h = height(gx, gz);
+            double delta = 0;
+            if (mode == "raise") delta = amount * w;
+            else if (mode == "lower") delta = -amount * w;
+            else {
+                const double target = mode == "flatten" ? level
+                                                        : (height(gx - 1, gz) + height(gx + 1, gz) + height(gx, gz - 1) + height(gx, gz + 1)) / 4;
+                delta = (target - h) * w * std::clamp(amount, 0.0, 1.0);
+            }
+            const int old = cm_of(tiles, points, gx, gz);
+            const int now = std::clamp(old + int(std::lround(delta * 100)), -32768, 32767);
+            if (now != old) changes.push_back({gx, gz, int16_t(now)});
+        }
+    std::map<TileKey, std::shared_ptr<TerrainTile>> fresh;  // copies of the touched tiles
+    std::set<TileKey> chunks;
+    for (const Change& c : changes) {
+        const TileKey k{int(floor_div(c.gx, points)), int(floor_div(c.gz, points))};
+        auto& t = fresh[k];
+        if (!t) {
+            auto it = tiles.find(k);
+            t = it == tiles.end() ? std::make_shared<TerrainTile>() : std::make_shared<TerrainTile>(*it->second);
+            if (t->cm.empty()) t->cm.assign(size_t(points) * size_t(points), 0);
+            t->version = ++version;
+        }
+        t->cm[size_t((c.gz - int64_t(k.second) * points) * points + (c.gx - int64_t(k.first) * points))] = c.cm;
+        chunks_of_point(points, c.gx, c.gz, chunks);
+    }
+    for (auto& [k, t] : fresh) {
+        if (std::all_of(t->cm.begin(), t->cm.end(), [](int16_t v) { return v == 0; })) tiles.erase(k);
+        else tiles[k] = t;
+    }
+    return {chunks.begin(), chunks.end()};
+}
+
+std::vector<TileKey> changed_chunks(const TerrainTiles& a, const TerrainTiles& b) {
+    std::set<TileKey> keys, chunks;
+    for (const auto& [k, t] : a) keys.insert(k);
+    for (const auto& [k, t] : b) keys.insert(k);
+    for (const TileKey& k : keys) {
+        auto ia = a.find(k), ib = b.find(k);
+        const bool same = ia != a.end() && ib != b.end() ? ia->second == ib->second : ia == a.end() && ib == b.end();
+        if (same) continue;
+        for (int d = 0; d < 4; d++) chunks.insert({k.first - (d & 1), k.second - (d >> 1)});
+    }
+    return {chunks.begin(), chunks.end()};
+}

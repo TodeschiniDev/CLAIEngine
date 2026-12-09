@@ -144,3 +144,5 @@ void apply_requests(World& m);
 // Terrain: creates and destroys chunks around the focus object (at most terrain.loads_per_step per call,
 // or all at once). Called every step and after loading the level.
 void update_terrain(World& m, bool all_now);
+// The loaded chunks among 'chunks' made again from the terrain as it is now (the sculpting changed them).
+void refresh_chunks(World& m, const std::vector<std::pair<int, int>>& chunks);

@@ -26,6 +26,14 @@ public:
     bool grid = true;
     float grid_step = 2, floor_step = 3;
     void snap(float p[3]) const;
+    // Terrain brush (panel): while one is chosen, the left button sculpts the ground instead of picking.
+    // raise / lower: brush_strength meters per second at the middle; smooth / flatten: how fast it gets there
+    // (flatten: to the height where the stroke began). A stroke is one undo.
+    enum Brush { none, raise, lower, smooth, flatten };
+    Brush brush = none;
+    float brush_radius = 4, brush_strength = 1;
+    bool brush_hit = false;
+    float brush_at[3] = {0, 0, 0};
     // Half sides of the archetype's model (its scale included), for the collision box; false = not known
     // (no model file): a cube. Set by the window (the models are in the drawing side).
     std::function<bool(const std::string& archetype, float half[3])> measure;
@@ -48,7 +56,10 @@ public:
     void markers(const World& w, int cube_mesh, std::vector<DrawItem>& scene) const;
 
 private:
-    bool loaded = false, dragging = false, drag_hit = false;
+    bool loaded = false, dragging = false, drag_hit = false, painting = false;
+    float paint_level = 0, paint_wait = 0;
+    // The brush's part of input (brush.cpp): the stroke under the mouse ray.
+    void brush_input(const World& w, const Controls& c, float dt, const float from[3], const float dir[3], std::vector<std::string>& out);
     float drag_at[3] = {0, 0, 0}, press_x = 0, press_y = 0;
     // First point of the ground on the ray (terrain, or the plane y = 0 without terrain{}).
     static bool ground_hit(const World& w, const float from[3], const float dir[3], float out[3]);

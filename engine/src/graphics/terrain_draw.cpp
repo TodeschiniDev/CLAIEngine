@@ -49,16 +49,24 @@ int TerrainMeshes::sync(Video& video, const World& m, bool wait) {
     int uploaded = 0;
     for (const LoadedChunk& c : m.state.chunks) {
         auto key = std::make_pair(c.cx, c.cz);
+        const uint64_t now = layer_stamp(m.terrain.layer.get(), c.cx, c.cz);
         if (auto it = chunk_mesh.find(key); it != chunk_mesh.end()) {
+            if (stamp[key] != now) {  // sculpted: made again right now (the brush must be seen while it paints)
+                video.release_mesh(it->second);
+                it->second = video.upload(chunk_mesh_from(m.terrain, c.cx, c.cz)), uploaded++;
+                stamp[key] = now;
+            }
             next[key] = it->second, chunk_mesh.erase(it);
             continue;
         }
         if (wait) {
+            stamp[key] = now;
             next[key] = video.upload(chunk_mesh_from(m.terrain, c.cx, c.cz)), uploaded++;
             continue;
         }
         auto b = building.find(key);
         if (b == building.end()) {  // new chunk: build its mesh in another thread (the rules are pure functions)
+            stamp[key] = now;  // what it is built from (sculpted meanwhile: made again when it shows up)
             building[key] = std::async(std::launch::async, chunk_mesh_from, m.terrain, c.cx, c.cz);
             continue;
         }
@@ -132,13 +140,16 @@ void TerrainMeshes::add_to_scene(const World& m, const SceneMeshes& meshes, std:
 void TerrainMeshes::reset(Video& video, const TerrainConfig& next) {
     const TerrainConfig& a = built_for;
     const bool same = a.enabled == next.enabled && a.seed == next.seed && a.size == next.size && a.chunk == next.chunk &&
-                      a.samples == next.samples && a.height == next.height && a.color[0] == next.color[0] &&
+                      a.samples == next.samples && a.height == next.height && a.flat_radius == next.flat_radius &&
+                      a.flat_blend == next.flat_blend && (a.flat_height == next.flat_height || (a.flat_height != a.flat_height && next.flat_height != next.flat_height)) &&
+                      a.color[0] == next.color[0] &&
                       a.color[1] == next.color[1] && a.color[2] == next.color[2];
     built_for = next;
     if (same) return;
     building.clear();  // waits for the threads still building
     for (const auto& [key, mesh] : chunk_mesh) video.release_mesh(mesh);
     chunk_mesh.clear();
+    stamp.clear();
     if (sea >= 0) video.release_mesh(sea);
     sea = -1;
 }

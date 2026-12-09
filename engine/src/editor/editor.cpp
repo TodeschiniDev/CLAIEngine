@@ -112,7 +112,8 @@ std::vector<std::string> Editor::input(const World& w, View& view, const Control
     if (center_hit) snap(center);
     if (c.grid_toggle) grid = !grid, message = grid ? "grade ligada (G desliga)" : "grade desligada (G liga)";
     view.ray(c.mouse_x, c.mouse_y, width, height, from, dir);
-    if (c.mouse_left_down) {
+    brush_input(w, c, dt, from, dir, out);
+    if (brush == none && c.mouse_left_down) {  // with a brush, the left button is the brush's
         selected = pick(w, from, dir);
         dragging = !selected.empty(), drag_hit = false;
         press_x = c.mouse_x, press_y = c.mouse_y;
@@ -158,6 +159,7 @@ EditResult Editor::run(const std::string& command, World& w) {
         if (a != w.archetypes.end()) adjust_archetype(a->second, r.field, r.values);
     }
     if (r.objects) apply_placements(w, edits.placed());
+    if (!r.terrain.empty()) w.terrain.layer = edits.layer(), refresh_chunks(w, r.terrain);
     if (!r.placed.empty()) selected = r.placed;
     if (!edits.find(selected)) selected.clear();
     return r;
@@ -241,7 +243,13 @@ void Editor::markers(const World& w, int cube_mesh, std::vector<DrawItem>& scene
         marker(float(p->x), float(p->y + 2 * p->box[1] + 0.6), float(p->z), 0.15f, yellow);  // above the selected one
     if (dragging && drag_hit) marker(drag_at[0], drag_at[1] + 0.1f, drag_at[2], 0.2f, cyan);  // where it will land
     if (on && center_hit) marker(center[0], center[1] + 0.05f, center[2], 0.06f, cyan);   // where "place" puts things
-    if (on && grid && (center_hit || (dragging && drag_hit))) {  // the grid points around, flat on the ground
+    if (on && brush != none && brush_hit)  // the brush's edge, on the ground
+        for (int i = 0; i < 32; i++) {
+            const float a = float(i) * 6.2831853f / 32, x = brush_at[0] + brush_radius * std::cos(a), z = brush_at[2] + brush_radius * std::sin(a);
+            const float orange[3] = {1, 0.55f, 0.1f};
+            marker(x, (w.terrain.enabled ? float(terrain_height(w.terrain, x, z)) : 0) + 0.05f, z, 0.06f, orange);
+        }
+    if (on && grid && brush == none && (center_hit || (dragging && drag_hit))) {  // the grid points around, flat on the ground
         const float* at = dragging && drag_hit ? drag_at : center;
         const float white[3] = {0.9f, 0.9f, 0.9f};
         for (int i = -3; i <= 3; i++)
