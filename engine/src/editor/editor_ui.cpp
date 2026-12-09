@@ -82,7 +82,7 @@ enum class Tool { pick, place, brush, road };
 const char* const TOOL_NAMES[] = {"Escolher", "Colocar", "Pincel", "Estrada"};
 const char* const TOOL_ICONS[] = {ICON_PICK, ICON_PLACE, ICON_BRUSH, ICON_ROAD};
 const char* const TOOL_TIPS[] = {
-    "Clique numa peça: escolhe. Arrastar: move. Q/E: gira. PageUp/PageDown: sobe/desce um andar. Ctrl+D: copia ao lado. Delete: apaga.",
+    "Clique numa peça: escolhe. Setas: movem (vermelha x, verde altura, azul z); anel: gira. Arrastar a peça: move no chão. Q/E: gira. PageUp/PageDown: andar. F: vai até ela. Ctrl+D: copia ao lado. Delete: apaga.",
     "Clique no chão: põe a peça escolhida em Peças. Clique numa peça: escolhe ela (como em Escolher).",
     "Segure o botão esquerdo no chão: pinta o terreno. Tipo, raio e força em Propriedades. Ctrl+Z desfaz a pincelada.",
     "Clique no chão: põe ponto no fim da estrada escolhida (ou começa uma). Arrastar ponto: move. Pontas brancas: curva. Delete: tira o ponto."};
@@ -147,8 +147,10 @@ void help(const Editor& e) {
 }  // namespace
 
 void editor_ui(Editor& e, World& w, Thumbnails& thumbs, std::vector<std::string>& commands) {
-    static bool shown[PANEL_COUNT] = {true, true, true, true, true}, hidden = false;
+    static bool shown[PANEL_COUNT] = {true, true, true, true, true, true}, hidden = false;
     if (!ImGui::GetIO().WantTextInput && ImGui::IsKeyPressed(ImGuiKey_F1, false)) hidden = !hidden;
+    if (!ImGui::GetIO().WantTextInput && ImGui::IsKeyPressed(ImGuiKey_F, false)) e.frame_selected = true;
+    gizmo_draw(e, e.picture_width, e.picture_height);
     if (hidden) return;
     layout_frame(shown);
     if (shown[0] && ImGui::Begin(PANEL_NAMES[0], &shown[0])) toolbar(e, w, commands);
@@ -169,4 +171,6 @@ void editor_ui(Editor& e, World& w, Thumbnails& thumbs, std::vector<std::string>
     if (shown[3]) ImGui::End();
     if (shown[4] && ImGui::Begin(PANEL_NAMES[4], &shown[4])) help(e);
     if (shown[4]) ImGui::End();
+    if (shown[5] && ImGui::Begin(PANEL_NAMES[5], &shown[5])) objects_panel(e, commands);
+    if (shown[5]) ImGui::End();
 }

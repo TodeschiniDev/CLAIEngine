@@ -102,4 +102,21 @@ struct View {
         for (int i = 0; i < 3; i++) dir[i] = f[i] + s[i] * nx + u[i] * ny;
         unit(dir);
     }
+
+    // The other way: pixel (x, y) where the point p shows in a width x height picture. False: behind the eye.
+    bool to_screen(const float p[3], int width, int height, float& x, float& y) const {
+        float from[3], dir[3];
+        ray(float(width) / 2, float(height) / 2, width, height, from, dir);  // dir = straight ahead
+        const float d[3] = {p[0] - from[0], p[1] - from[1], p[2] - from[2]};
+        const float ahead = d[0] * dir[0] + d[1] * dir[1] + d[2] * dir[2];
+        if (ahead <= 0.01f) return false;
+        float s[3] = {-dir[2], 0, dir[0]};
+        const float n = std::sqrt(s[0] * s[0] + s[2] * s[2]);
+        s[0] /= n, s[2] /= n;
+        const float u[3] = {s[1] * dir[2] - s[2] * dir[1], s[2] * dir[0] - s[0] * dir[2], s[0] * dir[1] - s[1] * dir[0]};
+        const float half = std::tan(FIELD_OF_VIEW / 2), aspect = float(width) / float(height);
+        const float nx = (d[0] * s[0] + d[2] * s[2]) / (ahead * half * aspect), ny = (d[0] * u[0] + d[1] * u[1] + d[2] * u[2]) / (ahead * half);
+        x = (nx + 1) / 2 * float(width), y = (1 - ny) / 2 * float(height);
+        return true;
+    }
 };

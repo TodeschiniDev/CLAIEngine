@@ -4,6 +4,7 @@
 #pragma once
 #include "edits.h"
 #include "video.h"
+#include <cstdint>
 #include <functional>
 #include <string>
 #include <vector>
@@ -50,7 +51,7 @@ public:
     // Tab: turns edit mode on or off. The first time, reads what the level loaded from placed.lua; each time,
     // lists what can be placed (the kits' folders may have new pieces).
     void toggle(const World& w);
-    // Edit mode, every frame: flying camera (right button aims, W goes where it aims, Space/Shift up/down) and
+    // Edit mode, every frame: flying camera (right button aims and with Q/E goes down/up, W goes where it aims) and
     // mouse (click picks, or places with click_places; drag moves on the ground), Q/E turn, Page Up/Down,
     // G grid, Delete deletes, Ctrl+D copies, Ctrl+Z/Ctrl+Y. Returns the commands to run.
     std::vector<std::string> input(const World& w, View& view, const Controls& c, float dt, int width, int height);
@@ -61,6 +62,16 @@ public:
     std::string place_command(float x, float y, float z) const;
     // Markers over the selected object and where a dragged one will land.
     void markers(const World& w, int cube_mesh, std::vector<DrawItem>& scene) const;
+    // Arrows and ring over the selected object (gizmo.cpp), as lines in window pixels, drawn by the panels on
+    // top of everything: drag an arrow to move along x (red), y (green) or z (blue); the ring to turn.
+    struct Line {
+        float x0, y0, x1, y1;
+        uint32_t color;  // 0xAABBGGRR
+        float thick;
+    };
+    std::vector<Line> gizmo_lines;
+    bool frame_selected = false;  // F (panels): the camera goes to the selected object
+    int picture_width = 0, picture_height = 0;  // the game's picture in pixels (set by input), for the gizmo
 
 private:
     bool loaded = false, dragging = false, drag_hit = false, painting = false;
@@ -74,6 +85,10 @@ private:
     void road_input(const World& w, const Controls& c, const float from[3], const float dir[3], float eye_distance, std::vector<std::string>& out);
     void road_markers(const World& w, int cube_mesh, std::vector<DrawItem>& scene) const;
     float drag_at[3] = {0, 0, 0}, press_x = 0, press_y = 0;
+    // The gizmo (gizmo.cpp): 0 none, 1-3 arrow x/y/z, 4 ring. Returns true when the press was on it.
+    int gizmo_hover = 0, gizmo_drag = 0;
+    float gizmo_from[4] = {0, 0, 0, 0}, gizmo_now[4] = {0, 0, 0, 0}, gizmo_grab = 0;  // x y z yaw
+    bool gizmo_input(const View& view, const Controls& c, int width, int height, std::vector<std::string>& out);
     // First point of the ground on the ray (terrain, or the plane y = 0 without terrain{}).
     static bool ground_hit(const World& w, const float from[3], const float dir[3], float out[3]);
     std::string pick(const World& w, const float from[3], const float dir[3]) const;

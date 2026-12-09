@@ -28,7 +28,7 @@ Nova ordem em 09/12/2026, depois do plano de prédios, interiores e luz (`predio
 - Grade no editor (`v0.9.6`): 2 m, giro de 90°, andar de 3 m, Ctrl+D continua a parede; altura arredondada para baixo (no morro a peça entra no chão, nunca flutua).
 - Terreno calmo e pincel (`v0.9.7`, `editor.md`): a Fatia1 tem o meio plano (150 m) na altura de antes, morros suaves depois.
 - Estradas (`v0.9.8`, `estradas.md`): pista por curva Bézier; calçada e meio-fio depois.
-- Painéis livres, fotos e ícones (`v0.9.9`–`v0.9.10`, `editor-interface.md`).
+- Interface do editor (`v0.9.9`–`v0.9.11`, `editor-interface.md`).
 - Peças por área: adiado (só pesa com equipe); terreno e estradas já são por área/arquivo. Volta com o gerador de prédios (um arquivo por prédio).
 
 ## Fora da fatia (e por quê)

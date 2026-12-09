@@ -243,6 +243,7 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
                 return "foto salva: " + take_photo(name);
             }
             if (line == "screen") return menus.describe(j->world.strings);
+            if (line == "edit focus") return editor.frame_selected = true, std::string("camera vai ao objeto escolhido (F)");
             if (line == "edit on" || line == "edit off")  // the same as Tab
                 return editor.on == (line == "edit on") ? std::string("ja estava assim") : toggle_editor();
             if (line.rfind("edit ", 0) == 0) return edit(line.substr(5));  // edit <command of the editor>

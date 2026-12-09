@@ -86,6 +86,10 @@ std::vector<std::string> Editor::input(const World& w, View& view, const Control
     // Flying camera (as in Unity). Right button held: looks around (the eye stays, what it looks at turns), and
     // Q / E go straight down / up. W/S go where it looks (up and down too), A/D to the sides; faster when far,
     // and with Shift. Wheel: how far the eye is from the point it turns around.
+    if (const Placement* p = frame_selected ? edits.find(selected) : nullptr)  // F: look at it from where we look now
+        view.target[0] = float(p->x), view.target[1] = float(p->y + p->box[1]), view.target[2] = float(p->z),
+        view.distance = std::max(6.0f, float(std::max({p->box[0], p->box[1], p->box[2]})) * 4);
+    frame_selected = false;
     float eye[3];
     view.eye(eye);
     if (c.mouse_right) {
@@ -114,7 +118,9 @@ std::vector<std::string> Editor::input(const World& w, View& view, const Control
     view.ray(c.mouse_x, c.mouse_y, width, height, from, dir);
     brush_input(w, c, dt, from, dir, out);
     road_input(w, c, from, dir, view.distance, out);
-    if (brush == none && !road_tool && c.mouse_left_down) {  // a brush or the road tool: the left button is theirs
+    picture_width = width, picture_height = height;
+    const bool on_gizmo = gizmo_input(view, c, width, height, out);
+    if (brush == none && !road_tool && c.mouse_left_down && !on_gizmo) {  // a brush or the road tool: the left button is theirs
         selected = pick(w, from, dir);
         dragging = !selected.empty(), drag_hit = false;
         press_x = c.mouse_x, press_y = c.mouse_y;
@@ -246,6 +252,7 @@ void Editor::markers(const World& w, int cube_mesh, std::vector<DrawItem>& scene
     if (const Placement* p = edits.find(selected))
         marker(float(p->x), float(p->y + 2 * p->box[1] + 0.6), float(p->z), 0.15f, yellow);  // above the selected one
     if (dragging && drag_hit) marker(drag_at[0], drag_at[1] + 0.1f, drag_at[2], 0.2f, cyan);  // where it will land
+    if (gizmo_drag) marker(gizmo_now[0], gizmo_now[1] + 0.1f, gizmo_now[2], 0.2f, cyan);  // the gizmo: where it will go
     if (on && center_hit) marker(center[0], center[1] + 0.05f, center[2], 0.06f, cyan);   // where "place" puts things
     if (on && brush != none && brush_hit)  // the brush's edge, on the ground
         for (int i = 0; i < 32; i++) {

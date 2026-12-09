@@ -9,8 +9,8 @@ void layout_before_frame();
 // 'shown' = which panels are open, in the order of PANEL_NAMES.
 void layout_frame(bool shown[]);
 
-constexpr int PANEL_COUNT = 5;
-extern const char* const PANEL_NAMES[PANEL_COUNT];  // Ferramentas, Peças, Propriedades, Arquétipos, Ajuda
+constexpr int PANEL_COUNT = 6;
+extern const char* const PANEL_NAMES[PANEL_COUNT];  // Ferramentas, Peças, Propriedades, Arquétipos, Ajuda, Objetos
 
 // This computer's folder for the editor (layouts, scale): ends with '/' (editor_panel.cpp, which sees SDL).
 const char* editor_settings_folder();

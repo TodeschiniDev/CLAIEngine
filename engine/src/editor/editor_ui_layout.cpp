@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-const char* const PANEL_NAMES[PANEL_COUNT] = {"Ferramentas", "Peças", "Propriedades", "Arquétipos", "Ajuda"};
+const char* const PANEL_NAMES[PANEL_COUNT] = {"Ferramentas", "Peças", "Propriedades", "Arquétipos", "Ajuda", "Objetos"};
 
 namespace {
 
@@ -50,8 +50,11 @@ void default_layout(ImGuiID space) {
     const ImGuiID bottom = ImGui::DockBuilderSplitNode(middle, ImGuiDir_Down, 0.08f, nullptr, &middle);
     const ImGuiID left = ImGui::DockBuilderSplitNode(middle, ImGuiDir_Left, 0.2f, nullptr, &middle);
     const ImGuiID right = ImGui::DockBuilderSplitNode(middle, ImGuiDir_Right, 0.27f, nullptr, &middle);
+    ImGuiID pieces = left;
+    const ImGuiID objects = ImGui::DockBuilderSplitNode(pieces, ImGuiDir_Down, 0.35f, nullptr, &pieces);
     ImGui::DockBuilderDockWindow(PANEL_NAMES[0], top);
-    ImGui::DockBuilderDockWindow(PANEL_NAMES[1], left);
+    ImGui::DockBuilderDockWindow(PANEL_NAMES[1], pieces);
+    ImGui::DockBuilderDockWindow(PANEL_NAMES[5], objects);
     ImGui::DockBuilderDockWindow(PANEL_NAMES[2], right);
     ImGui::DockBuilderDockWindow(PANEL_NAMES[3], right);
     ImGui::DockBuilderDockWindow(PANEL_NAMES[4], bottom);
@@ -120,6 +123,14 @@ void layout_frame(bool shown[]) {
     }
     const ImGuiID space = ImGui::GetID("editor_space");
     const ImGuiDockNode* node = ImGui::DockBuilderGetNode(space);
-    if (make_default || !node || node->IsLeafNode()) default_layout(space), make_default = false;
+    static bool checked = false;  // a panel newer than the saved layout: joins Pecas (as a tab), once
+    if (make_default || !node || node->IsLeafNode()) {
+        default_layout(space), make_default = false;
+    } else if (!checked) {
+        const ImGuiWindowSettings* pieces = ImGui::FindWindowSettingsByID(ImHashStr(PANEL_NAMES[1]));
+        for (int i = 0; i < PANEL_COUNT && pieces && pieces->DockId; i++)
+            if (!ImGui::FindWindowSettingsByID(ImHashStr(PANEL_NAMES[i]))) ImGui::DockBuilderDockWindow(PANEL_NAMES[i], pieces->DockId);
+    }
+    checked = true;
     ImGui::DockSpaceOverViewport(space, ImGui::GetMainViewport(), ImGuiDockNodeFlags_PassthruCentralNode);
 }

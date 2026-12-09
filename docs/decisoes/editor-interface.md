@@ -1,6 +1,6 @@
 # Interface do editor (padrões)
 
-Decidido com o dono em 09/12/2026. Toda ferramenta nova segue isto. Feito na `v0.9.9` (parte A) e na `v0.9.10` (parte B).
+Decidido com o dono em 09/12/2026. Toda ferramenta nova segue isto. Feito na `v0.9.9` (A), `v0.9.10` (B) e `v0.9.11` (C).
 
 - **Layout livre:** Dear ImGui na versão "docking" (mesmo autor, MIT). Painéis presos às bordas, em abas ou soltos, inclusive fora da janela (outro monitor). O meio é o jogo.
 - **Padrão:** Ferramentas em cima, Peças à esquerda, Propriedades e Arquétipos à direita, Ajuda embaixo. "Layout > Voltar ao padrão" refaz.
@@ -13,4 +13,6 @@ Decidido com o dono em 09/12/2026. Toda ferramenta nova segue isto. Feito na `v0
 - **Ícones e texto:** Lucide 1.89.0 (ISC, baixado) junto da fonte Atkinson Hyperlegible, que tem acentos; códigos em `editor_icons.h`. Ícone + palavra nas ferramentas; só ícone (com dica) onde o sentido é universal (desfazer, refazer).
 - **Miniaturas:** a engine fotografa cada peça sozinha (canto de cima, fundo escuro, 128 px) e guarda em `thumbs/` na pasta do editor, fora do git; refaz se o modelo, a escala ou a regra (`THUMB_RULE`) mudarem. Uma foto por quadro, só das peças à vista. Sem modelo (blocagem, personagem animado): ícone de caixa.
 - **Peças:** fotos ou lista; grupos pelo nome do kit (a palavra depois de `SM_`) e "Recentes"; busca por palavras; foto grande na dica.
-- **A fazer:** C = setas no mundo para mover e girar, e lista do que foi colocado (como a Hierarchy).
+- **Setas e anel** (como no Unity, em eixos do mundo): vermelha x, verde altura, azul z; anel branco gira. Desenhados por cima de tudo (linhas do painel), escolhidos pelos pixels da tela, arrastados no mundo; com a grade, x/z na grade, altura em 25 cm, giro em 15°; um comando ao soltar.
+- **Objetos** (como a Hierarchy): tudo o que foi colocado, com busca; clique escolhe, duplo clique ou F leva a câmera; botão direito duplica ou apaga. Painel novo entra como aba de Peças num layout salvo antes dele.
+- Conversa: `edit focus` = F (a câmera vai à peça escolhida).
