@@ -67,6 +67,7 @@ Uma linha por decisão, com o custo de voltar atrás. Detalhes, motivos e provas
 
 ## Editor — `decisoes/editor.md`
 - Dentro da janela do jogo (Tab), só no PC de desenvolvimento; escreve `game/placed.lua`; tudo é comando de texto, com desfazer. Baixo.
+- Relevo misto (planejado): regras geram a base, o dono esculpe por cima (camada de ajuste); rodovia e prédio como marcas; regras congeladas depois de esculpir. Médio.
 
 ## Nomes em inglês — `decisoes/nomes-em-ingles.md`
 - Código, pastas, vocabulário Lua, conversa e nomes do jogo em inglês (dono, 07/12/2026); documentos, textos do jogo e scripts do dono em português. Médio.
