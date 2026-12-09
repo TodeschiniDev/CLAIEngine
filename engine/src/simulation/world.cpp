@@ -86,7 +86,7 @@ void restore(World& m, const Snapshot& f) {
     m.to_destroy.clear();
     m.physics.clear_all();
     for (const Object& o : m.state.objects)
-        m.physics.create(o.shape, o.half_height, o.origin, o.movable, o.body, o.radius);
+        m.physics.create(o.shape, o.half_height, o.origin, o.movable, o.body, o.radius, o.yaw);
     for (LoadedChunk& c : m.state.chunks) create_chunk_bodies(m, c, true);
     if (!m.physics.restore(f.physics)) throw std::runtime_error("fisica nao aceitou a foto");
 }
@@ -95,7 +95,7 @@ void add_object(World& m, Object o) {
     State& e = m.state;
     if (find_object(m, o.name)) throw std::runtime_error("ja existe um objeto chamado '" + o.name + "'");
     const uint32_t index = new_body_index(e);
-    o.body = m.physics.create(o.shape, o.half_height, o.origin, o.movable, index, o.radius);
+    o.body = m.physics.create(o.shape, o.half_height, o.origin, o.movable, index, o.radius, o.yaw);
     e.objects.push_back(o);
 }
 

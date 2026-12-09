@@ -90,6 +90,7 @@ struct Video::Impl {
     SkinnedGpu skinned_gpu;
     FrameStats stats;
     Font font;
+    FrameLayer* layer = nullptr;
 
     void pipeline(SDL_GPUTextureFormat format) {
         if (pipe && format == pipe_format) return;
@@ -146,7 +147,7 @@ struct Video::Impl {
         ensure_depth(l, a);
         float eye[3];
         v.eye(eye);
-        Mat4 vp = Mat4::perspective(0.8f, float(l) / float(a), 0.25f, 300.0f) * Mat4::look_at(eye, v.target);
+        Mat4 vp = Mat4::perspective(FIELD_OF_VIEW, float(l) / float(a), 0.25f, 300.0f) * Mat4::look_at(eye, v.target);
         SceneBatch batch = prepare_scene(dev, cmd, scene_gpu, meshes, vp, scene);  // before the render pass
         const Uint32 characters = skinned_gpu.vs ? prepare_skinned(dev, cmd, skinned_gpu, skinned) : 0;
         stats.drawn = batch.drawn + characters, stats.culled = batch.culled;

@@ -7,6 +7,9 @@
 #include "menu.h"
 #include "audio.h"
 #include "file_watcher.h"
+#include "editor_panel.h"
+#include "editor_ui.h"
+#include <fstream>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -70,7 +73,7 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
            "(alavanca e A) ou setas e Enter. Q/E gira, roda aproxima, P/Esc/Start pausa, R recomeca, F12 foto.");
     const std::string photos_dir = cfg.folder + "/../screenshots";
     FileWatcher watcher;
-    for (const char* a : {"/level.lua", "/behaviors.lua", "/tuning.lua"}) watcher.watch(cfg.folder + a);
+    for (const char* a : {"/level.lua", "/behaviors.lua", "/tuning.lua", "/placed.lua"}) watcher.watch(cfg.folder + a);
     View view;
     bool walking[2] = {false, false};
     int photos = 0;
@@ -113,6 +116,27 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
         return path;
     };
 
+    // Editor (Tab): pauses the match, frees the camera, draws its panels over the game.
+    Editor editor;
+    std::unique_ptr<FrameLayer> panels;
+    std::vector<std::string> panel_commands;
+    auto edit = [&](const std::string& command) {
+        EditResult r = editor.run(command, j->world);
+        if (!r.ok) return r.message;
+        std::ofstream(cfg.folder + "/placed.lua", std::ios::binary) << editor.edits.to_lua();
+        watcher.changed();  // written by us: not a reason to start again
+        if (r.reload) restart(r.message.c_str(), false);
+        return r.message;
+    };
+
+    auto toggle_editor = [&] {
+        if (!cfg.editor) return std::string("erro: este jogo saiu sem o editor");
+        editor.toggle(j->world);
+        if (editor.on && !panels) panels = make_editor_layer(v, [&] { editor_ui(editor, j->world, panel_commands); });
+        v.set_layer(editor.on ? panels.get() : nullptr);
+        return std::string(editor.on ? "editor ligado (Tab desliga)" : "editor desligado");
+    };
+
     CameraRig rig;
     Smoothing smooth;
     double last_scene_ms = 0;  // time to put the scene together (terrain uploads included), for the measurements
@@ -127,8 +151,18 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
         last = now;
         if (!c.notice.empty()) std::printf("%s", c.notice.c_str()), std::fflush(stdout);
         if (c.stats) show_stats = !show_stats;
-        const bool following = !j->world.camera.follow.empty();  // third person (camera{}): the rig moves the view
-        if (!following) {
+        if (c.edit_toggle && !menus.is_open()) notify(toggle_editor());
+        int jl = 0, ja = 0;
+        v.window_size(jl, ja);
+        if (editor.on) {
+            std::vector<std::string> todo = editor.input(j->world, view, c, float(dt), jl, ja);
+            todo.insert(todo.end(), panel_commands.begin(), panel_commands.end());
+            panel_commands.clear();
+            for (const std::string& command : todo) notify("editor: " + edit(command));
+            c = Controls{.close = c.close};  // the game sees nothing while editing
+        }
+        const bool following = !j->world.camera.follow.empty() && !editor.on;  // third person: the rig moves the view
+        if (!following && !editor.on) {
             view.yaw += float(dt) * 1.5f * (float(c.turn_right) - float(c.turn_left) + c.turn);
             view.distance = std::fmax(3.0f, std::fmin(80.0f, view.distance * std::pow(0.9f, c.wheel)));
         }
@@ -148,7 +182,7 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
         const auto sim_began = Clock::now();
         while (accumulator >= STEP_SECONDS) {
             accumulator -= STEP_SECONDS;
-            if (j->paused || menus.is_open()) {
+            if (j->paused || menus.is_open() || editor.on) {
                 smooth.before.clear();  // standing still: draw where things are
                 continue;
             }
@@ -184,6 +218,9 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
                 return "foto salva: " + take_photo(name);
             }
             if (line == "screen") return menus.describe(j->world.strings);
+            if (line == "edit on" || line == "edit off")  // the same as Tab
+                return editor.on == (line == "edit on") ? std::string("ja estava assim") : toggle_editor();
+            if (line.rfind("edit ", 0) == 0) return edit(line.substr(5));  // edit <command of the editor>
             if (line.rfind("menu ", 0) == 0) {  // menu <n>: escolhe a opcao n (comeca em 1)
                 std::string a = menus.choose(size_t(std::atoi(line.c_str() + 5)));
                 if (a.empty()) return std::string("erro: nao ha menu aberto ou opcao ") + line.substr(5);
@@ -197,12 +234,11 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
             if (!watcher.changed().empty()) restart("arquivo da fase mudou", false);
             last_watch = now;
         }
-        int jl = 0, ja = 0;
-        v.window_size(jl, ja);
         Overlay overlay = menus.is_open() ? menus.draw(j->world.strings, v.font(), jl, ja) : build_overlay(j->world, jl, ja);
         if (following) rig.update(view, j->world, c, float(dt), &smooth);
         const auto scene_began = Clock::now();
         std::vector<DrawItem> scene = drawer.scene(v, j->world, &smooth);
+        if (editor.on) editor.markers(j->world, drawer.meshes.cube, scene);
         last_scene_ms = std::chrono::duration<double, std::milli>(Clock::now() - scene_began).count();
         if (show_stats && !menus.is_open()) {
             Overlay m = meter.draw(v.font(), jl, ja, v.stats(), drawer.terrain.loaded());

@@ -1,5 +1,6 @@
 // Teclado, mouse e controle (parte do Video que le o jogador). So apresentacao: nao entra na simulacao.
 #include "video.h"
+#include "video_internal.h"
 #include <SDL3/SDL.h>
 #include <algorithm>
 #include <cmath>
@@ -13,9 +14,15 @@ int menu_stick = 0;            // -1 cima, 0 meio, 1 baixo (para andar no menu u
 Controls Video::controls() {
     Controls c;
     SDL_Event e;
+    const bool ui_mouse = d->layer && d->layer->wants_mouse(), ui_keys = d->layer && d->layer->wants_keyboard();
     while (SDL_PollEvent(&e)) {
+        if (d->layer) d->layer->event(&e);
         if (e.type == SDL_EVENT_QUIT) c.close = true;
-        if (e.type == SDL_EVENT_MOUSE_WHEEL) c.wheel += e.wheel.y;
+        if (!ui_mouse) {
+            if (e.type == SDL_EVENT_MOUSE_WHEEL) c.wheel += e.wheel.y;
+            if (e.type == SDL_EVENT_MOUSE_BUTTON_DOWN && e.button.button == SDL_BUTTON_LEFT) c.mouse_left_down = true;
+        }
+        if (e.type == SDL_EVENT_MOUSE_BUTTON_UP && e.button.button == SDL_BUTTON_LEFT) c.mouse_left_up = true;
         if (e.type == SDL_EVENT_MOUSE_MOTION) c.mouse_dx += e.motion.xrel, c.mouse_dy += e.motion.yrel;
         if (e.type == SDL_EVENT_GAMEPAD_ADDED && !gamepad) {
             gamepad = SDL_OpenGamepad(e.gdevice.which);
@@ -49,7 +56,15 @@ Controls Video::controls() {
             menu_stick = now;
         }
         if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && e.gbutton.button == SDL_GAMEPAD_BUTTON_WEST) c.player[1].action = true;
-        if (e.type != SDL_EVENT_KEY_DOWN || e.key.repeat) continue;
+        if (e.type != SDL_EVENT_KEY_DOWN || e.key.repeat || ui_keys) continue;
+        const bool ctrl = (e.key.mod & SDL_KMOD_CTRL) != 0;
+        if (e.key.key == SDLK_TAB) c.edit_toggle = true;
+        if (e.key.key == SDLK_DELETE) c.erase = true;
+        if (e.key.key == SDLK_Q) c.rotate_left = true;
+        if (e.key.key == SDLK_E) c.rotate_right = true;
+        if (ctrl && e.key.key == SDLK_Z) c.undo = true;
+        if (ctrl && e.key.key == SDLK_Y) c.redo = true;
+        if (ctrl) continue;  // Ctrl+key is the editor's, not the game's
         switch (e.key.key) {
             case SDLK_ESCAPE: c.toggle_pause = true; break;
             case SDLK_SPACE: c.player[0].jump = c.confirm = true; break;
@@ -64,6 +79,14 @@ Controls Video::controls() {
             case SDLK_F3: c.stats = true; break;
             default: break;
         }
+    }
+    if (d->window) {  // mouse in window pixels (the same as window_size)
+        float mx = 0, my = 0;
+        const SDL_MouseButtonFlags buttons = SDL_GetMouseState(&mx, &my);
+        const float density = SDL_GetWindowPixelDensity(d->window);
+        c.mouse_x = mx * density, c.mouse_y = my * density;
+        c.mouse_left = !ui_mouse && (buttons & SDL_BUTTON_LMASK);
+        c.mouse_right = !ui_mouse && (buttons & SDL_BUTTON_RMASK);
     }
     const bool* t = SDL_GetKeyboardState(nullptr);
     PlayerInput& j1 = c.player[0];

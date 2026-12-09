@@ -1,0 +1,73 @@
+// What the editor writes in game/placed.lua: place{} (still objects) and adjust{} (archetype numbers).
+#include "editing.h"
+#include "lua_support.h"
+#include "terrain.h"
+#include <cmath>
+
+namespace {
+
+const double PI = 3.14159265358979323846;
+
+// place { archetype = "rock", x = 10, z = 5, y (default: the ground there), yaw = 30, size = 0.5, name }
+int l_place(lua_State* L) {
+    World& m = world(L);
+    if (!m.loading) luaL_error(L, "place{} so pode aparecer ao carregar (placed.lua)");
+    luaL_checktype(L, 1, LUA_TTABLE);
+    Placement p;
+    p.archetype = field_text(L, "archetype");
+    if (p.archetype.empty()) luaL_error(L, "place{} precisa de archetype. Exemplo: place { archetype = \"rock\", x = 10, z = 5 }");
+    if (!m.archetypes.count(p.archetype)) luaL_error(L, "place{}: archetype '%s' nao existe na fase", p.archetype.c_str());
+    p.name = field_text(L, "name", "placed_" + std::to_string(m.placed.size() + 1));
+    p.x = field_num(L, "x", 0), p.z = field_num(L, "z", 0);
+    p.y = field_num(L, "y", m.terrain.enabled ? terrain_height(m.terrain, p.x, p.z) : 0);
+    p.yaw = field_num(L, "yaw", 0);
+    p.size = field_num(L, "size", 0.5);
+    if (p.size <= 0) luaL_error(L, "place{}: size precisa ser maior que zero");
+    Object o;
+    o.name = p.name, o.archetype = p.archetype, o.movable = false, o.shape = ShapeKind::box;
+    o.half_height = p.size;
+    o.origin = {p.x, p.y + p.size, p.z};
+    o.yaw = p.yaw * PI / 180;
+    std::string error;
+    try {
+        add_object(m, o);
+    } catch (const std::exception& e) {
+        error = e.what();
+    }
+    if (!error.empty()) luaL_error(L, "%s", error.c_str());
+    m.placed.push_back(p);
+    return 0;
+}
+
+// adjust { "hero", "hold.support_at", 0, 0.03, 0.35 }
+int l_adjust(lua_State* L) {
+    World& m = world(L);
+    if (!m.loading) luaL_error(L, "adjust{} so pode aparecer ao carregar (placed.lua)");
+    luaL_checktype(L, 1, LUA_TTABLE);
+    Adjustment a;
+    lua_rawgeti(L, 1, 1), lua_rawgeti(L, 1, 2);
+    if (!lua_isstring(L, -2) || !lua_isstring(L, -1))
+        luaL_error(L, "adjust{} comeca com o arquetipo e o campo. Exemplo: adjust { \"hero\", \"hold.support_at\", 0, 0.03, 0.35 }");
+    a.archetype = lua_tostring(L, -2), a.field = lua_tostring(L, -1);
+    lua_pop(L, 2);
+    for (lua_Integer i = 3;; i++) {
+        if (lua_rawgeti(L, 1, i) == LUA_TNIL) {
+            lua_pop(L, 1);
+            break;
+        }
+        a.values.push_back(luaL_checknumber(L, -1));
+        lua_pop(L, 1);
+    }
+    auto it = m.archetypes.find(a.archetype);
+    if (it == m.archetypes.end()) luaL_error(L, "adjust{}: archetype '%s' nao existe na fase", a.archetype.c_str());
+    if (std::string e = adjust_archetype(it->second, a.field, a.values); !e.empty()) luaL_error(L, "adjust{}: %s", e.c_str());
+    m.adjustments.push_back(a);
+    return 0;
+}
+
+}  // namespace
+
+void install_editing(lua_State* L) {
+    lua_register(L, "place", l_place);
+    lua_register(L, "adjust", l_adjust);
+}

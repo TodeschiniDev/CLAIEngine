@@ -1,0 +1,141 @@
+#include "editor.h"
+#include "terrain.h"
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+
+namespace {
+
+std::string fixed(float v) {
+    char b[24];
+    std::snprintf(b, sizeof b, "%.2f", v);
+    return b;
+}
+
+}  // namespace
+
+void Editor::toggle(const World& w) {
+    on = !on;
+    dragging = false;
+    if (on && !loaded) edits.load(w), loaded = true;
+    if (on && place_archetype.empty())
+        for (const auto& [name, a] : w.archetypes)
+            if (a.animations.empty()) {  // something still, to place
+                place_archetype = name;
+                break;
+            }
+    message = on ? "editor ligado (Tab desliga)" : "";
+}
+
+bool Editor::ground_hit(const World& w, const float from[3], const float dir[3], float out[3]) {
+    if (!w.terrain.enabled) {  // plane y = 0
+        if (dir[1] > -1e-4f) return false;
+        const float t = -from[1] / dir[1];
+        for (int i = 0; i < 3; i++) out[i] = from[i] + dir[i] * t;
+        return true;
+    }
+    // March along the ray until it goes under the ground, then halve the last step a few times.
+    float before = 0, step = 0.5f;
+    for (float t = 0.5f; t < 600; t += step) {
+        const float x = from[0] + dir[0] * t, y = from[1] + dir[1] * t, z = from[2] + dir[2] * t;
+        if (y < float(terrain_height(w.terrain, x, z))) {
+            float a = before, b = t;
+            for (int k = 0; k < 12; k++) {
+                const float m = (a + b) / 2;
+                const float mx = from[0] + dir[0] * m, mz = from[2] + dir[2] * m;
+                (from[1] + dir[1] * m < float(terrain_height(w.terrain, mx, mz)) ? b : a) = m;
+            }
+            out[0] = from[0] + dir[0] * b, out[2] = from[2] + dir[2] * b;
+            out[1] = float(terrain_height(w.terrain, out[0], out[2]));
+            return true;
+        }
+        before = t;
+        step = std::min(4.0f, step * 1.1f);
+    }
+    return false;
+}
+
+std::string Editor::pick(const World& w, const float from[3], const float dir[3]) const {
+    std::string best;
+    float nearest = 1e9f;
+    for (const Placement& p : edits.placed()) {  // each as a ball around its box
+        const float c[3] = {float(p.x), float(p.y + p.size), float(p.z)}, r = float(p.size) * 1.6f;
+        const float to[3] = {c[0] - from[0], c[1] - from[1], c[2] - from[2]};
+        const float along = to[0] * dir[0] + to[1] * dir[1] + to[2] * dir[2];
+        const float away2 = to[0] * to[0] + to[1] * to[1] + to[2] * to[2] - along * along;
+        if (along > 0 && away2 < r * r && along < nearest) nearest = along, best = p.name;
+    }
+    (void)w;
+    return best;
+}
+
+std::vector<std::string> Editor::input(const World& w, View& view, const Controls& c, float dt, int width, int height) {
+    std::vector<std::string> out;
+    if (width <= 0 || height <= 0) return out;
+    // Camera: right button held turns it; WASD slides what it looks at (faster when far); wheel zooms.
+    if (c.mouse_right) {
+        view.yaw -= c.mouse_dx * 0.005f;
+        view.tilt = std::clamp(view.tilt + c.mouse_dy * 0.005f, -0.2f, 1.5f);
+    }
+    view.distance = std::clamp(view.distance * std::pow(0.88f, c.wheel), 1.5f, 300.0f);
+    const PlayerInput& keys = c.player[0];
+    const float speed = (4 + view.distance) * dt;
+    const float fx = -std::sin(view.yaw), fz = -std::cos(view.yaw);  // forward on the ground, away from the eye
+    const float ahead = float(keys.forward) - float(keys.backward), side = float(keys.right) - float(keys.left);
+    view.target[0] += (fx * ahead - fz * side) * speed;
+    view.target[2] += (fz * ahead + fx * side) * speed;
+    if (w.terrain.enabled) view.target[1] = float(terrain_height(w.terrain, view.target[0], view.target[2])) + 1;
+
+    float from[3], dir[3];
+    view.ray(float(width) / 2, float(height) / 2, width, height, from, dir);
+    center_hit = ground_hit(w, from, dir, center);
+    view.ray(c.mouse_x, c.mouse_y, width, height, from, dir);
+    if (c.mouse_left_down) {
+        selected = pick(w, from, dir);
+        dragging = !selected.empty(), drag_hit = false;
+        press_x = c.mouse_x, press_y = c.mouse_y;
+    }
+    if (dragging && c.mouse_left) drag_hit = ground_hit(w, from, dir, drag_at);
+    if (dragging && (c.mouse_left_up || !c.mouse_left)) {
+        const bool moved = std::fabs(c.mouse_x - press_x) + std::fabs(c.mouse_y - press_y) > 4;
+        if (moved && drag_hit) out.push_back("move " + selected + " " + fixed(drag_at[0]) + " " + fixed(drag_at[1]) + " " + fixed(drag_at[2]));
+        dragging = false;
+    }
+    if (const Placement* p = edits.find(selected)) {
+        if (c.rotate_left || c.rotate_right) out.push_back("turn " + selected + " " + fixed(float(p->yaw) + (c.rotate_left ? 15.0f : -15.0f)));
+        if (c.erase) out.push_back("delete " + selected);
+    }
+    if (c.undo) out.push_back("undo");
+    if (c.redo) out.push_back("redo");
+    return out;
+}
+
+EditResult Editor::run(const std::string& command, World& w) {
+    if (!loaded) edits.load(w), loaded = true;
+    EditResult r = edits.run(command);
+    message = r.message;
+    if (r.ok && !r.archetype.empty()) {
+        auto a = w.archetypes.find(r.archetype);
+        if (a != w.archetypes.end()) adjust_archetype(a->second, r.field, r.values);
+    }
+    if (!edits.find(selected)) selected.clear();
+    return r;
+}
+
+void Editor::markers(const World& w, int cube_mesh, std::vector<DrawItem>& scene) const {
+    (void)w;
+    auto marker = [&](float x, float y, float z, float size, const float color[3]) {
+        DrawItem d;
+        d.mesh = cube_mesh;
+        const float at[3] = {x, y, z}, none[4] = {0, 0, 0, 1};
+        d.model = Mat4::object(at, none, size);
+        std::copy(color, color + 3, d.color);
+        d.glow = 1;
+        scene.push_back(d);
+    };
+    const float yellow[3] = {1, 0.85f, 0.1f}, cyan[3] = {0.2f, 0.9f, 1};
+    if (const Placement* p = edits.find(selected))
+        marker(float(p->x), float(p->y + 2 * p->size + 0.6), float(p->z), 0.15f, yellow);  // above the selected one
+    if (dragging && drag_hit) marker(drag_at[0], drag_at[1] + 0.1f, drag_at[2], 0.2f, cyan);  // where it will land
+    if (on && center_hit) marker(center[0], center[1] + 0.05f, center[2], 0.06f, cyan);   // where "place" puts things
+}

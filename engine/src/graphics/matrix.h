@@ -63,6 +63,8 @@ private:
 };
 
 // Camera que gira em volta de um alvo. giro e inclinacao em radianos.
+constexpr float FIELD_OF_VIEW = 0.8f;  // vertical, radians (the camera of every frame)
+
 struct View {
     float target[3] = {0, 1.5f, 0};
     float distance = 16;
@@ -73,5 +75,23 @@ struct View {
         r[0] = target[0] + distance * std::cos(tilt) * std::sin(yaw);
         r[1] = target[1] + distance * std::sin(tilt);
         r[2] = target[2] + distance * std::cos(tilt) * std::cos(yaw);
+    }
+
+    // Ray from the eye through pixel (x, y) of a width x height picture: 'dir' has length 1.
+    void ray(float x, float y, int width, int height, float from[3], float dir[3]) const {
+        eye(from);
+        float f[3] = {target[0] - from[0], target[1] - from[1], target[2] - from[2]};
+        auto unit = [](float v[3]) {
+            const float n = std::sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+            for (int i = 0; i < 3; i++) v[i] /= n;
+        };
+        unit(f);
+        float s[3] = {-f[2], 0, f[0]};  // forward x up
+        unit(s);
+        const float u[3] = {s[1] * f[2] - s[2] * f[1], s[2] * f[0] - s[0] * f[2], s[0] * f[1] - s[1] * f[0]};
+        const float half = std::tan(FIELD_OF_VIEW / 2), aspect = float(width) / float(height);
+        const float nx = (2 * x / float(width) - 1) * half * aspect, ny = (1 - 2 * y / float(height)) * half;
+        for (int i = 0; i < 3; i++) dir[i] = f[i] + s[i] * nx + u[i] * ny;
+        unit(dir);
     }
 };

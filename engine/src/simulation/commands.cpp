@@ -120,6 +120,9 @@ void load(Game& j, const std::string& folder) {
     std::string tuning = std::filesystem::exists(tuning_path) ? read_text_file(tuning_path) : "";
     std::string behaviors = read_text_file(folder + "/behaviors.lua");
     std::string level = read_text_file(folder + "/level.lua");
+    // placed.lua (optional): what the editor placed and adjusted; after the level, whose archetypes it uses.
+    const std::string placed_path = folder + "/placed.lua";
+    std::string placed = std::filesystem::exists(placed_path) ? read_text_file(placed_path) : "";
     j.recording.level = fingerprint_text(fingerprint_text(1469598103934665603ull, behaviors), level);
     if (!tuning.empty()) {
         j.recording.level = fingerprint_text(j.recording.level, tuning);  // replay sabe se os ajustes mudaram
@@ -127,6 +130,10 @@ void load(Game& j, const std::string& folder) {
     }
     j.scripts.run_text(behaviors, "behaviors.lua", j.world);
     j.scripts.run_text(level, "level.lua", j.world);
+    if (!placed.empty()) {
+        j.recording.level = fingerprint_text(j.recording.level, placed);
+        j.scripts.run_text(placed, "placed.lua", j.world);
+    }
     j.world.loading = false;
     update_terrain(j.world, true);
     build_navigation(j.world);

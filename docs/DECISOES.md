@@ -65,6 +65,9 @@ Uma linha por decisão, com o custo de voltar atrás. Detalhes, motivos e provas
 - 1 unidade = 1 metro, Y para cima; glTF (.glb) e materiais do glTF; terreno em grade de alturas por pedaços; Dear ImGui nos editores. Médio.
 - Protótipo 5 feito (08/12/2026): `terrain{}` em pedaços no estado, desenho em lote, `character{}` + `camera{}`, `archetype{}` (blocagem → .glb), `robot{}`. Médio.
 
+## Editor — `decisoes/editor.md`
+- Dentro da janela do jogo (Tab), só no PC de desenvolvimento; escreve `game/placed.lua`; tudo é comando de texto, com desfazer. Baixo.
+
 ## Nomes em inglês — `decisoes/nomes-em-ingles.md`
 - Código, pastas, vocabulário Lua, conversa e nomes do jogo em inglês (dono, 07/12/2026); documentos, textos do jogo e scripts do dono em português. Médio.
 

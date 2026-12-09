@@ -1,0 +1,60 @@
+#include "editor_panel.h"
+#include "imgui.h"
+#include "imgui_impl_sdl3.h"
+#include "imgui_impl_sdlgpu3.h"
+#include <SDL3/SDL.h>
+
+namespace {
+
+class ImGuiLayer : public FrameLayer {
+public:
+    ImGuiLayer(Video& video, std::function<void()> ui) : ui(std::move(ui)) {
+        auto* window = static_cast<SDL_Window*>(video.native_window());
+        auto* device = static_cast<SDL_GPUDevice*>(video.native_device());
+        IMGUI_CHECKVERSION();
+        ImGui::CreateContext();
+        ImGuiIO& io = ImGui::GetIO();
+        io.IniFilename = nullptr;  // no imgui.ini next to the game
+        ImGui::StyleColorsDark();
+        ImGui::GetStyle().FontScaleMain = 1.3f;
+        ImGui::GetStyle().ScaleAllSizes(1.3f);
+        ImGui_ImplSDL3_InitForSDLGPU(window);
+        ImGui_ImplSDLGPU3_InitInfo info;
+        info.Device = device;
+        info.ColorTargetFormat = SDL_GetGPUSwapchainTextureFormat(device, window);
+        ImGui_ImplSDLGPU3_Init(&info);
+    }
+    ~ImGuiLayer() override {
+        ImGui_ImplSDLGPU3_Shutdown();
+        ImGui_ImplSDL3_Shutdown();
+        ImGui::DestroyContext();
+    }
+    void event(const void* e) override { ImGui_ImplSDL3_ProcessEvent(static_cast<const SDL_Event*>(e)); }
+    bool wants_mouse() const override { return ImGui::GetIO().WantCaptureMouse; }
+    bool wants_keyboard() const override { return ImGui::GetIO().WantTextInput; }
+    void draw(void* command_buffer, void* target) override {
+        auto* cmd = static_cast<SDL_GPUCommandBuffer*>(command_buffer);
+        ImGui_ImplSDLGPU3_NewFrame();
+        ImGui_ImplSDL3_NewFrame();
+        ImGui::NewFrame();
+        ui();
+        ImGui::Render();
+        ImDrawData* data = ImGui::GetDrawData();
+        ImGui_ImplSDLGPU3_PrepareDrawData(data, cmd);
+        SDL_GPUColorTargetInfo color{};
+        color.texture = static_cast<SDL_GPUTexture*>(target);
+        color.load_op = SDL_GPU_LOADOP_LOAD, color.store_op = SDL_GPU_STOREOP_STORE;
+        SDL_GPURenderPass* pass = SDL_BeginGPURenderPass(cmd, &color, 1, nullptr);
+        ImGui_ImplSDLGPU3_RenderDrawData(data, cmd, pass);
+        SDL_EndGPURenderPass(pass);
+    }
+
+private:
+    std::function<void()> ui;
+};
+
+}  // namespace
+
+std::unique_ptr<FrameLayer> make_editor_layer(Video& video, std::function<void()> ui) {
+    return std::make_unique<ImGuiLayer>(video, std::move(ui));
+}

@@ -25,6 +25,9 @@ ITENS = [
      "82bf434e69b9bb4829de7e2b4bc2c5e7a7861e53d66cf75e5cc70f5f694a8d9b"),
     ("glslang", "Linux", f"{GH}/KhronosGroup/glslang/releases/download/16.6.0/glslang-16.6.0-linux-x86_64-release.zip",
      "a3fc4f083b1793eb53e55fa3577ac9649ffbe0340715e30d116290fb5382393f"),
+    # Dear ImGui (MIT): paineis do editor (so no PC de desenvolvimento).
+    ("imgui-1.93.0", None, f"{GH}/ocornut/imgui/archive/refs/tags/v1.93.0.zip",
+     "e21907fd8dd5ea59aa00538632a02ad0a3ededb4ddc533b94702331fbcd6c470"),
     # Lavapipe (placa de video simulada) para Windows; no Linux vem do pacote mesa-vulkan-drivers.
     ("mesa", "Windows", f"{GH}/pal1000/mesa-dist-win/releases/download/26.2.5/mesa3d-26.2.5-release-msvc.7z",
      "997123ef4ce8896204ab912d5b54f19372c487ff9835bcefafa2fca23b8953c2"),

@@ -16,7 +16,7 @@ endif()
 set(CLAI_RAIZ ${CMAKE_CURRENT_SOURCE_DIR}/..)
 set(THIRD_PARTY ${CLAI_RAIZ}/third_party)
 set(DOWNLOADS ${CLAI_RAIZ}/.downloads)
-if(NOT EXISTS ${DOWNLOADS}/SDL3-3.4.18)
+if(NOT EXISTS ${DOWNLOADS}/SDL3-3.4.18 OR NOT EXISTS ${DOWNLOADS}/imgui-1.93.0)
   message(FATAL_ERROR "Falta baixar as dependencias: python ${CLAI_RAIZ}/tools/download.py")
 endif()
 
@@ -92,11 +92,20 @@ foreach(s scene.vert scene.frag overlay.vert overlay.frag skinned.vert skinned.f
 endforeach()
 add_custom_target(claie_shaders ALL DEPENDS ${SPV})
 
-file(GLOB CLAIE_SOURCES CONFIGURE_DEPENDS src/simulation/*.cpp src/graphics/*.cpp src/audio/*.cpp src/app/*.cpp)
+# Dear ImGui (MIT, baixado): paineis do editor. Fica numa biblioteca a parte; so src/editor o ve.
+set(IMGUI ${DOWNLOADS}/imgui-1.93.0/imgui-1.93.0)
+add_library(claie_imgui STATIC ${IMGUI}/imgui.cpp ${IMGUI}/imgui_draw.cpp ${IMGUI}/imgui_tables.cpp
+  ${IMGUI}/imgui_widgets.cpp ${IMGUI}/backends/imgui_impl_sdl3.cpp ${IMGUI}/backends/imgui_impl_sdlgpu3.cpp)
+target_include_directories(claie_imgui PUBLIC ${IMGUI} ${IMGUI}/backends)
+target_link_libraries(claie_imgui PUBLIC SDL3::SDL3-static)
+target_compile_features(claie_imgui PUBLIC cxx_std_20)
+
+file(GLOB CLAIE_SOURCES CONFIGURE_DEPENDS src/simulation/*.cpp src/graphics/*.cpp src/audio/*.cpp src/app/*.cpp src/editor/*.cpp)
 list(REMOVE_ITEM CLAIE_SOURCES ${SIM}/detmath.cpp)
 add_library(claie STATIC ${CLAIE_SOURCES})
-target_include_directories(claie PUBLIC src/simulation src/graphics src/audio src/app ${THIRD_PARTY}/stb ${THIRD_PARTY}/miniaudio-0.11.25 ${THIRD_PARTY}/cgltf-1.15)
+target_include_directories(claie PUBLIC src/simulation src/graphics src/audio src/app src/editor ${THIRD_PARTY}/stb ${THIRD_PARTY}/miniaudio-0.11.25 ${THIRD_PARTY}/cgltf-1.15)
 target_link_libraries(claie PUBLIC claie_lua claie_recast claie_ozz claie_ufbx Jolt SDL3::SDL3-static)
+target_link_libraries(claie PRIVATE claie_imgui)
 # Passa adiante para quem usa a engine (o jogo): C++20 e nada de fundir contas (determinismo).
 target_compile_features(claie PUBLIC cxx_std_20)
 if(NOT MSVC)

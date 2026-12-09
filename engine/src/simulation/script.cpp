@@ -18,6 +18,7 @@ void install_values(lua_State* L);
 void install_sound(lua_State* L);
 void install_match(lua_State* L);
 void install_terrain(lua_State* L);
+void install_editing(lua_State* L);
 
 namespace {
 
@@ -152,6 +153,7 @@ Scripts::Scripts() : L(luaL_newstate()) {
     install_sound(L);  // lua_sound.cpp
     install_match(L);  // lua_match.cpp
     install_terrain(L);  // lua_terrain.cpp
+    install_editing(L);  // lua_editing.cpp
     lua_register(L, "behavior", l_behavior);
     lua_newtable(L);
     lua_setfield(L, LUA_REGISTRYINDEX, BEHAVIORS_KEY);

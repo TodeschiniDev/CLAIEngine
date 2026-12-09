@@ -1,0 +1,106 @@
+#include "editor_ui.h"
+#include "imgui.h"
+#include <algorithm>
+#include <cstdio>
+
+namespace {
+
+std::string fixed(double v) {
+    char b[24];
+    std::snprintf(b, sizeof b, "%.3f", v);
+    return b;
+}
+
+// Numbers being dragged in the panel (sent as one command when the mouse lets go, so undo takes one step).
+struct Draft {
+    std::string key;  // what they belong to ("placed_3" or "hero hold.offset")
+    float v[5] = {0, 0, 0, 0, 0};
+};
+Draft object_draft, archetype_draft;
+
+void selected_panel(Editor& e, std::vector<std::string>& commands) {
+    const Placement* p = e.edits.find(e.selected);
+    if (!p) {
+        ImGui::TextWrapped("Clique num objeto colocado pelo editor para escolher.");
+        return;
+    }
+    if (object_draft.key != p->name || !ImGui::IsAnyItemActive())
+        object_draft = {p->name, {float(p->x), float(p->y), float(p->z), float(p->yaw), float(p->size)}};
+    float* v = object_draft.v;
+    ImGui::Text("%s (%s)", p->name.c_str(), p->archetype.c_str());
+    ImGui::DragFloat3("posicao x y z", v, 0.05f, 0, 0, "%.2f");
+    if (ImGui::IsItemDeactivatedAfterEdit())
+        commands.push_back("move " + p->name + " " + fixed(v[0]) + " " + fixed(v[1]) + " " + fixed(v[2]));
+    ImGui::SliderFloat("giro (graus)", &v[3], -180, 180, "%.0f");
+    if (ImGui::IsItemDeactivatedAfterEdit()) commands.push_back("turn " + p->name + " " + fixed(v[3]));
+    ImGui::SliderFloat("tamanho", &v[4], 0.1f, 5, "%.2f");
+    if (ImGui::IsItemDeactivatedAfterEdit()) commands.push_back("resize " + p->name + " " + fixed(v[4]));
+    if (ImGui::Button("Apagar (Delete)")) commands.push_back("delete " + p->name);
+}
+
+void place_panel(Editor& e, const World& w, std::vector<std::string>& commands) {
+    if (ImGui::BeginCombo("arquetipo", e.place_archetype.c_str())) {
+        for (const auto& [name, a] : w.archetypes)
+            if (ImGui::Selectable(name.c_str(), name == e.place_archetype)) e.place_archetype = name;
+        ImGui::EndCombo();
+    }
+    ImGui::BeginDisabled(!e.center_hit || e.place_archetype.empty());
+    if (ImGui::Button("Colocar no centro da tela"))
+        commands.push_back("place " + e.place_archetype + " " + fixed(e.center[0]) + " " + fixed(e.center[1]) + " " +
+                           fixed(e.center[2]));
+    ImGui::EndDisabled();
+}
+
+// Archetype numbers (only the picture): seen while dragging, one command when the mouse lets go.
+void archetype_panel(World& w, std::vector<std::string>& commands) {
+    for (auto& [name, a] : w.archetypes) {
+        if (!ImGui::TreeNode(name.c_str())) continue;
+        for (const AdjustableField& f : adjustable_fields()) {
+            if (f.name[0] == 'h' && a.hold.visual.empty()) continue;  // hold.* only with something held
+            const std::string key = name + " " + f.name;
+            std::vector<double> now = archetype_numbers(a, f.name);
+            float v[3];
+            const bool mine = archetype_draft.key == key;
+            for (int i = 0; i < f.count; i++) v[i] = mine ? archetype_draft.v[i] : float(now[size_t(i)]);
+            const float speed = std::string(f.name).find("turn") != std::string::npos ? 0.5f : 0.005f;
+            ImGui::PushID(key.c_str());
+            const bool changed = ImGui::DragScalarN(f.name, ImGuiDataType_Float, v, f.count, speed, nullptr, nullptr, "%.3f");
+            if (changed) {  // see it now (the command, with undo, goes when the mouse lets go)
+                archetype_draft.key = key;
+                std::copy(v, v + f.count, archetype_draft.v);
+                adjust_archetype(a, f.name, std::vector<double>(v, v + f.count));
+            }
+            if (ImGui::IsItemDeactivatedAfterEdit()) {
+                std::string c = "adjust " + key;
+                for (int i = 0; i < f.count; i++) c += " " + fixed(v[i]);
+                commands.push_back(c);
+                archetype_draft.key.clear();
+            }
+            ImGui::PopID();
+        }
+        ImGui::TreePop();
+    }
+}
+
+}  // namespace
+
+void editor_ui(Editor& e, World& w, std::vector<std::string>& commands) {
+    ImGui::SetNextWindowPos({10, 10}, ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowSize({380, 0}, ImGuiCond_FirstUseEver);
+    ImGui::Begin("Editor (Tab sai)");
+    ImGui::TextWrapped("Botao direito + mouse: gira a camera. WASD: anda. Roda: aproxima. Clique: escolhe. "
+                       "Arrastar: move. Q/E: gira. Ctrl+Z / Ctrl+Y: desfaz / refaz.");
+    ImGui::BeginDisabled(!e.edits.can_undo());
+    if (ImGui::Button("Desfazer")) commands.push_back("undo");
+    ImGui::EndDisabled();
+    ImGui::SameLine();
+    ImGui::BeginDisabled(!e.edits.can_redo());
+    if (ImGui::Button("Refazer")) commands.push_back("redo");
+    ImGui::EndDisabled();
+    if (!e.message.empty()) ImGui::TextWrapped("%s", e.message.c_str());
+    if (ImGui::CollapsingHeader("Objeto escolhido", ImGuiTreeNodeFlags_DefaultOpen)) selected_panel(e, commands);
+    if (ImGui::CollapsingHeader("Colocar", ImGuiTreeNodeFlags_DefaultOpen)) place_panel(e, w, commands);
+    if (ImGui::CollapsingHeader("Arquetipos (so a aparencia, vale na hora)")) archetype_panel(w, commands);
+    ImGui::TextDisabled("Tudo e salvo sozinho em game/placed.lua.");
+    ImGui::End();
+}

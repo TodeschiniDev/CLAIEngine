@@ -176,6 +176,7 @@ void Video::frame(const View& v, const std::vector<DrawItem>& scene, const Light
     Uint32 l = 0, a = 0;
     require(SDL_WaitAndAcquireGPUSwapchainTexture(cmd, d->window, &target, &l, &a), "imagem da janela");
     if (target) d->draw(cmd, target, SDL_GetGPUSwapchainTextureFormat(d->dev, d->window), l, a, v, scene, light, overlay, skinned);
+    if (target && d->layer) d->layer->draw(cmd, target);
     SDL_SubmitGPUCommandBuffer(cmd);
 }
 
@@ -195,6 +196,10 @@ int Video::upload_skinned(const std::vector<SkinnedVertex>& vertices, const std:
 }
 
 int Video::upload_texture(const Image& img) { return upload_texture_gpu(d->dev, d->skinned_gpu, img); }
+
+void Video::set_layer(FrameLayer* layer) { d->layer = layer; }
+void* Video::native_window() const { return d->window; }
+void* Video::native_device() const { return d->dev; }
 
 void Video::window_size(int& width, int& height) const {
     width = height = 0;

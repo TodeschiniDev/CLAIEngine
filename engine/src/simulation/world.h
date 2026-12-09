@@ -28,6 +28,7 @@ struct Object {
     float color[3] = {0.8f, 0.8f, 0.8f};
     bool movable = true;
     Vector3 origin;                 // onde nasceu (recriar corpos parados ao restaurar)
+    double yaw = 0;                 // turn about the vertical when it was made (radians)
     std::map<std::string, Value> values;  // game.value / game.set (ordem fixa: por nome)
 };
 
@@ -53,6 +54,22 @@ struct State {
     std::string finish;       // game.finish(chave): a partida acabou (ex.: "amanheceu"); vazio = em andamento
 };
 
+// What game/placed.lua holds (written by the editor, src/editor).
+// place { archetype = "rock", x = 10, y = 0, z = 5, yaw = 30, size = 0.5, name = "placed_1" }
+// A still object: a box in the physics (half side 'size', standing on y), the archetype's model in the picture.
+struct Placement {
+    std::string name, archetype;
+    double x = 0, y = 0, z = 0;
+    double yaw = 0;  // degrees, about the vertical
+    double size = 0.5;
+};
+
+// adjust { "hero", "hold.support_at", 0, 0.03, 0.35 }: a number of an archetype that only changes the picture.
+struct Adjustment {
+    std::string archetype, field;
+    std::vector<double> values;
+};
+
 struct World {
     State state;
     PhysicsWorld physics;
@@ -66,6 +83,8 @@ struct World {
     std::vector<Attachment> attachments;
     FollowCamera camera;
     std::map<std::string, Archetype> archetypes;  // archetype{} of the level
+    std::vector<Placement> placed;          // place{} (placed.lua, written by the editor), in order
+    std::vector<Adjustment> adjustments;    // adjust{} (placed.lua)
     // Numeros do jogo que o dono muda sem programar (tuning.lua). Fixos durante a partida.
     std::map<std::string, Value> tuning;
     Strings strings;

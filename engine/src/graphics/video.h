@@ -84,6 +84,22 @@ struct Controls {
     float wheel = 0;                                           // roda do mouse
     float mouse_dx = 0, mouse_dy = 0;                          // mouse movement (pixels) while captured
     bool stats = false;                                        // F3 (pressed): on-screen measurements
+    // Mouse in window pixels and the editor's keys (Tab, Ctrl+Z, Ctrl+Y, Delete, Q/E pressed).
+    float mouse_x = 0, mouse_y = 0;
+    bool mouse_left = false, mouse_left_down = false, mouse_left_up = false, mouse_right = false;
+    bool edit_toggle = false, undo = false, redo = false, erase = false, rotate_left = false, rotate_right = false;
+};
+
+// Drawn last over each frame by its own code (the editor's panels), with the SDL objects passed as void*:
+// only the layer's file sees its library. It also sees every window event first, and can keep the mouse
+// or the keyboard from the game (while the pointer is over a panel, or a field is being typed in).
+class FrameLayer {
+public:
+    virtual ~FrameLayer() = default;
+    virtual void event(const void* sdl_event) = 0;
+    virtual bool wants_mouse() const = 0;
+    virtual bool wants_keyboard() const = 0;
+    virtual void draw(void* command_buffer, void* target) = 0;
 };
 
 // Unica porta para o SDL3/SDL_GPU (so video.cpp, overlay_gpu.cpp, video_internal.h e input.cpp incluem o SDL).
@@ -118,6 +134,9 @@ public:
     void frame(const View& v, const std::vector<DrawItem>& scene, const Lighting& light = Lighting{},
                 const Overlay& overlay = Overlay{}, const std::vector<SkinnedItem>& skinned = {});
     Controls controls();
+    void set_layer(FrameLayer* layer);  // nullptr = none
+    void* native_window() const;        // SDL_Window*, for the layer
+    void* native_device() const;        // SDL_GPUDevice*
 
 private:
     struct Impl;

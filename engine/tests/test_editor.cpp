@@ -1,0 +1,77 @@
+// Editor without a window: commands, undo/redo, and placed.lua read back by the level loader.
+#include "edits.h"
+#include "support.h"
+#include <cmath>
+
+namespace {
+
+const char* ARCHETYPES = R"(
+ground {}
+archetype { name = "rock", visual = "rock.glb" }
+archetype { name = "hero", visual = "hero.fbx", hold = { visual = "rifle.fbx", support = "LeftHand" } }
+)";
+
+}  // namespace
+
+void tests_editor() {
+    test("editor: colocar, mover, girar, apagar, desfazer e refazer", [] {
+        Edits e;
+        check(e.run("place rock 1 0 2").ok && e.find("placed_1"), "place");
+        check(e.run("place rock 5 0 5 90 1").ok && e.find("placed_2")->yaw == 90 && e.find("placed_2")->size == 1, "place com giro");
+        check(e.run("move placed_1 3 0 4").ok && e.find("placed_1")->x == 3, "move");
+        check(e.run("turn placed_1 45").ok && e.find("placed_1")->yaw == 45, "turn");
+        check(e.run("delete placed_2").ok && !e.find("placed_2"), "delete");
+        check(e.run("undo").reload && e.find("placed_2"), "desfazer o apagar");
+        check(e.run("undo").ok && e.find("placed_1")->yaw == 0, "desfazer o giro");
+        check(e.run("redo").ok && e.find("placed_1")->yaw == 45, "refazer o giro");
+        check(e.run("place rock 0 0 0").ok && e.find("placed_3") && !e.can_redo(), "comando novo apaga o refazer");
+        e.run("delete placed_3");
+        check(e.run("place rock 0 0 0").ok && e.find("placed_3"), "nome volta a ser o proximo livre");
+    });
+    test("editor: erros explicam e nao mudam nada", [] {
+        Edits e;
+        check(contains(e.run("move nada 1 2 3").message, "nao foi colocado"), "nome errado");
+        check(contains(e.run("place rock 1").message, "Exemplo"), "faltam numeros");
+        check(contains(e.run("adjust hero hold.nada 1").message, "pode:"), "campo errado");
+        check(contains(e.run("adjust hero hold.support_at 1 2").message, "3 numero"), "quantidade errada");
+        check(contains(e.run("voar").message, "nao existe"), "comando errado");
+        check(!e.can_undo() && e.placed().empty(), "nada mudou");
+    });
+    test("editor: ajuste vale na hora e substitui o anterior do mesmo campo", [] {
+        Edits e;
+        EditResult r = e.run("adjust hero hold.support_at 0 0.03 0.35");
+        check(r.ok && !r.reload && r.archetype == "hero" && r.values.size() == 3, "ajuste ao vivo");
+        e.run("adjust hero hold.support_at 0 0.04 0.4");
+        check(e.adjustments().size() == 1 && e.adjustments()[0].values[2] == 0.4, "substituiu");
+    });
+    test("editor: placed.lua escrito e lido de volta pela fase (giro na fisica, ajuste no arquetipo)", [] {
+        Edits e;
+        e.run("place rock 4 0 -2 90 0.75");
+        e.run("adjust hero hold.support_at 0 0.03 0.35");
+        const std::string text = e.to_lua();
+        check(contains(text, "place { name = \"placed_1\", archetype = \"rock\", x = 4, y = 0, z = -2, yaw = 90, size = 0.75 }") &&
+                  contains(text, "adjust { \"hero\", \"hold.support_at\", 0, 0.03, 0.35 }"),
+              text);
+        Game j;
+        j.scripts.run_text(ARCHETYPES, "level.lua", j.world);
+        j.scripts.run_text(text, "placed.lua", j.world);
+        Object* o = find_object(j.world, "placed_1");
+        check(o && !o->movable && o->archetype == "rock", "objeto colocado");
+        const Vector3 p = j.world.physics.position(o->body);
+        float q[4];
+        j.world.physics.rotation(o->body, q);
+        check(std::fabs(p.y - 0.75) < 1e-4 && std::fabs(p.x - 4) < 1e-4 && std::fabs(std::fabs(q[1]) - 0.7071f) < 1e-3f,
+              "posicao " + num(p.x) + " " + num(p.y) + ", giro " + num(q[1]));
+        const HeldItem& h = j.world.archetypes.at("hero").hold;
+        check(h.has_support_at && h.support_at[2] == 0.35, "ajuste aplicado");
+        Edits again;
+        again.load(j.world);
+        check(again.to_lua() == text, "ler e escrever de novo da o mesmo arquivo");
+    });
+    test("editor: place{} com arquetipo que nao existe explica", [] {
+        Game j;
+        j.scripts.run_text(ARCHETYPES, "level.lua", j.world);
+        check(contains(error_of([&] { j.scripts.run_text("place { archetype = \"casa\" }", "placed.lua", j.world); }), "nao existe"),
+              "erro");
+    });
+}
