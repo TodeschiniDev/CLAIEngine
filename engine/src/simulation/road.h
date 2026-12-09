@@ -1,0 +1,67 @@
+// Roads drawn in the editor: points the road passes through, joined by Bezier curves (handles automatic, or
+// dragged by the owner). The ground follows the road: flat across it, along it the terrain smoothed with at
+// most 8% of climb, banks down to the natural ground. One text file per road in game/roads/ (people drawing
+// different roads never touch the same file). Pure functions: the same result on every machine.
+#pragma once
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <utility>
+#include <vector>
+
+struct TerrainConfig;
+struct World;
+
+struct RoadPoint {
+    double x = 0, z = 0;
+    bool manual = false;  // handle dragged by the owner (else made smooth from the neighbors)
+    double hx = 0, hz = 0;  // handle: the curve leaves toward point + h and arrives from point - h
+    bool operator==(const RoadPoint&) const = default;
+};
+
+struct Road {
+    std::string name, kind = "street";  // street, highway, dirt
+    double width = 8;
+    std::vector<RoadPoint> points;
+    bool operator==(const Road&) const = default;
+};
+
+// A road ready for the terrain and the drawing: its middle line every meter, with the height of the road.
+struct RoadShape {
+    std::string name, kind;
+    double half = 4;                    // half the width
+    std::vector<double> x, z, y;        // the middle line
+    std::vector<double> box;            // per group of samples: min x, min z, max x, max z (with the reach)
+};
+
+struct RoadNetwork {
+    uint64_t version = 0;
+    std::vector<RoadShape> roads;
+};
+
+constexpr double ROAD_SHOULDER = 1.0;  // flat beside the road (meters)
+constexpr double ROAD_BANK = 12;       // longest bank down to the natural ground
+constexpr double ROAD_CLIMB = 0.08;    // most climb along the road (8%)
+constexpr int ROAD_GROUP = 16;         // samples per box
+
+// Handle of point i as the curve uses it (the dragged one, or the automatic one).
+void road_handle(const Road& r, size_t i, double& hx, double& hz);
+// The roads ready for the terrain: each one on the ground as the earlier ones left it. 'base' is the terrain
+// without roads (rules and sculpting). 'version' tells the drawing that something changed.
+std::shared_ptr<const RoadNetwork> build_roads(const TerrainConfig& base, const std::vector<Road>& roads, uint64_t version);
+// Ground height at x, z after the roads, from the height 'natural' had there without them.
+double road_ground(const RoadNetwork& n, double x, double z, double natural);
+// True when x, z is on a road or its shoulder (no trees or rocks there).
+bool on_road(const RoadNetwork& n, double x, double z);
+// Chunks (of side 'chunk') a road reaches; changes when any road there changes.
+std::vector<std::pair<int, int>> road_chunks(const RoadNetwork* n, double chunk);
+uint64_t road_stamp(const RoadNetwork* n, int cx, int cz, double chunk);
+
+// File of a road (game/roads/<name>.road) and its text: "kind", "width", then "point x z [hx hz]" lines.
+std::string road_path(const std::string& name);
+std::string write_road(const Road& r);
+std::string read_road(const std::string& text, Road& out);  // "" = read; otherwise what is wrong
+
+// The world's roads replaced by 'roads' (or made again after the ground under them changed): terrain, chunks
+// near the old and the new roads made again.
+void set_roads(World& w, const std::vector<Road>& roads);

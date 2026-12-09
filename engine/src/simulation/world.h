@@ -102,6 +102,7 @@ struct World {
     std::string folder;                            // the game folder (collision files are in folder/collision)
     std::map<std::string, std::shared_ptr<const CollisionMesh>> collisions;  // archetype -> its model's triangles (read when first used)
     std::vector<Placement> placed;          // place{} (placed.lua, written by the editor), in order
+    std::vector<Road> roads;                // game/roads/*.road (drawn in the editor); the shapes are in terrain.roads
     std::vector<Adjustment> adjustments;    // adjust{} (placed.lua)
     // Numeros do jogo que o dono muda sem programar (tuning.lua). Fixos durante a partida.
     std::map<std::string, Value> tuning;

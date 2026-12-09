@@ -66,7 +66,7 @@ Uma linha por decisão, com o custo de voltar atrás; detalhes em `docs/decisoes
 
 ## Editor — `decisoes/editor.md`
 - Dentro da janela do jogo (Tab), só no PC de desenvolvimento; escreve `game/placed.lua`; tudo é comando de texto, com desfazer. Baixo.
-- Relevo misto (planejado): regras + escultura do dono; rodovia e prédio como marcas. Médio.
+- Relevo: regras + pincel; estradas (`estradas.md`); prédio como marca a fazer. Médio.
 
 ## Fatia jogável 1 — `decisoes/fatia-1.md`
 - Área urbana pequena; zumbis e inimigos armados; 8 etapas (nova ordem 09/12/2026), cada uma testada jogando. Baixo.

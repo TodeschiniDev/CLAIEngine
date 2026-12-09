@@ -1,8 +1,10 @@
 #pragma once
 #include "physics.h"
+#include "road.h"
 #include "terrain_layer.h"
 #include <cstdint>
 #include <limits>
+
 #include <string>
 #include <vector>
 
@@ -23,6 +25,7 @@ struct TerrainConfig {
     // height the rules have there) and has no trees or rocks; the hills come back over flat_blend meters.
     double flat_radius = 0, flat_blend = 120, flat_height = std::numeric_limits<double>::quiet_NaN();
     std::shared_ptr<const TerrainLayer> layer;  // the owner's sculpting (game/terrain/), added to the rules
+    std::shared_ptr<const RoadNetwork> roads;   // the roads (game/roads/): the ground follows them, after the sculpting
     double trees = 12, rocks = 6;  // average per chunk
     float color[3] = {0.32f, 0.42f, 0.25f};
 };
@@ -40,7 +43,7 @@ struct LoadedChunk {
     std::vector<Prop> props;
 };
 
-// Height of the ground at x, z (meters): the rules plus the sculpting. Below 0 = under the sea.
+// Height of the ground at x, z (meters): the rules, the sculpting, then the roads. Below 0 = under the sea.
 double terrain_height(const TerrainConfig& c, double x, double z);
 // Heights of one chunk, row by row (z), samples x samples.
 std::vector<float> chunk_heights(const TerrainConfig& c, int cx, int cz);

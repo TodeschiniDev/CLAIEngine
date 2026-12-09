@@ -1,4 +1,5 @@
 #include "terrain.h"
+#include "road.h"
 #include <algorithm>
 #include <cmath>
 
@@ -59,8 +60,8 @@ double calm_height(const TerrainConfig& c, double x, double z) {
 }  // namespace
 
 double terrain_height(const TerrainConfig& c, double x, double z) {
-    const double h = calm_height(c, x, z);
-    return c.layer ? h + layer_height(*c.layer, c.chunk / (c.samples - 1), x, z) : h;
+    const double h = calm_height(c, x, z) + (c.layer ? layer_height(*c.layer, c.chunk / (c.samples - 1), x, z) : 0);
+    return c.roads ? road_ground(*c.roads, x, z, h) : h;
 }
 
 std::vector<float> chunk_heights(const TerrainConfig& c, int cx, int cz) {
@@ -68,9 +69,11 @@ std::vector<float> chunk_heights(const TerrainConfig& c, int cx, int cz) {
     const double step = c.chunk / (c.samples - 1), x0 = cx * c.chunk, z0 = cz * c.chunk;
     const int64_t g0 = int64_t(cx) * (c.samples - 1), h0 = int64_t(cz) * (c.samples - 1);  // first sample point
     for (int j = 0; j < c.samples; j++)
-        for (int i = 0; i < c.samples; i++)
-            h[size_t(j) * size_t(c.samples) + size_t(i)] =
-                float(calm_height(c, x0 + i * step, z0 + j * step) + (c.layer ? layer_point(*c.layer, g0 + i, h0 + j) : 0));
+        for (int i = 0; i < c.samples; i++) {
+            const double x = x0 + i * step, z = z0 + j * step;
+            const double g = calm_height(c, x, z) + (c.layer ? layer_point(*c.layer, g0 + i, h0 + j) : 0);
+            h[size_t(j) * size_t(c.samples) + size_t(i)] = float(c.roads ? road_ground(*c.roads, x, z, g) : g);
+        }
     return h;
 }
 
@@ -85,6 +88,7 @@ std::vector<PropPlan> chunk_props(const TerrainConfig& c, int cx, int cz) {
         const double y = terrain_height(c, x, z);
         if (y < 1.5) continue;  // nothing grows on the beach or under the sea
         if (c.flat_radius > 0 && x * x + z * z < c.flat_radius * c.flat_radius) continue;  // the city
+        if (c.roads && on_road(*c.roads, x, z)) continue;
         const double size = kind == 0 ? 0.8 + 0.4 * hash01(c.seed ^ 0xC3, k, cx + cz) : 0.5 + 0.9 * hash01(c.seed ^ 0xD4, k, cx - cz);
         r.push_back({kind, x, y, z, size});
     }

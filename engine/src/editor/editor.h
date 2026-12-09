@@ -34,6 +34,13 @@ public:
     float brush_radius = 4, brush_strength = 1;
     bool brush_hit = false;
     float brush_at[3] = {0, 0, 0};
+    // Road tool (panel): click on the ground adds a point to the chosen road (or starts one), drag moves a
+    // point or a handle of the chosen road, Delete takes the chosen point out. New roads: road_kind, road_width.
+    bool road_tool = false;
+    std::string road;          // the chosen road ("" = the next click starts a new one)
+    int road_point = -1;       // its chosen point
+    std::string road_kind = "street";
+    float road_width = 8;
     // Half sides of the archetype's model (its scale included), for the collision box; false = not known
     // (no model file): a cube. Set by the window (the models are in the drawing side).
     std::function<bool(const std::string& archetype, float half[3])> measure;
@@ -60,6 +67,12 @@ private:
     float paint_level = 0, paint_wait = 0;
     // The brush's part of input (brush.cpp): the stroke under the mouse ray.
     void brush_input(const World& w, const Controls& c, float dt, const float from[3], const float dir[3], std::vector<std::string>& out);
+    // The road tool's part of input and markers (road_tool.cpp).
+    int road_drag = 0;  // 0 nothing, 1 a point, 2 its handle
+    float road_at[3] = {0, 0, 0};
+    bool road_hit = false;
+    void road_input(const World& w, const Controls& c, const float from[3], const float dir[3], float eye_distance, std::vector<std::string>& out);
+    void road_markers(const World& w, int cube_mesh, std::vector<DrawItem>& scene) const;
     float drag_at[3] = {0, 0, 0}, press_x = 0, press_y = 0;
     // First point of the ground on the ray (terrain, or the plane y = 0 without terrain{}).
     static bool ground_hit(const World& w, const float from[3], const float dir[3], float out[3]);

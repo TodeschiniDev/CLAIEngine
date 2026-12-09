@@ -1,0 +1,83 @@
+// Roads drawn in the editor: the curve through the points, the ground under them, files, undo.
+#include "editor.h"
+#include "scene.h"
+#include "support.h"
+#include <cmath>
+#include <filesystem>
+#include <fstream>
+
+namespace {
+
+const char* HILLS = R"(
+terrain { seed = 5, size = 1024, chunk = 64, height = 40, load_radius = 120, trees = 30 }
+)";
+
+void prepare(Game& j, const std::string& folder = "") {
+    j.world.folder = folder;
+    j.scripts.run_text(HILLS, "level.lua", j.world);
+    j.world.loading = false;
+    update_terrain(j.world, true);
+}
+
+}  // namespace
+
+void tests_roads() {
+    test("estrada: passa pelos pontos, plana de lado, sobe no maximo 8%, chao segue a pista", [] {
+        Game j;
+        prepare(j);
+        Editor e;
+        e.toggle(j.world);
+        check(e.run("road_new highway 10 -60 -20", j.world).ok, "nova");
+        e.run("road_add road_001 0 30", j.world);
+        e.run("road_add road_001 70 10", j.world);
+        const RoadShape& s = j.world.terrain.roads->roads.at(0);
+        auto passes = [&](double x, double z) {
+            double best = 1e9;
+            for (size_t k = 0; k < s.x.size(); k++) best = std::fmin(best, std::hypot(s.x[k] - x, s.z[k] - z));
+            return best < 0.6;
+        };
+        check(passes(-60, -20) && passes(0, 30) && passes(70, 10), "nao passa pelos pontos");
+        for (size_t k = 1; k < s.y.size(); k++) {
+            const double ds = std::hypot(s.x[k] - s.x[k - 1], s.z[k] - s.z[k - 1]);
+            check(std::fabs(s.y[k] - s.y[k - 1]) <= 0.08 * ds + 1e-6 + 0.08 * std::fabs(ds - 1), "sobe demais no metro " + std::to_string(k));
+        }
+        const size_t mid = s.x.size() / 2;
+        const double fx = s.x[mid + 1] - s.x[mid - 1], fz = s.z[mid + 1] - s.z[mid - 1], len = std::hypot(fx, fz);
+        const double lx = s.x[mid] - fz / len * 4, lz = s.z[mid] + fx / len * 4, rx = s.x[mid] + fz / len * 4, rz = s.z[mid] - fx / len * 4;
+        check(std::fabs(terrain_height(j.world.terrain, lx, lz) - s.y[mid]) < 0.05 && std::fabs(terrain_height(j.world.terrain, rx, rz) - s.y[mid]) < 0.05,
+              "nao plana de lado");
+        const double hit = j.world.physics.raycast({s.x[mid], 200, s.z[mid]}, {s.x[mid], -200, s.z[mid]});
+        check(std::fabs((200 - hit * 400) - s.y[mid]) < 0.15, "fisica fora da pista: " + num(200 - hit * 400) + " x " + num(s.y[mid]));
+        for (const LoadedChunk& c : j.world.state.chunks)
+            for (const PropPlan& p : chunk_props(j.world.terrain, c.cx, c.cz)) check(!on_road(*j.world.terrain.roads, p.x, p.z), "arvore na pista");
+    });
+    test("estrada: alca arrastada, desfazer, arquivo por estrada lido de volta pela fase", [] {
+        const std::string folder = (std::filesystem::temp_directory_path() / "claie_road_test").string();
+        std::filesystem::remove_all(folder);
+        std::filesystem::create_directories(folder);
+        std::ofstream(folder + "/behaviors.lua") << "";
+        std::ofstream(folder + "/level.lua") << HILLS;
+        Game j;
+        prepare(j, folder);
+        Editor e;
+        e.toggle(j.world);
+        e.run("road_new street 8 0 0", j.world);
+        e.run("road_add road_001 40 0", j.world);
+        const double straight = terrain_height(j.world.terrain, 20, 10);
+        check(e.run("road_handle road_001 0 15 25", j.world).ok, "alca");
+        check(j.world.terrain.roads->roads[0].z[20] > 5, "a curva nao seguiu a alca");
+        e.edits.save_roads(folder);
+        check(std::filesystem::exists(folder + "/roads/road_001.road"), "arquivo");
+        std::string error;
+        auto k = new_match(folder, error);
+        check(k != nullptr, error);
+        check(k->world.roads == j.world.roads && terrain_height(k->world.terrain, 20, 10) == terrain_height(j.world.terrain, 20, 10), "lida de volta");
+        e.run("undo", j.world);
+        check(!j.world.roads[0].points[0].manual && terrain_height(j.world.terrain, 20, 10) == straight, "desfazer a alca");
+        e.run("road_delete road_001", j.world);
+        e.edits.save_roads(folder);
+        check(!std::filesystem::exists(folder + "/roads/road_001.road") && !j.world.terrain.roads, "apagada");
+        check(!e.run("road_add road_009 1 1", j.world).ok && !e.run("road_new tunnel 8 0 0", j.world).ok, "erros explicam");
+        std::filesystem::remove_all(folder);
+    });
+}

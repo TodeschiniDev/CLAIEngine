@@ -4,6 +4,7 @@
 
 namespace {
 const float SAND[3] = {0.76f, 0.7f, 0.5f}, ROCK[3] = {0.45f, 0.43f, 0.4f};
+const float ROAD_STREET[3] = {0.3f, 0.3f, 0.32f}, ROAD_HIGHWAY[3] = {0.2f, 0.2f, 0.22f}, ROAD_DIRT[3] = {0.45f, 0.36f, 0.25f};
 }  // namespace
 
 Mesh chunk_mesh_from(const TerrainConfig& c, int cx, int cz) {
@@ -32,6 +33,32 @@ Mesh chunk_mesh_from(const TerrainConfig& c, int cx, int cz) {
     return m;
 }
 
+Mesh road_mesh_from(const RoadShape& r) {
+    const float* tone = r.kind == "highway" ? ROAD_HIGHWAY : r.kind == "dirt" ? ROAD_DIRT : ROAD_STREET;
+    Mesh m;
+    const size_t n = r.x.size();
+    double along = 0;
+    for (size_t k = 0; k < n; k++) {
+        const size_t a = k ? k - 1 : 0, b = std::min(k + 1, n - 1);
+        double fx = r.x[b] - r.x[a], fz = r.z[b] - r.z[a];
+        const double len = std::sqrt(fx * fx + fz * fz), rise = (r.y[b] - r.y[a]) / std::max(len, 1e-6);
+        fx /= std::max(len, 1e-6), fz /= std::max(len, 1e-6);
+        if (k) along += std::hypot(r.x[k] - r.x[k - 1], r.z[k] - r.z[k - 1]);
+        const float ny = float(1 / std::sqrt(1 + rise * rise)), nx = float(-rise * fx) * ny, nz = float(-rise * fz) * ny;
+        for (int side = -1; side <= 1; side += 2) {  // left, right
+            Vertex v{{float(r.x[k] - fz * r.half * side), float(r.y[k] + 0.04), float(r.z[k] + fx * r.half * side)}, {nx, ny, nz}};
+            for (int c = 0; c < 3; c++) v.color[c] = tone[c];
+            v.uv[0] = side < 0 ? 0.0f : 1.0f, v.uv[1] = float(along / (2 * r.half));
+            m.vertices.push_back(v);
+        }
+    }
+    for (uint32_t k = 0; k + 1 < uint32_t(n); k++) {
+        const uint32_t a = 2 * k, b = a + 1, c = a + 2, d = a + 3;
+        m.indices.insert(m.indices.end(), {a, c, b, b, c, d});
+    }
+    return m;
+}
+
 namespace {
 Mesh flat_sheet(float half) {
     Mesh m;
@@ -44,12 +71,20 @@ Mesh flat_sheet(float half) {
 int TerrainMeshes::sync(Video& video, const World& m, bool wait) {
     if (!m.terrain.enabled) return 0;
     if (sea < 0) sea = video.upload(flat_sheet(float(m.terrain.size) * 2)), built_for = m.terrain;
+    if (const uint64_t v = m.terrain.roads ? m.terrain.roads->version : 0; v != roads_built) {  // the roads changed
+        for (int mesh : road_mesh) video.release_mesh(mesh);
+        road_mesh.clear();
+        if (m.terrain.roads)
+            for (const RoadShape& r : m.terrain.roads->roads)
+                if (r.x.size() >= 2) road_mesh.push_back(video.upload(road_mesh_from(r)));
+        roads_built = v;
+    }
     constexpr int UPLOADS_PER_FRAME = 4;
     std::map<std::pair<int, int>, int> next;
     int uploaded = 0;
     for (const LoadedChunk& c : m.state.chunks) {
         auto key = std::make_pair(c.cx, c.cz);
-        const uint64_t now = layer_stamp(m.terrain.layer.get(), c.cx, c.cz);
+        const uint64_t now = layer_stamp(m.terrain.layer.get(), c.cx, c.cz) ^ road_stamp(m.terrain.roads.get(), c.cx, c.cz, m.terrain.chunk) << 32;
         if (auto it = chunk_mesh.find(key); it != chunk_mesh.end()) {
             if (stamp[key] != now) {  // sculpted: made again right now (the brush must be seen while it paints)
                 video.release_mesh(it->second);
@@ -95,6 +130,14 @@ void TerrainMeshes::add_to_scene(const World& m, const SceneMeshes& meshes, std:
         const float at[3] = {0, 0, 0};
         d.model = Mat4::object(at, none, 1);
         d.color[0] = 0.12f, d.color[1] = 0.25f, d.color[2] = 0.38f;
+        scene.push_back(d);
+    }
+    for (int mesh : road_mesh) {
+        DrawItem d;
+        d.mesh = mesh;
+        const float at[3] = {0, 0, 0};
+        d.model = Mat4::object(at, none, 1);
+        d.color[0] = d.color[1] = d.color[2] = 1;  // the color comes from the vertices (kind of road)
         scene.push_back(d);
     }
     for (const LoadedChunk& c : m.state.chunks) {
@@ -150,6 +193,8 @@ void TerrainMeshes::reset(Video& video, const TerrainConfig& next) {
     for (const auto& [key, mesh] : chunk_mesh) video.release_mesh(mesh);
     chunk_mesh.clear();
     stamp.clear();
+    for (int mesh : road_mesh) video.release_mesh(mesh);
+    road_mesh.clear(), roads_built = 0;
     if (sea >= 0) video.release_mesh(sea);
     sea = -1;
 }

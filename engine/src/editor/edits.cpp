@@ -39,6 +39,7 @@ void Edits::load(const World& w) {
     doc.placed = w.placed, doc.adjustments = w.adjustments;
     rules = w.terrain, rules.layer = nullptr;
     doc.terrain = saved = w.terrain.layer ? w.terrain.layer->tiles : TerrainTiles{};
+    doc.roads = saved_roads = w.roads;
     past.clear(), future.clear();
 }
 
@@ -76,6 +77,7 @@ EditResult Edits::run(const std::string& command) {
         r.objects = doc.placed != to.back().placed;
         r.restart = doc.adjustments != to.back().adjustments;  // an archetype number goes back: read the level again
         r.terrain = changed_chunks(doc.terrain, to.back().terrain);
+        r.roads = doc.roads != to.back().roads;
         r.message = verb == "undo" ? "desfeito" : "refeito";
         return r;
     }
@@ -90,7 +92,10 @@ EditResult Edits::run(const std::string& command) {
         for (int i = 0; i < 3; i++) p.box[i] = v[v.size() == 1 ? 0 : size_t(i)];
         return std::all_of(p.box, p.box + 3, [](double h) { return h > 0; });
     };
-    if (verb == "sculpt" || verb == "sculpt+") {
+    if (verb.rfind("road_", 0) == 0) {
+        r = road_command(verb, in);
+        if (!r.ok) return r;
+    } else if (verb == "sculpt" || verb == "sculpt+") {
         std::string mode;
         in >> mode;
         if (!rules.enabled) return fail("esta fase nao tem terreno (terrain{})");
@@ -154,11 +159,82 @@ EditResult Edits::run(const std::string& command) {
         r.archetype = a.archetype, r.field = a.field, r.values = a.values;
         r.message = a.archetype + "." + a.field + " ajustado";
     } else {
-        return fail("comando '" + verb + "' nao existe (place, move, turn, resize, copy, delete, adjust, sculpt, undo, redo)");
+        return fail("comando '" + verb + "' nao existe (place, move, turn, resize, copy, delete, adjust, sculpt, road_..., undo, redo)");
     }
     past.push_back(before);
     future.clear();
     return r;
+}
+
+const Road* Edits::road(const std::string& name) const {
+    for (const Road& r : doc.roads)
+        if (r.name == name) return &r;
+    return nullptr;
+}
+
+EditResult Edits::road_command(const std::string& verb, std::istringstream& in) {
+    EditResult r;
+    std::vector<double> v;
+    std::string name, kind;
+    if (verb == "road_new") {
+        Road road;
+        if (!(in >> road.kind) || !numbers(in, 3, v) || v[0] <= 0)
+            return fail("road_new <street|highway|dirt> <largura> <x> <z>. Exemplo: road_new street 8 10 5");
+        if (road.kind != "street" && road.kind != "highway" && road.kind != "dirt") return fail("tipo: street, highway ou dirt");
+        int top = 0;
+        for (const Road& o : doc.roads) top = std::max(top, std::atoi(o.name.c_str() + 5));
+        char b[32];
+        std::snprintf(b, sizeof b, "road_%03d", top + 1);  // in name order = the order they are built in
+        road.name = b, road.width = v[0], road.points.push_back({v[1], v[2]});
+        doc.roads.push_back(road);
+        r.road = road.name, r.road_point = 0;
+    } else {
+        if (!(in >> name)) return fail(verb + " <estrada> ...");
+        auto it = std::find_if(doc.roads.begin(), doc.roads.end(), [&](const Road& o) { return o.name == name; });
+        if (it == doc.roads.end()) return fail("estrada '" + name + "' nao existe");
+        Road& road = *it;
+        auto point = [&](int i) { return i >= 0 && i < int(road.points.size()); };
+        r.road = name;
+        if (verb == "road_add" && numbers(in, 2, v)) {
+            road.points.push_back({v[0], v[1]}), r.road_point = int(road.points.size()) - 1;
+        } else if (verb == "road_move" && numbers(in, 3, v) && point(int(v[0]))) {
+            road.points[size_t(v[0])].x = v[1], road.points[size_t(v[0])].z = v[2], r.road_point = int(v[0]);
+        } else if (verb == "road_handle" && numbers(in, 1, v) && point(int(v[0]))) {
+            RoadPoint& p = road.points[size_t(v[0])];
+            std::string word;
+            r.road_point = int(v[0]);
+            if (in >> word && word == "auto") p.manual = false, p.hx = p.hz = 0;
+            else if (double hz; !word.empty() && (in >> hz)) p.manual = true, p.hx = std::atof(word.c_str()), p.hz = hz;
+            else return fail("road_handle <estrada> <ponto> <hx> <hz> | auto");
+        } else if (verb == "road_erase" && numbers(in, 1, v) && point(int(v[0]))) {
+            road.points.erase(road.points.begin() + long(v[0]));
+            r.road_point = std::min(int(v[0]), int(road.points.size()) - 1);
+        } else if (verb == "road_delete") {
+            doc.roads.erase(it), r.road.clear();
+        } else if (verb == "road_set" && (in >> kind) && numbers(in, 1, v) && v[0] > 0 &&
+                   (kind == "street" || kind == "highway" || kind == "dirt")) {
+            road.kind = kind, road.width = v[0];
+        } else {
+            return fail("estrada: road_new, road_add, road_move, road_handle, road_erase, road_delete, road_set (numeros ou ponto errados)");
+        }
+    }
+    r.roads = true;
+    r.message = r.road.empty() ? "estrada apagada" : r.road + " mudada";
+    return r;
+}
+
+void Edits::save_roads(const std::string& folder) {
+    std::error_code e;
+    for (const Road& old : saved_roads)
+        if (!road(old.name)) std::filesystem::remove(std::filesystem::path(folder) / road_path(old.name), e);
+    for (const Road& now : doc.roads) {
+        auto was = std::find_if(saved_roads.begin(), saved_roads.end(), [&](const Road& o) { return o.name == now.name; });
+        if (was != saved_roads.end() && *was == now) continue;
+        const std::filesystem::path file = std::filesystem::path(folder) / road_path(now.name);
+        std::filesystem::create_directories(file.parent_path(), e);
+        std::ofstream(file, std::ios::binary) << write_road(now);
+    }
+    saved_roads = doc.roads;
 }
 
 std::shared_ptr<const TerrainLayer> Edits::layer() const {

@@ -23,7 +23,9 @@ public:
 
 private:
     std::map<std::pair<int, int>, int> chunk_mesh;
-    std::map<std::pair<int, int>, uint64_t> stamp;  // the sculpting each mesh was made with (layer_stamp)
+    std::map<std::pair<int, int>, uint64_t> stamp;  // the sculpting and roads each mesh was made with
+    uint64_t roads_built = 0;                       // the roads' version the meshes below were made from
+    std::vector<int> road_mesh;
     // Meshes being built in parallel (another thread), uploaded when ready: the frame never waits for them.
     std::map<std::pair<int, int>, std::future<Mesh>> building;
     int sea = -1;
@@ -32,3 +34,5 @@ private:
 
 // Mesh of one chunk from its heights (positions relative to the chunk corner).
 Mesh chunk_mesh_from(const TerrainConfig& c, int cx, int cz);
+// Mesh of one road (in the world): a strip as wide as the road, a few centimeters over the ground.
+Mesh road_mesh_from(const RoadShape& r);

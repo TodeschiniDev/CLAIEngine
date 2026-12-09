@@ -25,6 +25,7 @@ void tests_character();  // test_character.cpp
 void tests_locomotion();  // test_locomotion.cpp
 void tests_editor();  // test_editor.cpp
 void tests_sculpt();  // test_sculpt.cpp
+void tests_roads();  // test_roads.cpp
 uint64_t fingerprint_terrain();  // test_terrain.cpp
 uint64_t fingerprint_navigation();  // test_navigation.cpp
 void tests_graphics();  // test_graphics.cpp
@@ -245,6 +246,7 @@ int main(int argc, char** argv) {
     tests_locomotion();
     tests_editor();
     tests_sculpt();
+    tests_roads();
     tests_character();
     tests_graphics();
 

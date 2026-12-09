@@ -151,6 +151,22 @@ void load(Game& j, const std::string& folder) {
         }
         if (!layer->tiles.empty()) j.world.terrain.layer = layer;
     }
+    if (j.world.terrain.enabled && std::filesystem::is_directory(folder + "/roads")) {  // roads drawn in the editor
+        std::vector<std::filesystem::path> files;
+        for (const auto& f : std::filesystem::directory_iterator(folder + "/roads"))
+            if (f.path().extension() == ".road") files.push_back(f.path());
+        std::sort(files.begin(), files.end());  // the order the roads are built in (a later one on top)
+        std::vector<Road> roads;
+        for (const auto& path : files) {
+            const std::string text = read_text_file(path.string());
+            Road r;
+            r.name = path.stem().string();
+            if (const std::string problem = read_road(text, r); !problem.empty()) throw std::runtime_error(path.string() + ": " + problem);
+            roads.push_back(r);
+            j.recording.level = fingerprint_text(j.recording.level, text);
+        }
+        set_roads(j.world, roads);
+    }
     if (!placed.empty()) {
         j.recording.level = fingerprint_text(j.recording.level, placed);
         j.scripts.run_text(placed, "placed.lua", j.world);

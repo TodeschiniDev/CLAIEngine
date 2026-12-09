@@ -27,6 +27,7 @@ Nova ordem em 09/12/2026, depois do plano de prédios, interiores e luz (`predio
 - 09/12/2026: repositório próprio `Fatia1` (privado, ao lado do Faroleiros), engine `v0.9.5` por submódulo; começa com o mundo do p5 e o que o dono montou (`placed.lua`, colisões). O dono passa a montar lá; o p5 volta a ser só protótipo. Conferência Windows × Linux com impressão digital (chave só de leitura da engine, como no Faroleiros).
 - Grade no editor (`v0.9.6`): pontos a cada 2 m, giro de 90°, andar de 3 m (Page Up/Down), Ctrl+D continua a parede pela largura da peça; G desliga (15°, 25 cm). Altura da peça arredondada para baixo em 25 cm: no morro ela entra um pouco no chão, nunca flutua.
 - Terreno calmo e pincel (`v0.9.7`, `editor.md`): a Fatia1 tem o meio plano (150 m) na altura de antes, morros suaves depois.
+- Estradas (`v0.9.8`, `estradas.md`): pista por curva Bézier; calçada e meio-fio depois.
 
 ## Fora da fatia (e por quê)
 - Carros dirigíveis: a rodovia é cenário; os carros do kit são de cenário.

@@ -113,7 +113,8 @@ std::vector<std::string> Editor::input(const World& w, View& view, const Control
     if (c.grid_toggle) grid = !grid, message = grid ? "grade ligada (G desliga)" : "grade desligada (G liga)";
     view.ray(c.mouse_x, c.mouse_y, width, height, from, dir);
     brush_input(w, c, dt, from, dir, out);
-    if (brush == none && c.mouse_left_down) {  // with a brush, the left button is the brush's
+    road_input(w, c, from, dir, view.distance, out);
+    if (brush == none && !road_tool && c.mouse_left_down) {  // a brush or the road tool: the left button is theirs
         selected = pick(w, from, dir);
         dragging = !selected.empty(), drag_hit = false;
         press_x = c.mouse_x, press_y = c.mouse_y;
@@ -127,7 +128,7 @@ std::vector<std::string> Editor::input(const World& w, View& view, const Control
         if (moved && drag_hit) out.push_back("move " + selected + " " + fixed(drag_at[0]) + " " + fixed(drag_at[1]) + " " + fixed(drag_at[2]));
         dragging = false;
     }
-    if (const Placement* p = edits.find(selected)) {
+    if (const Placement* p = road_tool ? nullptr : edits.find(selected)) {
         if (c.rotate_left || c.rotate_right) {
             const float step = grid ? 90.0f : 15.0f, yaw = float(p->yaw) + (c.rotate_left ? step : -step);
             out.push_back("turn " + selected + " " + fixed(std::round(yaw / step) * step));
@@ -160,6 +161,8 @@ EditResult Editor::run(const std::string& command, World& w) {
     }
     if (r.objects) apply_placements(w, edits.placed());
     if (!r.terrain.empty()) w.terrain.layer = edits.layer(), refresh_chunks(w, r.terrain);
+    if (r.roads || (!r.terrain.empty() && !w.roads.empty())) set_roads(w, edits.roads());  // roads sit on the ground
+    if (r.roads) road = r.road, road_point = r.road_point;
     if (!r.placed.empty()) selected = r.placed;
     if (!edits.find(selected)) selected.clear();
     return r;
@@ -229,6 +232,7 @@ void collision_lines(const World& w, const std::string& name, int cube_mesh, std
 
 void Editor::markers(const World& w, int cube_mesh, std::vector<DrawItem>& scene) const {
     if (on) collision_lines(w, selected, cube_mesh, scene);
+    road_markers(w, cube_mesh, scene);
     auto marker = [&](float x, float y, float z, float size, const float color[3]) {
         DrawItem d;
         d.mesh = cube_mesh;

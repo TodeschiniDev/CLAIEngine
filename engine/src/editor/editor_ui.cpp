@@ -122,12 +122,37 @@ void terrain_panel(Editor& e) {
     static const char* const NAMES[] = {"Desligado", "Levantar", "Abaixar", "Suavizar", "Aplainar"};
     for (int i = 0; i < 5; i++) {
         if (i) ImGui::SameLine();
-        if (ImGui::RadioButton(NAMES[i], e.brush == i)) e.brush = Editor::Brush(i);
+        if (ImGui::RadioButton(NAMES[i], e.brush == i)) e.brush = Editor::Brush(i), e.road_tool = e.road_tool && i == 0;
     }
     ImGui::SliderFloat("raio (m)", &e.brush_radius, 1, 30, "%.1f");
     ImGui::SliderFloat("forca", &e.brush_strength, 0.1f, 5, "%.1f");
     ImGui::TextWrapped("Com um pincel escolhido, o botao esquerdo esculpe (cada pincelada desfaz de uma vez). "
                         "Aplainar: deixa na altura onde a pincelada comecou. Salvo em game/terrain/.");
+}
+
+void road_panel(Editor& e, std::vector<std::string>& commands) {
+    if (ImGui::Checkbox("Desenhar estradas", &e.road_tool) && e.road_tool) e.brush = Editor::none;
+    static const char* const KINDS[] = {"street", "highway", "dirt"}, *const NAMES[] = {"Rua", "Rodovia", "Terra"};
+    static const float WIDTHS[] = {8, 10, 5};
+    for (int i = 0; i < 3; i++) {
+        if (i) ImGui::SameLine();
+        if (ImGui::RadioButton(NAMES[i], e.road_kind == KINDS[i])) e.road_kind = KINDS[i], e.road_width = WIDTHS[i];
+    }
+    ImGui::SliderFloat("largura (m)", &e.road_width, 3, 20, "%.1f");
+    if (const Road* r = e.edits.road(e.road)) {
+        ImGui::Text("%s: %zu pontos, ponto escolhido %d", r->name.c_str(), r->points.size(), e.road_point + 1);
+        char b[64];
+        std::snprintf(b, sizeof b, " %.2f", e.road_width);
+        if (ImGui::Button("Aplicar tipo e largura")) commands.push_back("road_set " + r->name + " " + e.road_kind + b);
+        ImGui::SameLine();
+        if (ImGui::Button("Curva automatica no ponto") && e.road_point >= 0)
+            commands.push_back("road_handle " + r->name + " " + std::to_string(e.road_point) + " auto");
+        if (ImGui::Button("Nova estrada (proximo clique)")) e.road.clear(), e.road_point = -1;
+        ImGui::SameLine();
+        if (ImGui::Button("Apagar estrada")) commands.push_back("road_delete " + r->name);
+    }
+    ImGui::TextWrapped("Clique no chao: poe um ponto no fim da estrada escolhida (ou comeca uma). Arrastar um ponto o move; "
+                       "arrastar as pontas brancas muda a curva. Delete tira o ponto escolhido. Salvo em game/roads/.");
 }
 
 }  // namespace
@@ -149,6 +174,7 @@ void editor_ui(Editor& e, World& w, std::vector<std::string>& commands) {
     if (ImGui::CollapsingHeader("Objeto escolhido", ImGuiTreeNodeFlags_DefaultOpen)) selected_panel(e, commands);
     if (ImGui::CollapsingHeader("Colocar", ImGuiTreeNodeFlags_DefaultOpen)) place_panel(e, w, commands);
     if (w.terrain.enabled && ImGui::CollapsingHeader("Terreno (pincel)")) terrain_panel(e);
+    if (w.terrain.enabled && ImGui::CollapsingHeader("Estradas")) road_panel(e, commands);
     if (ImGui::CollapsingHeader("Arquetipos (so a aparencia, vale na hora)")) archetype_panel(w, commands);
     ImGui::TextDisabled("Tudo e salvo sozinho em game/placed.lua.");
     ImGui::End();
