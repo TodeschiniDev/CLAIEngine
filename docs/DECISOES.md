@@ -71,13 +71,14 @@ Uma linha por decisão, com o custo de voltar atrás. Detalhes, motivos e provas
 
 ## Fatia jogável 1 — `decisoes/fatia-1.md`
 - Área urbana pequena com o kit do Studio; zumbis e inimigos armados; 5 etapas, cada uma testada jogando. Baixo.
+- Etapa 1 (v0.9.4): `kit{}`, textura por material, sombras; colisão do modelo em arquivo no git (a simulação não lê arte). Médio.
 
 ## Nomes em inglês — `decisoes/nomes-em-ingles.md`
 - Código, pastas, vocabulário Lua, conversa e nomes do jogo em inglês (dono, 07/12/2026); documentos, textos do jogo e scripts do dono em português. Médio.
 
 ## Ferramentas — `decisoes/ferramentas.md`
 - CMake + MSVC/gcc; `compilar.bat` para o dono; bibliotecas pequenas em `third_party/`, grandes por `tools/download.py` com conferência. Baixo.
-- GitHub privado: testes e comparação Windows × Linux a cada envio; compilação guardada entre conferências (`cache_dates.py`, também por dentro da engine no jogo); do zero ao marcar versão; marcas faxina-N não conferem. Baixo.
+- GitHub privado: testes e comparação Windows × Linux a cada envio; compilação guardada entre conferências (`cache_dates.py`); do zero ao marcar versão; marcas faxina-N não conferem. Baixo.
 - Métricas com limites; limite só sobe com justificativa escrita. Baixo.
 - Engine em `engine/` com versões marcadas (`v0.1`); jogos a usam por submódulo. Médio.
 - Protótipos ficam como prova executável (decisão do dono). Baixo.

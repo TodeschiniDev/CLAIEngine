@@ -15,7 +15,8 @@ int l_place(lua_State* L) {
     Placement p;
     p.archetype = field_text(L, "archetype");
     if (p.archetype.empty()) luaL_error(L, "place{} precisa de archetype. Exemplo: place { archetype = \"rock\", x = 10, z = 5 }");
-    if (!m.archetypes.count(p.archetype)) luaL_error(L, "place{}: archetype '%s' nao existe na fase", p.archetype.c_str());
+    if (!ensure_archetype(m, p.archetype))
+        luaL_error(L, "place{}: archetype '%s' nao existe na fase (nem e peca de um kit{})", p.archetype.c_str());
     p.name = field_text(L, "name", "placed_" + std::to_string(m.placed.size() + 1));
     p.x = field_num(L, "x", 0), p.z = field_num(L, "z", 0);
     p.y = field_num(L, "y", m.terrain.enabled ? terrain_height(m.terrain, p.x, p.z) : 0);
@@ -31,10 +32,9 @@ int l_place(lua_State* L) {
     lua_pop(L, 1);
     for (double h : p.box)
         if (h <= 0) luaL_error(L, "place{}: size e box precisam ser maiores que zero");
-    const Object o = placed_object(p);
     std::string error;
     try {
-        add_object(m, o);
+        add_object(m, placed_object(m, p));
     } catch (const std::exception& e) {
         error = e.what();
     }
@@ -71,7 +71,21 @@ int l_adjust(lua_State* L) {
 
 }  // namespace
 
+// kit { name = "city", folder = "city", scale = 1 }
+int l_kit(lua_State* L) {
+    World& m = world(L);
+    if (!m.loading) luaL_error(L, "kit{} so pode aparecer ao carregar");
+    luaL_checktype(L, 1, LUA_TTABLE);
+    Kit k;
+    k.name = field_text(L, "name"), k.folder = field_text(L, "folder", k.name), k.scale = field_num(L, "scale", 1);
+    if (k.name.empty() || k.name.find('/') != std::string::npos)
+        luaL_error(L, "kit{} precisa de name (sem /). Exemplo: kit { name = \"city\", folder = \"city\" }");
+    m.kits[k.name] = k;
+    return 0;
+}
+
 void install_editing(lua_State* L) {
+    lua_register(L, "kit", l_kit);
     lua_register(L, "place", l_place);
     lua_register(L, "adjust", l_adjust);
 }

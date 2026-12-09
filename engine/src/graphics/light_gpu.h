@@ -2,12 +2,17 @@
 #pragma once
 #include "video.h"
 
+// Toward the sun (unit), the same as in lighting.glsl.
+constexpr float SUN_DIRECTION[3] = {0.37139068f, 0.74278135f, 0.55708601f};
+
 // Uniformes do fragmento (std140: so vec4). Ver shaders/scene.frag.
 struct LightUniforms {
     float sky[4], master[4], fog[4], info[4], eye[4];
     float points[16][4];
     float beacon[3][4];
     float edge[2][4];
+    float sun_vp[16];  // where each point falls in the shadow map
+    float shadow[4];   // map pixel (0 to 1), on, push along the normal (m)
 };
 
 inline LightUniforms prepare_lighting(const Lighting& l, const float eye[3]) {

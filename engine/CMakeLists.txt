@@ -84,7 +84,7 @@ else()
 endif()
 set(SHADERS_BIN ${CMAKE_CURRENT_BINARY_DIR}/shaders)
 file(MAKE_DIRECTORY ${SHADERS_BIN})
-foreach(s scene.vert scene.frag overlay.vert overlay.frag skinned.vert skinned.frag)
+foreach(s scene.vert scene.frag overlay.vert overlay.frag skinned.vert skinned.frag shadow.frag)
   add_custom_command(OUTPUT ${SHADERS_BIN}/${s}.spv
     COMMAND ${GLSLANG} -V ${CMAKE_CURRENT_SOURCE_DIR}/shaders/${s} -o ${SHADERS_BIN}/${s}.spv
     DEPENDS shaders/${s} shaders/lighting.glsl VERBATIM)

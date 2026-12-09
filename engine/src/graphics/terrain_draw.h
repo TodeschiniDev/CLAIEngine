@@ -13,9 +13,9 @@ public:
     // wait = true: builds everything now (photos and tests need the whole picture at once).
     int sync(Video& video, const World& m, bool wait = false);
     // Adds the ground, the sea and the props (trees, rocks) to the scene.
-    // tree_model / rock_model: mesh of the archetype's model (-1 = blockout).
-    void add_to_scene(const World& m, const SceneMeshes& meshes, std::vector<DrawItem>& scene, int tree_model = -1,
-                      int rock_model = -1) const;
+    // tree_model / rock_model: meshes of the archetype's model (empty = blockout).
+    void add_to_scene(const World& m, const SceneMeshes& meshes, std::vector<DrawItem>& scene, const std::vector<int>& tree_model = {},
+                      const std::vector<int>& rock_model = {}) const;
     size_t loaded() const { return chunk_mesh.size(); }
     // New match: frees everything only if the terrain changed shape. Same terrain (e.g. the editor moved an
     // object): keeps the meshes, so the scenery does not vanish and come back.

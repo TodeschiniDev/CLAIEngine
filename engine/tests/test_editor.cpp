@@ -1,9 +1,13 @@
 // Editor without a window: commands, undo/redo, and placed.lua read back by the level loader.
+#include "collision_mesh.h"
+#include "editing.h"
 #include "editor.h"
 #include "edits.h"
 #include "terrain_draw.h"
 #include "support.h"
 #include <cmath>
+#include <filesystem>
+#include <fstream>
 
 namespace {
 
@@ -140,5 +144,31 @@ void tests_editor() {
         j.scripts.run_text(ARCHETYPES, "level.lua", j.world);
         check(contains(error_of([&] { j.scripts.run_text("place { archetype = \"casa\" }", "placed.lua", j.world); }), "nao existe"),
               "erro");
+    });
+    test("colisao: arquivo de triangulos le de volta e junta pontos repetidos", [] {
+        const CollisionMesh c = weld({0, 0, 0, 2, 0, 0, 2, 3, 0, 2, 3, 0, 0, 3, 0, 0, 0, 0}, {0, 1, 2, 3, 4, 5, 0, 0, 1});
+        check(c.points.size() == 12 && c.triangles.size() == 6, "4 pontos, 2 triangulos (o achatado sai)");
+        CollisionMesh back;
+        check(read_collision(write_collision(c, "teste"), back).empty() && back.points == c.points && back.triangles == c.triangles,
+              "ida e volta");
+        check(!read_collision("x\npoints 1\n0 0 0\ntriangles 1\n0 0 5\n", back).empty(), "ponto que nao existe");
+    });
+    test("kit: peca do kit vira arquetipo e colide com os triangulos do modelo (nao com a caixa)", [] {
+        const std::string folder = (std::filesystem::temp_directory_path() / "claie_kit_test").string();
+        std::filesystem::create_directories(folder + "/collision/kit");
+        // A wall 2 m wide and 3 m tall, from the pivot (x 0 to 2) at z = 0: the box around the pivot covers x -1 to 1.
+        const CollisionMesh wall = weld({0, 0, 0, 2, 0, 0, 2, 3, 0, 0, 3, 0}, {0, 1, 2, 0, 2, 3});
+        std::ofstream(folder + "/collision/kit/wall.col", std::ios::binary) << write_collision(wall, "teste");
+        Game j;
+        j.world.folder = folder;
+        j.scripts.run_text("kit { name = \"kit\" }\nplace { archetype = \"kit/wall\", x = 0, y = 0, z = 0, box = { 1, 1.5, 0.1 } }",
+                           "level.lua", j.world);
+        check(j.world.archetypes.at("kit/wall").visual == "kit/wall.fbx", "arquetipo da peca");
+        check(j.world.state.objects.size() == 1 && j.world.state.objects[0].shape == ShapeKind::mesh, "forma de triangulos");
+        PhysicsWorld& p = j.world.physics;
+        check(std::fabs(p.raycast({1.5, 1, -1}, {1.5, 1, 1}) - 0.5) < 0.01, "bate na parede onde o modelo esta");
+        check(p.raycast({-0.5, 1, -1}, {-0.5, 1, 1}) < 0, "passa onde so a caixa estaria");
+        check(!ensure_archetype(j.world, "kit/a/b") && !ensure_archetype(j.world, "outro/wall"), "nomes que nao sao pecas");
+        std::filesystem::remove_all(folder);
     });
 }

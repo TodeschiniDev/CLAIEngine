@@ -40,13 +40,13 @@ Direção do dono: lutar, atirar, dirigir, explorar num mundo aberto de porte m�
 | Área | Estado | Resumo |
 |---|---|---|
 | Nomes em inglês no código | DECIDIDO | feito em 07/12/2026 (engine `v0.6`); comentários e mensagens conforme os arquivos forem mexidos |
-| Medidas padrão e arquétipos (blocagem → asset final) | DECIDIDO | 1 unidade = 1 m; `archetype{}` troca a blocagem pelo `.glb` (p5); texturas ainda não |
+| Medidas padrão e arquétipos (blocagem → asset final) | DECIDIDO | 1 unidade = 1 m; `archetype{}` e `kit{}` trocam a blocagem pelo modelo, com texturas |
 | Ferramentas como comandos de texto + editor visual | DECIDIDO | `decisoes/editor.md`; terreno com marcas planejado |
-| Caminho dos assets (formatos, importação, onde guardar, licença de cada um) | DECIDIDO | glTF (.glb); fora do git, na máquina do dono; sem o asset, cai na blocagem; ficha por asset ao entrar o primeiro |
+| Caminho dos assets (formatos, importação, onde guardar, licença de cada um) | DECIDIDO | FBX e .glb fora do git; sem o asset, blocagem; origem em `docs/assets.md` |
 | Máquina-alvo e orçamento de desempenho | DECIDIDO | Steam Deck; buscar o máximo, nunca abaixo de 30 quadros (33 ms); testes de desempenho no p5 |
 | Robôs que jogam (testes de jogabilidade) | DECIDIDO | `robot{}` com roteiro, comandos na fila (p5); mais tipos de robô quando um marco pedir |
 | Mundo em pedaços, terreno, coordenadas longe da origem | DECIDIDO | p5: pedaços ao andar, determinístico Win × Linux; até ~4 km sem mudar a origem |
-| Desenho para terceira pessoa (materiais, sombras, muitos objetos, distância) | ABERTO | lotes e corte feitos; medido no PC do dono sem quadro acima de 33 ms (p5); faltam sombras e texturas |
+| Desenho para terceira pessoa (materiais, sombras, muitos objetos, distância) | ABERTO | lotes, corte, texturas e sombras do sol ; falta medir a área urbana |
 | Personagem: controle, câmera no ombro, animação (ozz) | DECIDIDO | p5: cápsula, câmera no ombro, animação (`decisoes/animacao.md`); falta mirar/atirar (vai com o combate) e IK de pé |
 | Travessia (escalar, pular obstáculos) | ADIADO | animações na inbox (Universal Traversal, esqueleto do Unreal); falta detectar a borda e prender o corpo nela. Depois do combate |
 | Motion matching (e a versão "learned", Holden et al. 2020) | ADIADO | precisa de horas de captura com licença comercial; temos clipes curtos da Mixamo (`decisoes/animacao.md`) |

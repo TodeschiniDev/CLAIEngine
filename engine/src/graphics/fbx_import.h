@@ -1,4 +1,4 @@
-// Shared by character_asset.cpp and retarget.cpp: opening an FBX (ufbx) in the engine's units and turning
+// Shared by character_asset.cpp, static_model.cpp and retarget.cpp: opening an FBX (ufbx) in the engine's units and turning
 // its transforms into ozz-animation ones. Only these files see ufbx.
 #pragma once
 #include "ozz/base/maths/transform.h"

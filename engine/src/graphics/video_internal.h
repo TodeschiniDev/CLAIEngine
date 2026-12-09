@@ -4,6 +4,7 @@
 #include "light_gpu.h"
 #include "video.h"
 #include <SDL3/SDL.h>
+#include <cstring>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -16,6 +17,7 @@ struct GpuMesh {
     SDL_GPUBuffer *vb = nullptr, *ib = nullptr;
     Uint32 index_count = 0;
     float radius = 0;  // bounding sphere around the mesh origin (for culling)
+    int texture = -1;  // scene meshes: texture number (textures live with the characters' ones)
 };
 
 // Scene in batches (scene_gpu.cpp): one draw call per mesh, objects outside the view skipped.
@@ -29,8 +31,14 @@ struct SceneBatch {
 };
 SceneBatch prepare_scene(SDL_GPUDevice* dev, SDL_GPUCommandBuffer* cmd, SceneGpu& g, const std::vector<GpuMesh>& meshes,
                          const Mat4& vp, const std::vector<DrawItem>& scene);
+struct SkinnedGpu;
+// 'textures': where the meshes' textures are (with the characters' ones).
+// 'textures' null: only depth (the shadow map), no samplers bound.
 void draw_scene(SDL_GPURenderPass* rp, SDL_GPUCommandBuffer* cmd, const SceneGpu& g, const std::vector<GpuMesh>& meshes,
-                const SceneBatch& b, const Mat4& vp);
+                const SceneBatch& b, const Mat4& vp, const SkinnedGpu* textures, const SDL_GPUTextureSamplerBinding* shadow);
+// Pipeline for the scene's vertices. 'color' INVALID: depth only, pushed back a little (the shadow map).
+SDL_GPUGraphicsPipeline* scene_pipeline(SDL_GPUDevice* dev, SDL_GPUShader* vs, SDL_GPUShader* fs, SDL_GPUTextureFormat color,
+                                        SDL_GPUTextureFormat depth);
 void release_scene_gpu(SDL_GPUDevice* dev, SceneGpu& g);
 Uint32 instance_stride();
 
@@ -38,6 +46,7 @@ Uint32 instance_stride();
 struct SkinnedGpu {
     SDL_GPUShader *vs = nullptr, *fs = nullptr;
     SDL_GPUGraphicsPipeline* pipe = nullptr;
+    SDL_GPUGraphicsPipeline* shadow_pipe = nullptr;  // depth seen from the sun
     SDL_GPUTextureFormat pipe_format = SDL_GPU_TEXTUREFORMAT_INVALID;
     std::vector<GpuMesh> meshes;
     std::vector<SDL_GPUTexture*> textures;
@@ -51,13 +60,38 @@ void load_skinned_gpu(SDL_GPUDevice* dev, SkinnedGpu& g, const std::vector<unsig
 int upload_skinned_mesh(SDL_GPUDevice* dev, SkinnedGpu& g, const std::vector<SkinnedVertex>& vertices,
                         const std::vector<uint32_t>& indices);
 int upload_texture_gpu(SDL_GPUDevice* dev, SkinnedGpu& g, const Image& img);
+// The sampler and the white texture (for meshes without one); made once, by whoever needs them first.
+void ensure_texture_basics(SDL_GPUDevice* dev, SkinnedGpu& g);
 // Before the render pass: copies the bones to the card. Returns how many characters will be drawn.
 Uint32 prepare_skinned(SDL_GPUDevice* dev, SDL_GPUCommandBuffer* cmd, SkinnedGpu& g, const std::vector<SkinnedItem>& items);
 // Inside the scene's render pass (same depth). 'light' is pushed again for this pipeline.
 void draw_skinned(SDL_GPUDevice* dev, SDL_GPURenderPass* rp, SDL_GPUCommandBuffer* cmd, SkinnedGpu& g,
                   const std::vector<SkinnedItem>& items, const Mat4& vp, const LightUniforms& light,
-                  SDL_GPUTextureFormat format, SDL_GPUTextureFormat depth_format);
+                  SDL_GPUTextureFormat format, SDL_GPUTextureFormat depth_format, const SDL_GPUTextureSamplerBinding& shadow);
+// Inside the shadow map's pass: the characters' depth seen from the sun ('fs': the shadow shader).
+void draw_skinned_shadow(SDL_GPUDevice* dev, SDL_GPURenderPass* rp, SDL_GPUCommandBuffer* cmd, SkinnedGpu& g,
+                         const std::vector<SkinnedItem>& items, const Mat4& vp, SDL_GPUShader* fs, SDL_GPUTextureFormat depth_format);
 void release_skinned_gpu(SDL_GPUDevice* dev, SkinnedGpu& g);
+
+// Sun shadows (shadow_gpu.cpp).
+struct ShadowGpu {
+    SDL_GPUShader* fs = nullptr;
+    SDL_GPUShader* scene_vs = nullptr;  // the scene shader the pipeline was made with
+    SDL_GPUGraphicsPipeline* scene_pipe = nullptr;
+    SDL_GPUTexture* map = nullptr;
+    SDL_GPUSampler* sampler = nullptr;
+    SDL_GPUTextureFormat format = SDL_GPU_TEXTUREFORMAT_INVALID;
+    SceneGpu instances;  // apart from the scene's: both are filled before either pass
+    Mat4 vp;
+};
+Mat4 sun_view_projection(const float center[3]);
+void load_shadow_shader(SDL_GPUDevice* dev, ShadowGpu& s, const std::vector<unsigned char>& frag);
+// Before the scene's pass: what the sun sees around 'center' into the map. Returns it for the scene shaders.
+SDL_GPUTextureSamplerBinding draw_shadows(SDL_GPUDevice* dev, SDL_GPUCommandBuffer* cmd, ShadowGpu& s, SDL_GPUShader* scene_vs,
+                                          const std::vector<GpuMesh>& meshes, const std::vector<DrawItem>& scene,
+                                          SkinnedGpu& skinned_gpu, const std::vector<SkinnedItem>& skinned, bool characters,
+                                          const float center[3]);
+void release_shadow_gpu(SDL_GPUDevice* dev, ShadowGpu& s);
 
 // Texto e barras por cima da cena (overlay_gpu.cpp).
 struct OverlayGpu {
@@ -88,6 +122,7 @@ struct Video::Impl {
     OverlayGpu overlay_gpu;
     SceneGpu scene_gpu;
     SkinnedGpu skinned_gpu;
+    ShadowGpu shadow;
     FrameStats stats;
     Font font;
     FrameLayer* layer = nullptr;
@@ -95,28 +130,7 @@ struct Video::Impl {
     void pipeline(SDL_GPUTextureFormat format) {
         if (pipe && format == pipe_format) return;
         if (pipe) SDL_ReleaseGPUGraphicsPipeline(dev, pipe);
-        SDL_GPUVertexBufferDescription vbd[2] = {{0, sizeof(Vertex), SDL_GPU_VERTEXINPUTRATE_VERTEX, 0},
-                                                 {1, instance_stride(), SDL_GPU_VERTEXINPUTRATE_INSTANCE, 0}};
-        const auto f3 = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3, f4 = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4;
-        SDL_GPUVertexAttribute atr[8] = {{0, 0, f3, 0},  {1, 0, f3, 12}, {2, 1, f4, 0},  {3, 1, f4, 16},
-                                         {4, 1, f4, 32}, {5, 1, f4, 48}, {6, 1, f4, 64},  // model columns, color
-                                         {7, 0, f3, 24}};                                  // vertex color
-        SDL_GPUColorTargetDescription color{};
-        color.format = format;
-        SDL_GPUGraphicsPipelineCreateInfo pi{};
-        pi.vertex_shader = vs, pi.fragment_shader = fs;
-        pi.vertex_input_state = {vbd, 2, atr, 8};
-        pi.primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST;
-        pi.rasterizer_state.cull_mode = SDL_GPU_CULLMODE_NONE;
-        pi.depth_stencil_state.compare_op = SDL_GPU_COMPAREOP_LESS;
-        pi.depth_stencil_state.enable_depth_test = true;
-        pi.depth_stencil_state.enable_depth_write = true;
-        pi.target_info.color_target_descriptions = &color;
-        pi.target_info.num_color_targets = 1;
-        pi.target_info.depth_stencil_format = depth_format();
-        pi.target_info.has_depth_stencil_target = true;
-        pipe = SDL_CreateGPUGraphicsPipeline(dev, &pi);
-        require(pipe, "pipeline");
+        pipe = scene_pipeline(dev, vs, fs, format, depth_format());
         pipe_format = format;
     }
 
@@ -150,6 +164,8 @@ struct Video::Impl {
         Mat4 vp = Mat4::perspective(FIELD_OF_VIEW, float(l) / float(a), 0.25f, 300.0f) * Mat4::look_at(eye, v.target);
         SceneBatch batch = prepare_scene(dev, cmd, scene_gpu, meshes, vp, scene);  // before the render pass
         const Uint32 characters = skinned_gpu.vs ? prepare_skinned(dev, cmd, skinned_gpu, skinned) : 0;
+        SDL_GPUTextureSamplerBinding sun{};
+        if (shadow.fs) sun = draw_shadows(dev, cmd, shadow, vs, meshes, scene, skinned_gpu, skinned, characters > 0, v.target);
         stats.drawn = batch.drawn + characters, stats.culled = batch.culled;
         stats.batches = Uint32(batch.groups.size()) + characters;
         SDL_GPUColorTargetInfo ct{};
@@ -161,9 +177,15 @@ struct Video::Impl {
         SDL_GPURenderPass* rp = SDL_BeginGPURenderPass(cmd, &ct, 1, &pt);
         SDL_BindGPUGraphicsPipeline(rp, pipe);
         LightUniforms ul = prepare_lighting(light, eye);
+        if (shadow.fs) {
+            std::memcpy(ul.sun_vp, shadow.vp.m, sizeof ul.sun_vp);
+            ul.shadow[0] = 1.0f / 2048, ul.shadow[1] = 1, ul.shadow[2] = 0.06f;
+        } else {
+            sun = {skinned_gpu.white, skinned_gpu.sampler};  // not asked: any image fills the place
+        }
         SDL_PushGPUFragmentUniformData(cmd, 0, &ul, sizeof ul);
-        draw_scene(rp, cmd, scene_gpu, meshes, batch, vp);
-        if (characters) draw_skinned(dev, rp, cmd, skinned_gpu, skinned, vp, ul, format, depth_format());
+        draw_scene(rp, cmd, scene_gpu, meshes, batch, vp, &skinned_gpu, &sun);
+        if (characters) draw_skinned(dev, rp, cmd, skinned_gpu, skinned, vp, ul, format, depth_format(), sun);
         SDL_EndGPURenderPass(rp);
         if (!overlay.empty() && overlay_gpu.vs) draw_overlay(dev, cmd, overlay_gpu, target, format, l, a, overlay, font);
     }

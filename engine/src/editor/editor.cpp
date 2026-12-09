@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <filesystem>
 
 namespace {
 
@@ -18,12 +19,20 @@ void Editor::toggle(const World& w) {
     on = !on;
     dragging = false;
     if (on && !loaded) edits.load(w), loaded = true;
-    if (on && place_archetype.empty())
+    if (on) {
+        catalog.clear();
         for (const auto& [name, a] : w.archetypes)
-            if (a.animations.empty()) {  // something still, to place
-                place_archetype = name;
-                break;
-            }
+            if (a.animations.empty() && name.find('/') == std::string::npos) catalog.push_back(name);  // still things
+        for (const auto& [name, kit] : w.kits) {
+            std::error_code e;
+            std::vector<std::string> pieces;
+            for (const auto& f : std::filesystem::directory_iterator(assets + "/" + kit.folder, e))
+                if (f.path().extension() == ".fbx") pieces.push_back(name + "/" + f.path().stem().string());
+            std::sort(pieces.begin(), pieces.end());
+            catalog.insert(catalog.end(), pieces.begin(), pieces.end());
+        }
+        if (place_archetype.empty() && !catalog.empty()) place_archetype = catalog[0];
+    }
     message = on ? "editor ligado (Tab desliga)" : "";
 }
 

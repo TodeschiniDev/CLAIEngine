@@ -77,8 +77,8 @@ int TerrainMeshes::sync(Video& video, const World& m, bool wait) {
     return uploaded;
 }
 
-void TerrainMeshes::add_to_scene(const World& m, const SceneMeshes& meshes, std::vector<DrawItem>& scene, int tree_model,
-                                 int rock_model) const {
+void TerrainMeshes::add_to_scene(const World& m, const SceneMeshes& meshes, std::vector<DrawItem>& scene,
+                                 const std::vector<int>& tree_model, const std::vector<int>& rock_model) const {
     if (!m.terrain.enabled) return;
     const float none[4] = {0, 0, 0, 1};
     if (sea >= 0) {
@@ -102,12 +102,12 @@ void TerrainMeshes::add_to_scene(const World& m, const SceneMeshes& meshes, std:
         for (const Prop& p : c.props) {
             Vector3 b = m.physics.position(p.body);
             DrawItem d;
-            if (int model = p.kind == 0 ? tree_model : rock_model; model >= 0) {  // final art: pivot on the ground
+            if (const std::vector<int>& model = p.kind == 0 ? tree_model : rock_model; !model.empty()) {  // final art: pivot on the ground
                 auto a = m.archetypes.find(p.kind == 0 ? "tree" : "rock");
                 const double half = p.kind == 0 ? TREE_TRUNK * 1.6 * p.size : p.size * 0.3;
                 const float base[3] = {float(b.x), float(b.y - half), float(b.z)};
-                d.mesh = model, d.model = Mat4::object(base, none, float(p.size * a->second.scale));
-                scene.push_back(d);
+                d.model = Mat4::object(base, none, float(p.size * a->second.scale));
+                for (int part : model) d.mesh = part, scene.push_back(d);
                 continue;
             }
             if (p.kind == 0) {  // tree: trunk block and a round crown above it

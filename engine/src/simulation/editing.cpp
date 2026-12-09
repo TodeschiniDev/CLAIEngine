@@ -1,5 +1,9 @@
 #include "editing.h"
+#include "collision_mesh.h"
 #include <algorithm>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
 
 namespace {
 
@@ -19,9 +23,42 @@ std::vector<double*> slots(Archetype& a, const std::string& field) {
 
 }  // namespace
 
-Object placed_object(const Placement& p) {
+bool ensure_archetype(World& w, const std::string& name) {
+    if (w.archetypes.count(name)) return true;
+    const size_t slash = name.find('/');
+    if (slash == std::string::npos) return false;
+    auto kit = w.kits.find(name.substr(0, slash));
+    const std::string piece = name.substr(slash + 1);
+    if (kit == w.kits.end() || piece.empty() || piece.find('/') != std::string::npos) return false;
+    Archetype a;
+    a.name = name, a.visual = kit->second.folder + "/" + piece + ".fbx", a.scale = kit->second.scale;
+    w.archetypes[name] = a;
+    return true;
+}
+
+std::string collision_path(const std::string& game_folder, const std::string& archetype) {
+    return game_folder + "/collision/" + archetype + ".col";
+}
+
+const CollisionMesh* collision_for(World& w, const std::string& archetype) {
+    auto it = w.collisions.find(archetype);
+    if (it != w.collisions.end()) return it->second.get();
+    const std::string path = collision_path(w.folder, archetype);
+    if (w.folder.empty() || !std::filesystem::exists(path)) return nullptr;
+    auto c = std::make_shared<CollisionMesh>();
+    std::ifstream f(path, std::ios::binary);
+    std::stringstream text;
+    text << f.rdbuf();
+    const std::string problem = read_collision(text.str(), *c);
+    if (!problem.empty()) throw std::runtime_error(path + ": " + problem);
+    w.collisions[archetype] = c;
+    return c.get();
+}
+
+Object placed_object(World& w, const Placement& p) {
     Object o;
-    o.name = p.name, o.archetype = p.archetype, o.movable = false, o.shape = ShapeKind::box;
+    o.name = p.name, o.archetype = p.archetype, o.movable = false;
+    o.shape = collision_for(w, p.archetype) ? ShapeKind::mesh : ShapeKind::box;
     o.half_x = p.box[0], o.half_height = p.box[1], o.half_z = p.box[2];
     o.origin = {p.x, p.y + p.box[1], p.z};
     o.yaw = p.yaw * 3.14159265358979323846 / 180;
@@ -36,7 +73,7 @@ void apply_placements(World& w, const std::vector<Placement>& next) {
         if (!has(next, p)) w.to_destroy.push_back(p.name);
     apply_requests(w);  // out first: a changed object comes back with the same name
     for (const Placement& p : next)
-        if (!has(w.placed, p)) w.to_create.push_back(placed_object(p));
+        if (!has(w.placed, p) && ensure_archetype(w, p.archetype)) w.to_create.push_back(placed_object(w, p));
     apply_requests(w);
     w.placed = next;
 }

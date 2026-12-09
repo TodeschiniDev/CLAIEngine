@@ -29,22 +29,26 @@ std::vector<DrawItem> Drawer::scene(Video& video, const World& w, const Smoothin
             const Vector3 now = w.physics.position(o.body), at = smooth->position(w, o);
             s[i].model.m[12] += float(at.x - now.x), s[i].model.m[13] += float(at.y - now.y), s[i].model.m[14] += float(at.z - now.z);
         }
-    // build_scene puts one item per object first, in the same order: swap the blockout for the model.
+    // build_scene puts one item per object first, in the same order: swap the blockout for the model (its first
+    // part there, the other parts at the end).
+    std::vector<DrawItem> more;
     for (size_t i = 0; i < w.state.objects.size() && i < s.size(); i++) {
         const Object& o = w.state.objects[i];
         if (o.archetype.empty()) continue;
-        const int mesh = models.mesh_for(video, w, o.archetype);
-        if (mesh < 0) continue;
+        const std::vector<int>& parts = models.parts_for(video, w, o.archetype);
+        if (parts.empty()) continue;
         const Vector3 p = smooth ? smooth->position(w, o) : w.physics.position(o.body);
         float q[4];
         w.physics.rotation(o.body, q);
         const float base[3] = {float(p.x), float(p.y - o.half_height), float(p.z)};  // model pivot at the base
-        s[i].mesh = mesh;
+        s[i].mesh = parts[0];
         s[i].model = Mat4::object(base, q, float(w.archetypes.at(o.archetype).scale));
         s[i].color[0] = s[i].color[1] = s[i].color[2] = 1;  // the model brings its own colors
+        for (size_t k = 1; k < parts.size(); k++) more.push_back(s[i]), more.back().mesh = parts[k];
     }
+    s.insert(s.end(), more.begin(), more.end());
     puppets.update(video, w, smooth, s);
-    const int tree = models.mesh_for(video, w, "tree"), rock = models.mesh_for(video, w, "rock");
+    const std::vector<int>&tree = models.parts_for(video, w, "tree"), &rock = models.parts_for(video, w, "rock");
     terrain.add_to_scene(w, meshes, s, tree, rock);
     return s;
 }

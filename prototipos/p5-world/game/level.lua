@@ -17,6 +17,8 @@ robot { object = "player", route = { { -700, 0 }, { 700, 0 }, { 700, 400 } } }
 -- Without the files, trees and rocks stay as blockout (block + ball). The model pivot goes on the ground.
 archetype { name = "tree", visual = "tree.glb", scale = 1 }
 archetype { name = "rock", visual = "rock.glb", scale = 1 }
+-- Urban kit from the Studio (assets/city, MEZ City Kit): every .fbx there can be placed as "city/<name>".
+kit { name = "city", folder = "city" }
 
 -- The player's art (owner's assets, in prototipos/p5-world/assets/player and /weapons): Y Bot from Mixamo (for
 -- testing; colors from its materials), as tall as the capsule. The Tripo model (player.fbx with

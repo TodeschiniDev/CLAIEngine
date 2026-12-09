@@ -1,4 +1,5 @@
 #include "world.h"
+#include "collision_mesh.h"
 #include <stdexcept>
 
 Snapshot snapshot(const World& m) { return {m.state, m.physics.save()}; }
@@ -86,16 +87,30 @@ void restore(World& m, const Snapshot& f) {
     m.to_destroy.clear();
     m.physics.clear_all();
     for (const Object& o : m.state.objects)
-        m.physics.create(o.shape, o.half_height, o.origin, o.movable, o.body, o.radius, o.yaw, o.half_x, o.half_z);
+        create_body(m, o, o.body);
     for (LoadedChunk& c : m.state.chunks) create_chunk_bodies(m, c, true);
     if (!m.physics.restore(f.physics)) throw std::runtime_error("fisica nao aceitou a foto");
+}
+
+uint32_t create_body(World& m, const Object& o, uint32_t index) {
+    auto c = m.collisions.find(o.archetype);
+    auto a = m.archetypes.find(o.archetype);
+    if (o.shape == ShapeKind::mesh && c != m.collisions.end() && c->second && a != m.archetypes.end()) {
+        // The model's pivot is at the base; the body is at the middle of its box, like the other objects.
+        const double scale = a->second.scale;
+        std::vector<float> points = c->second->points;
+        for (size_t i = 1; i < points.size(); i += 3) points[i] -= float(o.half_height / scale);
+        return m.physics.create_mesh(points, c->second->triangles, scale, o.origin, o.yaw, index);
+    }
+    const ShapeKind shape = o.shape == ShapeKind::mesh ? ShapeKind::box : o.shape;
+    return m.physics.create(shape, o.half_height, o.origin, o.movable, index, o.radius, o.yaw, o.half_x, o.half_z);
 }
 
 void add_object(World& m, Object o) {
     State& e = m.state;
     if (find_object(m, o.name)) throw std::runtime_error("ja existe um objeto chamado '" + o.name + "'");
     const uint32_t index = new_body_index(e);
-    o.body = m.physics.create(o.shape, o.half_height, o.origin, o.movable, index, o.radius, o.yaw, o.half_x, o.half_z);
+    o.body = create_body(m, o, index);
     e.objects.push_back(o);
 }
 

@@ -7,6 +7,7 @@
 #include "rng.h"
 #include <cstdint>
 #include <map>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -55,6 +56,14 @@ struct State {
     std::string finish;       // game.finish(chave): a partida acabou (ex.: "amanheceu"); vazio = em andamento
 };
 
+// kit { name = "city", folder = "city", scale = 1 }: every .fbx in the assets folder 'folder' is an archetype
+// "city/<file name without .fbx>" (e.g. "city/SM_Wall_Ext_Door"), made when first used. The simulation never
+// looks at the folder: only the editor lists it.
+struct Kit {
+    std::string name, folder;
+    double scale = 1;
+};
+
 // What game/placed.lua holds (written by the editor, src/editor).
 // place { archetype = "rock", x = 10, y = 0, z = 5, yaw = 30, size = 0.5, name = "placed_1" }
 // A still object: a box in the physics (half side 'size', standing on y), the archetype's model in the picture.
@@ -73,6 +82,8 @@ struct Adjustment {
     bool operator==(const Adjustment&) const = default;
 };
 
+struct CollisionMesh;  // collision_mesh.h
+
 struct World {
     State state;
     PhysicsWorld physics;
@@ -85,7 +96,10 @@ struct World {
     std::vector<Panel> panels;
     std::vector<Attachment> attachments;
     FollowCamera camera;
-    std::map<std::string, Archetype> archetypes;  // archetype{} of the level
+    std::map<std::string, Archetype> archetypes;  // archetype{} of the level (and kit pieces in use)
+    std::map<std::string, Kit> kits;               // kit{} of the level, by name
+    std::string folder;                            // the game folder (collision files are in folder/collision)
+    std::map<std::string, std::shared_ptr<const CollisionMesh>> collisions;  // archetype -> its model's triangles (read when first used)
     std::vector<Placement> placed;          // place{} (placed.lua, written by the editor), in order
     std::vector<Adjustment> adjustments;    // adjust{} (placed.lua)
     // Numeros do jogo que o dono muda sem programar (tuning.lua). Fixos durante a partida.
@@ -119,6 +133,8 @@ Object* find_object(World& m, const std::string& name);
 
 // Cria o objeto (e o corpo dele) agora. Use durante o carregamento; na partida, via a_criar.
 void add_object(World& m, Object o);
+// The physics body of an object (number 'index'): its shape, or its model's triangles (ShapeKind::mesh).
+uint32_t create_body(World& m, const Object& o, uint32_t index);
 // Faz o mapa de caminhos, se a fase pediu navigation{}. Erro vira excecao.
 void build_navigation(World& m);
 // Aplica os pedidos do passo: primeiro destruir, depois criar, na ordem em que foram feitos.

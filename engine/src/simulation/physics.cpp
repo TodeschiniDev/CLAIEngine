@@ -15,6 +15,7 @@
 #include <Jolt/Physics/Collision/Shape/BoxShape.h>
 #include <Jolt/Physics/Collision/Shape/CapsuleShape.h>
 #include <Jolt/Physics/Collision/Shape/HeightFieldShape.h>
+#include <Jolt/Physics/Collision/Shape/MeshShape.h>
 #include <Jolt/Physics/Collision/Shape/SphereShape.h>
 #include <Jolt/Physics/PhysicsSystem.h>
 #include <Jolt/Physics/StateRecorderImpl.h>
@@ -105,6 +106,25 @@ uint32_t PhysicsWorld::create(ShapeKind f, double size, Vector3 p, bool movable,
     JPH::Body* body = bi.CreateBodyWithID(JPH::BodyID(index), s);
     if (!body) throw std::runtime_error("corpo " + std::to_string(index) + " ja existe ou passou do limite");
     bi.AddBody(body->GetID(), movable ? JPH::EActivation::Activate : JPH::EActivation::DontActivate);
+    return body->GetID().GetIndexAndSequenceNumber();
+}
+
+uint32_t PhysicsWorld::create_mesh(const std::vector<float>& points, const std::vector<uint32_t>& triangles, double scale,
+                                   Vector3 p, double yaw, uint32_t index) {
+    JPH::VertexList v;
+    for (size_t i = 0; i + 2 < points.size(); i += 3)
+        v.push_back(JPH::Float3(float(points[i] * scale), float(points[i + 1] * scale), float(points[i + 2] * scale)));
+    JPH::IndexedTriangleList t;
+    for (size_t i = 0; i + 2 < triangles.size(); i += 3) t.push_back(JPH::IndexedTriangle(triangles[i], triangles[i + 1], triangles[i + 2]));
+    JPH::MeshShapeSettings ms(std::move(v), std::move(t));
+    JPH::Shape::ShapeResult r = ms.Create();
+    if (r.HasError()) throw std::runtime_error(std::string("colisao do modelo: ") + r.GetError().c_str());
+    const JPH::Quat turn = yaw == 0 ? JPH::Quat::sIdentity() : JPH::Quat::sRotation(JPH::Vec3::sAxisY(), float(yaw));
+    JPH::BodyCreationSettings s(r.Get(), JPH::RVec3(float(p.x), float(p.y), float(p.z)), turn, JPH::EMotionType::Static, NON_MOVING);
+    JPH::BodyInterface& bi = d->reference_fn.GetBodyInterface();
+    JPH::Body* body = bi.CreateBodyWithID(JPH::BodyID(index), s);
+    if (!body) throw std::runtime_error("corpo " + std::to_string(index) + " ja existe ou passou do limite");
+    bi.AddBody(body->GetID(), JPH::EActivation::DontActivate);
     return body->GetID().GetIndexAndSequenceNumber();
 }
 

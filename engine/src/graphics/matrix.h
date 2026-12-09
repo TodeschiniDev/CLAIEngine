@@ -26,6 +26,14 @@ struct Mat4 {
         return r;
     }
 
+    // Parallel view (the sun's): 'half' meters to each side, depth from 'nearby' to 'distant' (0 to 1).
+    static Mat4 orthographic(float half, float nearby, float distant) {
+        Mat4 r;
+        r.m[0] = r.m[5] = 1 / half;
+        r.m[10] = 1 / (nearby - distant), r.m[14] = nearby / (nearby - distant);
+        return r;
+    }
+
     static Mat4 look_at(const float eye[3], const float target[3]) {
         float f[3] = {target[0] - eye[0], target[1] - eye[1], target[2] - eye[2]};
         normalize(f);

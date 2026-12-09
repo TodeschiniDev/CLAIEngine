@@ -1,9 +1,13 @@
 // Reads .glb models (cgltf 1.15, MIT). Only this file sees cgltf.
 #include "model.h"
 #include "character_asset.h"
+#include "image.h"
+#include "editing.h"
+#include "static_model.h"
 #include <algorithm>
 #include <cstdlib>
 #include <filesystem>
+#include <fstream>
 #include <memory>
 #include <stdexcept>
 
@@ -79,35 +83,52 @@ Mesh load_glb(const std::string& path) {
     return m;
 }
 
-int ModelCache::mesh_for(Video& video, const World& w, const std::string& archetype) {
+int ModelCache::texture_for(Video& video, const std::string& image) {
+    if (image.empty()) return -1;
+    auto it = textures.find(image);
+    if (it != textures.end()) return it->second;
+    const Image img = read_png(image);
+    if (img.rgba.empty()) notes += "textura ilegivel (fica a cor do material): " + image + "\n";
+    return textures[image] = img.rgba.empty() ? -1 : video.upload_texture(img);
+}
+
+const std::vector<int>& ModelCache::parts_for(Video& video, const World& w, const std::string& archetype) {
+    static const std::vector<int> none;
     auto a = w.archetypes.find(archetype);
-    if (a == w.archetypes.end() || a->second.visual.empty() || !a->second.animations.empty()) return -1;  // animated: Puppets
+    if (a == w.archetypes.end() || a->second.visual.empty() || !a->second.animations.empty()) return none;  // animated: Puppets
     const std::string& file = a->second.visual;
     auto it = loaded.find(file);
     if (it != loaded.end()) return it->second;
-    int mesh = -1;
+    std::vector<int>& meshes = loaded[file];
     const std::string path = folder + "/" + file;
-    if (std::filesystem::exists(path)) {
-        try {
-            const bool fbx = path.size() > 4 && path.substr(path.size() - 4) == ".fbx";
+    if (!std::filesystem::exists(path)) return meshes;
+    try {
+        const bool fbx = path.size() > 4 && path.substr(path.size() - 4) == ".fbx";
+        std::vector<ModelPart> parts;
+        if (fbx && a->second.texture.empty()) {
+            parts = load_fbx_parts(path);  // one part per material, each with its image
+        } else {  // .glb, or an .fbx colored by a palette image (texture = "...")
             const std::string palette = a->second.texture.empty() ? "" : folder + "/" + a->second.texture;
-            const Mesh m = fbx ? load_fbx_static(path, palette) : load_glb(path);
-            float low[3] = {1e30f, 1e30f, 1e30f}, high[3] = {-1e30f, -1e30f, -1e30f};
-            for (const Vertex& v : m.vertices)
-                for (int i = 0; i < 3; i++) low[i] = std::min(low[i], v.pos[i]), high[i] = std::max(high[i], v.pos[i]);
-            if (!m.vertices.empty())
-                sizes[file] = {(high[0] - low[0]) / 2, (high[1] - low[1]) / 2, (high[2] - low[2]) / 2};
-            mesh = video.upload(m);
-        } catch (const std::exception& e) {
-            notes += std::string("modelo nao usado (fica a blocagem): ") + e.what() + "\n";
+            parts.push_back({fbx ? load_fbx_static(path, palette) : load_glb(path), ""});
         }
+        float low[3] = {1e30f, 1e30f, 1e30f}, high[3] = {-1e30f, -1e30f, -1e30f};
+        for (const ModelPart& p : parts)
+            for (const Vertex& v : p.mesh.vertices)
+                for (int i = 0; i < 3; i++) low[i] = std::min(low[i], v.pos[i]), high[i] = std::max(high[i], v.pos[i]);
+        sizes[file] = {(high[0] - low[0]) / 2, (high[1] - low[1]) / 2, (high[2] - low[2]) / 2};
+        for (ModelPart& p : parts) {
+            p.mesh.texture = texture_for(video, p.texture);
+            meshes.push_back(video.upload(p.mesh));
+        }
+    } catch (const std::exception& e) {
+        notes += std::string("modelo nao usado (fica a blocagem): ") + e.what() + "\n";
+        meshes.clear();
     }
-    loaded[file] = mesh;
-    return mesh;
+    return meshes;
 }
 
 bool ModelCache::half_size(Video& video, const World& w, const std::string& archetype, float half[3]) {
-    if (mesh_for(video, w, archetype) < 0) return false;
+    if (parts_for(video, w, archetype).empty()) return false;
     const Archetype& a = w.archetypes.at(archetype);
     auto it = sizes.find(a.visual);
     if (it == sizes.end()) return false;
@@ -118,4 +139,20 @@ bool ModelCache::half_size(Video& video, const World& w, const std::string& arch
 std::string assets_folder(const std::string& game_folder) {
     if (const char* env = std::getenv("CLAI_ASSETS"); env && *env) return env;
     return game_folder + "/../assets";
+}
+
+std::string ModelCache::bake_collision(World& w, const std::string& archetype) const {
+    if (w.folder.empty() || !ensure_archetype(w, archetype)) return "";
+    const Archetype& a = w.archetypes.at(archetype);
+    const std::string out = collision_path(w.folder, archetype), model = folder + "/" + a.visual;
+    const bool fbx = model.size() > 4 && model.substr(model.size() - 4) == ".fbx";
+    if (!fbx || !a.animations.empty() || std::filesystem::exists(out) || !std::filesystem::exists(model)) return "";
+    try {
+        const CollisionMesh c = collision_of(load_fbx_parts(model));
+        std::filesystem::create_directories(std::filesystem::path(out).parent_path());
+        std::ofstream(out, std::ios::binary) << write_collision(c, "colisao de " + a.visual + " (feita pelo editor)");
+    } catch (const std::exception& e) {
+        return std::string("colisao nao feita: ") + e.what();
+    }
+    return "";
 }

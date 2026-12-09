@@ -1,4 +1,5 @@
 #include "commands.h"
+#include "collision_mesh.h"
 #include <algorithm>
 #include <filesystem>
 #include <cstdio>
@@ -115,6 +116,7 @@ std::string record_replay(Game& j, const std::string& name) {
 
 void load(Game& j, const std::string& folder) {
     j.folder = folder;
+    j.world.folder = folder;
     // tuning.lua (opcional): numeros que o dono muda; vem antes, para os outros arquivos ja os verem.
     const std::string tuning_path = folder + "/tuning.lua";
     std::string tuning = std::filesystem::exists(tuning_path) ? read_text_file(tuning_path) : "";
@@ -133,6 +135,8 @@ void load(Game& j, const std::string& folder) {
     if (!placed.empty()) {
         j.recording.level = fingerprint_text(j.recording.level, placed);
         j.scripts.run_text(placed, "placed.lua", j.world);
+        for (const auto& [name, c] : j.world.collisions)  // the replay knows if a collision file changed
+            j.recording.level = fingerprint_text(j.recording.level, write_collision(*c, name));
     }
     j.world.loading = false;
     update_terrain(j.world, true);

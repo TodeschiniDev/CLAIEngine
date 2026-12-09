@@ -2,12 +2,14 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <vector>
 
 struct Vector3 {
     double x = 0, y = 0, z = 0;
 };
 
-enum class ShapeKind { box, sphere, capsule };  // capsule: upright, never tips over (characters)
+// capsule: upright, never tips over (characters). mesh: the triangles of a still model (create_mesh).
+enum class ShapeKind { box, sphere, capsule, mesh };
 
 // Fisica 3D (Jolt, modo deterministico entre plataformas). Unica porta de entrada para o Jolt:
 // nada fora de physics.cpp inclui cabecalhos do Jolt.
@@ -23,6 +25,9 @@ public:
     // 'yaw': turn about the vertical, radians. Box: half sides half_x, size (y), half_z (0 = size: a cube).
     uint32_t create(ShapeKind f, double size, Vector3 pos, bool movable, uint32_t index, double radius = 0, double yaw = 0,
                     double half_x = 0, double half_z = 0);
+    // Still triangles (points x, y, z around the body's place, times 'scale'; 3 point numbers per triangle).
+    uint32_t create_mesh(const std::vector<float>& points, const std::vector<uint32_t>& triangles, double scale, Vector3 pos,
+                         double yaw, uint32_t index);
     void remove_body(uint32_t body);
     // Static ground from a grid of heights (samples x samples, row by row along z), corner at (x0, z0).
     uint32_t create_heightfield(double x0, double z0, int samples, double spacing, const float* heights, uint32_t index);

@@ -9,12 +9,31 @@ layout(set = 3, binding = 0) uniform Light {
   vec4 point_lights[16];  // pairs: (pos, range), (color, intensity)
   vec4 beacon[3];  // (pos, range), (direction, cos of the aperture), (color, intensity)
   vec4 edge[2];    // per point light: 0 = fades out slowly; e.g. 0.2 = strong up to the last 20% of the range
+  mat4 sun_vp;     // where a point falls in the sun's shadow map
+  vec4 shadow;     // map pixel (0 to 1), on, push along the normal (m)
 };
+// The sun's shadow map (each fragment shader keeps binding 0 for its own texture).
+layout(set = 2, binding = 1) uniform sampler2DShadow sun_shadow;
+const vec3 SUN = vec3(0.37139068, 0.74278135, 0.55708601);  // toward the sun (SUN_DIRECTION in light_gpu.h)
+
+// 1 = the sun reaches the point, 0 = in shadow; soft edge (9 answers blended). Outside the map: sunlit.
+float sunlit(vec3 world_pos, vec3 n) {
+  if (shadow.y < 0.5) return 1.0;
+  vec4 p = sun_vp * vec4(world_pos + n * shadow.z, 1.0);
+  vec2 uv = vec2(p.x * 0.5 + 0.5, 0.5 - p.y * 0.5);
+  if (uv.x <= 0.0 || uv.x >= 1.0 || uv.y <= 0.0 || uv.y >= 1.0 || p.z >= 1.0) return 1.0;
+  float sum = 0.0;
+  for (int i = -1; i <= 1; i++)
+    for (int k = -1; k <= 1; k++) sum += texture(sun_shadow, vec3(uv + vec2(i, k) * shadow.x, p.z - 0.0005));
+  float edge = max(abs(p.x), abs(p.y));  // fades out near the map's border: no hard line where it ends
+  return mix(sum / 9.0, 1.0, smoothstep(0.85, 1.0, edge));
+}
 
 // Final color of a surface: base color lit (glow 1 = shines by itself), then the fog.
 vec3 shade(vec3 base, float glow, vec3 normal, vec3 world_pos) {
   vec3 n = normalize(normal);
-  float l = master.x + master.y * max(dot(n, normalize(vec3(0.4, 0.8, 0.6))), 0.0);
+  float facing = dot(n, SUN);
+  float l = master.x + master.y * max(facing, 0.0) * (facing > 0.0 ? sunlit(world_pos, n) : 1.0);
   vec3 light = vec3(l);
   for (int i = 0; i < int(info.x); i++) {
     vec3 d = point_lights[2 * i].xyz - world_pos;

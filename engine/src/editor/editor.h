@@ -21,8 +21,11 @@ public:
     // Half sides of the archetype's model (its scale included), for the collision box; false = not known
     // (no model file): a cube. Set by the window (the models are in the drawing side).
     std::function<bool(const std::string& archetype, float half[3])> measure;
+    std::string assets;                  // the owner's assets folder (where the kits' pieces are)
+    std::vector<std::string> catalog;    // what can be placed: still archetypes and kit pieces ("city/SM_Door")
 
-    // Tab: turns edit mode on or off. The first time, reads what the level loaded from placed.lua.
+    // Tab: turns edit mode on or off. The first time, reads what the level loaded from placed.lua; each time,
+    // lists what can be placed (the kits' folders may have new pieces).
     void toggle(const World& w);
     // Edit mode, every frame: flying camera (right button aims, W goes where it aims, Space/Shift up/down) and
     // mouse (click picks, or places with click_places; drag moves on the ground), Q/E turn, Delete deletes,

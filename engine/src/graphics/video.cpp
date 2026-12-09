@@ -48,6 +48,7 @@ Video::~Video() {
             if (m.vb) SDL_ReleaseGPUBuffer(d->dev, m.vb), SDL_ReleaseGPUBuffer(d->dev, m.ib);
         release_scene_gpu(d->dev, d->scene_gpu);
         release_skinned_gpu(d->dev, d->skinned_gpu);
+        release_shadow_gpu(d->dev, d->shadow);
         if (d->depth) SDL_ReleaseGPUTexture(d->dev, d->depth);
         if (d->pipe) SDL_ReleaseGPUGraphicsPipeline(d->dev, d->pipe);
         release_overlay_gpu(d->dev, d->overlay_gpu);
@@ -71,6 +72,7 @@ void Video::load_shaders(const std::string& vert_spv, const std::string& frag_sp
     si.code = v.data(), si.code_size = v.size(), si.stage = SDL_GPU_SHADERSTAGE_VERTEX, si.num_uniform_buffers = 1;
     SDL_GPUShader* vs = SDL_CreateGPUShader(d->dev, &si);
     si.code = f.data(), si.code_size = f.size(), si.stage = SDL_GPU_SHADERSTAGE_FRAGMENT, si.num_uniform_buffers = 1;
+    si.num_samplers = 2;  // the mesh's texture, the sun's shadow map
     SDL_GPUShader* fs = SDL_CreateGPUShader(d->dev, &si);
     if (!vs || !fs) {
         std::string error = SDL_GetError();
@@ -82,6 +84,10 @@ void Video::load_shaders(const std::string& vert_spv, const std::string& frag_sp
     for (SDL_GPUShader* s : {d->vs, d->fs})
         if (s) SDL_ReleaseGPUShader(d->dev, s);
     d->vs = vs, d->fs = fs;
+    ensure_texture_basics(d->dev, d->skinned_gpu);
+    // The sun's shadow shader lives next to the scene's (shadow.frag.spv); without it, no shadows.
+    const std::string folder = frag_spv.substr(0, frag_spv.find_last_of("/\\") + 1);
+    if (std::ifstream(folder + "shadow.frag.spv")) load_shadow_shader(d->dev, d->shadow, read_file(folder + "shadow.frag.spv"));
     if (d->pipe) SDL_ReleaseGPUGraphicsPipeline(d->dev, d->pipe);
     d->pipe = nullptr;
 }
@@ -111,6 +117,7 @@ int Video::upload(const Mesh& m) {
     SDL_SubmitGPUCommandBuffer(cmd);
     SDL_ReleaseGPUTransferBuffer(d->dev, tb);  // freed by SDL when the copy is done: no need to wait for the card
     mg.index_count = Uint32(m.indices.size());
+    mg.texture = m.texture;
     for (const Vertex& v : m.vertices)
         mg.radius = std::fmax(mg.radius, std::sqrt(v.pos[0] * v.pos[0] + v.pos[1] * v.pos[1] + v.pos[2] * v.pos[2]));
     for (size_t i = 0; i < d->meshes.size(); i++)

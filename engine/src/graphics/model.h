@@ -4,6 +4,7 @@
 #include "world.h"
 #include <array>
 #include <map>
+#include <vector>
 #include <string>
 
 // Model file (.glb, glTF 2.0; .fbx files go through load_fbx_static) as one mesh: all its parts with their node transforms, colors from the
@@ -15,15 +16,22 @@ Mesh load_glb(const std::string& path);
 class ModelCache {
 public:
     explicit ModelCache(std::string assets_folder) : folder(std::move(assets_folder)) {}
-    // GPU mesh of the archetype's model, or -1 to draw the blockout instead.
-    int mesh_for(Video& video, const World& w, const std::string& archetype);
+    // GPU meshes of the archetype's model, one per material (each with its texture); empty = draw the
+    // blockout instead.
+    const std::vector<int>& parts_for(Video& video, const World& w, const std::string& archetype);
+    // Makes the collision file of a kit piece (game/collision/<archetype>.col) from its model, when missing.
+    // Done on the owner's machine while editing; the file goes to git and the simulation reads only it.
+    // "" = nothing to do or done; otherwise what went wrong (the piece then collides as its box).
+    std::string bake_collision(World& w, const std::string& archetype) const;
     // Half sides of the archetype's model with its scale (loads it if needed). False: no usable model.
     bool half_size(Video& video, const World& w, const std::string& archetype, float half[3]);
     std::string notes;  // why models were not used (shown once)
 
 private:
     std::string folder;
-    std::map<std::string, int> loaded;  // visual file -> mesh (-1 = not usable)
+    std::map<std::string, std::vector<int>> loaded;  // visual file -> meshes (empty = not usable)
+    std::map<std::string, int> textures;                // image file -> texture (shared by the models)
+    int texture_for(Video& video, const std::string& image);
     std::map<std::string, std::array<float, 3>> sizes;  // visual file -> half sides of the model
 };
 

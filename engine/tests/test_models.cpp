@@ -1,4 +1,5 @@
 // Archetypes: the blockout is swapped for the final model when the .glb is in the assets folder.
+#include "static_model.h"
 #include "drawer.h"
 #include "support.h"
 #include <cmath>
@@ -84,6 +85,17 @@ void tests_models() {
         check(sa[2].mesh == final_art.meshes.cube, "objeto sem arquetipo mudou");
         for (int i = 0; i < 120; i++) step_once(a), step_once(b);
         check(fingerprint(a.world) == fingerprint(b.world), "o modelo mudou a simulacao");
+    });
+    test("kit urbano (so na maquina do dono): parede com porta em 5 partes, cada uma com a sua textura", [] {
+        const std::string wall = std::string(CLAI_TEST_DATA) + "/../../../prototipos/p5-world/assets/city/SM_Wall_Ext_Door.fbx";
+        if (!std::filesystem::exists(wall)) return;
+        const std::vector<ModelPart> parts = load_fbx_parts(wall);
+        check(parts.size() == 5, std::to_string(parts.size()) + " partes");
+        for (const ModelPart& p : parts) check(contains(p.texture, "_Albedo.jpg") && std::filesystem::exists(p.texture), "textura: " + p.texture);
+        float top = 0;
+        for (const ModelPart& p : parts)
+            for (const Vertex& v : p.mesh.vertices) top = std::max(top, v.pos[1]);
+        check(std::fabs(top - 3) < 0.01f, "altura " + std::to_string(top));
     });
     test("editor: caixa do tamanho do modelo (metades com a escala do arquetipo); sem modelo, nao sabe", [] {
         const std::string with = std::string(CLAI_FAILED_PHOTOS) + "/assets", without = std::string(CLAI_FAILED_PHOTOS) + "/sem_assets";

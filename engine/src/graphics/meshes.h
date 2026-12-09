@@ -7,11 +7,13 @@ struct Vertex {
     float pos[3];
     float normal[3];
     float color[3] = {1, 1, 1};  // multiplied by the object color (white = the object color as is)
+    float uv[2] = {0, 0};        // where in the mesh's texture (0 to 1, rows from the top)
 };
 
 struct Mesh {
     std::vector<Vertex> vertices;
     std::vector<uint32_t> indices;
+    int texture = -1;  // from Video::upload_texture, multiplied by the colors (-1 = none: white)
 };
 
 // Vertex of a skinned mesh (animated character): follows up to 4 bones (index into the skin, weight).

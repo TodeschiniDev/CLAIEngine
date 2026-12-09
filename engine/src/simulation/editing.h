@@ -5,8 +5,17 @@
 #include <string>
 #include <vector>
 
-// The still object of a place{}: a box standing on (x, y, z), turned by yaw, the archetype's model on it.
-Object placed_object(const Placement& p);
+// Makes sure 'name' is an archetype: one of the level, or a kit piece ("kit/piece", made now). False: neither.
+bool ensure_archetype(World& w, const std::string& name);
+
+// The model's triangles of an archetype, from folder/collision/<archetype>.col (read once); null = none (a box).
+const CollisionMesh* collision_for(World& w, const std::string& archetype);
+// Where that file is.
+std::string collision_path(const std::string& game_folder, const std::string& archetype);
+
+// The still object of a place{}: a box standing on (x, y, z), turned by yaw, the archetype's model on it; it
+// collides with the model's triangles when there is a collision file (collision_for).
+Object placed_object(World& w, const Placement& p);
 // Brings the running world in line with 'next' (the editor changed placements): takes out the objects that
 // changed or went away and makes the new ones. No restart: everything else stays as it is.
 void apply_placements(World& w, const std::vector<Placement>& next);

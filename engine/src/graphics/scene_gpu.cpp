@@ -89,7 +89,7 @@ SceneBatch prepare_scene(SDL_GPUDevice* dev, SDL_GPUCommandBuffer* cmd, SceneGpu
 }
 
 void draw_scene(SDL_GPURenderPass* rp, SDL_GPUCommandBuffer* cmd, const SceneGpu& g, const std::vector<GpuMesh>& meshes,
-                const SceneBatch& b, const Mat4& vp) {
+                const SceneBatch& b, const Mat4& vp, const SkinnedGpu* textures, const SDL_GPUTextureSamplerBinding* shadow) {
     SDL_PushGPUVertexUniformData(cmd, 0, vp.m, sizeof vp.m);
     Uint32 first = 0;
     for (const auto& [mesh, count] : b.groups) {
@@ -98,9 +98,48 @@ void draw_scene(SDL_GPURenderPass* rp, SDL_GPUCommandBuffer* cmd, const SceneGpu
         SDL_GPUBufferBinding bi{mg.ib, 0};
         SDL_BindGPUVertexBuffers(rp, 0, bv, 2);
         SDL_BindGPUIndexBuffer(rp, &bi, SDL_GPU_INDEXELEMENTSIZE_32BIT);
+        if (textures) {
+            const bool textured = mg.texture >= 0 && mg.texture < int(textures->textures.size());
+            SDL_GPUTextureSamplerBinding ts[2] = {
+                {textured ? textures->textures[size_t(mg.texture)] : textures->white, textures->sampler}, *shadow};
+            SDL_BindGPUFragmentSamplers(rp, 0, ts, 2);
+        }
         SDL_DrawGPUIndexedPrimitives(rp, mg.index_count, count, 0, 0, 0);
         first += count;
     }
+}
+
+SDL_GPUGraphicsPipeline* scene_pipeline(SDL_GPUDevice* dev, SDL_GPUShader* vs, SDL_GPUShader* fs, SDL_GPUTextureFormat color,
+                                        SDL_GPUTextureFormat depth) {
+    SDL_GPUVertexBufferDescription vbd[2] = {{0, sizeof(Vertex), SDL_GPU_VERTEXINPUTRATE_VERTEX, 0},
+                                             {1, instance_stride(), SDL_GPU_VERTEXINPUTRATE_INSTANCE, 0}};
+    const auto f3 = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3, f4 = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4;
+    SDL_GPUVertexAttribute atr[9] = {{0, 0, f3, 0},  {1, 0, f3, 12}, {2, 1, f4, 0},  {3, 1, f4, 16},
+                                     {4, 1, f4, 32}, {5, 1, f4, 48}, {6, 1, f4, 64},  // model columns, color
+                                     {7, 0, f3, 24},                                   // vertex color
+                                     {8, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2, 36}};  // texture place
+    SDL_GPUColorTargetDescription target{};
+    target.format = color;
+    SDL_GPUGraphicsPipelineCreateInfo pi{};
+    pi.vertex_shader = vs, pi.fragment_shader = fs;
+    pi.vertex_input_state = {vbd, 2, atr, 9};
+    pi.primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST;
+    pi.rasterizer_state.cull_mode = SDL_GPU_CULLMODE_NONE;
+    pi.depth_stencil_state.compare_op = SDL_GPU_COMPAREOP_LESS;
+    pi.depth_stencil_state.enable_depth_test = true;
+    pi.depth_stencil_state.enable_depth_write = true;
+    const bool shadow = color == SDL_GPU_TEXTUREFORMAT_INVALID;
+    if (shadow) {  // pushed back a little more where the surface slants: no shadow of a surface on itself
+        pi.rasterizer_state.enable_depth_bias = true;
+        pi.rasterizer_state.depth_bias_constant_factor = 1, pi.rasterizer_state.depth_bias_slope_factor = 2;
+    }
+    pi.target_info.color_target_descriptions = shadow ? nullptr : &target;
+    pi.target_info.num_color_targets = shadow ? 0 : 1;
+    pi.target_info.depth_stencil_format = depth;
+    pi.target_info.has_depth_stencil_target = true;
+    SDL_GPUGraphicsPipeline* p = SDL_CreateGPUGraphicsPipeline(dev, &pi);
+    require(p, shadow ? "pipeline das sombras" : "pipeline");
+    return p;
 }
 
 void release_scene_gpu(SDL_GPUDevice* dev, SceneGpu& g) {

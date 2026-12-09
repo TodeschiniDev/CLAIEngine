@@ -120,11 +120,16 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
     Editor editor;
     std::unique_ptr<FrameLayer> panels;
     std::vector<std::string> panel_commands;
+    editor.assets = assets_folder(cfg.folder);
     editor.measure = [&](const std::string& archetype, float half[3]) {
-        return drawer.models.half_size(v, j->world, archetype, half);
+        return ensure_archetype(j->world, archetype) && drawer.models.half_size(v, j->world, archetype, half);
     };
     auto edit = [&](const std::string& command) {
+        std::string note;
+        if (char arch[200]; std::sscanf(command.c_str(), "place %199s", arch) == 1)  // a new kit piece: its collision first
+            note = drawer.models.bake_collision(j->world, arch);
         EditResult r = editor.run(command, j->world);
+        if (!note.empty()) r.message += " (" + note + ")";
         if (!r.ok) return r.message;
         std::ofstream(cfg.folder + "/placed.lua", std::ios::binary) << editor.edits.to_lua();
         watcher.changed();  // written by us: not a reason to start again

@@ -1,6 +1,7 @@
 #include "editor_ui.h"
 #include "imgui.h"
 #include <algorithm>
+#include <cctype>
 #include <cstdio>
 
 namespace {
@@ -43,11 +44,32 @@ void selected_panel(Editor& e, std::vector<std::string>& commands) {
 }
 
 void place_panel(Editor& e, const World& w, std::vector<std::string>& commands) {
-    if (ImGui::BeginCombo("arquetipo", e.place_archetype.c_str())) {
-        for (const auto& [name, a] : w.archetypes)
+    static char filter[64] = "";
+    ImGui::Text("Colocar: %s", e.place_archetype.c_str());
+    ImGui::InputTextWithHint("##busca", "buscar (ex.: wall door)", filter, sizeof filter);
+    // Every word typed must be in the name (any case).
+    auto lower = [](std::string s) {
+        for (char& c : s) c = char(std::tolower((unsigned char)c));
+        return s;
+    };
+    std::vector<std::string> words;
+    for (std::string f = lower(filter), word; const char c : f + " ")
+        if (c == ' ') {
+            if (!word.empty()) words.push_back(word);
+            word.clear();
+        } else {
+            word += c;
+        }
+    if (ImGui::BeginListBox("##pecas", {-1, 180})) {
+        for (const std::string& name : e.catalog) {
+            const std::string low = lower(name);
+            if (!std::all_of(words.begin(), words.end(), [&](const std::string& word) { return low.find(word) != std::string::npos; }))
+                continue;
             if (ImGui::Selectable(name.c_str(), name == e.place_archetype)) e.place_archetype = name;
-        ImGui::EndCombo();
+        }
+        ImGui::EndListBox();
     }
+    (void)w;
     ImGui::Checkbox("Clique no chao coloca", &e.click_places);
     ImGui::BeginDisabled(!e.center_hit || e.place_archetype.empty());
     if (ImGui::Button("Colocar no centro da tela")) commands.push_back(e.place_command(e.center[0], e.center[1], e.center[2]));
