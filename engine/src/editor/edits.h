@@ -22,7 +22,7 @@ class Edits {
 public:
     void load(const World& w);  // what the level loaded from placed.lua
     // place <archetype> <x> <y> <z> [yaw] [box] | move <name> <x> <y> <z> | turn <name> <yaw> |
-    // resize <name> <box> | copy <name> | delete <name> | adjust <archetype> <field> <numbers...> | undo | redo
+    // resize <name> <box> | copy <name> [dx dz] | delete <name> | adjust <archetype> <field> <numbers...> | undo | redo
     // (box: 1 number = a cube, 3 = half sides x y z)
     EditResult run(const std::string& command);
     std::string to_lua() const;  // the whole placed.lua

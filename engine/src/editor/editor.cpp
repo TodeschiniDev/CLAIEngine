@@ -109,6 +109,8 @@ std::vector<std::string> Editor::input(const World& w, View& view, const Control
     float from[3], dir[3];
     view.ray(float(width) / 2, float(height) / 2, width, height, from, dir);
     center_hit = ground_hit(w, from, dir, center);
+    if (center_hit) snap(center);
+    if (c.grid_toggle) grid = !grid, message = grid ? "grade ligada (G desliga)" : "grade desligada (G liga)";
     view.ray(c.mouse_x, c.mouse_y, width, height, from, dir);
     if (c.mouse_left_down) {
         selected = pick(w, from, dir);
@@ -116,18 +118,31 @@ std::vector<std::string> Editor::input(const World& w, View& view, const Control
         press_x = c.mouse_x, press_y = c.mouse_y;
         float at[3];
         if (selected.empty() && click_places && !place_archetype.empty() && ground_hit(w, from, dir, at))
-            out.push_back(place_command(at[0], at[1], at[2]));
+            snap(at), out.push_back(place_command(at[0], at[1], at[2]));
     }
-    if (dragging && c.mouse_left) drag_hit = ground_hit(w, from, dir, drag_at);
+    if (dragging && c.mouse_left && (drag_hit = ground_hit(w, from, dir, drag_at))) snap(drag_at);
     if (dragging && (c.mouse_left_up || !c.mouse_left)) {
         const bool moved = std::fabs(c.mouse_x - press_x) + std::fabs(c.mouse_y - press_y) > 4;
         if (moved && drag_hit) out.push_back("move " + selected + " " + fixed(drag_at[0]) + " " + fixed(drag_at[1]) + " " + fixed(drag_at[2]));
         dragging = false;
     }
     if (const Placement* p = edits.find(selected)) {
-        if (c.rotate_left || c.rotate_right) out.push_back("turn " + selected + " " + fixed(float(p->yaw) + (c.rotate_left ? 15.0f : -15.0f)));
+        if (c.rotate_left || c.rotate_right) {
+            const float step = grid ? 90.0f : 15.0f, yaw = float(p->yaw) + (c.rotate_left ? step : -step);
+            out.push_back("turn " + selected + " " + fixed(std::round(yaw / step) * step));
+        }
+        if (c.raise || c.lower) {
+            const float step = grid ? floor_step : 0.25f;
+            out.push_back("move " + selected + " " + fixed(float(p->x)) + " " + fixed(float(p->y) + (c.raise ? step : -step)) + " " +
+                          fixed(float(p->z)));
+        }
         if (c.erase) out.push_back("delete " + selected);
-        if (c.duplicate) out.push_back("copy " + selected);
+        if (c.duplicate && grid) {  // right after the piece, along its own width (a wall goes on)
+            const float yaw = float(p->yaw) * 3.14159265f / 180, width = std::max(grid_step, std::ceil(float(p->box[0]) * 2 / grid_step - 0.01f) * grid_step);
+            out.push_back("copy " + selected + " " + fixed(std::cos(yaw) * width) + " " + fixed(-std::sin(yaw) * width));
+        } else if (c.duplicate) {
+            out.push_back("copy " + selected);
+        }
     }
     if (c.undo) out.push_back("undo");
     if (c.redo) out.push_back("redo");
@@ -146,6 +161,12 @@ EditResult Editor::run(const std::string& command, World& w) {
     if (!r.placed.empty()) selected = r.placed;
     if (!edits.find(selected)) selected.clear();
     return r;
+}
+
+void Editor::snap(float p[3]) const {
+    if (!grid) return;
+    p[0] = std::round(p[0] / grid_step) * grid_step, p[2] = std::round(p[2] / grid_step) * grid_step;
+    p[1] = std::floor(p[1] / 0.25f + 0.001f) * 0.25f;
 }
 
 std::string Editor::place_command(float x, float y, float z) const {
@@ -220,4 +241,14 @@ void Editor::markers(const World& w, int cube_mesh, std::vector<DrawItem>& scene
         marker(float(p->x), float(p->y + 2 * p->box[1] + 0.6), float(p->z), 0.15f, yellow);  // above the selected one
     if (dragging && drag_hit) marker(drag_at[0], drag_at[1] + 0.1f, drag_at[2], 0.2f, cyan);  // where it will land
     if (on && center_hit) marker(center[0], center[1] + 0.05f, center[2], 0.06f, cyan);   // where "place" puts things
+    if (on && grid && (center_hit || (dragging && drag_hit))) {  // the grid points around, flat on the ground
+        const float* at = dragging && drag_hit ? drag_at : center;
+        const float white[3] = {0.9f, 0.9f, 0.9f};
+        for (int i = -3; i <= 3; i++)
+            for (int k = -3; k <= 3; k++)
+                if (i || k) {
+                    const float x = at[0] + float(i) * grid_step, z = at[2] + float(k) * grid_step;
+                    marker(x, (w.terrain.enabled ? float(terrain_height(w.terrain, x, z)) : 0) + 0.03f, z, 0.04f, white);
+                }
+    }
 }

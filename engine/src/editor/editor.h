@@ -18,6 +18,14 @@ public:
     bool center_hit = false;      // the ground under the middle of the screen
     float center[3] = {0, 0, 0};
     bool click_places = false;    // a click on the ground (not on an object) places 'place_archetype' there
+    // Grid (G turns it on and off): places and drags land on points every grid_step meters (the urban kit is
+    // 2 m wide, pivot on a corner: walls meet with no gap), heights in steps of 25 cm (rounded down: a piece
+    // on a slope goes a little into the ground, never floats); Q/E turn 90 degrees; Page Up/Down raise and
+    // lower by floor_step (one floor); Ctrl+D puts the copy right after the piece, along its width.
+    // Without the grid: free spots, 15 degrees, 25 cm, copy beside.
+    bool grid = true;
+    float grid_step = 2, floor_step = 3;
+    void snap(float p[3]) const;
     // Half sides of the archetype's model (its scale included), for the collision box; false = not known
     // (no model file): a cube. Set by the window (the models are in the drawing side).
     std::function<bool(const std::string& archetype, float half[3])> measure;
@@ -28,8 +36,8 @@ public:
     // lists what can be placed (the kits' folders may have new pieces).
     void toggle(const World& w);
     // Edit mode, every frame: flying camera (right button aims, W goes where it aims, Space/Shift up/down) and
-    // mouse (click picks, or places with click_places; drag moves on the ground), Q/E turn, Delete deletes,
-    // Ctrl+D copies, Ctrl+Z/Ctrl+Y. Returns the commands to run.
+    // mouse (click picks, or places with click_places; drag moves on the ground), Q/E turn, Page Up/Down,
+    // G grid, Delete deletes, Ctrl+D copies, Ctrl+Z/Ctrl+Y. Returns the commands to run.
     std::vector<std::string> input(const World& w, View& view, const Controls& c, float dt, int width, int height);
     // Runs a command and applies it to the running world (objects and archetype numbers; no restart). The
     // caller writes placed.lua, and starts the match again only when the result asks (restart).

@@ -103,9 +103,10 @@ EditResult Edits::run(const std::string& command) {
         if (!p) return fail("objeto '" + name + "' nao foi colocado pelo editor");
         if (verb == "delete") {
             doc.placed.erase(doc.placed.begin() + (p - doc.placed.data()));
-        } else if (verb == "copy") {  // beside the original, along x
+        } else if (verb == "copy") {  // moved by dx dz (the editor's grid), or beside the original along x
             Placement c = *p;
-            c.x += 2 * c.box[0] + 0.5;
+            if (numbers(in, 2, v)) c.x += v[0], c.z += v[1];
+            else c.x += 2 * c.box[0] + 0.5;
             c.name = next_name();
             doc.placed.push_back(c);
             r.placed = c.name;

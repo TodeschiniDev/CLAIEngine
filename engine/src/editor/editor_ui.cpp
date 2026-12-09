@@ -73,6 +73,15 @@ void place_panel(Editor& e, const World& w, std::vector<std::string>& commands) 
     }
     (void)w;
     ImGui::Checkbox("Clique no chao coloca", &e.click_places);
+    ImGui::Checkbox("Grade (G)", &e.grid);
+    if (e.grid) {
+        ImGui::SameLine();
+        ImGui::SetNextItemWidth(60);
+        ImGui::DragFloat("m", &e.grid_step, 0.05f, 0.25f, 8, "%.2f");
+        ImGui::SameLine();
+        ImGui::SetNextItemWidth(60);
+        ImGui::DragFloat("andar", &e.floor_step, 0.05f, 0.5f, 10, "%.2f");
+    }
     ImGui::BeginDisabled(!e.center_hit || e.place_archetype.empty());
     if (ImGui::Button("Colocar no centro da tela")) commands.push_back(e.place_command(e.center[0], e.center[1], e.center[2]));
     ImGui::EndDisabled();

@@ -90,6 +90,7 @@ struct Controls {
     bool fly_up = false, fly_down = false;  // Space, Shift (held): the editor's camera goes up / down
     bool duplicate = false;  // Ctrl+D (the editor)
     bool edit_toggle = false, undo = false, redo = false, erase = false, rotate_left = false, rotate_right = false;
+    bool grid_toggle = false, raise = false, lower = false;  // G, Page Up, Page Down (the editor)
 };
 
 // Drawn last over each frame by its own code (the editor's panels), with the SDL objects passed as void*:

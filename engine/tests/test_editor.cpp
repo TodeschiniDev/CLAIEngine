@@ -139,6 +139,35 @@ void tests_editor() {
         v.eye(after);
         check(after[1] >= 0.29f && after[1] < 0.5f, "altura " + num(after[1]));
     });
+    test("editor: grade de 2 m, giro de 90, andar de 3 m, copia continua a parede", [] {
+        Game j;
+        j.scripts.run_text(ARCHETYPES, "level.lua", j.world);
+        Editor e;
+        float p[3] = {2.9f, 0.37f, -1.1f};
+        e.snap(p);
+        check(p[0] == 2 && std::fabs(p[1] - 0.25f) < 1e-5f && p[2] == -2, "ponto " + num(p[0]) + " " + num(p[1]) + " " + num(p[2]));
+        e.run("place rock 2 0 0 15 1 1.5 0.1", j.world);  // a wall 2 m wide, a little turned
+        View v;
+        Controls c;
+        c.rotate_left = true;
+        auto out = e.input(j.world, v, c, 0.1f, 640, 400);
+        check(!out.empty() && out.back() == "turn placed_1 90.00", out.empty() ? "nada" : out.back());
+        e.run(out.back(), j.world);
+        c = {};
+        c.raise = true;
+        out = e.input(j.world, v, c, 0.1f, 640, 400);
+        check(!out.empty() && out.back() == "move placed_1 2.00 3.00 0.00", out.empty() ? "nada" : out.back());
+        c = {};
+        c.duplicate = true;
+        out = e.input(j.world, v, c, 0.1f, 640, 400);
+        e.run(out.back(), j.world);
+        const Placement* copy = e.edits.find("placed_2");
+        check(copy && std::fabs(copy->x - 2) < 0.01 && std::fabs(copy->z + 2) < 0.01, out.back());  // turned 90: along -z
+        e.grid = false;
+        float q[3] = {2.9f, 0.37f, -1.1f};
+        e.snap(q);
+        check(q[0] == 2.9f && q[2] == -1.1f, "sem grade fica onde esta");
+    });
     test("editor: place{} com arquetipo que nao existe explica", [] {
         Game j;
         j.scripts.run_text(ARCHETYPES, "level.lua", j.world);
