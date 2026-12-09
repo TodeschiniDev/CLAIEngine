@@ -32,3 +32,10 @@ Pacotes de animação na inbox (08/12/2026):
 - `Animations/Universal_Traversal_Anims`: pacote **pago** da Unity Asset Store (escalar, pular obstáculos etc.), no esqueleto do Unreal (pelvis, spine_01, upperarm_l...). Ficaram só FBX, PDF e 8 `.mat`; os arquivos do Unity foram apagados a pedido do dono. Uso em jogos permitido pela licença da Asset Store, sem redistribuir. Para usar: incluir os nomes do Unreal em `humanoid.cpp` quando a travessia for feita.
 
 Fonte das licenças: `MODEL_LICENSES.md` do projeto MEZ do dono (08/12/2026) e as respostas dele.
+
+## Biblioteca do Studio (`CasaDoPaoDeQueijoAssets/dados/biblioteca`, 09/12/2026)
+Só leitura: copiar para a pasta `assets/` do jogo, nunca mexer no Studio. 277 itens, ~270 MB, FBX com texturas JPG/PNG soltas (cor e relevo, `_Albedo` e `_Normal`), cada item com `item.json` (tamanho, ossos) e muitos com `README.txt` (encaixe).
+- **Kit urbano "MEZ City Kit"** (`SM_*`): paredes externas e internas (porta, janela, vitrine), cantos, pisos, telhados, escadas, calçadas, ruas, trilhos; grade de 2 m, andar de 3 m, giro em passos de 90°; pivô no canto da peça (porta: na dobradiça). Interiores, móveis, itens (chave, cartão, kit médico, munição), 15 carros de cenário.
+- **Personagens** (`SK_*`): 6 zumbis e um sobrevivente, 67 ossos, feitos no Tripo (1 m de altura no arquivo).
+- **22 animações** (atirar, recarregar, mirar, morrer, grito do zumbi) e **4 sons**.
+- **Origem (dono, 09/12/2026):** mistura de feitos por ele, baixados da Mixamo e gerados no Tripo em conta paga. Mixamo: uso em jogos permitido, sem redistribuir os arquivos soltos. Tripo: conta paga dá direito de uso comercial segundo o dono; ao distribuir um jogo, conferir os termos do plano da época e guardar o comprovante.
