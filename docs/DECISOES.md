@@ -1,9 +1,9 @@
 # Decisões da CLAIEngine (resumo)
 
-Uma linha por decisão, com o custo de voltar atrás. Detalhes, motivos e provas em `docs/decisoes/` (ler só o arquivo do assunto em pauta). Decisão nova: uma linha aqui e o detalhe no arquivo do assunto.
+Uma linha por decisão, com o custo de voltar atrás; detalhes em `docs/decisoes/<assunto>.md` (ler só o do assunto em pauta).
 
 ## Fundação — `decisoes/fundacao.md`
-- Engine para o Claude criar jogos em texto; desde 07/12/2026 especializada em ação em terceira pessoa em mundo aberto de porte médio, assets do dono; núcleo genérico e camada de especialização; um repositório por jogo. Médio.
+- Engine para o Claude criar jogos em texto; desde 07/12/2026 especializada em ação em terceira pessoa em mundo aberto, assets do dono; núcleo genérico e camada especializada; um repositório por jogo. Médio.
 - C++ no núcleo; Lua 5.4 trancado na lógica; sem linguagem própria; vocabulário de conteúdo dentro do Lua. Alto.
 - PC/Steam (Windows, Linux, Steam Deck; Proton como plano B no Deck); consoles descartados; Steam Deck é a máquina de referência. Médio.
 - Um jogador (multijogador descartado pelo dono em 07/12/2026); simulação separada da imagem, estado copiável. Alto.
@@ -21,7 +21,6 @@ Uma linha por decisão, com o custo de voltar atrás. Detalhes, motivos e provas
 - Valores nos objetos (`game.value`/`game.set`, número ou texto): fazem parte do estado, da foto e da impressão; é onde o Lua guarda o que precisa lembrar. Médio.
 - Matemática própria (seno, exp, potência...) no C++ e no Lua; sem fusão de contas de ponto flutuante. Médio.
 - Jolt 5.6.0 determinístico, visto só por `physics.cpp`; foto = estado + estado do Jolt. Alto.
-- Custo medido: 500 objetos a 0,73 ms por passo, de 16,7 ms.
 - Criar/destruir em jogo: pedidos valem no fim do passo; corpos numerados pela engine; restaurar recria a física. Alto.
 
 ## Conversa, registros e replay — `decisoes/conversa-e-replay.md`
@@ -57,29 +56,34 @@ Uma linha por decisão, com o custo de voltar atrás. Detalhes, motivos e provas
 
 ## Primeiro jogo — `decisoes/primeiro-jogo.md`
 - Faroleiros (escolha do dono): melancólico, formas simples + luz, dois na mesma tela primeiro, uma noite de ~10 min.
-- Repositório próprio com a engine como submódulo em versão marcada; engine nasce em `engine/`; 4 marcos jogáveis, todos entregues em 12/11/2026 (engine `v0.5`). Médio.
+- Repositório próprio, engine por submódulo em versão marcada; 4 marcos entregues em 12/11/2026 (`v0.5`). Médio.
 
 ## Mundo aberto (fase 2) — `decisoes/mundo-aberto.md`
 - Desempenho: buscar o máximo; nunca abaixo de 30 quadros por segundo no Steam Deck (33 ms por quadro). Alto.
 - Assets do dono fora do git, na máquina dele; sem o asset, o arquétipo cai na blocagem (testes e GitHub rodam assim). Médio.
 - 1 unidade = 1 metro, Y para cima; glTF (.glb) e materiais do glTF; terreno em grade de alturas por pedaços; Dear ImGui nos editores. Médio.
-- Protótipo 5 feito (08/12/2026): `terrain{}` em pedaços no estado, desenho em lote, `character{}` + `camera{}`, `archetype{}` (blocagem → .glb), `robot{}`. Médio.
+- p5 (08/12/2026): `terrain{}` em pedaços, desenho em lote, `character{}`, `camera{}`, `archetype{}`, `robot{}`. Médio.
 
 ## Editor — `decisoes/editor.md`
 - Dentro da janela do jogo (Tab), só no PC de desenvolvimento; escreve `game/placed.lua`; tudo é comando de texto, com desfazer. Baixo.
 - Relevo misto (planejado): regras + escultura do dono; rodovia e prédio como marcas. Médio.
 
 ## Fatia jogável 1 — `decisoes/fatia-1.md`
-- Área urbana pequena com o kit do Studio; zumbis e inimigos armados; 5 etapas, cada uma testada jogando. Baixo.
+- Área urbana pequena; zumbis e inimigos armados; 8 etapas (nova ordem 09/12/2026), cada uma testada jogando. Baixo.
 - Etapa 1 (v0.9.4): `kit{}`, textura por material, sombras; colisão por caixas do modelo, em arquivo no git. Médio.
+
+## Prédios, interiores e luz — `decisoes/predios.md`
+- Gerador de prédios no editor sobre kit modular com curvas e recuos; decalques; mundo menor com muitos interiores, montados pela história do morador; gera uma vez e o dono retoca. Alto.
+- Luz pré-calculada em camadas, com ciclo de dia e noite contínuo. Alto.
+- Engine para uma pessoa e para equipes: conteúdo por área, arquivos gerados fora do git. Médio.
 
 ## Nomes em inglês — `decisoes/nomes-em-ingles.md`
 - Código, pastas, vocabulário Lua, conversa e nomes do jogo em inglês (dono, 07/12/2026); documentos, textos do jogo e scripts do dono em português. Médio.
 
 ## Ferramentas — `decisoes/ferramentas.md`
 - CMake + MSVC/gcc; `compilar.bat` para o dono; bibliotecas pequenas em `third_party/`, grandes por `tools/download.py` com conferência. Baixo.
-- GitHub privado: testes e comparação Windows × Linux a cada envio; compilação guardada entre conferências (`cache_dates.py`); do zero ao marcar versão; marcas faxina-N não conferem. Baixo.
+- GitHub privado: testes e comparação Windows × Linux a cada envio; compilação guardada (`cache_dates.py`). Baixo.
 - Métricas com limites; limite só sobe com justificativa escrita. Baixo.
 - Engine em `engine/` com versões marcadas (`v0.1`); jogos a usam por submódulo. Médio.
 - Protótipos ficam como prova executável (decisão do dono). Baixo.
-- Faxina por evento (fim de fase, mais de 20 registros, aviso de documento). Baixo.
+- Faxina por evento (`docs/FAXINA.md`). Baixo.

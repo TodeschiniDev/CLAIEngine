@@ -27,3 +27,7 @@ Regra comum da apresentação em `apresentacao.md`: animação só lê o mundo; 
 ## Adiados
 - IK de pé (pé no chão em rampa).
 - Motion matching e a versão "learned" (pedido do dono, 08/12/2026): precisa de horas de captura com licença comercial (a LaFAN1 da Ubisoft não serve para jogo vendido, até onde se sabe). Antes: inertialization na troca de clipes.
+
+## Adiados
+- Motion matching (e a versão "learned", Holden et al. 2020): precisa de horas de captura com licença comercial; temos clipes curtos da Mixamo.
+- Travessia: animações na inbox (Universal Traversal, esqueleto do Unreal); falta detectar a borda e prender o corpo nela.

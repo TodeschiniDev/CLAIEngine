@@ -46,10 +46,11 @@ Direção do dono: lutar, atirar, dirigir, explorar num mundo aberto de porte m�
 | Máquina-alvo e orçamento de desempenho | DECIDIDO | Steam Deck; buscar o máximo, nunca abaixo de 30 quadros (33 ms); testes de desempenho no p5 |
 | Robôs que jogam (testes de jogabilidade) | DECIDIDO | `robot{}` com roteiro, comandos na fila (p5); mais tipos de robô quando um marco pedir |
 | Mundo em pedaços, terreno, coordenadas longe da origem | DECIDIDO | p5: pedaços ao andar, determinístico Win × Linux; até ~4 km sem mudar a origem |
-| Desenho para terceira pessoa (materiais, sombras, muitos objetos, distância) | ABERTO | lotes, corte, texturas e sombras do sol ; falta medir a área urbana |
+| Desenho para terceira pessoa (materiais, sombras, muitos objetos, distância) | ABERTO | lotes, corte, texturas, sombras; falta medir a área urbana |
+| Prédios, interiores, luz com ciclo de dia | ABERTO | plano em `decisoes/predios.md` (etapas 3 a 5 da fatia) |
 | Personagem: controle, câmera no ombro, animação (ozz) | DECIDIDO | p5: cápsula, câmera no ombro, animação (`decisoes/animacao.md`); falta mirar/atirar (vai com o combate) e IK de pé |
-| Travessia (escalar, pular obstáculos) | ADIADO | animações na inbox (Universal Traversal, esqueleto do Unreal); falta detectar a borda e prender o corpo nela. Depois do combate |
-| Motion matching (e a versão "learned", Holden et al. 2020) | ADIADO | precisa de horas de captura com licença comercial; temos clipes curtos da Mixamo (`decisoes/animacao.md`) |
+| Travessia (escalar, pular obstáculos) | ADIADO | animações na inbox; falta detectar a borda e prender o corpo. Depois do combate |
+| Motion matching | ADIADO | precisa de horas de captura com licença comercial (`decisoes/animacao.md`) |
 | Veículos | ABERTO | Jolt já tem carro determinístico |
 | Combate e tiro | ABERTO | pode esperar o marco que pedir |
 | Inimigos: percepção, comportamento, caminhos em mundo grande | ABERTO | pode esperar o marco que pedir |

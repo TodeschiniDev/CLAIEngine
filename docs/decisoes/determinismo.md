@@ -17,3 +17,5 @@ Provado nos protótipos 1 e 2 (11/11/2026). Teste a cada envio: Windows (MSVC) e
 - Cada objeto tem `values` (nome → número ou texto), em ordem fixa por nome. Fazem parte do estado: entram na foto, no restaurar e na impressão.
 - No Lua: `game.value(self, name [, padrão])`, `game.set(self, name, value)` (nil apaga) e `values = { ... }` ao criar. Com isso o comportamento continua sem estado próprio.
 - Usos no Faroleiros: óleo do farol, quem carrega qual barril, medo das sombras. A luz (`light{}`/`beacon{}` com `fuel`) e o `panel{}` só leem esses valores.
+
+- Custo medido: 500 objetos a 0,73 ms por passo, de 16,7 ms.
