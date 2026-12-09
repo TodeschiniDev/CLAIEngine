@@ -1,3 +1,4 @@
+#include <algorithm>
 #include "physics.h"
 #include <stdexcept>
 #include <string>
@@ -82,12 +83,17 @@ void PhysicsWorld::remove_body(uint32_t c) {
     bi.DestroyBody(body_id(c));
 }
 
-uint32_t PhysicsWorld::create(ShapeKind f, double size, Vector3 p, bool movable, uint32_t index, double radius, double yaw) {
+uint32_t PhysicsWorld::create(ShapeKind f, double size, Vector3 p, bool movable, uint32_t index, double radius, double yaw,
+                              double half_x, double half_z) {
     float t = float(size);
     JPH::RefConst<JPH::Shape> shape;
     if (f == ShapeKind::sphere) shape = new JPH::SphereShape(t);
     else if (f == ShapeKind::capsule) shape = new JPH::CapsuleShape(float(size - radius), float(radius));
-    else shape = new JPH::BoxShape(JPH::Vec3::sReplicate(t), t < 0.05f ? t : 0.05f);
+    else {
+        const float hx = half_x > 0 ? float(half_x) : t, hz = half_z > 0 ? float(half_z) : t;
+        const float least = std::min(t, std::min(hx, hz));
+        shape = new JPH::BoxShape(JPH::Vec3(hx, t, hz), least < 0.05f ? least : 0.05f);
+    }
     const JPH::Quat turn = yaw == 0 ? JPH::Quat::sIdentity() : JPH::Quat::sRotation(JPH::Vec3::sAxisY(), float(yaw));
     JPH::BodyCreationSettings s(shape, JPH::RVec3(float(p.x), float(p.y), float(p.z)), turn,
                                 movable ? JPH::EMotionType::Dynamic : JPH::EMotionType::Static, movable ? MOVING : NON_MOVING);

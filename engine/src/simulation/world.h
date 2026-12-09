@@ -22,6 +22,7 @@ struct Object {
     uint32_t body = 0;          // componente de fisica (numero do corpo no Jolt)
     double half_height = 0;
     double radius = 0;           // capsule only (characters)
+    double half_x = 0, half_z = 0;  // box only: half sides along x and z (0 = a cube of half_height)
     std::string archetype;       // what it is (drawn with the archetype's model when there is one)
     std::string behavior;   // nome do comportamento em Lua; vazio = nenhum
     ShapeKind shape = ShapeKind::box;  // para desenhar e para recriar o corpo
@@ -60,14 +61,16 @@ struct State {
 struct Placement {
     std::string name, archetype;
     double x = 0, y = 0, z = 0;
-    double yaw = 0;  // degrees, about the vertical
-    double size = 0.5;
+    double yaw = 0;                    // degrees, about the vertical
+    double box[3] = {0.5, 0.5, 0.5};  // half sides of the collision box (x, y, z); the model's size when known
+    bool operator==(const Placement&) const = default;
 };
 
 // adjust { "hero", "hold.support_at", 0, 0.03, 0.35 }: a number of an archetype that only changes the picture.
 struct Adjustment {
     std::string archetype, field;
     std::vector<double> values;
+    bool operator==(const Adjustment&) const = default;
 };
 
 struct World {

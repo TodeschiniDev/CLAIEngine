@@ -41,7 +41,7 @@ Direção do dono: lutar, atirar, dirigir, explorar num mundo aberto de porte m�
 |---|---|---|
 | Nomes em inglês no código | DECIDIDO | feito em 07/12/2026 (engine `v0.6`); comentários e mensagens conforme os arquivos forem mexidos |
 | Medidas padrão e arquétipos (blocagem → asset final) | DECIDIDO | 1 unidade = 1 m; `archetype{}` troca a blocagem pelo `.glb` (p5); texturas ainda não |
-| Ferramentas como comandos de texto + editor visual | DECIDIDO | `decisoes/editor.md`; terreno e caminhos depois |
+| Ferramentas como comandos de texto + editor visual | DECIDIDO | `decisoes/editor.md`; terreno com marcas planejado |
 | Caminho dos assets (formatos, importação, onde guardar, licença de cada um) | DECIDIDO | glTF (.glb); fora do git, na máquina do dono; sem o asset, cai na blocagem; ficha por asset ao entrar o primeiro |
 | Máquina-alvo e orçamento de desempenho | DECIDIDO | Steam Deck; buscar o máximo, nunca abaixo de 30 quadros (33 ms); testes de desempenho no p5 |
 | Robôs que jogam (testes de jogabilidade) | DECIDIDO | `robot{}` com roteiro, comandos na fila (p5); mais tipos de robô quando um marco pedir |

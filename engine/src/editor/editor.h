@@ -4,6 +4,7 @@
 #pragma once
 #include "edits.h"
 #include "video.h"
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -14,17 +15,24 @@ public:
     std::string selected;         // name of the selected placed object ("" = none)
     std::string place_archetype;  // what "place" puts down (chosen in the panel)
     std::string message;          // last thing that happened, for the panel
-    bool center_hit = false;      // the ground under the middle of the screen (where "place" puts things)
+    bool center_hit = false;      // the ground under the middle of the screen
     float center[3] = {0, 0, 0};
+    bool click_places = false;    // a click on the ground (not on an object) places 'place_archetype' there
+    // Half sides of the archetype's model (its scale included), for the collision box; false = not known
+    // (no model file): a cube. Set by the window (the models are in the drawing side).
+    std::function<bool(const std::string& archetype, float half[3])> measure;
 
     // Tab: turns edit mode on or off. The first time, reads what the level loaded from placed.lua.
     void toggle(const World& w);
-    // Edit mode, every frame: flying camera (right button aims, W goes where it aims, Space/Shift up/down) and mouse (click picks,
-    // drag moves on the ground), Q/E turn, Delete deletes, Ctrl+Z/Ctrl+Y. Returns the commands to run.
+    // Edit mode, every frame: flying camera (right button aims, W goes where it aims, Space/Shift up/down) and
+    // mouse (click picks, or places with click_places; drag moves on the ground), Q/E turn, Delete deletes,
+    // Ctrl+D copies, Ctrl+Z/Ctrl+Y. Returns the commands to run.
     std::vector<std::string> input(const World& w, View& view, const Controls& c, float dt, int width, int height);
-    // Runs a command. An adjustment is applied to 'w' right away; on reload the caller writes placed.lua
-    // and starts the match again.
+    // Runs a command and applies it to the running world (objects and archetype numbers; no restart). The
+    // caller writes placed.lua, and starts the match again only when the result asks (restart).
     EditResult run(const std::string& command, World& w);
+    // "place <archetype> x y z 0 <box>" with the box of the model when it is known.
+    std::string place_command(float x, float y, float z) const;
     // Markers over the selected object and where a dragged one will land.
     void markers(const World& w, int cube_mesh, std::vector<DrawItem>& scene) const;
 

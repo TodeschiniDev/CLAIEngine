@@ -2,6 +2,7 @@
 #include "meshes.h"
 #include "video.h"
 #include "world.h"
+#include <array>
 #include <map>
 #include <string>
 
@@ -16,11 +17,14 @@ public:
     explicit ModelCache(std::string assets_folder) : folder(std::move(assets_folder)) {}
     // GPU mesh of the archetype's model, or -1 to draw the blockout instead.
     int mesh_for(Video& video, const World& w, const std::string& archetype);
+    // Half sides of the archetype's model with its scale (loads it if needed). False: no usable model.
+    bool half_size(Video& video, const World& w, const std::string& archetype, float half[3]);
     std::string notes;  // why models were not used (shown once)
 
 private:
     std::string folder;
     std::map<std::string, int> loaded;  // visual file -> mesh (-1 = not usable)
+    std::map<std::string, std::array<float, 3>> sizes;  // visual file -> half sides of the model
 };
 
 // Folder of the owner's assets: CLAI_ASSETS if set, otherwise <game folder>/../assets.

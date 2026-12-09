@@ -120,12 +120,15 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
     Editor editor;
     std::unique_ptr<FrameLayer> panels;
     std::vector<std::string> panel_commands;
+    editor.measure = [&](const std::string& archetype, float half[3]) {
+        return drawer.models.half_size(v, j->world, archetype, half);
+    };
     auto edit = [&](const std::string& command) {
         EditResult r = editor.run(command, j->world);
         if (!r.ok) return r.message;
         std::ofstream(cfg.folder + "/placed.lua", std::ios::binary) << editor.edits.to_lua();
         watcher.changed();  // written by us: not a reason to start again
-        if (r.reload) restart(r.message.c_str(), false);
+        if (r.restart) restart(r.message.c_str(), false);
         return r.message;
     };
 

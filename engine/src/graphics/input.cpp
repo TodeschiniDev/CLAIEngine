@@ -64,6 +64,7 @@ Controls Video::controls() {
         if (e.key.key == SDLK_E) c.rotate_right = true;
         if (ctrl && e.key.key == SDLK_Z) c.undo = true;
         if (ctrl && e.key.key == SDLK_Y) c.redo = true;
+        if (ctrl && e.key.key == SDLK_D) c.duplicate = true;
         if (ctrl) continue;  // Ctrl+key is the editor's, not the game's
         switch (e.key.key) {
             case SDLK_ESCAPE: c.toggle_pause = true; break;

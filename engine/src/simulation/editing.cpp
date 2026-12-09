@@ -1,4 +1,5 @@
 #include "editing.h"
+#include <algorithm>
 
 namespace {
 
@@ -17,6 +18,28 @@ std::vector<double*> slots(Archetype& a, const std::string& field) {
 }
 
 }  // namespace
+
+Object placed_object(const Placement& p) {
+    Object o;
+    o.name = p.name, o.archetype = p.archetype, o.movable = false, o.shape = ShapeKind::box;
+    o.half_x = p.box[0], o.half_height = p.box[1], o.half_z = p.box[2];
+    o.origin = {p.x, p.y + p.box[1], p.z};
+    o.yaw = p.yaw * 3.14159265358979323846 / 180;
+    return o;
+}
+
+void apply_placements(World& w, const std::vector<Placement>& next) {
+    auto has = [](const std::vector<Placement>& list, const Placement& p) {
+        return std::find(list.begin(), list.end(), p) != list.end();
+    };
+    for (const Placement& p : w.placed)
+        if (!has(next, p)) w.to_destroy.push_back(p.name);
+    apply_requests(w);  // out first: a changed object comes back with the same name
+    for (const Placement& p : next)
+        if (!has(w.placed, p)) w.to_create.push_back(placed_object(p));
+    apply_requests(w);
+    w.placed = next;
+}
 
 const std::vector<AdjustableField>& adjustable_fields() {
     static const std::vector<AdjustableField> list = {

@@ -20,8 +20,9 @@ public:
 
     // tamanho = metade da aresta (caixa) ou raio (esfera). 'indice' (0 a 4095) e escolhido pela engine
     // (faz parte do estado), nao pelo Jolt: assim restaurar uma foto recria os mesmos corpos.
-    // 'yaw': turn about the vertical, radians.
-    uint32_t create(ShapeKind f, double size, Vector3 pos, bool movable, uint32_t index, double radius = 0, double yaw = 0);
+    // 'yaw': turn about the vertical, radians. Box: half sides half_x, size (y), half_z (0 = size: a cube).
+    uint32_t create(ShapeKind f, double size, Vector3 pos, bool movable, uint32_t index, double radius = 0, double yaw = 0,
+                    double half_x = 0, double half_z = 0);
     void remove_body(uint32_t body);
     // Static ground from a grid of heights (samples x samples, row by row along z), corner at (x0, z0).
     uint32_t create_heightfield(double x0, double z0, int samples, double spacing, const float* heights, uint32_t index);

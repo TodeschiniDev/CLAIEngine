@@ -10,7 +10,9 @@
 struct EditResult {
     bool ok = true;
     std::string message;  // what happened, or what is wrong (with an example)
-    bool reload = false;  // objects changed: write placed.lua and start the match again
+    bool objects = false;  // placements changed: apply_placements on the running world (no restart)
+    bool restart = false;  // an undo/redo took an archetype number back: read the level again
+    std::string placed;    // the object a place / copy made (to select it)
     // An archetype number changed: apply it to the running world now (only the picture changes).
     std::string archetype, field;
     std::vector<double> values;
@@ -19,8 +21,9 @@ struct EditResult {
 class Edits {
 public:
     void load(const World& w);  // what the level loaded from placed.lua
-    // place <archetype> <x> <y> <z> [yaw] [size] | move <name> <x> <y> <z> | turn <name> <yaw> |
-    // resize <name> <size> | delete <name> | adjust <archetype> <field> <numbers...> | undo | redo
+    // place <archetype> <x> <y> <z> [yaw] [box] | move <name> <x> <y> <z> | turn <name> <yaw> |
+    // resize <name> <box> | copy <name> | delete <name> | adjust <archetype> <field> <numbers...> | undo | redo
+    // (box: 1 number = a cube, 3 = half sides x y z)
     EditResult run(const std::string& command);
     std::string to_lua() const;  // the whole placed.lua
     const std::vector<Placement>& placed() const { return doc.placed; }

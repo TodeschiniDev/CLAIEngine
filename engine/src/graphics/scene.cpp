@@ -13,6 +13,12 @@ std::vector<DrawItem> build_scene(const World& m, const SceneMeshes& meshes) {
         float pos[3] = {float(p.x), float(p.y), float(p.z)}, q[4];
         m.physics.rotation(o.body, q);
         d.model = Mat4::object(pos, q, float(o.half_height));
+        if (o.shape == ShapeKind::box && (o.half_x > 0 || o.half_z > 0)) {  // a box with different sides
+            Mat4 sides;
+            sides.m[0] = float(o.half_x > 0 ? o.half_x : o.half_height), sides.m[5] = float(o.half_height);
+            sides.m[10] = float(o.half_z > 0 ? o.half_z : o.half_height);
+            d.model = Mat4::object(pos, q, 1) * sides;
+        }
         for (int i = 0; i < 3; i++) d.color[i] = o.color[i];
         scene.push_back(d);
     }

@@ -5,6 +5,12 @@
 #include <string>
 #include <vector>
 
+// The still object of a place{}: a box standing on (x, y, z), turned by yaw, the archetype's model on it.
+Object placed_object(const Placement& p);
+// Brings the running world in line with 'next' (the editor changed placements): takes out the objects that
+// changed or went away and makes the new ones. No restart: everything else stays as it is.
+void apply_placements(World& w, const std::vector<Placement>& next);
+
 // Fields that adjust{} can change, and how many numbers each takes.
 struct AdjustableField {
     const char* name;

@@ -6,9 +6,8 @@
 
 namespace {
 
-const double PI = 3.14159265358979323846;
-
-// place { archetype = "rock", x = 10, z = 5, y (default: the ground there), yaw = 30, size = 0.5, name }
+// place { archetype = "rock", x = 10, z = 5, y (default: the ground there), yaw = 30, box = { 1, 2, 1 }, name }
+// (size = 0.5 instead of box: a cube)
 int l_place(lua_State* L) {
     World& m = world(L);
     if (!m.loading) luaL_error(L, "place{} so pode aparecer ao carregar (placed.lua)");
@@ -21,13 +20,18 @@ int l_place(lua_State* L) {
     p.x = field_num(L, "x", 0), p.z = field_num(L, "z", 0);
     p.y = field_num(L, "y", m.terrain.enabled ? terrain_height(m.terrain, p.x, p.z) : 0);
     p.yaw = field_num(L, "yaw", 0);
-    p.size = field_num(L, "size", 0.5);
-    if (p.size <= 0) luaL_error(L, "place{}: size precisa ser maior que zero");
-    Object o;
-    o.name = p.name, o.archetype = p.archetype, o.movable = false, o.shape = ShapeKind::box;
-    o.half_height = p.size;
-    o.origin = {p.x, p.y + p.size, p.z};
-    o.yaw = p.yaw * PI / 180;
+    const double size = field_num(L, "size", 0.5);
+    for (double& h : p.box) h = size;
+    if (lua_getfield(L, 1, "box") == LUA_TTABLE)
+        for (int i = 0; i < 3; i++) {
+            lua_rawgeti(L, -1, i + 1);
+            p.box[i] = luaL_checknumber(L, -1);
+            lua_pop(L, 1);
+        }
+    lua_pop(L, 1);
+    for (double h : p.box)
+        if (h <= 0) luaL_error(L, "place{}: size e box precisam ser maiores que zero");
+    const Object o = placed_object(p);
     std::string error;
     try {
         add_object(m, o);

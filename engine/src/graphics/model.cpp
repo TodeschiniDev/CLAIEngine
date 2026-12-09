@@ -1,6 +1,7 @@
 // Reads .glb models (cgltf 1.15, MIT). Only this file sees cgltf.
 #include "model.h"
 #include "character_asset.h"
+#include <algorithm>
 #include <cstdlib>
 #include <filesystem>
 #include <memory>
@@ -90,13 +91,28 @@ int ModelCache::mesh_for(Video& video, const World& w, const std::string& archet
         try {
             const bool fbx = path.size() > 4 && path.substr(path.size() - 4) == ".fbx";
             const std::string palette = a->second.texture.empty() ? "" : folder + "/" + a->second.texture;
-            mesh = video.upload(fbx ? load_fbx_static(path, palette) : load_glb(path));
+            const Mesh m = fbx ? load_fbx_static(path, palette) : load_glb(path);
+            float low[3] = {1e30f, 1e30f, 1e30f}, high[3] = {-1e30f, -1e30f, -1e30f};
+            for (const Vertex& v : m.vertices)
+                for (int i = 0; i < 3; i++) low[i] = std::min(low[i], v.pos[i]), high[i] = std::max(high[i], v.pos[i]);
+            if (!m.vertices.empty())
+                sizes[file] = {(high[0] - low[0]) / 2, (high[1] - low[1]) / 2, (high[2] - low[2]) / 2};
+            mesh = video.upload(m);
         } catch (const std::exception& e) {
             notes += std::string("modelo nao usado (fica a blocagem): ") + e.what() + "\n";
         }
     }
     loaded[file] = mesh;
     return mesh;
+}
+
+bool ModelCache::half_size(Video& video, const World& w, const std::string& archetype, float half[3]) {
+    if (mesh_for(video, w, archetype) < 0) return false;
+    const Archetype& a = w.archetypes.at(archetype);
+    auto it = sizes.find(a.visual);
+    if (it == sizes.end()) return false;
+    for (int i = 0; i < 3; i++) half[i] = it->second[size_t(i)] * float(a.scale);
+    return true;
 }
 
 std::string assets_folder(const std::string& game_folder) {

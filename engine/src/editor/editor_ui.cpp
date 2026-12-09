@@ -14,7 +14,7 @@ std::string fixed(double v) {
 // Numbers being dragged in the panel (sent as one command when the mouse lets go, so undo takes one step).
 struct Draft {
     std::string key;  // what they belong to ("placed_3" or "hero hold.offset")
-    float v[5] = {0, 0, 0, 0, 0};
+    float v[7] = {0, 0, 0, 0, 0, 0, 0};
 };
 Draft object_draft, archetype_draft;
 
@@ -25,7 +25,8 @@ void selected_panel(Editor& e, std::vector<std::string>& commands) {
         return;
     }
     if (object_draft.key != p->name || !ImGui::IsAnyItemActive())
-        object_draft = {p->name, {float(p->x), float(p->y), float(p->z), float(p->yaw), float(p->size)}};
+        object_draft = {p->name, {float(p->x), float(p->y), float(p->z), float(p->yaw), float(p->box[0]),
+                                  float(p->box[1]), float(p->box[2])}};
     float* v = object_draft.v;
     ImGui::Text("%s (%s)", p->name.c_str(), p->archetype.c_str());
     ImGui::DragFloat3("posicao x y z", v, 0.05f, 0, 0, "%.2f");
@@ -33,8 +34,11 @@ void selected_panel(Editor& e, std::vector<std::string>& commands) {
         commands.push_back("move " + p->name + " " + fixed(v[0]) + " " + fixed(v[1]) + " " + fixed(v[2]));
     ImGui::SliderFloat("giro (graus)", &v[3], -180, 180, "%.0f");
     if (ImGui::IsItemDeactivatedAfterEdit()) commands.push_back("turn " + p->name + " " + fixed(v[3]));
-    ImGui::SliderFloat("tamanho", &v[4], 0.1f, 5, "%.2f");
-    if (ImGui::IsItemDeactivatedAfterEdit()) commands.push_back("resize " + p->name + " " + fixed(v[4]));
+    ImGui::DragFloat3("caixa (metades)", &v[4], 0.02f, 0.05f, 100, "%.2f");
+    if (ImGui::IsItemDeactivatedAfterEdit())
+        commands.push_back("resize " + p->name + " " + fixed(v[4]) + " " + fixed(v[5]) + " " + fixed(v[6]));
+    if (ImGui::Button("Duplicar (Ctrl+D)")) commands.push_back("copy " + p->name);
+    ImGui::SameLine();
     if (ImGui::Button("Apagar (Delete)")) commands.push_back("delete " + p->name);
 }
 
@@ -44,10 +48,9 @@ void place_panel(Editor& e, const World& w, std::vector<std::string>& commands) 
             if (ImGui::Selectable(name.c_str(), name == e.place_archetype)) e.place_archetype = name;
         ImGui::EndCombo();
     }
+    ImGui::Checkbox("Clique no chao coloca", &e.click_places);
     ImGui::BeginDisabled(!e.center_hit || e.place_archetype.empty());
-    if (ImGui::Button("Colocar no centro da tela"))
-        commands.push_back("place " + e.place_archetype + " " + fixed(e.center[0]) + " " + fixed(e.center[1]) + " " +
-                           fixed(e.center[2]));
+    if (ImGui::Button("Colocar no centro da tela")) commands.push_back(e.place_command(e.center[0], e.center[1], e.center[2]));
     ImGui::EndDisabled();
 }
 

@@ -59,7 +59,8 @@ std::string Editor::pick(const World& w, const float from[3], const float dir[3]
     std::string best;
     float nearest = 1e9f;
     for (const Placement& p : edits.placed()) {  // each as a ball around its box
-        const float c[3] = {float(p.x), float(p.y + p.size), float(p.z)}, r = float(p.size) * 1.6f;
+        const float c[3] = {float(p.x), float(p.y + p.box[1]), float(p.z)};
+        const float r = float(std::max({p.box[0], p.box[1], p.box[2]})) * 1.3f;
         const float to[3] = {c[0] - from[0], c[1] - from[1], c[2] - from[2]};
         const float along = to[0] * dir[0] + to[1] * dir[1] + to[2] * dir[2];
         const float away2 = to[0] * to[0] + to[1] * to[1] + to[2] * to[2] - along * along;
@@ -103,6 +104,9 @@ std::vector<std::string> Editor::input(const World& w, View& view, const Control
         selected = pick(w, from, dir);
         dragging = !selected.empty(), drag_hit = false;
         press_x = c.mouse_x, press_y = c.mouse_y;
+        float at[3];
+        if (selected.empty() && click_places && !place_archetype.empty() && ground_hit(w, from, dir, at))
+            out.push_back(place_command(at[0], at[1], at[2]));
     }
     if (dragging && c.mouse_left) drag_hit = ground_hit(w, from, dir, drag_at);
     if (dragging && (c.mouse_left_up || !c.mouse_left)) {
@@ -113,6 +117,7 @@ std::vector<std::string> Editor::input(const World& w, View& view, const Control
     if (const Placement* p = edits.find(selected)) {
         if (c.rotate_left || c.rotate_right) out.push_back("turn " + selected + " " + fixed(float(p->yaw) + (c.rotate_left ? 15.0f : -15.0f)));
         if (c.erase) out.push_back("delete " + selected);
+        if (c.duplicate) out.push_back("copy " + selected);
     }
     if (c.undo) out.push_back("undo");
     if (c.redo) out.push_back("redo");
@@ -127,8 +132,18 @@ EditResult Editor::run(const std::string& command, World& w) {
         auto a = w.archetypes.find(r.archetype);
         if (a != w.archetypes.end()) adjust_archetype(a->second, r.field, r.values);
     }
+    if (r.objects) apply_placements(w, edits.placed());
+    if (!r.placed.empty()) selected = r.placed;
     if (!edits.find(selected)) selected.clear();
     return r;
+}
+
+std::string Editor::place_command(float x, float y, float z) const {
+    std::string c = "place " + place_archetype + " " + fixed(x) + " " + fixed(y) + " " + fixed(z) + " 0";
+    float half[3];
+    if (measure && measure(place_archetype, half))
+        for (float h : half) c += " " + fixed(std::max(h, 0.05f));
+    return c;
 }
 
 void Editor::markers(const World& w, int cube_mesh, std::vector<DrawItem>& scene) const {
@@ -144,7 +159,7 @@ void Editor::markers(const World& w, int cube_mesh, std::vector<DrawItem>& scene
     };
     const float yellow[3] = {1, 0.85f, 0.1f}, cyan[3] = {0.2f, 0.9f, 1};
     if (const Placement* p = edits.find(selected))
-        marker(float(p->x), float(p->y + 2 * p->size + 0.6), float(p->z), 0.15f, yellow);  // above the selected one
+        marker(float(p->x), float(p->y + 2 * p->box[1] + 0.6), float(p->z), 0.15f, yellow);  // above the selected one
     if (dragging && drag_hit) marker(drag_at[0], drag_at[1] + 0.1f, drag_at[2], 0.2f, cyan);  // where it will land
     if (on && center_hit) marker(center[0], center[1] + 0.05f, center[2], 0.06f, cyan);   // where "place" puts things
 }

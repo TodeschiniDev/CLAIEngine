@@ -85,4 +85,15 @@ void tests_models() {
         for (int i = 0; i < 120; i++) step_once(a), step_once(b);
         check(fingerprint(a.world) == fingerprint(b.world), "o modelo mudou a simulacao");
     });
+    test("editor: caixa do tamanho do modelo (metades com a escala do arquetipo); sem modelo, nao sabe", [] {
+        const std::string with = std::string(CLAI_FAILED_PHOTOS) + "/assets", without = std::string(CLAI_FAILED_PHOTOS) + "/sem_assets";
+        write_triangle_glb(with + "/crate.glb");  // triangle from (0,0,0) to (1,1,0); scale 2
+        Game a;
+        a.scripts.run_text(LEVEL, "f.lua", a.world);
+        ModelCache models(with), none(without);
+        float half[3];
+        check(models.half_size(shared_test_video(), a.world, "crate", half), "mediu");
+        check(half[0] == 1 && half[1] == 1 && half[2] == 0, "metades " + std::to_string(half[0]) + " " + std::to_string(half[2]));
+        check(!none.half_size(shared_test_video(), a.world, "crate", half), "sem o arquivo");
+    });
 }

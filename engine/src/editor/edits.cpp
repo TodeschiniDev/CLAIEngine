@@ -69,42 +69,61 @@ EditResult Edits::run(const std::string& command) {
         doc = from.back();
         from.pop_back();
         EditResult r;
-        r.reload = true, r.message = verb == "undo" ? "desfeito" : "refeito";
+        r.objects = doc.placed != to.back().placed;
+        r.restart = doc.adjustments != to.back().adjustments;  // an archetype number goes back: read the level again
+        r.message = verb == "undo" ? "desfeito" : "refeito";
         return r;
     }
     const Doc before = doc;
     EditResult r;
     std::vector<double> v;
+    // Collision box: 1 number (a cube) or 3 (half sides x, y, z). None: kept.
+    auto box = [&](Placement& p) {
+        v.clear();
+        if (!numbers(in, -1, v)) return true;
+        if (v.size() != 1 && v.size() != 3) return false;
+        for (int i = 0; i < 3; i++) p.box[i] = v[v.size() == 1 ? 0 : size_t(i)];
+        return std::all_of(p.box, p.box + 3, [](double h) { return h > 0; });
+    };
     if (verb == "place") {
         Placement p;
-        if (!(in >> p.archetype) || !numbers(in, 3, v)) return fail("place <arquetipo> <x> <y> <z> [giro] [tamanho]. Exemplo: place rock 10 0 5");
+        if (!(in >> p.archetype) || !numbers(in, 3, v))
+            return fail("place <arquetipo> <x> <y> <z> [giro] [caixa: 1 ou 3 numeros]. Exemplo: place rock 10 0 5");
         p.x = v[0], p.y = v[1], p.z = v[2];
-        double extra;
-        if (in >> extra) p.yaw = extra;
-        if (in >> extra) p.size = extra;
-        if (p.size <= 0) return fail("tamanho precisa ser maior que zero");
+        double yaw;
+        if (in >> yaw) p.yaw = yaw;
+        if (!box(p)) return fail("caixa: 1 numero (cubo) ou 3 (metades x y z), maiores que zero");
         p.name = next_name();
         doc.placed.push_back(p);
-        r.reload = true, r.message = p.name + " colocado";
-    } else if (verb == "move" || verb == "turn" || verb == "resize" || verb == "delete") {
+        r.objects = true, r.placed = p.name, r.message = p.name + " colocado";
+    } else if (verb == "move" || verb == "turn" || verb == "resize" || verb == "delete" || verb == "copy") {
         std::string name;
         in >> name;
         Placement* p = find_mut(name);
         if (!p) return fail("objeto '" + name + "' nao foi colocado pelo editor");
         if (verb == "delete") {
             doc.placed.erase(doc.placed.begin() + (p - doc.placed.data()));
+        } else if (verb == "copy") {  // beside the original, along x
+            Placement c = *p;
+            c.x += 2 * c.box[0] + 0.5;
+            c.name = next_name();
+            doc.placed.push_back(c);
+            r.placed = c.name;
         } else if (verb == "move") {
             if (!numbers(in, 3, v)) return fail("move <nome> <x> <y> <z>");
             p->x = v[0], p->y = v[1], p->z = v[2];
-        } else if (!numbers(in, 1, v)) {
-            return fail(verb + " <nome> <numero>");
         } else if (verb == "turn") {
+            if (!numbers(in, 1, v)) return fail("turn <nome> <graus>");
             p->yaw = v[0];
         } else {
-            if (v[0] <= 0) return fail("tamanho precisa ser maior que zero");
-            p->size = v[0];
+            const Placement old = *p;
+            if (!box(*p) || v.empty()) {
+                *p = old;
+                return fail("resize <nome> <caixa: 1 numero (cubo) ou 3 (metades x y z), maiores que zero>");
+            }
         }
-        r.reload = true, r.message = name + (verb == "delete" ? " apagado" : " mudado");
+        r.objects = true;
+        r.message = verb == "copy" ? r.placed + " copiado de " + name : name + (verb == "delete" ? " apagado" : " mudado");
     } else if (verb == "adjust") {
         Adjustment a;
         if (!(in >> a.archetype >> a.field) || !numbers(in, -1, a.values))
@@ -118,7 +137,7 @@ EditResult Edits::run(const std::string& command) {
         r.archetype = a.archetype, r.field = a.field, r.values = a.values;
         r.message = a.archetype + "." + a.field + " ajustado";
     } else {
-        return fail("comando '" + verb + "' nao existe (place, move, turn, resize, delete, adjust, undo, redo)");
+        return fail("comando '" + verb + "' nao existe (place, move, turn, resize, copy, delete, adjust, undo, redo)");
     }
     past.push_back(before);
     future.clear();
@@ -131,7 +150,8 @@ std::string Edits::to_lua() const {
         "-- place{}: objeto parado (modelo do arquetipo). adjust{}: numero de um arquetipo (vale sobre o level.lua).\n";
     for (const Placement& p : doc.placed)
         s += "place { name = \"" + p.name + "\", archetype = \"" + p.archetype + "\", x = " + num(p.x) + ", y = " +
-             num(p.y) + ", z = " + num(p.z) + ", yaw = " + num(p.yaw) + ", size = " + num(p.size) + " }\n";
+             num(p.y) + ", z = " + num(p.z) + ", yaw = " + num(p.yaw) + ", box = { " + num(p.box[0]) + ", " +
+             num(p.box[1]) + ", " + num(p.box[2]) + " } }\n";
     for (const Adjustment& a : doc.adjustments) {
         s += "adjust { \"" + a.archetype + "\", \"" + a.field + "\"";
         for (double x : a.values) s += ", " + num(x);
