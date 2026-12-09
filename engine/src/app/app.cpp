@@ -146,7 +146,9 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
             std::string notes;
             bool made = false;
             for (const Placement& p : j->world.placed)
-                if (!j->world.collisions.count(p.archetype) && p.archetype.find('/') != std::string::npos) {
+                if (p.archetype.find('/') != std::string::npos
+                    && !std::filesystem::exists(collision_path(j->world.folder, p.archetype))) {
+                    j->world.collisions.erase(p.archetype);  // the file is the truth: forget the copy in memory
                     notes += drawer.models.bake_collision(j->world, p.archetype);
                     made = made || collision_for(j->world, p.archetype);
                 }
