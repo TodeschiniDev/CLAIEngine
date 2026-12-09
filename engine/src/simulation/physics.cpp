@@ -17,6 +17,7 @@
 #include <Jolt/Physics/Collision/Shape/HeightFieldShape.h>
 #include <Jolt/Physics/Collision/Shape/MeshShape.h>
 #include <Jolt/Physics/Collision/Shape/SphereShape.h>
+#include <Jolt/Physics/Collision/Shape/StaticCompoundShape.h>
 #include <Jolt/Physics/PhysicsSystem.h>
 #include <Jolt/Physics/StateRecorderImpl.h>
 #include <Jolt/RegisterTypes.h>
@@ -109,6 +110,21 @@ uint32_t PhysicsWorld::create(ShapeKind f, double size, Vector3 p, bool movable,
     return body->GetID().GetIndexAndSequenceNumber();
 }
 
+namespace {
+
+// A still body made of 'r' at p, turned by yaw.
+uint32_t add_still(JPH::BodyInterface& bi, const JPH::Shape::ShapeResult& r, Vector3 p, double yaw, uint32_t index) {
+    if (r.HasError()) throw std::runtime_error(std::string("colisao do modelo: ") + r.GetError().c_str());
+    const JPH::Quat turn = yaw == 0 ? JPH::Quat::sIdentity() : JPH::Quat::sRotation(JPH::Vec3::sAxisY(), float(yaw));
+    JPH::BodyCreationSettings s(r.Get(), JPH::RVec3(float(p.x), float(p.y), float(p.z)), turn, JPH::EMotionType::Static, NON_MOVING);
+    JPH::Body* body = bi.CreateBodyWithID(JPH::BodyID(index), s);
+    if (!body) throw std::runtime_error("corpo " + std::to_string(index) + " ja existe ou passou do limite");
+    bi.AddBody(body->GetID(), JPH::EActivation::DontActivate);
+    return body->GetID().GetIndexAndSequenceNumber();
+}
+
+}  // namespace
+
 uint32_t PhysicsWorld::create_mesh(const std::vector<float>& points, const std::vector<uint32_t>& triangles, double scale,
                                    Vector3 p, double yaw, uint32_t index) {
     JPH::VertexList v;
@@ -117,21 +133,25 @@ uint32_t PhysicsWorld::create_mesh(const std::vector<float>& points, const std::
     JPH::IndexedTriangleList t;
     for (size_t i = 0; i + 2 < triangles.size(); i += 3) t.push_back(JPH::IndexedTriangle(triangles[i], triangles[i + 1], triangles[i + 2]));
     JPH::MeshShapeSettings ms(std::move(v), std::move(t));
-    JPH::Shape::ShapeResult r = ms.Create();
-    if (r.HasError()) throw std::runtime_error(std::string("colisao do modelo: ") + r.GetError().c_str());
-    const JPH::Quat turn = yaw == 0 ? JPH::Quat::sIdentity() : JPH::Quat::sRotation(JPH::Vec3::sAxisY(), float(yaw));
-    JPH::BodyCreationSettings s(r.Get(), JPH::RVec3(float(p.x), float(p.y), float(p.z)), turn, JPH::EMotionType::Static, NON_MOVING);
-    JPH::BodyInterface& bi = d->reference_fn.GetBodyInterface();
-    JPH::Body* body = bi.CreateBodyWithID(JPH::BodyID(index), s);
-    if (!body) throw std::runtime_error("corpo " + std::to_string(index) + " ja existe ou passou do limite");
-    bi.AddBody(body->GetID(), JPH::EActivation::DontActivate);
-    return body->GetID().GetIndexAndSequenceNumber();
+    return add_still(d->reference_fn.GetBodyInterface(), ms.Create(), p, yaw, index);
+}
+
+uint32_t PhysicsWorld::create_boxes(const std::vector<float>& boxes, double scale, Vector3 p, double yaw, uint32_t index) {
+    JPH::StaticCompoundShapeSettings cs;
+    for (size_t i = 0; i + 5 < boxes.size(); i += 6) {
+        const JPH::Vec3 half(float(boxes[i + 3] * scale), float(boxes[i + 4] * scale), float(boxes[i + 5] * scale));
+        const float least = std::min(half.GetX(), std::min(half.GetY(), half.GetZ()));
+        cs.AddShape(JPH::Vec3(float(boxes[i] * scale), float(boxes[i + 1] * scale), float(boxes[i + 2] * scale)),
+                    JPH::Quat::sIdentity(), new JPH::BoxShape(half, least < 0.05f ? least : 0.05f));
+    }
+    return add_still(d->reference_fn.GetBodyInterface(), cs.Create(), p, yaw, index);
 }
 
 void PhysicsWorld::step(double seconds) { d->reference_fn.Update(float(seconds), 1, &d->temp, &d->tasks); }
 
 Vector3 PhysicsWorld::position(uint32_t c) const {
-    JPH::RVec3 p = d->reference_fn.GetBodyInterface().GetCenterOfMassPosition(body_id(c));
+    // The body's place, not its center of mass: they differ for a piece made of boxes (StaticCompoundShape).
+    JPH::RVec3 p = d->reference_fn.GetBodyInterface().GetPosition(body_id(c));
     return {p.GetX(), p.GetY(), p.GetZ()};
 }
 

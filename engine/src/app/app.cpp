@@ -108,16 +108,18 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
         return true;
     };
     start(true);
+    Editor editor;
     auto take_photo = [&](const std::string& name) {
         std::filesystem::create_directories(photos_dir);
         std::string path = photos_dir + "/" + name + ".png";
-        save_png(path, v.photo(640, 400, view, drawer.scene(v, j->world), build_lighting(j->world),
+        std::vector<DrawItem> scene = drawer.scene(v, j->world);
+        if (editor.on) editor.markers(j->world, drawer.meshes.cube, scene);
+        save_png(path, v.photo(640, 400, view, scene, build_lighting(j->world),
                                     build_overlay(j->world, 640, 400), drawer.puppets.characters));
         return path;
     };
 
     // Editor (Tab): pauses the match, frees the camera, draws its panels over the game.
-    Editor editor;
     std::unique_ptr<FrameLayer> panels;
     std::vector<std::string> panel_commands;
     editor.assets = assets_folder(cfg.folder);
@@ -140,6 +142,21 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
     auto toggle_editor = [&] {
         if (!cfg.editor) return std::string("erro: este jogo saiu sem o editor");
         editor.toggle(j->world);
+        if (editor.on) {  // placed kit pieces without a collision file (new, or the file erased to redo it)
+            std::string notes;
+            bool made = false;
+            for (const Placement& p : j->world.placed)
+                if (!j->world.collisions.count(p.archetype) && p.archetype.find('/') != std::string::npos) {
+                    notes += drawer.models.bake_collision(j->world, p.archetype);
+                    made = made || collision_for(j->world, p.archetype);
+                }
+            if (made) {  // made again, now with their boxes
+                const std::vector<Placement> keep = j->world.placed;
+                apply_placements(j->world, {});
+                apply_placements(j->world, keep);
+            }
+            if (!notes.empty()) notify(notes);
+        }
         if (editor.on && !panels) panels = make_editor_layer(v, [&] { editor_ui(editor, j->world, panel_commands); });
         v.set_layer(editor.on ? panels.get() : nullptr);
         return std::string(editor.on ? "editor ligado (Tab desliga)" : "editor desligado");

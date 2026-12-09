@@ -56,12 +56,13 @@ struct State {
     std::string finish;       // game.finish(chave): a partida acabou (ex.: "amanheceu"); vazio = em andamento
 };
 
-// kit { name = "city", folder = "city", scale = 1 }: every .fbx in the assets folder 'folder' is an archetype
+// kit { name = "city", folder = "city", scale = 1, exact = false }: every .fbx in the assets folder 'folder' is an archetype
 // "city/<file name without .fbx>" (e.g. "city/SM_Wall_Ext_Door"), made when first used. The simulation never
 // looks at the folder: only the editor lists it.
 struct Kit {
     std::string name, folder;
     double scale = 1;
+    bool exact = false;  // collision by the model's exact triangles instead of a few boxes (heavier)
 };
 
 // What game/placed.lua holds (written by the editor, src/editor).

@@ -71,13 +71,16 @@ int l_adjust(lua_State* L) {
 
 }  // namespace
 
-// kit { name = "city", folder = "city", scale = 1 }
+// kit { name = "city", folder = "city", scale = 1, exact = false }
 int l_kit(lua_State* L) {
     World& m = world(L);
     if (!m.loading) luaL_error(L, "kit{} so pode aparecer ao carregar");
     luaL_checktype(L, 1, LUA_TTABLE);
     Kit k;
     k.name = field_text(L, "name"), k.folder = field_text(L, "folder", k.name), k.scale = field_num(L, "scale", 1);
+    lua_getfield(L, 1, "exact");
+    k.exact = lua_toboolean(L, -1);
+    lua_pop(L, 1);
     if (k.name.empty() || k.name.find('/') != std::string::npos)
         luaL_error(L, "kit{} precisa de name (sem /). Exemplo: kit { name = \"city\", folder = \"city\" }");
     m.kits[k.name] = k;

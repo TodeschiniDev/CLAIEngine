@@ -71,7 +71,7 @@ Uma linha por decisão, com o custo de voltar atrás. Detalhes, motivos e provas
 
 ## Fatia jogável 1 — `decisoes/fatia-1.md`
 - Área urbana pequena com o kit do Studio; zumbis e inimigos armados; 5 etapas, cada uma testada jogando. Baixo.
-- Etapa 1 (v0.9.4): `kit{}`, textura por material, sombras; colisão do modelo em arquivo no git (a simulação não lê arte). Médio.
+- Etapa 1 (v0.9.4): `kit{}`, textura por material, sombras; colisão por caixas do modelo, em arquivo no git. Médio.
 
 ## Nomes em inglês — `decisoes/nomes-em-ingles.md`
 - Código, pastas, vocabulário Lua, conversa e nomes do jogo em inglês (dono, 07/12/2026); documentos, textos do jogo e scripts do dono em português. Médio.

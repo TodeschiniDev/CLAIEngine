@@ -148,7 +148,9 @@ std::string ModelCache::bake_collision(World& w, const std::string& archetype) c
     const bool fbx = model.size() > 4 && model.substr(model.size() - 4) == ".fbx";
     if (!fbx || !a.animations.empty() || std::filesystem::exists(out) || !std::filesystem::exists(model)) return "";
     try {
-        const CollisionMesh c = collision_of(load_fbx_parts(model));
+        const auto kit = w.kits.find(archetype.substr(0, archetype.find('/')));
+        const bool exact = kit != w.kits.end() && kit->second.exact;
+        const CollisionMesh tri = collision_of(load_fbx_parts(model)), c = exact ? tri : fit_boxes(tri);
         std::filesystem::create_directories(std::filesystem::path(out).parent_path());
         std::ofstream(out, std::ios::binary) << write_collision(c, "colisao de " + a.visual + " (feita pelo editor)");
     } catch (const std::exception& e) {

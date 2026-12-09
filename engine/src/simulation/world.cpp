@@ -98,6 +98,11 @@ uint32_t create_body(World& m, const Object& o, uint32_t index) {
     if (o.shape == ShapeKind::mesh && c != m.collisions.end() && c->second && a != m.archetypes.end()) {
         // The model's pivot is at the base; the body is at the middle of its box, like the other objects.
         const double scale = a->second.scale;
+        if (!c->second->boxes.empty()) {
+            std::vector<float> boxes = c->second->boxes;
+            for (size_t i = 1; i < boxes.size(); i += 6) boxes[i] -= float(o.half_height / scale);
+            return m.physics.create_boxes(boxes, scale, o.origin, o.yaw, index);
+        }
         std::vector<float> points = c->second->points;
         for (size_t i = 1; i < points.size(); i += 3) points[i] -= float(o.half_height / scale);
         return m.physics.create_mesh(points, c->second->triangles, scale, o.origin, o.yaw, index);

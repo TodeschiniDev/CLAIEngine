@@ -171,4 +171,35 @@ void tests_editor() {
         check(!ensure_archetype(j.world, "kit/a/b") && !ensure_archetype(j.world, "outro/wall"), "nomes que nao sao pecas");
         std::filesystem::remove_all(folder);
     });
+    test("colisao: parede com porta vira poucas caixas e o vao fica livre", [] {
+        // Wall 2 m wide, 3 m tall, 10 cm thick, door from x 0.8 to 1.6 and up to 2.2 m: three closed blocks.
+        std::vector<float> points;
+        std::vector<uint32_t> tris;
+        auto block = [&](float x0, float y0, float z0, float x1, float y1, float z1) {
+            const uint32_t f = uint32_t(points.size() / 3);
+            for (int c = 0; c < 8; c++) points.insert(points.end(), {c & 1 ? x1 : x0, c & 2 ? y1 : y0, c & 4 ? z1 : z0});
+            const uint32_t faces[6][4] = {{0, 1, 3, 2}, {4, 5, 7, 6}, {0, 1, 5, 4}, {2, 3, 7, 6}, {0, 2, 6, 4}, {1, 3, 7, 5}};
+            for (const auto& q : faces) tris.insert(tris.end(), {f + q[0], f + q[1], f + q[2], f + q[0], f + q[2], f + q[3]});
+        };
+        block(0, 0, 0, 0.8f, 3, 0.1f), block(1.6f, 0, 0, 2, 3, 0.1f), block(0.8f, 2.2f, 0, 1.6f, 3, 0.1f);
+        block(0.3f, 1, 0.1f, 0.35f, 1.05f, 0.15f);  // a handle: too small to count
+        const CollisionMesh c = fit_boxes(weld(points, tris));
+        check(!c.boxes.empty() && c.boxes.size() / 6 <= 4, std::to_string(c.boxes.size() / 6) + " caixas");
+        CollisionMesh back;
+        check(read_collision(write_collision(c, "teste"), back).empty() && back.boxes.size() == c.boxes.size(), "ida e volta");
+        const std::string folder = (std::filesystem::temp_directory_path() / "claie_box_test").string();
+        std::filesystem::create_directories(folder + "/collision/kit");
+        std::ofstream(folder + "/collision/kit/door.col", std::ios::binary) << write_collision(c, "teste");
+        Game j;
+        j.world.folder = folder;
+        j.scripts.run_text("kit { name = \"kit\" }\nplace { archetype = \"kit/door\", x = 0, y = 0, z = 0, box = { 1, 1.5, 0.05 } }",
+                           "level.lua", j.world);
+        PhysicsWorld& p = j.world.physics;
+        check(p.raycast({0.4, 1, -1}, {0.4, 1, 1}) > 0, "bate na parede");
+        check(p.raycast({1.9, 2, -1}, {1.9, 2, 1}) > 0, "bate do outro lado");
+        check(p.raycast({1.2, 2.6, -1}, {1.2, 2.6, 1}) > 0, "bate em cima do vao");
+        check(p.raycast({1.2, 1, -1}, {1.2, 1, 1}) < 0, "passa pelo vao da porta");
+        check(std::fabs(p.raycast({0.4, 1, -1}, {0.4, 1, 1}) - 0.5) < 0.02, "a caixa fica onde a parede esta");
+        std::filesystem::remove_all(folder);
+    });
 }

@@ -28,6 +28,8 @@ public:
     // Still triangles (points x, y, z around the body's place, times 'scale'; 3 point numbers per triangle).
     uint32_t create_mesh(const std::vector<float>& points, const std::vector<uint32_t>& triangles, double scale, Vector3 pos,
                          double yaw, uint32_t index);
+    // Still boxes (6 numbers each: center x, y, z and half sides, around the body's place, times 'scale').
+    uint32_t create_boxes(const std::vector<float>& boxes, double scale, Vector3 pos, double yaw, uint32_t index);
     void remove_body(uint32_t body);
     // Static ground from a grid of heights (samples x samples, row by row along z), corner at (x0, z0).
     uint32_t create_heightfield(double x0, double z0, int samples, double spacing, const float* heights, uint32_t index);

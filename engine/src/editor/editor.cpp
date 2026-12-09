@@ -1,4 +1,5 @@
 #include "editor.h"
+#include "collision_mesh.h"
 #include "terrain.h"
 #include <algorithm>
 #include <cmath>
@@ -155,8 +156,56 @@ std::string Editor::place_command(float x, float y, float z) const {
     return c;
 }
 
+namespace {
+
+// The collision boxes of a placed piece, as thin glowing sticks along their edges.
+void collision_lines(const World& w, const std::string& name, int cube_mesh, std::vector<DrawItem>& scene) {
+    const Object* o = nullptr;
+    for (const Object& x : w.state.objects)
+        if (x.name == name) o = &x;
+    if (!o) return;
+    auto c = w.collisions.find(o->archetype);
+    auto a = w.archetypes.find(o->archetype);
+    if (c == w.collisions.end() || !c->second || a == w.archetypes.end()) return;
+    const Vector3 at = w.physics.position(o->body);
+    const float scale = float(a->second.scale), cy = float(std::cos(o->yaw)), sy = float(std::sin(o->yaw));
+    // Model space (around the pivot) -> world: scaled, the body is half its height above the pivot, turned.
+    auto world_of = [&](float x, float y, float z, float out[3]) {
+        x *= scale, y = y * scale - float(o->half_height), z *= scale;
+        out[0] = float(at.x) + cy * x + sy * z, out[1] = float(at.y) + y, out[2] = float(at.z) - sy * x + cy * z;
+    };
+    const std::vector<float>& b = c->second->boxes;
+    const float thick = 0.02f, green[3] = {0.2f, 1, 0.35f};
+    for (size_t i = 0; i + 5 < b.size(); i += 6)
+        for (int axis = 0; axis < 3; axis++)
+            for (int corner = 0; corner < 4; corner++) {  // the 4 edges along this axis
+                const int u = (axis + 1) % 3, v = (axis + 2) % 3;
+                float p[3] = {b[i], b[i + 1], b[i + 2]};
+                p[u] += (corner & 1 ? 1 : -1) * b[i + 3 + u], p[v] += (corner & 2 ? 1 : -1) * b[i + 3 + v];
+                float mid[3];
+                world_of(p[0], p[1], p[2], mid);
+                // Along the edge, and two directions across it (all in the world, after the turn).
+                const float along[3][3] = {{cy, 0, -sy}, {0, 1, 0}, {sy, 0, cy}};
+                const float* d = along[axis];
+                const float* s1 = axis == 1 ? along[0] : along[1];
+                const float* s2 = axis == 1 ? along[2] : along[axis == 0 ? 2 : 0];
+                const float half = b[i + 3 + axis] * scale + thick;
+                DrawItem item;
+                item.mesh = cube_mesh;
+                for (int k = 0; k < 3; k++)
+                    item.model.m[k] = d[k] * half, item.model.m[4 + k] = s1[k] * thick, item.model.m[8 + k] = s2[k] * thick,
+                    item.model.m[12 + k] = mid[k];
+                item.model.m[3] = item.model.m[7] = item.model.m[11] = 0, item.model.m[15] = 1;
+                std::copy(green, green + 3, item.color);
+                item.glow = 1;
+                scene.push_back(item);
+            }
+}
+
+}  // namespace
+
 void Editor::markers(const World& w, int cube_mesh, std::vector<DrawItem>& scene) const {
-    (void)w;
+    if (on) collision_lines(w, selected, cube_mesh, scene);
     auto marker = [&](float x, float y, float z, float size, const float color[3]) {
         DrawItem d;
         d.mesh = cube_mesh;
