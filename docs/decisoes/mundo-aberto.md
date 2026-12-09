@@ -14,7 +14,7 @@ Planejamento reaberto em 07/12/2026 (lista em `COBERTURA.md`, fase 2). Direção
 
 ## Decisões técnicas do Claude (07/12/2026; o dono não se opôs)
 - **Medidas:** 1 unidade = 1 metro, Y para cima (padrão do glTF e do Blender); personagem de referência com 1,8 m; grade de blocagem de 0,5 m. Custo: alto (tudo depende disso).
-- **Formato de entrada:** glTF 2.0 (.glb), já lido pela engine. FBX entra por conversão automática pelo Blender (ferramenta externa, instalada pelo dono quando precisar). Custo: baixo.
+- **Formato de entrada:** glTF 2.0 (.glb), já lido pela engine. ~~FBX por conversão no Blender~~: desde 08/12/2026 a engine lê FBX direto (ufbx), para personagens e objetos (`decisoes/animacao.md`). Custo: baixo.
 - **Materiais:** os do glTF (cor, metal, rugosidade, normal), os mesmos do Blender e das lojas. Custo: médio.
 - **Painéis do editor:** Dear ImGui (MIT), já aprovado para ferramentas. Entra com o primeiro editor. Custo: baixo.
 - **Terreno:** grade de alturas em pedaços; na física, o formato de grade de alturas do Jolt. Custo: médio.
