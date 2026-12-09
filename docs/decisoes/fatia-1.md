@@ -23,6 +23,9 @@ Nova ordem em 09/12/2026, depois do plano de prédios, interiores e luz (`predio
 - Sombras do sol: mapa de 2048 pixels, 40 m em volta do alvo da câmera, borda suave; personagens também fazem sombra.
 - Ainda não: ajustar caixas à mão no editor (quando alguma peça sair errada).
 
+## Etapa 2: andamento
+- 09/12/2026: repositório próprio `Fatia1` (privado, ao lado do Faroleiros), engine `v0.9.5` por submódulo; começa com o mundo do p5 e o que o dono montou (`placed.lua`, colisões). O dono passa a montar lá; o p5 volta a ser só protótipo. Falta a conferência Windows × Linux (chave de leitura da engine, como no Faroleiros).
+
 ## Fora da fatia (e por quê)
 - Carros dirigíveis: a rodovia é cenário; os carros do kit são de cenário.
 - Mundo em pedaços para objetos e salvar num mundo grande: área pequena cabe inteira. Cada coisa nova (porta, item, inimigo) já nasce pensada para "pertencer a um pedaço".
