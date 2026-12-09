@@ -24,16 +24,20 @@ Mat4 from_columns(const std::array<float, 16>& a) {
 }
 
 // Turn in degrees (x, then y, then z) and offset, as a matrix.
-Mat4 offset_matrix(const HeldItem& h) {
-    auto axis = [](int i, double degrees) {
+Mat4 turn_matrix(const double degrees[3]) {
+    auto axis = [](int i, double d) {
         float q[4] = {0, 0, 0, 1};
-        const float half = float(degrees) * PI / 360;
+        const float half = float(d) * PI / 360;
         q[i] = std::sin(half), q[3] = std::cos(half);
         const float zero[3] = {0, 0, 0};
         return Mat4::object(zero, q, 1);
     };
+    return axis(2, degrees[2]) * axis(1, degrees[1]) * axis(0, degrees[0]);
+}
+
+Mat4 offset_matrix(const HeldItem& h) {
     const float zero[3] = {0, 0, 0}, none[4] = {0, 0, 0, 1};
-    Mat4 m = axis(2, h.turn[2]) * axis(1, h.turn[1]) * axis(0, h.turn[0]) * Mat4::object(zero, none, float(h.scale));
+    Mat4 m = turn_matrix(h.turn) * Mat4::object(zero, none, float(h.scale));
     m.m[12] = float(h.offset[0]), m.m[13] = float(h.offset[1]), m.m[14] = float(h.offset[2]);
     return m;
 }
@@ -174,7 +178,10 @@ void Puppets::update(Video& video, const World& w, const Smoothing* smooth, std:
             if (b.support >= 0 && hold.has_support_at) {
                 float target[3];
                 apply(item, hold.support_at, target);
-                b.anim->reach(b.support, target, 1, true);
+                // Palm up against the item, fingers along it (+z), then the archetype's own turn.
+                const Mat4 turn = item * turn_matrix(hold.support_turn);
+                const float fingers[3] = {turn.m[8], turn.m[9], turn.m[10]}, facing[3] = {turn.m[4], turn.m[5], turn.m[6]};
+                b.anim->grip(b.support, target, fingers, facing);
             }
         }
 

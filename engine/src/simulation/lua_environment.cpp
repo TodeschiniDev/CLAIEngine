@@ -107,7 +107,7 @@ void read_animations(lua_State* L, Archetype& a) {
 }
 
 // hold = { visual = "rifle.fbx", texture = "palette.png", bone = "mixamorig:RightHand", support = "LeftHand",
-//          support_at = { x, y, z } (where the support hand holds the item),
+//          support_at = { x, y, z } (where the support hand holds the item), support_turn = { x, y, z } (degrees),
 //          x, y, z, turn_x, turn_y, turn_z, scale }
 void read_hold(lua_State* L, Archetype& a) {
     if (lua_getfield(L, 1, "hold") == LUA_TTABLE) {
@@ -123,6 +123,14 @@ void read_hold(lua_State* L, Archetype& a) {
                 lua_pop(L, 1);
             }
             h.has_support_at = true;
+        }
+        lua_pop(L, 1);
+        if (lua_getfield(L, -1, "support_turn") == LUA_TTABLE) {  // { x, y, z } degrees
+            for (int i = 0; i < 3; i++) {
+                lua_rawgeti(L, -1, i + 1);
+                h.support_turn[i] = luaL_checknumber(L, -1);
+                lua_pop(L, 1);
+            }
         }
         lua_pop(L, 1);
         h.scale = number_in(L, "scale", 1);

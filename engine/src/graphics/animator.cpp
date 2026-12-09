@@ -101,25 +101,29 @@ void turn_joint(std::vector<ozz::math::SoaTransform>& locals, int joint, const o
 
 }  // namespace
 
-void Animator::reach(int end, const float target[3], float weight, bool palm) {
-    if (end < 0 || weight <= 0) return;
+// Middle of the hand's finger roots (children named as fingers: thumb, index, middle, ring, pinky/little).
+bool Animator::palm_center(int hand, float out[3]) const {
     const auto parents = d->c.skeleton->joint_parents();
-    float aim[3] = {target[0], target[1], target[2]};
-    for (int pass = 0; pass < (palm ? 3 : 1); pass++) {
-        if (palm) {  // the middle of the finger roots on the target: the wrist goes that much short of it
-            float center[3] = {0, 0, 0}, n = 0;
-            for (size_t j = 0; j < parents.size(); j++)
-                if (parents[j] == end) {
-                    const auto m = cols(d->model[j]);
-                    for (int i = 0; i < 3; i++) center[i] += m[size_t(12 + i)];
-                    n++;
-                }
-            if (n == 0) break;
-            const auto e = cols(d->model[size_t(end)]);
-            for (int i = 0; i < 3; i++) aim[i] = target[i] - (center[i] / n - e[size_t(12 + i)]);
-        }
-        solve(end, aim, weight);
+    const auto names = d->c.skeleton->joint_names();
+    float n = 0;
+    out[0] = out[1] = out[2] = 0;
+    for (size_t j = 0; j < parents.size(); j++) {
+        if (parents[j] != hand) continue;
+        const std::string role = humanoid_name(names[j]);
+        bool finger = false;
+        for (const char* f : {"thumb", "index", "middle", "ring", "pinky", "little"}) finger |= role.find(f) != std::string::npos;
+        if (!finger) continue;
+        const auto m = cols(d->model[j]);
+        for (int i = 0; i < 3; i++) out[i] += m[size_t(12 + i)];
+        n++;
     }
+    if (n == 0) return false;
+    for (int i = 0; i < 3; i++) out[i] /= n;
+    return true;
+}
+
+void Animator::reach(int end, const float target[3], float weight) {
+    if (end >= 0 && weight > 0) solve(end, target, weight);
 }
 
 void Animator::solve(int end, const float target[3], float weight) {
@@ -143,12 +147,70 @@ void Animator::solve(int end, const float target[3], float weight) {
     if (!ik.Run()) return;
     turn_joint(d->blended, start, fix_start);
     turn_joint(d->blended, mid, fix_mid);
+    pose_changed();
+}
+
+void Animator::pose_changed() {
     ozz::animation::LocalToModelJob ltm;
     ltm.skeleton = d->c.skeleton.get();
     ltm.input = ozz::make_span(d->blended);
     ltm.output = ozz::make_span(d->model);
     ltm.Run();
     for (size_t k = 0; k < skin_.size(); k++) skin_[k] = mul(cols(d->model[size_t(d->c.skin_joint[k])]), d->c.inverse_bind[k]);
+}
+
+// Turns the hand (keeping the wrist where it is) so its fingers point along 'fingers' and its palm faces 'facing'.
+bool Animator::turn_hand(int hand, const float fingers[3], const float facing[3]) {
+    using namespace ozz::math;
+    const auto parents = d->c.skeleton->joint_parents();
+    const auto names = d->c.skeleton->joint_names();
+    // Finger roots: their middle gives where the fingers point; index minus pinky, across the palm.
+    float c[3];
+    if (!palm_center(hand, c)) return false;
+    const SimdFloat4 center = simd_float4::Load(c[0], c[1], c[2], 1);
+    SimdFloat4 index = center, pinky = center;
+    int found = 0;
+    for (size_t j = 0; j < parents.size(); j++) {
+        if (parents[j] != hand) continue;
+        const SimdFloat4 p = d->model[j].cols[3];
+        const std::string role = humanoid_name(names[j]);
+        if (role.find("index") != std::string::npos) index = p, found |= 1;
+        if (role.find("pinky") != std::string::npos || role.find("little") != std::string::npos) pinky = p, found |= 2;
+    }
+    if (found != 3) return false;
+    const SimdFloat4 wrist = d->model[size_t(hand)].cols[3];
+    const SimdFloat4 f0 = NormalizeSafe3(center - wrist, simd_float4::z_axis());
+    // Palm side: for a left hand fingers x (index - pinky); mirrored for a right hand.
+    const bool left = humanoid_name(names[size_t(hand)]).rfind("left", 0) == 0;
+    SimdFloat4 p0 = NormalizeSafe3(Cross3(f0, index - pinky), -simd_float4::y_axis());
+    if (!left) p0 = -p0;
+    const SimdFloat4 f1 = NormalizeSafe3(simd_float4::Load(fingers[0], fingers[1], fingers[2], 0), f0);
+    SimdFloat4 p1 = simd_float4::Load(facing[0], facing[1], facing[2], 0);
+    p1 = NormalizeSafe3(p1 - f1 * SplatX(Dot3(p1, f1)), p0);  // square to the fingers
+    // Swing the fingers onto f1, then twist about them until the palm faces p1.
+    const SimdQuaternion swing = SimdQuaternion::FromUnitVectors(f0, f1);
+    SimdFloat4 p_swung = TransformVector(swing, p0);
+    p_swung = NormalizeSafe3(p_swung - f1 * SplatX(Dot3(p_swung, f1)), p1);
+    const SimdQuaternion twist = SimdQuaternion::FromUnitVectors(p_swung, p1);
+    const SimdQuaternion turn = twist * swing;  // in model space
+    // As a change of the hand's own rotation: conj(M) * turn * M.
+    SimdFloat4 position, rotation, scale;
+    if (!ToAffine(d->model[size_t(hand)], &position, &rotation, &scale)) return false;
+    const SimdQuaternion m = {rotation};
+    turn_joint(d->blended, hand, Conjugate(m) * turn * m);
+    pose_changed();
+    return true;
+}
+
+void Animator::grip(int hand, const float target[3], const float fingers[3], const float facing[3]) {
+    if (hand < 0 || !turn_hand(hand, fingers, facing)) return;
+    // Turned as it will end, the palm sits at a fixed offset from the wrist: the wrist goes to target - offset.
+    float center[3], aim[3];
+    palm_center(hand, center);
+    const auto e = cols(d->model[size_t(hand)]);
+    for (int i = 0; i < 3; i++) aim[i] = target[i] - (center[i] - e[size_t(12 + i)]);
+    solve(hand, aim, 1);
+    turn_hand(hand, fingers, facing);  // bending the arm turned the hand: turn it back (the wrist stays)
 }
 
 float Animator::length(const std::string& clip) const {

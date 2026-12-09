@@ -30,6 +30,7 @@ archetype { name = "hero", visual = "player/player.fbx", texture = "player/playe
                            armed_jump_land = "player/rifle/jump_down.fbx" },
             walk_speed = 1.4, run_speed = 5,
             -- Rifle held with both hands: grip in the right one, pointing to the left one, which holds the
-            -- handguard at support_at (meters, in the rifle). F / square puts it away.
+            -- handguard: its palm at support_at (meters, in the rifle), palm up and fingers along the barrel;
+            -- support_turn = { x, y, z } (degrees) turns that hand. F / square puts it away.
             hold = { visual = "weapons/rifle.fbx", texture = "weapons/palette.png", bone = "RightHand", support = "LeftHand",
-                     support_at = { 0, -0.03, 0.33 } } }
+                     support_at = { 0, -0.02, 0.45 } } }
