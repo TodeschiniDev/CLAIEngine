@@ -53,7 +53,7 @@ Uma linha por decisão, com o custo de voltar atrás. Detalhes, motivos e provas
 - Mão de apoio por IK: ponto e giro da pegada ficam no jogo, ângulo natural vem do clipe. Baixo.
 
 ## Navegação — `decisoes/navegacao.md`
-- Recast/Detour 1.6.0; mapa feito ao carregar a fase (só objetos parados), qsort trocado por ordenação estável; consultas no passo (`game.heading`, `game.nearby`); impressão do mapa comparada Windows × Linux. Baixo (volta a arquivo pronto se divergir).
+- Recast/Detour 1.6.0; mapa feito ao carregar a fase (objetos parados), ordenação estável; consultas no passo; mapa comparado Windows × Linux. Baixo.
 
 ## Primeiro jogo — `decisoes/primeiro-jogo.md`
 - Faroleiros (escolha do dono): melancólico, formas simples + luz, dois na mesma tela primeiro, uma noite de ~10 min.
@@ -67,7 +67,7 @@ Uma linha por decisão, com o custo de voltar atrás. Detalhes, motivos e provas
 
 ## Editor — `decisoes/editor.md`
 - Dentro da janela do jogo (Tab), só no PC de desenvolvimento; escreve `game/placed.lua`; tudo é comando de texto, com desfazer. Baixo.
-- Relevo misto (planejado): regras geram a base, o dono esculpe por cima (camada de ajuste); rodovia e prédio como marcas; regras congeladas depois de esculpir. Médio.
+- Relevo misto (planejado): regras + escultura do dono; rodovia e prédio como marcas. Médio.
 
 ## Nomes em inglês — `decisoes/nomes-em-ingles.md`
 - Código, pastas, vocabulário Lua, conversa e nomes do jogo em inglês (dono, 07/12/2026); documentos, textos do jogo e scripts do dono em português. Médio.
