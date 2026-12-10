@@ -43,12 +43,14 @@ public:
     void event(const void* e) override { ImGui_ImplSDL3_ProcessEvent(static_cast<const SDL_Event*>(e)); }
     bool wants_mouse() const override { return ImGui::GetIO().WantCaptureMouse; }
     bool wants_keyboard() const override { return ImGui::GetIO().WantTextInput; }
+    void drop_keyboard() override { drop = true; }
     void draw(void* command_buffer, void* target) override {
         auto* cmd = static_cast<SDL_GPUCommandBuffer*>(command_buffer);
         ImGui_ImplSDLGPU3_NewFrame();
         ImGui_ImplSDL3_NewFrame();
         layout_before_frame();
         ImGui::NewFrame();
+        if (drop) ImGui::SetWindowFocus(nullptr), drop = false;  // leaves the field (keeps what was typed)
         ui();
         ImGui::Render();
         ImDrawData* data = ImGui::GetDrawData();
@@ -66,6 +68,7 @@ public:
 private:
     std::function<void()> ui;
     std::string ini;
+    bool drop = false;
 };
 
 }  // namespace

@@ -13,7 +13,15 @@ struct Edge {  // a point of the curb line: where, which way is outward (away fr
 constexpr double RAMP = 0.6;
 
 void band(const std::vector<Edge>& line, double width, std::vector<float>& out, bool solid) {
-    auto tri = [&](double ax, double ay, double az, double bx, double by, double bz, double cx, double cy, double cz) {
+    // The physics sees only a triangle's front (corners counterclockwise seen from it): tops face up, the
+    // standing faces toward (hx, hz).
+    auto tri = [&](double ax, double ay, double az, double bx, double by, double bz, double cx, double cy, double cz, double hx, double hz) {
+        const double ux = bx - ax, uy = by - ay, uz = bz - az, vx = cx - ax, vy = cy - ay, vz = cz - az;
+        const double nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+        const double length = std::sqrt(nx * nx + ny * ny + nz * nz);
+        if (length < 1e-12) return;
+        const bool flip = std::fabs(ny) > 0.05 * length ? ny < 0 : nx * hx + nz * hz < 0;
+        if (flip) std::swap(bx, cx), std::swap(by, cy), std::swap(bz, cz);
         out.insert(out.end(), {float(ax), float(ay), float(az), float(bx), float(by), float(bz), float(cx), float(cy), float(cz)});
     };
     for (size_t k = 0; k + 1 < line.size(); k++) {
@@ -21,9 +29,9 @@ void band(const std::vector<Edge>& line, double width, std::vector<float>& out, 
         const double ax = a.x + a.ox * width, az = a.z + a.oz * width, bx = b.x + b.ox * width, bz = b.z + b.oz * width;
         const double at = a.y + ROAD_CURB, bt = b.y + ROAD_CURB, in = solid ? RAMP : 0;
         const double ix = a.x + a.ox * in, iz = a.z + a.oz * in, jx = b.x + b.ox * in, jz = b.z + b.oz * in;  // where the top starts
-        tri(ix, at, iz, ax, at, az, bx, bt, bz), tri(ix, at, iz, bx, bt, bz, jx, bt, jz);          // top
-        tri(a.x, a.y, a.z, ix, at, iz, jx, bt, jz), tri(a.x, a.y, a.z, jx, bt, jz, b.x, b.y, b.z);  // curb face (or ramp)
-        tri(ax, at, az, ax, a.y, az, bx, b.y, bz), tri(ax, at, az, bx, b.y, bz, bx, bt, bz);         // outer face
+        tri(ix, at, iz, ax, at, az, bx, bt, bz, 0, 0), tri(ix, at, iz, bx, bt, bz, jx, bt, jz, 0, 0);                  // top
+        tri(a.x, a.y, a.z, ix, at, iz, jx, bt, jz, -a.ox, -a.oz), tri(a.x, a.y, a.z, jx, bt, jz, b.x, b.y, b.z, -a.ox, -a.oz);  // curb (or ramp)
+        tri(ax, at, az, ax, a.y, az, bx, b.y, bz, a.ox, a.oz), tri(ax, at, az, bx, b.y, bz, bx, bt, bz, a.ox, a.oz);       // outer face
     }
 }
 

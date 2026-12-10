@@ -82,6 +82,7 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
     double accumulator = 0;
 
     Menus menus;
+    Editor editor;
     std::string choice;  // ultima opcao do menu inicial (ex.: "jogadores 1"): recomecar volta com ela
     auto start = [&](bool with_menu) {
         if (with_menu || choice.empty()) menus.show_start(j->world.start_menu);
@@ -92,6 +93,7 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
         auto fresh = new_match(cfg.folder, e);
         if (!fresh) return notify("erro na fase (mantida a anterior): " + e);
         j = std::move(fresh);
+        editor.player_start(j->world);  // "Jogador aqui" in the editor: the test start
         j->world.state.robot.active = robot;
         drawer.reset(v, j->world);
         sound.recipes(j->world.sound_recipes);
@@ -108,7 +110,6 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
         return true;
     };
     start(true);
-    Editor editor;
     auto take_photo = [&](const std::string& name) {
         std::filesystem::create_directories(photos_dir);
         std::string path = photos_dir + "/" + name + ".png";

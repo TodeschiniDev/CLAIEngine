@@ -4,6 +4,7 @@
 #pragma once
 #include "edits.h"
 #include "video.h"
+#include <array>
 #include <cstdint>
 #include <functional>
 #include <string>
@@ -45,6 +46,10 @@ public:
     // Balão (road_roundabout_tool.cpp): on, the next click on a junction makes a ring of this radius there.
     bool roundabout = false;
     float roundabout_radius = 16;
+    // "Jogador aqui": where the player was put (kept until the game closes: a restart puts it back there).
+    std::array<float, 3> player_at{};
+    bool player_moved = false;
+    void player_start(World& w) const;
     bool roundabout_input(const World& w, const Controls& c, const View& view, int width, int height, std::vector<std::string>& out);
     // Half sides of the archetype's model (its scale included), for the collision box; false = not known
     // (no model file): a cube. Set by the window (the models are in the drawing side).

@@ -32,7 +32,7 @@ end)
     test("editor: 'Jogador aqui' traz o jogador para o chao no meio da tela", [] {
         Game j;
         j.scripts.run_text(R"(
-terrain { seed = 5, size = 1024, chunk = 64, height = 10, load_radius = 200, focus = "p" }
+terrain { seed = 5, size = 1024, chunk = 64, height = 10, load_radius = 120, loads_per_step = 1, focus = "p" }
 character { name = "p", x = 0, y = game.ground_height(0, 0) + 1.2, z = 0, height = 1.8, radius = 0.3 }
 camera { follow = "p" }
 )", "level.lua", j.world);
@@ -46,5 +46,12 @@ camera { follow = "p" }
         check(e.run("player_here", j.world).ok, e.message);
         const Vector3 p = j.world.physics.position(j.world.state.objects[0].body);
         check(std::hypot(p.x - 120, p.z + 80) < 3 && p.y > terrain_height(j.world.terrain, p.x, p.z), "jogador em " + num(p.x) + " " + num(p.z));
+        v.target[0] = -400, v.target[2] = 300, v.target[1] = float(terrain_height(j.world.terrain, -400, 300));  // far: no ground loaded there yet
+        e.input(j.world, v, Controls{}, 0.0f, 640, 400);
+        check(e.run("player_here", j.world).ok, e.message);
+        e.toggle(j.world);  // Tab: back to the game
+        for (int i = 0; i < 180; i++) step(j.scripts, j.world);
+        const Vector3 q = j.world.physics.position(j.world.state.objects[0].body);
+        check(std::hypot(q.x + 400, q.z - 300) < 3 && q.y > terrain_height(j.world.terrain, q.x, q.z), "longe: jogador em " + num(q.x) + " " + num(q.y) + " " + num(q.z));
     });
 }

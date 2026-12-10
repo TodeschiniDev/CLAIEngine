@@ -171,9 +171,9 @@ EditResult Editor::run(const std::string& command, World& w) {
         const Object* o = nullptr;
         for (const Object& each : w.state.objects) o = each.name == who ? &each : o;
         t.ok = o && center_hit;
-        if (t.ok) w.physics.place(o->body, {center[0], center[1] + o->half_height + 0.1, center[2]});
+        if (t.ok) player_at = {center[0], center[1], center[2]}, player_moved = true, player_start(w);
         t.message = !o ? "nao ha jogador (camera{} sem follow)" : !center_hit ? "olhe para o chao: o jogador vai para o meio da tela"
-                                                                            : "jogador trazido para o meio da tela (so agora: o inicio da fase nao muda)";
+                                                                            : "jogador aqui; recomecar (R) tambem volta para ca ate fechar o jogo";
         return message = t.message, t;
     }
     EditResult r = edits.run(command);
@@ -189,6 +189,12 @@ EditResult Editor::run(const std::string& command, World& w) {
     if (!r.placed.empty()) selected = r.placed;
     if (!edits.find(selected)) selected.clear();
     return r;
+}
+
+void Editor::player_start(World& w) const {
+    const std::string& who = w.camera.follow.empty() ? w.terrain.focus : w.camera.follow;
+    for (const Object& o : w.state.objects)
+        if (player_moved && o.name == who) w.physics.place(o.body, {player_at[0], player_at[1] + o.half_height + 0.1, player_at[2]});
 }
 
 void Editor::snap(float p[3]) const {

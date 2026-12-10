@@ -62,11 +62,12 @@ Uma linha por decisão, com o custo de voltar atrás; detalhes em `docs/decisoes
 - Desempenho: buscar o máximo; nunca abaixo de 30 quadros por segundo no Steam Deck (33 ms por quadro). Alto.
 - Assets do dono fora do git, na máquina dele; sem o asset, o arquétipo cai na blocagem (testes e GitHub rodam assim). Médio.
 - 1 unidade = 1 metro, Y para cima; glTF (.glb) e materiais do glTF; terreno em grade de alturas por pedaços; Dear ImGui nos editores. Médio.
-- p5 (08/12/2026): `terrain{}` em pedaços, desenho em lote, `character{}`, `camera{}`, `archetype{}`, `robot{}`. Médio.
+- p5: `terrain{}` em pedaços, desenho em lote, `character{}`, `camera{}`. Médio.
 
 ## Editor — `decisoes/editor.md`
 - Dentro da janela do jogo (Tab), só no PC de desenvolvimento; escreve `game/placed.lua`; tudo é comando de texto, com desfazer. Baixo.
-- Relevo: regras + pincel; estradas (`estradas.md`, `estradas-encontros.md`); água (`agua.md`); prédio como marca a fazer. Médio.
+- Relevo: regras + pincel; estradas (`estradas.md`, `estradas-encontros.md`); água (`agua.md`). Médio.
+- Modelos de precisão: pedidos REQ a um chat modelador (`pedidos-de-modelos.md`). Baixo.
 - Interface (`editor-interface.md`): layout livre salvo por pessoa; atalhos do Unity. Baixo.
 
 ## Fatia jogável 1 — `decisoes/fatia-1.md`

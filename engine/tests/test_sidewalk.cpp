@@ -59,6 +59,15 @@ void tests_sidewalk() {
                 if (const double top = n.walk[t + c * 3 + 1]; top > n.junctions[0].y + ROAD_CURB + 0.01 && std::hypot(x, z) < 20) height_ok = false;
         }
         check(!over_asphalt, "calcada em cima do asfalto");
+        bool down = false;  // the physics sees only fronts: every lying triangle faces up
+        for (const std::vector<float>* list : {&n.walk, &n.walk_solid})
+            for (size_t t = 0; t < list->size(); t += 9) {
+                const float* q = list->data() + t;
+                const float ux = q[3] - q[0], uy = q[4] - q[1], uz = q[5] - q[2], vx = q[6] - q[0], vy = q[7] - q[1], vz = q[8] - q[2];
+                const float ny = uz * vx - ux * vz, len = std::sqrt((uy * vz - uz * vy) * (uy * vz - uz * vy) + ny * ny + (ux * vy - uy * vx) * (ux * vy - uy * vx));
+                down = down || ny < -0.05f * len;
+            }
+        check(!down, "triangulo de calcada virado para baixo (a fisica nao o ve)");
         check(!highway, "rodovia sem calcada");
         check(corner, "calcada contornando a esquina");
         check(height_ok, "calcada no maximo 15 cm acima do encontro");
@@ -72,7 +81,8 @@ void tests_sidewalk() {
         check(read_road(write_road(*e.edits.road("road_001")), back).empty() && back.sidewalk == 0, "arquivo guarda a calcada");
     });
 
-    test("calcada: o jogador anda da rua e sobe o meio-fio", [] {
+    test("calcada: o jogador anda da rua e sobe o meio-fio, dos dois lados", [] {
+      for (const double way : {1.0, -1.0}) {
         Game j;
         level(j);
         Editor e;
@@ -83,14 +93,15 @@ void tests_sidewalk() {
         j.world.physics.place(body, {0, terrain_height(j.world.terrain, 0, -20) + 1.0, -20});
         for (int i = 0; i < 60; i++) step(j.scripts, j.world);
         const double road = j.world.physics.position(body).y;
-        j.world.state.objects[0].values["dz"] = {false, 6, ""};
+        j.world.state.objects[0].values["dz"] = {false, 6 * way, ""};
         double highest = road;
         for (int i = 0; i < 45; i++) step(j.scripts, j.world), highest = std::max(highest, j.world.physics.position(body).y);  // 4.5 m
         j.world.state.objects[0].values["dz"] = {false, 0, ""};
         for (int i = 0; i < 60; i++) step(j.scripts, j.world);
         const Vector3 p = j.world.physics.position(body);
         check(highest - road < ROAD_CURB + 0.05, "pulo no meio-fio: " + num(highest - road));
-        check(p.z > -16 && p.z < -14.8, "parou no meio-fio ou passou: z " + num(p.z));
+        check(std::fabs(p.z + 20 - way * 4.6) < 0.7, "parou no meio-fio ou passou: z " + num(p.z));
         check(std::fabs(p.y - road - ROAD_CURB) < 0.05, "subiu 15 cm: " + num(p.y - road));
+      }
     });
 }

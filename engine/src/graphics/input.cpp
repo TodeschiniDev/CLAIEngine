@@ -9,14 +9,20 @@
 namespace {
 SDL_Gamepad* gamepad = nullptr;  // o SDL fecha ao encerrar (SDL_Quit)
 int menu_stick = 0;            // -1 cima, 0 meio, 1 baixo (para andar no menu uma vez por empurrao)
+bool flying = false;           // right button held on the world: WASD fly the camera, never type into a field
 }
 
 Controls Video::controls() {
     Controls c;
     SDL_Event e;
     const bool ui_mouse = d->layer && d->layer->wants_mouse(), ui_keys = d->layer && d->layer->wants_keyboard();
+    bool drop = false;
     while (SDL_PollEvent(&e)) {
-        if (d->layer) d->layer->event(&e);
+        const bool press = e.type == SDL_EVENT_MOUSE_BUTTON_DOWN, right = e.button.button == SDL_BUTTON_RIGHT;
+        if (press && !ui_mouse) drop = true, flying = flying || right;
+        if (e.type == SDL_EVENT_MOUSE_BUTTON_UP && right) flying = false;
+        const bool typing = e.type == SDL_EVENT_KEY_DOWN || e.type == SDL_EVENT_TEXT_INPUT;
+        if (d->layer && !(flying && typing)) d->layer->event(&e);
         if (e.type == SDL_EVENT_QUIT) c.close = true;
         if (e.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED && e.window.windowID == SDL_GetWindowID(d->window)) c.close = true;
         if (!ui_mouse) {
@@ -57,7 +63,7 @@ Controls Video::controls() {
             menu_stick = now;
         }
         if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && e.gbutton.button == SDL_GAMEPAD_BUTTON_WEST) c.player[1].action = true;
-        if (e.type != SDL_EVENT_KEY_DOWN || e.key.repeat || ui_keys) continue;
+        if (e.type != SDL_EVENT_KEY_DOWN || e.key.repeat || (ui_keys && !flying)) continue;
         const bool ctrl = (e.key.mod & SDL_KMOD_CTRL) != 0;
         if (e.key.key == SDLK_TAB) c.edit_toggle = true;
         if (e.key.key == SDLK_DELETE) c.erase = true;
@@ -85,6 +91,7 @@ Controls Video::controls() {
             default: break;
         }
     }
+    if (drop && d->layer) d->layer->drop_keyboard();
     if (d->window) {  // mouse in window pixels (the same as window_size)
         float mx = 0, my = 0;
         const SDL_MouseButtonFlags buttons = SDL_GetMouseState(&mx, &my);
@@ -117,5 +124,7 @@ Controls Video::controls() {
     }
     c.turn_left = t[SDL_SCANCODE_Q], c.turn_right = t[SDL_SCANCODE_E];
     c.fast = t[SDL_SCANCODE_LSHIFT] || t[SDL_SCANCODE_RSHIFT];
+    if (ui_keys && !flying)  // typing in a field: the letters are the field's, the camera stays put
+        j1 = PlayerInput{}, c.turn_left = c.turn_right = false, j2.forward = j2.backward = j2.left = j2.right = false;
     return c;
 }

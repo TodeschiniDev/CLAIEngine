@@ -104,6 +104,7 @@ public:
     virtual void event(const void* sdl_event) = 0;
     virtual bool wants_mouse() const = 0;
     virtual bool wants_keyboard() const = 0;
+    virtual void drop_keyboard() {}  // a click on the world: the field being typed in lets go of the keys
     virtual void draw(void* command_buffer, void* target) = 0;
 };
 
