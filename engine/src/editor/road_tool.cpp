@@ -68,6 +68,20 @@ struct RoadLines {
 
 }  // namespace
 
+// The right button let go without the view moving (no mouse travel, no WASD/Q/E): a click.
+bool Editor::right_click(const Controls& c) {
+    if (c.mouse_right) {
+        const PlayerInput& k = c.player[0];
+        if (!right_held) right_travel = 0;
+        right_held = true;
+        right_travel += std::fabs(c.mouse_dx) + std::fabs(c.mouse_dy) + (k.forward || k.backward || k.left || k.right || c.turn_left || c.turn_right ? 100 : 0);
+        return false;
+    }
+    const bool click = right_held && right_travel < 4;
+    right_held = false;
+    return click;
+}
+
 // With the first point chosen (of an open road with more points), new points go before it.
 bool Editor::at_start(const Road* r) const { return r && !r->closed && r->points.size() >= 2 && road_point == 0; }
 
@@ -117,6 +131,16 @@ void Editor::road_input(const World& w, const Controls& c, const View& view, int
         for (const Road& each : edits.roads())
             for (size_t i = 0; i < each.points.size(); i++) consider(each.points[i].x, each.points[i].z, 1, each.name, int(i));
         if (road_hover && best >= PICK) road_hover = 0, road_near = true;
+    }
+    if (right_click(c) && !away) {  // right click: the point under the mouse goes; with Shift, its whole road
+        std::string under = road_hover == 1 ? hover_road : "";
+        for (const Road& each : edits.roads()) {
+            double d = 0;
+            if (under.empty() && c.fast && road_hit && each.points.size() >= 2 && (road_piece_near(each, road_at[0], road_at[2], d), d <= each.width / 2)) under = each.name;
+        }
+        if (c.fast && !under.empty()) out.push_back("road_delete " + under);
+        else if (road_hover == 1) out.push_back("road_erase " + hover_road + " " + std::to_string(hover_point));
+        else message = c.fast ? "Shift + clique direito em cima de uma estrada a apaga" : "clique direito em cima de um ponto o apaga";
     }
     // Where the next point would land (snapped: road_snap.cpp), joined to the last point (or the first).
     float place[3] = {road_at[0], road_at[1], road_at[2]};

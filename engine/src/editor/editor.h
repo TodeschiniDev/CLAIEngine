@@ -94,6 +94,9 @@ private:
     bool road_near = false;  // the mouse is just beside a point or handle: a click does nothing
     float road_at[3] = {0, 0, 0};
     bool road_hit = false;
+    float right_travel = 0;  // the right button looks around when dragged; a click without moving deletes
+    bool right_held = false;
+    bool right_click(const Controls& c);
     void road_input(const World& w, const Controls& c, const View& view, int width, int height, std::vector<std::string>& out);
     bool at_start(const Road* r) const;
     // Where a new or dragged point lands (road_snap.cpp): 'anchor' is the point it joins (-1 none), 'back' the

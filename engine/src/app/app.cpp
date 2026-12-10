@@ -244,6 +244,8 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
             }
             if (line == "screen") return menus.describe(j->world.strings);
             if (line == "edit focus") return editor.frame_selected = true, std::string("camera vai ao objeto escolhido (F)");
+            if (line.rfind("edit look ", 0) == 0)  // edit look <graus>: tilts the editor's camera (90 = from above)
+                return view.tilt = std::clamp(float(std::atof(line.c_str() + 10)) * 0.0174533f, -1.45f, 1.45f), std::string("camera inclinada");
             if (line == "edit on" || line == "edit off")  // the same as Tab
                 return editor.on == (line == "edit on") ? std::string("ja estava assim") : toggle_editor();
             if (line.rfind("edit ", 0) == 0) return edit(line.substr(5));  // edit <command of the editor>

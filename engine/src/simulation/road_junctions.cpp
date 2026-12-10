@@ -102,18 +102,24 @@ void shape_junction(RoadJunction& j, const std::vector<RoadShape>& shapes) {
         if (shapes[r].half > widest) widest = shapes[r].half, j.kind = shapes[r].kind;
     j.reach = widest + ROAD_CORNER;
     struct Arm {
-        double angle, ux, uz, half;
+        double angle, ux, uz, half, px, pz;  // outward along the road at its end cap, which is at px, pz
+        size_t road;
+        long at, sign;  // the cap's sample and which way the road leaves
     };
     std::vector<Arm> arms;
+    auto sample = [&](const RoadShape& s, long i) {  // a loop goes around; an open road stops at its ends
+        const long last = long(s.x.size()) - 1;
+        return size_t(s.closed ? ((i % last) + last) % last : std::clamp(i, 0L, last));
+    };
     for (auto [r, k] : j.on) {  // each road leaves the junction one way or both
         const RoadShape& s = shapes[r];
-        const long step = long(std::ceil(j.reach)) + 1, last = long(s.x.size()) - 1;
+        const long step = long(std::ceil(j.reach));
         for (long sign = -1; sign <= 1; sign += 2) {
-            long far = long(k) + sign * step;
-            far = s.closed ? ((far % last) + last) % last : std::clamp(far, 0L, last);  // a loop goes around
-            const double dx = s.x[size_t(far)] - j.x, dz = s.z[size_t(far)] - j.z, len = std::hypot(dx, dz);
-            if (len < j.reach * 0.5) continue;  // the road ends here
-            arms.push_back({std::atan2(dz, dx), dx / len, dz / len, s.half});
+            const size_t far = sample(s, long(k) + sign * step), back = sample(s, long(k) + sign * (step - 1));
+            if (std::hypot(s.x[far] - j.x, s.z[far] - j.z) < j.reach * 0.5) continue;  // the road ends here
+            const double dx = s.x[far] - s.x[back], dz = s.z[far] - s.z[back], len = std::hypot(dx, dz);
+            if (len < 1e-9) continue;
+            arms.push_back({std::atan2(s.z[far] - j.z, s.x[far] - j.x), dx / len, dz / len, s.half, s.x[far], s.z[far], r, long(k) + sign * step, sign});
         }
     }
     std::sort(arms.begin(), arms.end(), [](const Arm& a, const Arm& b) { return a.angle < b.angle; });
@@ -121,10 +127,19 @@ void shape_junction(RoadJunction& j, const std::vector<RoadShape>& shapes) {
     if (arms.size() < 2) return;
     for (size_t i = 0; i < arms.size(); i++) {
         const Arm &a = arms[i], &b = arms[(i + 1) % arms.size()];
-        const double rx = j.x + a.ux * j.reach + a.uz * a.half, rz = j.z + a.uz * j.reach - a.ux * a.half;  // right edge end
-        const double lx = j.x + a.ux * j.reach - a.uz * a.half, lz = j.z + a.uz * j.reach + a.ux * a.half;  // left
-        const double nx = j.x + b.ux * j.reach + b.uz * b.half, nz = j.z + b.uz * j.reach - b.ux * b.half;  // next right
+        const double rx = a.px + a.uz * a.half, rz = a.pz - a.ux * a.half;  // right edge end (the cap is square to the road)
+        const double lx = a.px - a.uz * a.half, lz = a.pz + a.ux * a.half;  // left
+        const double nx = b.px + b.uz * b.half, nz = b.pz - b.ux * b.half;  // next right
         j.outline.insert(j.outline.end(), {rx, rz, lx, lz});
+        if (a.road == b.road && a.sign == -b.sign) {  // both ways of one road side by side: its own edge (a curve stays a curve)
+            const RoadShape& s = shapes[a.road];
+            for (long q = a.at - a.sign; q != b.at; q -= a.sign) {
+                const size_t m = sample(s, q), m0 = sample(s, q - 1), m1 = sample(s, q + 1);
+                const double tx = s.x[m1] - s.x[m0], tz = s.z[m1] - s.z[m0], tl = std::hypot(tx, tz);
+                if (tl > 1e-9) j.outline.insert(j.outline.end(), {s.x[m] - a.sign * tz / tl * s.half, s.z[m] + a.sign * tx / tl * s.half});
+            }
+            continue;
+        }
         // The corner: from this left edge to the next right edge, rounded toward where the two edges meet.
         const double den = a.ux * b.uz - a.uz * b.ux;
         double cx = (lx + nx) / 2, cz = (lz + nz) / 2;

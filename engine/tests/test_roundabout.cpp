@@ -70,15 +70,24 @@ void tests_roundabout() {
         check(e.road == "road_005" && e.edits.roads().size() == 5, "anel " + e.road + ", estradas " + std::to_string(e.edits.roads().size()));
         const RoadNetwork& n = *j.world.terrain.roads;
         check(n.junctions.size() == 4, "encontros no anel: " + std::to_string(n.junctions.size()));
-        for (const RoadJunction& k : n.junctions) check(std::fabs(std::hypot(k.x, k.z) - 16) < 1.5, "encontro fora do anel");
+        for (const RoadJunction& k : n.junctions) {
+            check(std::fabs(std::hypot(k.x, k.z) - 16) < 1.5, "encontro fora do anel");
+            double inner = 1e9;  // the asphalt of a junction follows the ring's curve: nothing pokes into the island
+            for (size_t i = 0; i + 1 < k.outline.size(); i += 2) inner = std::min(inner, std::hypot(k.outline[i], k.outline[i + 1]));
+            check(inner > 16 - 4 - 0.15, "encontro entra na ilha do balao: " + num(inner));
+        }
         const RoadGraph g = road_graph(n);
         std::vector<size_t> way = road_route(g, road_nearest_node(g, -60, 0), road_nearest_node(g, 60, 0));
         check(way.size() >= 3, "de ponta a ponta pelo anel");
-        e.run("undo", j.world);
+        e.run("road_ring road_005 24", j.world);  // bigger: the ring and the arm ends move out together
+        double cx = 0, cz = 0;
+        check(std::fabs(roundabout_radius(*e.edits.road("road_005"), cx, cz) - 24) < 1e-6, "raio novo");
+        check(std::fabs(e.edits.road("road_001")->points.back().x + 24) < 1e-6 && j.world.terrain.roads->junctions.size() == 4, "braco acompanha");
+        e.run("undo", j.world), e.run("undo", j.world);
         check(e.edits.roads().size() == before && e.edits.road("road_001")->points.size() == 2, "desfazer volta as estradas");
     });
 
-    test("Shift+Delete apaga a estrada escolhida inteira (Delete tira so o ponto)", [] {
+    test("Shift+Delete apaga a estrada escolhida inteira (Delete tira so o ponto); clique direito sem arrastar apaga o ponto", [] {
         Game j;
         j.scripts.run_text("terrain { seed = 5, size = 1024, chunk = 64, height = 10, load_radius = 120 }", "level.lua", j.world);
         j.world.loading = false;
@@ -95,5 +104,17 @@ void tests_roundabout() {
         c.fast = true;
         out = e.input(j.world, v, c, 0.01f, 640, 400);
         check(out.size() == 1 && out[0] == "road_delete road_001", out.empty() ? "nada" : out[0]);
+        Controls press, let_go;  // right click on a point (no drag): that point goes; with Shift, the road
+        v.target[1] = float(terrain_height(j.world.terrain, 30, 0)), v.target[0] = 30, v.distance = 40;
+        const float p[3] = {30, v.target[1] + 0.3f, 0};
+        v.to_screen(p, 640, 400, press.mouse_x, press.mouse_y);
+        let_go.mouse_x = press.mouse_x, let_go.mouse_y = press.mouse_y, press.mouse_right = true;
+        e.input(j.world, v, press, 0.01f, 640, 400);
+        out = e.input(j.world, v, let_go, 0.01f, 640, 400);
+        check(out.size() == 1 && out[0] == "road_erase road_001 1", out.empty() ? "clique direito: nada" : out[0]);
+        press.mouse_dx = 30;  // dragged: it only looked around
+        e.input(j.world, v, press, 0.01f, 640, 400);
+        out = e.input(j.world, v, let_go, 0.01f, 640, 400);
+        check(out.empty(), "arrastar com o direito nao apaga");
     });
 }

@@ -17,6 +17,10 @@ void gizmo_draw(const Editor& e, int width, int height);
 void next_if_fits(float width);
 float button_width(const char* label);
 float radio_width(const char* label);
+// A slider's label: to its right when both fit, else on its own line above (wrapping) with the slider full
+// width. Returns the label to give the slider. And grey text that wraps instead of running past the edge.
+std::string fit_label(const char* label);
+void note(const char* text);
 
 // The brush's and the road tool's settings (editor_ui_tools.cpp).
 void terrain_panel(Editor& e);

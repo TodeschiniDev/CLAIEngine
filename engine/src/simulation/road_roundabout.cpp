@@ -1,4 +1,5 @@
 #include "road_roundabout.h"
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 
@@ -64,6 +65,35 @@ std::vector<std::vector<RoadPoint>> outside_parts(const Road& r, double cx, doub
 }
 
 }  // namespace
+
+double roundabout_radius(const Road& ring, double& x, double& z) {
+    if (!ring.closed || ring.points.size() < 3) return 0;
+    x = z = 0;
+    for (const RoadPoint& p : ring.points) x += p.x / double(ring.points.size()), z += p.z / double(ring.points.size());
+    double low = 1e30, high = 0;
+    for (const RoadPoint& p : ring.points) low = std::min(low, std::hypot(p.x - x, p.z - z)), high = std::max(high, std::hypot(p.x - x, p.z - z));
+    return high - low < 0.02 * high ? (low + high) / 2 : 0;
+}
+
+bool resize_roundabout(std::vector<Road>& roads, const std::string& ring, double radius) {
+    double x = 0, z = 0, old = 0;
+    for (const Road& r : roads)
+        if (r.name == ring) old = roundabout_radius(r, x, z);
+    if (old <= 0 || radius <= 0) return false;
+    auto move = [&](RoadPoint& p) {
+        const double d = std::hypot(p.x - x, p.z - z);
+        if (d > 1e-9) p.x = x + (p.x - x) * radius / d, p.z = z + (p.z - z) * radius / d;
+    };
+    for (Road& r : roads) {
+        if (r.name == ring) {
+            for (RoadPoint& p : r.points) move(p);
+        } else if (!r.closed && !r.points.empty()) {
+            for (RoadPoint* p : {&r.points.front(), &r.points.back()})
+                if (std::fabs(std::hypot(p->x - x, p->z - z) - old) < 0.6) move(*p);
+        }
+    }
+    return true;
+}
 
 bool make_roundabout(std::vector<Road>& roads, double x, double z, double radius, int& next, std::string& ring) {
     std::vector<Road> out;

@@ -31,13 +31,13 @@ void selected_panel(Editor& e, std::vector<std::string>& commands) {
         object_draft = {p->name, {float(p->x), float(p->y), float(p->z), float(p->yaw), float(p->box[0]),
                                   float(p->box[1]), float(p->box[2])}};
     float* v = object_draft.v;
-    ImGui::Text("%s (%s)", p->name.c_str(), p->archetype.c_str());
-    ImGui::DragFloat3("posição x y z", v, 0.05f, 0, 0, "%.2f");
+    ImGui::TextWrapped("%s (%s)", p->name.c_str(), p->archetype.c_str());
+    ImGui::DragFloat3(fit_label("posição x y z").c_str(), v, 0.05f, 0, 0, "%.2f");
     if (ImGui::IsItemDeactivatedAfterEdit())
         commands.push_back("move " + p->name + " " + fixed(v[0]) + " " + fixed(v[1]) + " " + fixed(v[2]));
-    ImGui::SliderFloat("giro (graus)", &v[3], -180, 180, "%.0f");
+    ImGui::SliderFloat(fit_label("giro (graus)").c_str(), &v[3], -180, 180, "%.0f");
     if (ImGui::IsItemDeactivatedAfterEdit()) commands.push_back("turn " + p->name + " " + fixed(v[3]));
-    ImGui::DragFloat3("caixa (metades)", &v[4], 0.02f, 0.05f, 100, "%.2f");
+    ImGui::DragFloat3(fit_label("caixa (metades)").c_str(), &v[4], 0.02f, 0.05f, 100, "%.2f");
     if (ImGui::IsItemDeactivatedAfterEdit())
         commands.push_back("resize " + p->name + " " + fixed(v[4]) + " " + fixed(v[5]) + " " + fixed(v[6]));
     if (ImGui::Button(ICON_COPY " Duplicar")) commands.push_back("copy " + p->name);
@@ -60,7 +60,7 @@ void archetype_panel(World& w, std::vector<std::string>& commands) {
             for (int i = 0; i < f.count; i++) v[i] = mine ? archetype_draft.v[i] : float(now[size_t(i)]);
             const float speed = std::string(f.name).find("turn") != std::string::npos ? 0.5f : 0.005f;
             ImGui::PushID(key.c_str());
-            const bool changed = ImGui::DragScalarN(f.name, ImGuiDataType_Float, v, f.count, speed, nullptr, nullptr, "%.3f");
+            const bool changed = ImGui::DragScalarN(fit_label(f.name).c_str(), ImGuiDataType_Float, v, f.count, speed, nullptr, nullptr, "%.3f");
             if (changed) {  // see it now (the command, with undo, goes when the mouse lets go)
                 archetype_draft.key = key;
                 std::copy(v, v + f.count, archetype_draft.v);
@@ -85,7 +85,7 @@ const char* const TOOL_TIPS[] = {
     "Clique numa peça: escolhe. Setas: movem (vermelha x, verde altura, azul z); anel: gira. Arrastar a peça: move no chão. Q/E: gira. PageUp/PageDown: andar. F: vai até ela. Ctrl+D: copia ao lado. Delete: apaga.",
     "Clique no chão: põe a peça escolhida em Peças. Clique numa peça: escolhe ela (como em Escolher).",
     "Segure o botão esquerdo no chão: pinta o terreno. Tipo, raio e força em Propriedades. Ctrl+Z desfaz a pincelada.",
-    "Clique no chão: põe ponto no fim da estrada escolhida (no começo, se o primeiro ponto estiver escolhido; no meio, se clicar sobre ela). Esc: nenhuma escolhida, o clique começa outra. O ponto gruda em pontos, no meio de outra estrada e em ângulos de 15°; Alt: sem encaixe. Arrastar ponto: move. Bolinhas rosa: curva (a prévia azul mostra antes de soltar). Quase num ponto, o clique não faz nada. Delete: tira o ponto; Shift+Delete: apaga a estrada. Balão: no painel, escolha o tamanho e clique num cruzamento."};
+    "Clique no chão: põe ponto no fim da estrada escolhida (no começo, se o primeiro ponto estiver escolhido; no meio, se clicar sobre ela). Esc: nenhuma escolhida, o clique começa outra. O ponto gruda em pontos, no meio de outra estrada e em ângulos de 15°; Alt: sem encaixe. Arrastar ponto: move. Bolinhas rosa: curva (a prévia azul mostra antes de soltar). Quase num ponto, o clique não faz nada. Delete ou clique direito: tira o ponto; Shift+Delete ou Shift+clique direito: apaga a estrada. Balão: no painel, escolha o tamanho e clique num cruzamento."};
 
 Tool tool_of(const Editor& e) {
     return e.road_tool ? Tool::road : e.brush != Editor::none ? Tool::brush : e.click_places ? Tool::place : Tool::pick;
@@ -140,7 +140,7 @@ void help(const Editor& e) {
     ImGui::TextColored({1, 0.78f, 0.15f, 1}, "%s %s:", TOOL_ICONS[int(tool_of(e))], TOOL_NAMES[int(tool_of(e))]);
     ImGui::SameLine();
     ImGui::TextWrapped("%s", TOOL_TIPS[int(tool_of(e))]);
-    ImGui::TextDisabled("Câmera: botão direito + mouse olha; WASD anda; botão direito + Q/E desce/sobe; Shift rápido; roda aproxima.");
+    note("Câmera: botão direito + mouse olha; WASD anda; botão direito + Q/E desce/sobe; Shift rápido; roda aproxima.");
     if (!e.message.empty()) ImGui::TextWrapped("> %s", e.message.c_str());
 }
 
@@ -165,7 +165,7 @@ void editor_ui(Editor& e, World& w, Thumbnails& thumbs, std::vector<std::string>
     }
     if (shown[2]) ImGui::End();
     if (shown[3] && ImGui::Begin(PANEL_NAMES[3], &shown[3])) {
-        ImGui::TextDisabled("Só a aparência; vale na hora.");
+        note("Só a aparência; vale na hora.");
         archetype_panel(w, commands);
     }
     if (shown[3]) ImGui::End();

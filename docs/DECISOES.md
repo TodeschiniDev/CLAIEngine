@@ -3,7 +3,7 @@
 Uma linha por decisão, com o custo de voltar atrás; detalhes em `docs/decisoes/<assunto>.md` (ler só o do assunto em pauta).
 
 ## Fundação — `decisoes/fundacao.md`
-- Engine para o Claude criar jogos em texto; desde 07/12/2026 especializada em ação em terceira pessoa em mundo aberto, assets do dono; núcleo genérico e camada especializada; um repositório por jogo. Médio.
+- Engine para o Claude criar jogos em texto; especializada em ação em terceira pessoa em mundo aberto, assets do dono; núcleo genérico e camada especializada; um repositório por jogo. Médio.
 - C++ no núcleo; Lua 5.4 trancado na lógica; sem linguagem própria; vocabulário de conteúdo dentro do Lua. Alto.
 - PC/Steam (Windows, Linux, Steam Deck; Proton como plano B no Deck); consoles descartados; Steam Deck é a máquina de referência. Médio.
 - Um jogador; multijogador adiado (09/12/2026); simulação separada da imagem, estado copiável. Alto.
@@ -42,7 +42,7 @@ Uma linha por decisão, com o custo de voltar atrás; detalhes em `docs/decisoes
 ## Apresentação — `decisoes/apresentacao.md`
 - Animação, som e interface só leem o mundo; ação do jogador vira entrada na fila; simulação nunca lê ossos. Alto.
 - Som: miniaudio (teste sem caixa de som, perguntas em texto). Médio.
-- Interface: vocabulário Lua + Clay (layout, no marco 4); texto por stb_truetype (troca do SDL_ttf, 12/11/2026); `panel{}` já no código; tradução por chave. Médio.
+- Interface: vocabulário Lua + Clay (layout, no marco 4); texto por stb_truetype; `panel{}` já no código; tradução por chave. Médio.
 - Som no código: receitas geradas (`sound{}`), `game.sound`, teste por números. Médio.
 
 ## Animação — `decisoes/animacao.md`
@@ -66,7 +66,7 @@ Uma linha por decisão, com o custo de voltar atrás; detalhes em `docs/decisoes
 
 ## Editor — `decisoes/editor.md`
 - Dentro da janela do jogo (Tab), só no PC de desenvolvimento; escreve `game/placed.lua`; tudo é comando de texto, com desfazer. Baixo.
-- Relevo: regras + pincel; estradas (`estradas.md`, `estradas-encontros.md`); prédio como marca a fazer. Médio.
+- Relevo: regras + pincel; estradas (`estradas.md`, `estradas-encontros.md`); água (`agua.md`); prédio como marca a fazer. Médio.
 - Interface (`editor-interface.md`): layout livre salvo por pessoa; atalhos do Unity. Baixo.
 
 ## Fatia jogável 1 — `decisoes/fatia-1.md`

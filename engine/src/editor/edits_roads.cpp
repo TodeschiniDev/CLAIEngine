@@ -19,6 +19,10 @@ EditResult Edits::road_command(const std::string& verb, std::istringstream& in) 
         int next = top + 1;
         if (!make_roundabout(doc.roads, v[0], v[1], v[2], next, r.road)) return fail("nenhuma estrada passa ali: o balão vai num cruzamento");
         r.road_point = 0;
+    } else if (verb == "road_ring") {  // a balão's new radius: the ring and the ends touching it move
+        if (!(in >> name) || !numbers(in, 1, v) || v[0] < 6) return fail("road_ring <anel> <raio, 6 ou mais>");
+        if (!resize_roundabout(doc.roads, name, v[0])) return fail("'" + name + "' nao e o anel de um balao");
+        r.road = name, r.road_point = 0;
     } else if (verb == "road_new") {
         Road road;
         if (!(in >> road.kind) || !numbers(in, 3, v) || v[0] <= 0)
@@ -63,7 +67,7 @@ EditResult Edits::road_command(const std::string& verb, std::istringstream& in) 
                    (kind == "street" || kind == "highway" || kind == "dirt")) {
             road.kind = kind, road.width = v[0];
         } else {
-            return fail("estrada: road_new, road_add [start], road_insert <antes de> x z, road_move, road_handle, road_erase, road_delete, road_set, road_close on|off, road_roundabout x z raio (numeros ou ponto errados)");
+            return fail("estrada: road_new, road_add [start], road_insert <antes de> x z, road_move, road_handle, road_erase, road_delete, road_set, road_close on|off, road_roundabout x z raio, road_ring anel raio (numeros ou ponto errados)");
         }
     }
     r.roads = true;

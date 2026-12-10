@@ -118,8 +118,10 @@ void tests_junctions() {
         Game j;
         Editor e;
         const RoadNetwork& t = two_roads(j, e, -60, -7);
-        check(t.junctions.size() == 1 && t.junctions[0].outline.size() == 3 * 7 * 2 && std::fabs(t.junctions[0].z) < 0.5,
-              std::to_string(t.junctions.size()) + " encontros");
+        check(t.junctions.size() == 1 && std::fabs(t.junctions[0].z) < 0.5, std::to_string(t.junctions.size()) + " encontros");
+        double top = -1e9;  // the side with no arm follows the road's own edge (z = +4), no corner sticking out
+        for (size_t i = 1; i < t.junctions[0].outline.size(); i += 2) top = std::max(top, t.junctions[0].outline[i]);
+        check(std::fabs(top - 4) < 0.05, "lado sem braco na borda da estrada: " + num(top));
         check(std::fabs(t.roads[1].z.back()) < 1e-9, "a ponta chega ao meio do encontro");
         Game k;
         Editor f;
