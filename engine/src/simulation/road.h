@@ -32,17 +32,30 @@ struct RoadShape {
     double half = 4;                    // half the width
     std::vector<double> x, z, y;        // the middle line
     std::vector<double> box;            // per group of samples: min x, min z, max x, max z (with the reach)
+    std::vector<uint8_t> cut;           // 1 = inside a junction (its own asphalt covers the road there)
+};
+
+// Where roads meet (they cross, or one ends on another): found by itself, no file. Flat at one height, its
+// own asphalt with rounded corners; the roads' strips stop at its edge.
+struct RoadJunction {
+    double x = 0, z = 0, y = 0;
+    double reach = 0;                            // from the middle to where the roads' strips start
+    std::string kind;                            // of the widest road (its color)
+    std::vector<std::pair<size_t, size_t>> on;   // (road in the network, its sample at the junction)
+    std::vector<double> outline;                 // x, z around the asphalt, counterclockwise
 };
 
 struct RoadNetwork {
     uint64_t version = 0;
     std::vector<RoadShape> roads;
+    std::vector<RoadJunction> junctions;
 };
 
 constexpr double ROAD_SHOULDER = 1.0;  // flat beside the road (meters)
 constexpr double ROAD_BANK = 12;       // longest bank down to the natural ground
 constexpr double ROAD_CLIMB = 0.08;    // most climb along the road (8%)
 constexpr int ROAD_GROUP = 16;         // samples per box
+constexpr double ROAD_CORNER = 3;      // radius of a junction's corners (meters)
 
 // Handle of point i as the curve uses it (the dragged one, or the automatic one).
 void road_handle(const Road& r, size_t i, double& hx, double& hz);

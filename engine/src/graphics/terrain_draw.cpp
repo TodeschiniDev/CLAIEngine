@@ -53,9 +53,26 @@ Mesh road_mesh_from(const RoadShape& r) {
         }
     }
     for (uint32_t k = 0; k + 1 < uint32_t(n); k++) {
+        if (k < r.cut.size() && r.cut[k] && r.cut[k + 1]) continue;  // inside a junction: its asphalt is there
         const uint32_t a = 2 * k, b = a + 1, c = a + 2, d = a + 3;
         m.indices.insert(m.indices.end(), {a, c, b, b, c, d});
     }
+    return m;
+}
+
+Mesh junction_mesh_from(const RoadJunction& j) {
+    const float* tone = j.kind == "highway" ? ROAD_HIGHWAY : j.kind == "dirt" ? ROAD_DIRT : ROAD_STREET;
+    Mesh m;
+    const float y = float(j.y + 0.05);  // a centimeter over the roads' strips that reach into it
+    auto vertex = [&](double x, double z) {
+        Vertex v{{float(x), y, float(z)}, {0, 1, 0}};
+        for (int c = 0; c < 3; c++) v.color[c] = tone[c];
+        m.vertices.push_back(v);
+    };
+    vertex(j.x, j.z);
+    for (size_t i = 0; i + 1 < j.outline.size(); i += 2) vertex(j.outline[i], j.outline[i + 1]);
+    const uint32_t count = uint32_t(m.vertices.size()) - 1;
+    for (uint32_t i = 0; i < count; i++) m.indices.insert(m.indices.end(), {0, 1 + (i + 1) % count, 1 + i});
     return m;
 }
 
@@ -77,6 +94,9 @@ int TerrainMeshes::sync(Video& video, const World& m, bool wait) {
         if (m.terrain.roads)
             for (const RoadShape& r : m.terrain.roads->roads)
                 if (r.x.size() >= 2) road_mesh.push_back(video.upload(road_mesh_from(r)));
+        if (m.terrain.roads)
+            for (const RoadJunction& j : m.terrain.roads->junctions)
+                if (j.outline.size() >= 6) road_mesh.push_back(video.upload(junction_mesh_from(j)));
         roads_built = v;
     }
     constexpr int UPLOADS_PER_FRAME = 4;

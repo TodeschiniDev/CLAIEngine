@@ -1,4 +1,5 @@
 #include "road.h"
+#include "road_junctions.h"
 #include "terrain.h"
 #include "world.h"
 #include <algorithm>
@@ -71,6 +72,15 @@ double one_road(const RoadShape& s, double x, double z, double ground) {
     return ry + (ground - ry) * smoothstep01((d - inner) / bank);
 }
 
+// A junction is flat at its height out to its reach and the shoulder, then banks down like a road.
+double one_junction(const RoadJunction& j, double x, double z, double ground) {
+    const double d = std::hypot(x - j.x, z - j.z), inner = j.reach + ROAD_SHOULDER;
+    if (d > inner + ROAD_BANK) return ground;
+    if (d <= inner) return j.y;
+    const double bank = std::clamp(std::fabs(ground - j.y) * 1.5, 1.0, ROAD_BANK);
+    return j.y + (ground - j.y) * smoothstep01((d - inner) / bank);
+}
+
 }  // namespace
 
 void road_middle(const Road& r, std::vector<double>& xs, std::vector<double>& zs) {
@@ -92,12 +102,25 @@ void road_handle(const Road& r, size_t i, double& hx, double& hz) {
 std::shared_ptr<const RoadNetwork> build_roads(const TerrainConfig& base, const std::vector<Road>& roads, uint64_t version) {
     auto n = std::make_shared<RoadNetwork>();
     n->version = version;
-    TerrainConfig ground = base;  // the terrain with the roads built so far
+    std::vector<RoadShape> shapes;
     for (const Road& r : roads) {
         if (r.points.size() < 2) continue;
         RoadShape s;
         s.name = r.name, s.kind = r.kind, s.half = r.width / 2;
         middle_line(r, s.x, s.z);
+        shapes.push_back(std::move(s));
+    }
+    n->junctions = find_junctions(shapes);
+    for (RoadJunction& j : n->junctions) {  // its height: the natural ground around it, smoothed
+        shape_junction(j, shapes);
+        double sum = 0;
+        for (int a = -1; a <= 1; a++)
+            for (int b = -1; b <= 1; b++) sum += terrain_height(base, j.x + a * j.reach * 0.7, j.z + b * j.reach * 0.7);
+        j.y = sum / 9;
+    }
+    TerrainConfig ground = base;  // the terrain with the roads built so far (and all the junctions)
+    for (size_t index = 0; index < shapes.size(); index++) {
+        RoadShape& s = shapes[index];
         ground.roads = n;
         const size_t count = s.x.size();
         std::vector<double> natural(count);
@@ -110,8 +133,21 @@ std::shared_ptr<const RoadNetwork> build_roads(const TerrainConfig& base, const 
                 if (j >= 0 && j < long(count)) sum += natural[size_t(j)], m++;
             s.y[k] = sum / m;
         }
-        for (size_t k = 1; k < count; k++) s.y[k] = std::clamp(s.y[k], s.y[k - 1] - ROAD_CLIMB, s.y[k - 1] + ROAD_CLIMB);
-        for (size_t k = count - 1; k-- > 0;) s.y[k] = std::clamp(s.y[k], s.y[k + 1] - ROAD_CLIMB, s.y[k + 1] + ROAD_CLIMB);
+        std::vector<uint8_t> pinned(count, 0);  // at its junctions the road is at the junction's height
+        s.cut.assign(count, 0);
+        for (const RoadJunction& j : n->junctions)
+            for (auto [r, k] : j.on) {
+                if (r != index) continue;
+                for (size_t m = 0; m < count; m++) {
+                    const double d = std::hypot(s.x[m] - j.x, s.z[m] - j.z);
+                    if (d <= j.reach + ROAD_SHOULDER) s.y[m] = j.y, pinned[m] = 1;
+                    if (d < j.reach - 0.5) s.cut[m] = 1;
+                }
+            }
+        for (size_t k = 1; k < count; k++)
+            if (!pinned[k]) s.y[k] = std::clamp(s.y[k], s.y[k - 1] - ROAD_CLIMB, s.y[k - 1] + ROAD_CLIMB);
+        for (size_t k = count - 1; k-- > 0;)
+            if (!pinned[k]) s.y[k] = std::clamp(s.y[k], s.y[k + 1] - ROAD_CLIMB, s.y[k + 1] + ROAD_CLIMB);
         const double reach = s.half + ROAD_SHOULDER + ROAD_BANK;
         for (size_t from = 0; from + 1 < count; from += ROAD_GROUP) {
             double b[4] = {1e30, 1e30, -1e30, -1e30};
@@ -127,6 +163,7 @@ std::shared_ptr<const RoadNetwork> build_roads(const TerrainConfig& base, const 
 double road_ground(const RoadNetwork& n, double x, double z, double natural) {
     double g = natural;
     for (const RoadShape& s : n.roads) g = one_road(s, x, z, g);
+    for (const RoadJunction& j : n.junctions) g = one_junction(j, x, z, g);
     return g;
 }
 
@@ -135,6 +172,8 @@ bool on_road(const RoadNetwork& n, double x, double z) {
         double d, y;
         if (s.x.size() >= 2 && closest(s, x, z, d, y) && d <= s.half + ROAD_SHOULDER) return true;
     }
+    for (const RoadJunction& j : n.junctions)
+        if (std::hypot(x - j.x, z - j.z) <= j.reach + ROAD_SHOULDER) return true;
     return false;
 }
 
@@ -207,7 +246,7 @@ void set_roads(World& w, const std::vector<Road>& roads) {
     base.roads = nullptr;
     std::shared_ptr<const RoadNetwork> next = roads.empty() ? nullptr : build_roads(base, roads, (old ? old->version : 0) + 1);
     w.roads = roads;
-    if (old && next && old->roads.size() == next->roads.size()) {  // the same shapes: nothing to remake
+    if (old && next && old->roads.size() == next->roads.size() && old->junctions.size() == next->junctions.size()) {  // the same shapes: nothing to remake
         bool same = true;
         for (size_t i = 0; i < old->roads.size() && same; i++) {
             const RoadShape &a = old->roads[i], &b = next->roads[i];
