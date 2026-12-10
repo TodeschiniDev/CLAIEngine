@@ -1,5 +1,5 @@
 # REQ-03: mapas de brilho (`_R`) das texturas de rua
-Estado: entregue
+Estado: aceito
 
 Para quê: desde `v0.9.29` a engine usa o mapa de aspereza `_R` (brilho do sol, que muda com o ângulo). As texturas do REQ-01 vieram só com cor e `_N`, então ruas e calçadas ficam sem brilho, enquanto as peças do REQ-02 já brilham. Asfalto e calçada devem ficar quase foscos, com alguma variação: o asfalto mais gasto (onde passam pneus) e as manchas são um pouco mais lisos.
 
@@ -41,3 +41,8 @@ Se a fonte CC0 do REQ-01 (ambientCG, em `inbox/REQ-01/fonte/`) tiver o mapa `Rou
 Vitrine com cor, `_N` e `_R` juntos: sem aviso de mapa faltando. Programa: `tools/textures/req03_roughness.py`.
 
 ## Conferência
+10/12/2026, pela engine: aceito. O "7" do pedido estava errado (eram 6). Conferido:
+- Tamanhos iguais aos das cores. Médias do vermelho: asfaltos 0,80, terra 0,95, concreto 0,80, bloquinhos 0,78, meio-fio 0,76, todas dentro de 0,05.
+- Emendas: a diferença nas bordas é da ordem da diferença entre pixels vizinhos.
+- Vitrine `ruas` com cor, `_N` e `_R` juntos: nenhum aviso. Comparadas com as fotos sem `_R`, não há costura nem pisca, e o brilho é discreto (asfalto ao longe até +53 de 255 num pixel; calçada até +9).
+- Copiados para `assets/roads/` do Fatia1 e do p5. O Fatia1 abre sem erro.
