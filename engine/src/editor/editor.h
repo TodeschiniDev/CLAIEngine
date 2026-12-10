@@ -62,8 +62,8 @@ public:
     std::string place_command(float x, float y, float z) const;
     // Markers over the selected object and where a dragged one will land.
     void markers(const World& w, int cube_mesh, std::vector<DrawItem>& scene) const;
-    // Arrows and ring over the selected object (gizmo.cpp), as lines in window pixels, drawn by the panels on
-    // top of everything: drag an arrow to move along x (red), y (green) or z (blue); the ring to turn.
+    // Arrows and ring over the selected object (gizmo.cpp), and the road tool's points and handles, as lines in
+    // window pixels drawn by the panels on top of everything.
     struct Line {
         float x0, y0, x1, y1;
         uint32_t color;  // 0xAABBGGRR
@@ -78,12 +78,14 @@ private:
     float paint_level = 0, paint_wait = 0;
     // The brush's part of input (brush.cpp): the stroke under the mouse ray.
     void brush_input(const World& w, const Controls& c, float dt, const float from[3], const float dir[3], std::vector<std::string>& out);
-    // The road tool's part of input and markers (road_tool.cpp).
-    int road_drag = 0;  // 0 nothing, 1 a point, 2 its handle
+    // The road tool's part of input (road_tool.cpp): its points and handles go into gizmo_lines.
+    int road_drag = 0, road_hover = 0;  // 0 nothing, 1 a point, 2 / 3 the out / in handle of the chosen point
+    std::string hover_road;
+    int hover_point = -1;
+    bool road_near = false;  // the mouse is just beside a point or handle: a click does nothing
     float road_at[3] = {0, 0, 0};
     bool road_hit = false;
-    void road_input(const World& w, const Controls& c, const float from[3], const float dir[3], float eye_distance, std::vector<std::string>& out);
-    void road_markers(const World& w, int cube_mesh, std::vector<DrawItem>& scene) const;
+    void road_input(const World& w, const Controls& c, const View& view, int width, int height, std::vector<std::string>& out);
     float drag_at[3] = {0, 0, 0}, press_x = 0, press_y = 0;
     // The gizmo (gizmo.cpp): 0 none, 1-3 arrow x/y/z, 4 ring. Returns true when the press was on it.
     int gizmo_hover = 0, gizmo_drag = 0;

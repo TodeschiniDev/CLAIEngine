@@ -19,9 +19,42 @@ void prepare(Game& j, const std::string& folder = "") {
     update_terrain(j.world, true);
 }
 
+// Mouse at the screen point of ground (x, z); button 0 up, 1 pressed now, 2 held, 3 let go; the commands.
+std::vector<std::string> mouse(Editor& e, Game& j, View& v, double x, double z, int press, float shift = 0) {
+    const float p[3] = {float(x), float(terrain_height(j.world.terrain, x, z)) + 0.3f, float(z)};
+    Controls c;
+    v.to_screen(p, 640, 400, c.mouse_x, c.mouse_y);
+    c.mouse_x += shift;
+    c.mouse_left = press == 1 || press == 2, c.mouse_left_down = press == 1, c.mouse_left_up = press == 3;
+    return e.input(j.world, v, c, 0.01f, 640, 400);
+}
+
 }  // namespace
 
 void tests_roads() {
+    test("estrada: alca pega pelos pixels, quase na alca nao cria ponto, previa azul ao arrastar", [] {
+        Game j;
+        prepare(j);
+        Editor e;
+        e.toggle(j.world);
+        e.run("road_new street 8 0 0", j.world), e.run("road_add road_001 30 0", j.world);
+        e.road_tool = true;  // chosen: point 1 at (30, 0); its automatic handle reaches (40, 0)
+        View v;
+        v.target[0] = 30, v.target[1] = float(terrain_height(j.world.terrain, 30, 0)), v.target[2] = 0, v.distance = 40;
+        mouse(e, j, v, 40, 0, 0, 18);
+        check(mouse(e, j, v, 40, 0, 1, 18).empty() && !e.message.empty(), "clique ao lado: nada");
+        mouse(e, j, v, 40, 0, 3, 18);
+        mouse(e, j, v, 40, 0, 0);
+        mouse(e, j, v, 40, 0, 1);
+        mouse(e, j, v, 40, 8, 2);
+        size_t blue = 0;
+        for (const Editor::Line& l : e.gizmo_lines) blue += (l.color & 0xffffff) == 0xffdc3c;
+        check(blue > 10, "previa: " + std::to_string(blue) + " linhas");
+        const std::vector<std::string> out = mouse(e, j, v, 40, 8, 3);
+        check(out.size() == 1 && out[0].rfind("road_handle road_001 1 ", 0) == 0, out.empty() ? "nada" : out[0]);
+        mouse(e, j, v, 10, 15, 0);
+        check(mouse(e, j, v, 10, 15, 1).at(0).rfind("road_add road_001 ", 0) == 0, "longe: ponto novo");
+    });
     test("estrada: passa pelos pontos, plana de lado, sobe no maximo 8%, chao segue a pista", [] {
         Game j;
         prepare(j);

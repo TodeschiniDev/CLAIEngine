@@ -92,6 +92,7 @@ Controls Video::controls() {
         c.mouse_x = mx * density, c.mouse_y = my * density;
         c.mouse_left = !ui_mouse && (buttons & SDL_BUTTON_LMASK);
         c.mouse_right = !ui_mouse && (buttons & SDL_BUTTON_RMASK);
+        c.mouse_away = ui_mouse || SDL_GetMouseFocus() != d->window;
     }
     const bool* t = SDL_GetKeyboardState(nullptr);
     PlayerInput& j1 = c.player[0];

@@ -117,9 +117,9 @@ std::vector<std::string> Editor::input(const World& w, View& view, const Control
     if (c.grid_toggle) grid = !grid, message = grid ? "grade ligada (G desliga)" : "grade desligada (G liga)";
     view.ray(c.mouse_x, c.mouse_y, width, height, from, dir);
     brush_input(w, c, dt, from, dir, out);
-    road_input(w, c, from, dir, view.distance, out);
     picture_width = width, picture_height = height;
     const bool on_gizmo = gizmo_input(view, c, width, height, out);
+    road_input(w, c, view, width, height, out);
     if (brush == none && !road_tool && c.mouse_left_down && !on_gizmo) {  // a brush or the road tool: the left button is theirs
         selected = pick(w, from, dir);
         dragging = !selected.empty(), drag_hit = false;
@@ -159,6 +159,12 @@ std::vector<std::string> Editor::input(const World& w, View& view, const Control
 
 EditResult Editor::run(const std::string& command, World& w) {
     if (!loaded) edits.load(w), loaded = true;
+    if (command == "tool road" || command == "tool pick") {  // the tool, by conversation (the panel has buttons)
+        road_tool = command == "tool road", brush = none, click_places = false;
+        EditResult t;
+        t.ok = true, t.message = road_tool ? "ferramenta: estrada" : "ferramenta: escolher";
+        return message = t.message, t;
+    }
     EditResult r = edits.run(command);
     message = r.message;
     if (r.ok && !r.archetype.empty()) {
@@ -238,7 +244,6 @@ void collision_lines(const World& w, const std::string& name, int cube_mesh, std
 
 void Editor::markers(const World& w, int cube_mesh, std::vector<DrawItem>& scene) const {
     if (on) collision_lines(w, selected, cube_mesh, scene);
-    road_markers(w, cube_mesh, scene);
     auto marker = [&](float x, float y, float z, float size, const float color[3]) {
         DrawItem d;
         d.mesh = cube_mesh;

@@ -46,6 +46,8 @@ constexpr int ROAD_GROUP = 16;         // samples per box
 
 // Handle of point i as the curve uses it (the dragged one, or the automatic one).
 void road_handle(const Road& r, size_t i, double& hx, double& hz);
+// The middle line of a road every meter (x, z); empty with fewer than two points.
+void road_middle(const Road& r, std::vector<double>& xs, std::vector<double>& zs);
 // The roads ready for the terrain: each one on the ground as the earlier ones left it. 'base' is the terrain
 // without roads (rules and sculpting). 'version' tells the drawing that something changed.
 std::shared_ptr<const RoadNetwork> build_roads(const TerrainConfig& base, const std::vector<Road>& roads, uint64_t version);

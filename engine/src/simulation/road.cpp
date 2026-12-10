@@ -73,6 +73,11 @@ double one_road(const RoadShape& s, double x, double z, double ground) {
 
 }  // namespace
 
+void road_middle(const Road& r, std::vector<double>& xs, std::vector<double>& zs) {
+    xs.clear(), zs.clear();
+    if (r.points.size() >= 2) middle_line(r, xs, zs);
+}
+
 void road_handle(const Road& r, size_t i, double& hx, double& hz) {
     const RoadPoint& p = r.points[i];
     if (p.manual) {
