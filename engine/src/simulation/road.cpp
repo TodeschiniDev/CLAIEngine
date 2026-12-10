@@ -97,15 +97,26 @@ void road_middle(const Road& r, std::vector<double>& xs, std::vector<double>& zs
     if (r.points.size() >= 2) middle_line(r, xs, zs);
 }
 
-size_t road_piece_near(const Road& r, double x, double z, double& distance) {
+size_t road_piece_near(const Road& r, double x, double z, double& distance, double* near_x, double* near_z) {
     size_t best = 0;
     distance = 1e30;
-    for (size_t i = 0; r.points.size() >= 2 && i < pieces(r); i++)
-        for (int s = 0; s <= 64; s++) {
-            double px, pz;
-            piece_point(r, i, s / 64.0, px, pz);
-            if (const double d = std::hypot(px - x, pz - z); d < distance) distance = d, best = i;
+    for (size_t i = 0; r.points.size() >= 2 && i < pieces(r); i++) {
+        double ax = 0, az = 0;
+        for (int s = 0; s <= 64; s++) {  // the curve in 64 straight steps; the closest point of each step
+            double bx, bz;
+            piece_point(r, i, s / 64.0, bx, bz);
+            if (s) {
+                const double dx = bx - ax, dz = bz - az, len2 = dx * dx + dz * dz;
+                const double t = len2 > 0 ? std::clamp(((x - ax) * dx + (z - az) * dz) / len2, 0.0, 1.0) : 0;
+                const double px = ax + dx * t, pz = az + dz * t;
+                if (const double d = std::hypot(px - x, pz - z); d < distance) {
+                    distance = d, best = i;
+                    if (near_x) *near_x = px, *near_z = pz;
+                }
+            }
+            ax = bx, az = bz;
         }
+    }
     return best;
 }
 

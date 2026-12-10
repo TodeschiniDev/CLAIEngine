@@ -20,11 +20,11 @@ void prepare(Game& j, const std::string& folder = "") {
 }
 
 // Mouse at the screen point of ground (x, z); button 0 up, 1 pressed now, 2 held, 3 let go; the commands.
-std::vector<std::string> mouse(Editor& e, Game& j, View& v, double x, double z, int press, float shift = 0) {
+std::vector<std::string> mouse(Editor& e, Game& j, View& v, double x, double z, int press, float shift = 0, bool alt = false) {
     const float p[3] = {float(x), float(terrain_height(j.world.terrain, x, z)) + 0.3f, float(z)};
     Controls c;
     v.to_screen(p, 640, 400, c.mouse_x, c.mouse_y);
-    c.mouse_x += shift;
+    c.mouse_x += shift, c.free = alt;
     c.mouse_left = press == 1 || press == 2, c.mouse_left_down = press == 1, c.mouse_left_up = press == 3;
     return e.input(j.world, v, c, 0.01f, 640, 400);
 }
@@ -32,6 +32,30 @@ std::vector<std::string> mouse(Editor& e, Game& j, View& v, double x, double z, 
 }  // namespace
 
 void tests_roads() {
+    test("estrada: encaixe em angulo redondo (com guia e numeros), no meio de outra estrada; Alt solta", [] {
+        Game j;
+        prepare(j);
+        Editor e;
+        e.toggle(j.world);
+        e.run("road_new street 8 60 -20", j.world), e.run("road_add road_001 60 20", j.world);
+        e.run("road_new street 8 0 0", j.world), e.run("road_add road_002 30 0", j.world);
+        e.road_tool = true;
+        View v;
+        v.target[0] = 35, v.target[1] = float(terrain_height(j.world.terrain, 35, 0)), v.target[2] = 5, v.distance = 60;
+        const double ax = 30 + 20 * std::cos(1.536), az = 20 * std::sin(1.536);  // 88 degrees from the road
+        mouse(e, j, v, ax, az, 0);
+        bool numbers = false;
+        for (const Editor::Label& t : e.gizmo_labels) numbers = numbers || t.text.find("20 m   curva 90") == 0;
+        check(numbers, e.gizmo_labels.empty() ? "sem numeros" : e.gizmo_labels[0].text);
+        std::vector<std::string> out = mouse(e, j, v, ax, az, 1);
+        check(out.size() == 1 && out[0] == "road_add road_002 30.00 20.00", out.empty() ? "nada" : out[0]);
+        mouse(e, j, v, ax, az, 3), e.run("road_erase road_002 2", j.world);
+        out = mouse(e, j, v, ax, az, 1, 0, true);
+        check(out.size() == 1 && out[0] != "road_add road_002 30.00 20.00", "Alt: sem encaixe");
+        mouse(e, j, v, ax, az, 3), e.run("road_erase road_002 2", j.world);
+        out = mouse(e, j, v, 62, 5, 1);
+        check(out.size() == 1 && out[0].rfind("road_add road_002 60.00 ", 0) == 0, out.empty() ? "nada" : out[0]);  // on the middle line
+    });
     test("estrada: alca pega pelos pixels, quase na alca nao cria ponto, previa azul ao arrastar", [] {
         Game j;
         prepare(j);

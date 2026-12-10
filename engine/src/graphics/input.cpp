@@ -93,6 +93,7 @@ Controls Video::controls() {
         c.mouse_left = !ui_mouse && (buttons & SDL_BUTTON_LMASK);
         c.mouse_right = !ui_mouse && (buttons & SDL_BUTTON_RMASK);
         c.mouse_away = ui_mouse || SDL_GetMouseFocus() != d->window;
+        c.free = (SDL_GetModState() & SDL_KMOD_ALT) != 0;
     }
     const bool* t = SDL_GetKeyboardState(nullptr);
     PlayerInput& j1 = c.player[0];

@@ -62,8 +62,8 @@ constexpr double ROAD_CORNER = 3;      // radius of a junction's corners (meters
 // Handle of point i as the curve uses it (the dragged one, or the automatic one).
 void road_handle(const Road& r, size_t i, double& hx, double& hz);
 // The middle line of a road every meter (x, z); empty with fewer than two points.
-// The piece of road (from point i to the next) passing closest to x, z, and how far its curve passes.
-size_t road_piece_near(const Road& r, double x, double z, double& distance);
+// The piece of road (from point i to the next) passing closest to x, z, how far its curve passes, and where.
+size_t road_piece_near(const Road& r, double x, double z, double& distance, double* near_x = nullptr, double* near_z = nullptr);
 void road_middle(const Road& r, std::vector<double>& xs, std::vector<double>& zs);
 // The roads ready for the terrain: each one on the ground as the earlier ones left it. 'base' is the terrain
 // without roads (rules and sculpting). 'version' tells the drawing that something changed.

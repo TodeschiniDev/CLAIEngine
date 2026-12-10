@@ -116,6 +116,13 @@ void Editor::road_input(const World& w, const Controls& c, const View& view, int
             for (size_t i = 0; i < each.points.size(); i++) consider(each.points[i].x, each.points[i].z, 1, each.name, int(i));
         if (road_hover && best >= PICK) road_hover = 0, road_near = true;
     }
+    // Where the next point would land (snapped: road_snap.cpp), joined to the last point (or the first).
+    float place[3] = {road_at[0], road_at[1], road_at[2]};
+    const bool adding = road_hit && !road_drag && !road_hover && !road_near && !away && insert_at(r) < 0;
+    if (adding) {
+        const int last = r ? int(r->points.size()) - 1 : -1, anchor = at_start(r) ? 0 : last;
+        road_snap(w, view, width, height, c, anchor, at_start(r) ? 1 : last - 1, -1, place);
+    }
     if (c.mouse_left_down) {
         press_x = c.mouse_x, press_y = c.mouse_y;
         if (road_hover) {
@@ -124,8 +131,7 @@ void Editor::road_input(const World& w, const Controls& c, const View& view, int
         } else if (road_near) {
             message = "quase num ponto: clique em cima dele (ele acende) ou mais longe para criar outro";
         } else if (road_hit) {
-            float at[3] = {road_at[0], road_at[1], road_at[2]};
-            snap(at);
+            const float* at = place;
             if (const int i = insert_at(r); i >= 0) out.push_back("road_insert " + road + " " + std::to_string(i) + " " + two(road_at[0], road_at[2]));
             else if (r) out.push_back("road_add " + road + " " + two(at[0], at[2]) + (at_start(r) ? " start" : ""));
             else {
@@ -143,13 +149,15 @@ void Editor::road_input(const World& w, const Controls& c, const View& view, int
     if (road_drag && road_hit && point_ok) {
         next = *r, show = true;
         RoadPoint& p = next.points[size_t(road_point)];
-        float at[3] = {road_at[0], road_at[1], road_at[2]};
-        if (road_drag == 1) snap(at), p.x = at[0], p.z = at[2];
+        if (road_drag == 1) {  // joined to the point before it (or after, for the first one)
+            const int i = road_point, size = int(r->points.size()), anchor = i > 0 ? i - 1 : (i + 1 < size ? i + 1 : -1);
+            road_snap(w, view, width, height, c, anchor, anchor == i - 1 ? i - 2 : i + 2, i, place);
+            p.x = place[0], p.z = place[2];
+        }
         const float sign = road_drag == 2 ? 1.0f : -1.0f;
         if (road_drag > 1) p.manual = true, p.hx = sign * (road_at[0] - p.x), p.hz = sign * (road_at[2] - p.z);
     } else if (!road_drag && !away && !road_hover && !road_near && road_hit && r && !r->points.empty()) {
-        float at[3] = {road_at[0], road_at[1], road_at[2]};
-        snap(at);
+        const float* at = place;
         next = *r, show = true;
         if (const int i = insert_at(r); i >= 0) next.points.insert(next.points.begin() + i, RoadPoint{road_at[0], road_at[2]});
         else if (at_start(r)) next.points.insert(next.points.begin(), RoadPoint{at[0], at[2]});

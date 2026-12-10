@@ -70,6 +70,11 @@ public:
         float thick;
     };
     std::vector<Line> gizmo_lines;
+    struct Label {  // text over the game (the road tool's numbers), in window pixels
+        float x, y;
+        std::string text;
+    };
+    std::vector<Label> gizmo_labels;
     bool frame_selected = false;  // F (panels): the camera goes to the selected object
     int picture_width = 0, picture_height = 0;  // the game's picture in pixels (set by input), for the gizmo
 
@@ -87,6 +92,9 @@ private:
     bool road_hit = false;
     void road_input(const World& w, const Controls& c, const View& view, int width, int height, std::vector<std::string>& out);
     bool at_start(const Road* r) const;
+    // Where a new or dragged point lands (road_snap.cpp): 'anchor' is the point it joins (-1 none), 'back' the
+    // one before the anchor (-1 none), 'self' the point being dragged (-1 none). Draws guides and the numbers.
+    void road_snap(const World& w, const View& view, int width, int height, const Controls& c, int anchor, int back, int self, float at[3]);
     int insert_at(const Road* r) const;
     float drag_at[3] = {0, 0, 0}, press_x = 0, press_y = 0;
     // The gizmo (gizmo.cpp): 0 none, 1-3 arrow x/y/z, 4 ring. Returns true when the press was on it.

@@ -50,10 +50,15 @@ void objects_panel(Editor& e, std::vector<std::string>& commands) {
 }
 
 void gizmo_draw(const Editor& e, int width, int height) {
-    if (e.gizmo_lines.empty() || width <= 0 || height <= 0) return;
+    if ((e.gizmo_lines.empty() && e.gizmo_labels.empty()) || width <= 0 || height <= 0) return;
     ImGuiViewport* main = ImGui::GetMainViewport();
     const float sx = main->Size.x / float(width), sy = main->Size.y / float(height);
     ImDrawList* list = ImGui::GetBackgroundDrawList(main);  // over the game, under the panels
     for (const Editor::Line& l : e.gizmo_lines)
         list->AddLine({main->Pos.x + l.x0 * sx, main->Pos.y + l.y0 * sy}, {main->Pos.x + l.x1 * sx, main->Pos.y + l.y1 * sy}, l.color, l.thick);
+    for (const Editor::Label& t : e.gizmo_labels) {  // on a dark box, so it reads on any ground
+        const ImVec2 at{main->Pos.x + t.x * sx, main->Pos.y + t.y * sy}, size = ImGui::CalcTextSize(t.text.c_str());
+        list->AddRectFilled({at.x - 4, at.y - 2}, {at.x + size.x + 4, at.y + size.y + 2}, IM_COL32(15, 15, 15, 200), 4);
+        list->AddText(at, IM_COL32(255, 255, 255, 255), t.text.c_str());
+    }
 }

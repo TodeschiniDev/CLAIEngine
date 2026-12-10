@@ -89,6 +89,7 @@ struct Controls {
     bool mouse_left = false, mouse_left_down = false, mouse_left_up = false, mouse_right = false;
     bool mouse_away = false;  // over a panel or outside the window: no hover or preview under it
     bool fast = false;  // Shift (held): the editor's camera goes faster
+    bool free = false;  // Alt (held): the editor puts points exactly under the mouse (no snapping)
     bool duplicate = false;  // Ctrl+D (the editor)
     bool edit_toggle = false, undo = false, redo = false, erase = false, rotate_left = false, rotate_right = false;
     bool grid_toggle = false, raise = false, lower = false;  // G, Page Up, Page Down (the editor)
