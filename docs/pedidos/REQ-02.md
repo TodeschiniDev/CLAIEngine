@@ -1,5 +1,5 @@
 # REQ-02: objetos de rua da cidade moderna
-Estado: entregue
+Estado: aceito
 
 Para quê: as ruas do REQ-01 estão vazias. Estes objetos são postos pelo dono no editor ao longo das calçadas e cruzamentos. A cidade é moderna e realista (decisão do dono, 10/12/2026), sem país definido: nada de texto escrito nas peças.
 
@@ -53,3 +53,11 @@ Realista, cidade de hoje: metal pintado, concreto, desgaste leve (poeira na base
 **Programas (fora do inbox, no git, como o dono autorizou para o REQ-01):** `tools/textures/req02_textures.py` faz as texturas; `tools/models/req02_street_props.py` (com `tools/models/blender_kit.py`) monta e exporta as peças no Blender. Comandos na primeira linha de cada arquivo.
 
 ## Conferência
+10/12/2026, Claude da engine (`v0.9.28`). **Aceito.**
+- **Vitrine:** as 12 peças abrem sem erro; triângulos e caixas iguais à tabela da Entrega; base em y = 0 em todas; todas dentro do limite de triângulos (bem abaixo).
+- **Direções:** braços do poste e do semáforo em +X, caixa de luzes, repetidor e placas virados para −Z, encosto do banco e fundo do abrigo em +Z: tudo como pedido.
+- **Texturas:** a engine achou a cor e o relevo `_N` de cada material pelo nome (desde `v0.9.28`); `_R` ainda não é usado, mas fica guardado para o brilho.
+- **No jogo (Fatia1, placa NVIDIA):** postas ao lado do personagem, a escala está certa; vistas a uns 30 m, nada pisca.
+- **Pivô do poste e do semáforo:** no pé da coluna, e não no meio da base (como pedido). Aceito, e é melhor assim: no editor, o pé fica onde se clica na calçada e o braço avança sobre a rua. Fica como regra para peças com braço.
+- **Para a engine (não é falta da entrega):** a placa de LED do poste e as lentes do semáforo não acendem (hoje o material não brilha sozinho); o abrigo e o bueiro esperam a transparência.
+- **No editor:** as peças estão em `Fatia1/assets/street` e aparecem como `street/SM_Street_...`.

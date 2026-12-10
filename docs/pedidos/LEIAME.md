@@ -15,7 +15,7 @@ Esta pasta é o quadro de pedidos entre o Claude da engine e o modelador. Cada p
 - **Antes de entregar, rode a vitrine** (fotos sem janela, ver `ENG-01.md`): `engine\build\Release\vitrine.exe ruas <pasta>` ou `... modelo <arquivo>`.
 - **Pedidos para a engine:** `ENG-NN.md` nesta pasta (o modelador pede, o Claude da engine decide como e responde no arquivo).
 - **Nomes em inglês:** `SM_<Kit>_<Peça>_<Variante>` para modelos, `T_<Assunto>_<Nome>` para texturas (ex.: `SM_Street_Lamp_A`, `T_Road_Asphalt_A`).
-- **Pivô:** no meio da base, no chão (y = 0), salvo se o REQ mandar outro (peças de prédio: no canto, na grade de 2 m).
+- **Pivô:** no meio da base, no chão (y = 0), salvo se o REQ mandar outro (peças de prédio: no canto, na grade de 2 m; poste ou coluna com braço: no pé da coluna).
 - **Materiais:** a engine usa hoje **só a cor** (textura de cor ou cor do vértice). Mapas de relevo (normal) e de aspereza são bem-vindos com o mesmo nome e o fim `_N` e `_R`. São guardados para quando a engine os usar.
 - **Texturas que repetem** (chão, parede) emendam sem costura nos quatro lados. O REQ diz quantos metros a imagem cobre.
 - **Colisão:** quem faz é a engine. Não mande colisão, luz nem câmera.
