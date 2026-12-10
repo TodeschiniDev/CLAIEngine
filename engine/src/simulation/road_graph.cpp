@@ -15,9 +15,11 @@ RoadGraph road_graph(const RoadNetwork& n) {
         for (size_t j = 0; j < n.junctions.size(); j++)
             for (auto [road, k] : n.junctions[j].on)
                 if (road == r) stops.push_back({k, j});
+        const size_t at_junctions = stops.size();
         for (size_t end : {size_t(0), s.x.size() - 1}) {  // an end that is not at a junction is a node of its own
-            const bool joined = std::any_of(stops.begin(), stops.end(), [&](auto& st) {
-                return std::hypot(s.x[end] - n.junctions[st.second].x, s.z[end] - n.junctions[st.second].z) <= n.junctions[st.second].reach + 1;
+            const bool joined = std::any_of(stops.begin(), stops.begin() + long(at_junctions), [&](auto& st) {
+                const RoadJunction& j = n.junctions[st.second];
+                return std::hypot(s.x[end] - j.x, s.z[end] - j.z) <= j.reach + 1;
             });
             if (!joined) stops.push_back({end, g.nodes.size()}), g.nodes.push_back({s.x[end], s.z[end], false});
         }
