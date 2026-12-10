@@ -14,5 +14,7 @@ RoadLook load_road_look(Video& video, const std::string& folder) {
     };
     l.asphalt = load("T_Road_Asphalt_A"), l.dirt = load("T_Road_Dirt");
     l.walk = load("T_Sidewalk_Blocks"), l.curb = load("T_Curb");
+    l.asphalt_n = load("T_Road_Asphalt_A_N"), l.dirt_n = load("T_Road_Dirt_N");
+    l.walk_n = load("T_Sidewalk_Blocks_N"), l.curb_n = load("T_Curb_N");
     return l;
 }

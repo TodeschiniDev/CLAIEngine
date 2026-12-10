@@ -14,6 +14,7 @@ struct Mesh {
     std::vector<Vertex> vertices;
     std::vector<uint32_t> indices;
     int texture = -1;  // from Video::upload_texture, multiplied by the colors (-1 = none: white)
+    int normal_map = -1;  // relief (_N: OpenGL, green up), from Video::upload_texture (-1 = flat, as before)
 };
 
 // Vertex of a skinned mesh (animated character): follows up to 4 bones (index into the skin, weight).

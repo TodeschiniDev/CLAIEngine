@@ -24,6 +24,32 @@ std::string texture_file(const ufbx_material* m, const fs::path& folder) {
     return "";
 }
 
+// The relief map: the one the material points to, or one named after the color image (X_N, or X_Albedo /
+// X_BaseColor / X_Color / X_Diffuse -> X_Normal), next to it, .png or .jpg.
+std::string normal_file(const ufbx_material* m, const fs::path& folder, const std::string& color) {
+    for (const ufbx_texture* t : {m->pbr.normal_map.texture, m->fbx.normal_map.texture})
+        for (const ufbx_string* s : {t ? &t->relative_filename : nullptr, t ? &t->filename : nullptr}) {
+            if (!s || !s->length) continue;
+            std::string raw(s->data, s->length);
+            for (char& c : raw)
+                if (c == '\\') c = '/';
+            const fs::path name = fs::path(raw).filename();
+            for (const fs::path& at : {folder / name, folder / "Textures" / name})
+                if (fs::exists(at)) return at.string();
+        }
+    if (color.empty()) return "";
+    const fs::path c(color);
+    std::string stem = c.stem().string();
+    std::vector<std::string> names = {stem + "_N"};
+    for (const char* end : {"_Albedo", "_BaseColor", "_Color", "_Diffuse"})
+        if (stem.size() > std::string(end).size() && stem.compare(stem.size() - std::string(end).size(), std::string::npos, end) == 0)
+            names.push_back(stem.substr(0, stem.size() - std::string(end).size()) + "_Normal");
+    for (const std::string& n : names)
+        for (const char* ext : {".png", ".jpg"})
+            if (fs::exists(c.parent_path() / (n + ext))) return (c.parent_path() / (n + ext)).string();
+    return "";
+}
+
 }  // namespace
 
 CollisionMesh collision_of(const std::vector<ModelPart>& parts) {
@@ -53,6 +79,7 @@ std::vector<ModelPart> load_fbx_parts(const std::string& path) {
                 float base[3] = {0.8f, 0.8f, 0.8f};
                 if (mat) {
                     part.texture = texture_file(mat, folder);
+                    part.normal = normal_file(mat, folder, part.texture);
                     const ufbx_material_map& bc = mat->pbr.base_color;
                     if (bc.has_value) base[0] = float(bc.value_vec4.x), base[1] = float(bc.value_vec4.y), base[2] = float(bc.value_vec4.z);
                 }

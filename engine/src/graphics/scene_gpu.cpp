@@ -99,10 +99,14 @@ void draw_scene(SDL_GPURenderPass* rp, SDL_GPUCommandBuffer* cmd, const SceneGpu
         SDL_BindGPUVertexBuffers(rp, 0, bv, 2);
         SDL_BindGPUIndexBuffer(rp, &bi, SDL_GPU_INDEXELEMENTSIZE_32BIT);
         if (textures) {
-            const bool textured = mg.texture >= 0 && mg.texture < int(textures->textures.size());
-            SDL_GPUTextureSamplerBinding ts[2] = {
-                {textured ? textures->textures[size_t(mg.texture)] : textures->white, textures->sampler}, *shadow};
-            SDL_BindGPUFragmentSamplers(rp, 0, ts, 2);
+            const int count_t = int(textures->textures.size());
+            const bool textured = mg.texture >= 0 && mg.texture < count_t, bumped = mg.normal_map >= 0 && mg.normal_map < count_t;
+            SDL_GPUTextureSamplerBinding ts[3] = {
+                {textured ? textures->textures[size_t(mg.texture)] : textures->white, textures->sampler}, *shadow,
+                {bumped ? textures->textures[size_t(mg.normal_map)] : textures->white, textures->sampler}};
+            SDL_BindGPUFragmentSamplers(rp, 0, ts, 3);
+            const float material[4] = {bumped ? 1.0f : 0.0f, 0, 0, 0};
+            SDL_PushGPUFragmentUniformData(cmd, 1, material, sizeof material);
         }
         SDL_DrawGPUIndexedPrimitives(rp, mg.index_count, count, 0, 0, 0);
         first += count;

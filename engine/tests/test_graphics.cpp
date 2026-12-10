@@ -158,6 +158,8 @@ void check_photo(const std::string& name, long step, int night) {
 
 }  // namespace
 
+Video& camera_video() { return camera().video; }  // one simulated card for every test file
+
 // The test video card, shared with other test files (only one SDL video per program).
 Video& shared_test_video() { return camera().video; }
 

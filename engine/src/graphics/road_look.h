@@ -8,6 +8,7 @@ class Video;
 
 struct RoadLook {
     int asphalt = -1, dirt = -1, walk = -1, curb = -1;  // from Video::upload_texture (-1 = plain color)
+    int asphalt_n = -1, dirt_n = -1, walk_n = -1, curb_n = -1;  // their relief maps (<name>_N.png; -1 = flat)
     std::string notes;                                  // what was not found (said once)
 };
 

@@ -67,7 +67,8 @@ Uma linha por decisão, com o custo de voltar atrás; detalhes em `docs/decisoes
 ## Editor — `decisoes/editor.md`
 - Dentro da janela do jogo (Tab), só no PC de desenvolvimento; escreve `game/placed.lua`; tudo é comando de texto, com desfazer. Baixo.
 - Relevo: regras + pincel; estradas (`estradas.md`, `estradas-encontros.md`); água (`agua.md`). Médio.
-- Arte realista como base da engine (estilizada depois); modelos por pedidos REQ/ENG a um chat modelador (`pedidos-de-modelos.md`). Médio.
+- Arte realista como base (estilizada depois); pedidos REQ/ENG ao modelador (`pedidos-de-modelos.md`). Médio.
+- Materiais: relevo `_N` (ruas, FBX); `_R` depois (`materiais.md`). Baixo.
 - Interface (`editor-interface.md`): layout livre salvo por pessoa; atalhos do Unity. Baixo.
 
 ## Fatia jogável 1 — `decisoes/fatia-1.md`
@@ -75,15 +76,15 @@ Uma linha por decisão, com o custo de voltar atrás; detalhes em `docs/decisoes
 - Etapa 1 (v0.9.4): `kit{}`, texturas, sombras, colisão por caixas em arquivo no git. Etapa 2 até `v0.9.9`. Médio.
 
 ## Prédios, interiores e luz — `decisoes/predios.md`
-- Gerador de prédios sobre kit modular com curvas; decalques; mundo menor com muitos interiores, pela história do morador; gera uma vez, o dono retoca. Alto.
+- Gerador de prédios sobre kit modular com curvas; decalques; muitos interiores, pela história do morador; gera uma vez, o dono retoca. Alto.
 - Luz pré-calculada em camadas, com ciclo de dia e noite contínuo. Alto.
 - Engine para uma pessoa e para equipes: conteúdo por área, arquivos gerados fora do git. Médio.
 
 ## Nomes em inglês — `decisoes/nomes-em-ingles.md`
-- Código, pastas, vocabulário Lua, conversa e nomes do jogo em inglês (dono, 07/12/2026); documentos, textos do jogo e scripts do dono em português. Médio.
+- Código, pastas, vocabulário Lua, conversa e nomes do jogo em inglês (dono, 07/12/2026); documentos, textos e scripts do dono em português. Médio.
 
 ## Ferramentas — `decisoes/ferramentas.md`
-- CMake + MSVC/gcc; `compilar.bat` para o dono; bibliotecas pequenas em `third_party/`, grandes por `tools/download.py` com conferência. Baixo.
+- CMake + MSVC/gcc; `compilar.bat` para o dono; bibliotecas em `third_party/`, as grandes por `tools/download.py`. Baixo.
 - GitHub privado: testes Windows × Linux a cada envio (cota: `ferramentas.md`). Baixo.
 - Métricas com limites; limite só sobe com justificativa escrita. Baixo.
 - Engine em `engine/` com versões marcadas (`v0.1`); jogos a usam por submódulo. Médio.

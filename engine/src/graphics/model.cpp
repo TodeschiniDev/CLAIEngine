@@ -124,7 +124,7 @@ const std::vector<int>& ModelCache::parts_of(Video& video, const Archetype& a) {
         sizes[file] = {(high[0] - low[0]) / 2, (high[1] - low[1]) / 2, (high[2] - low[2]) / 2};
         middles[file] = {(high[0] + low[0]) / 2, (high[1] + low[1]) / 2, (high[2] + low[2]) / 2};
         for (ModelPart& p : parts) {
-            p.mesh.texture = texture_for(video, p.texture);
+            p.mesh.texture = texture_for(video, p.texture), p.mesh.normal_map = texture_for(video, p.normal);
             meshes.push_back(video.upload(p.mesh));
         }
     } catch (const std::exception& e) {

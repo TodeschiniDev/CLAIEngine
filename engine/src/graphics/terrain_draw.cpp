@@ -131,8 +131,8 @@ std::map<std::pair<int, int>, Mesh> split_by_chunk(const Mesh& whole, double chu
     return pieces;
 }
 
-void TerrainMeshes::upload_road(Video& video, const Mesh& whole, double chunk) {
-    for (const auto& [where, piece] : split_by_chunk(whole, chunk)) road_mesh.push_back({where, video.upload(piece)});
+void TerrainMeshes::upload_road(Video& video, const Mesh& whole, double chunk, int relief) {
+    for (auto& [where, piece] : split_by_chunk(whole, chunk)) piece.normal_map = relief, road_mesh.push_back({where, video.upload(piece)});
 }
 
 int TerrainMeshes::sync(Video& video, const World& m, bool wait) {
@@ -143,14 +143,19 @@ int TerrainMeshes::sync(Video& video, const World& m, bool wait) {
         road_mesh.clear();
         if (!look_loaded) look = load_road_look(video, roads_folder), notes += look.notes, look_loaded = true;
         auto surface = [&](const std::string& kind) { return kind == "dirt" ? look.dirt : look.asphalt; };
+        auto relief = [&](int texture) {  // the relief map that goes with a surface
+            return texture < 0 ? -1 : texture == look.dirt ? look.dirt_n : texture == look.asphalt ? look.asphalt_n
+                                  : texture == look.walk ? look.walk_n : look.curb_n;
+        };
         if (m.terrain.roads)
             for (const RoadShape& r : m.terrain.roads->roads)
-                if (r.x.size() >= 2) upload_road(video, road_mesh_from(r, m.terrain, surface(r.kind)), m.terrain.chunk);
+                if (r.x.size() >= 2) upload_road(video, road_mesh_from(r, m.terrain, surface(r.kind)), m.terrain.chunk, relief(surface(r.kind)));
         if (m.terrain.roads)
             for (const RoadJunction& j : m.terrain.roads->junctions)
-                if (j.outline.size() >= 6) upload_road(video, junction_mesh_from(j, m.terrain, surface(j.kind)), m.terrain.chunk);
+                if (j.outline.size() >= 6) upload_road(video, junction_mesh_from(j, m.terrain, surface(j.kind)), m.terrain.chunk, relief(surface(j.kind)));
         if (m.terrain.roads && !m.terrain.roads->walk.empty())
-            for (const bool tops : {true, false}) upload_road(video, walk_mesh_from(*m.terrain.roads, tops, tops ? look.walk : look.curb), m.terrain.chunk);
+            for (const bool tops : {true, false})
+                upload_road(video, walk_mesh_from(*m.terrain.roads, tops, tops ? look.walk : look.curb), m.terrain.chunk, relief(tops ? look.walk : look.curb));
         roads_built = v;
     }
     constexpr int UPLOADS_PER_FRAME = 4;

@@ -103,7 +103,10 @@ int model(const std::string& file, const std::string& out) {
     std::printf("pivo: base em y = %.3f (0 = no chao); meio da base a x %.3f z %.3f do pivo\n", low[1],
                 (low[0] + high[0]) / 2, (low[2] + high[2]) / 2);
     std::string textures;
-    for (const ModelPart& p : parts) textures += p.texture.empty() ? "" : " " + std::filesystem::path(p.texture).filename().string();
+    for (const ModelPart& p : parts) {
+        if (!p.texture.empty()) textures += " " + std::filesystem::path(p.texture).filename().string();
+        if (!p.normal.empty()) textures += " (relevo " + std::filesystem::path(p.normal).filename().string() + ")";
+    }
     std::printf("materiais %zu; texturas de cor:%s\n", parts.size(), textures.empty() ? " nenhuma (so a cor do material)" : textures.c_str());
     if (!fbx) std::printf("aviso: de .glb a engine ainda le so a cor do material, nao a textura (use .fbx para textura)\n");
 
@@ -115,10 +118,11 @@ int model(const std::string& file, const std::string& out) {
     std::vector<DrawItem> scene;
     const float upright[4] = {0, 0, 0, 1}, origin[3] = {0, 0, 0};
     for (ModelPart& p : parts) {
-        if (!p.texture.empty()) {
-            const Image img = read_png(p.texture);
-            if (img.rgba.empty()) std::printf("textura ilegivel: %s\n", p.texture.c_str());
-            else p.mesh.texture = video.upload_texture(img);
+        for (const auto& [file, slot] : {std::pair{p.texture, &p.mesh.texture}, std::pair{p.normal, &p.mesh.normal_map}}) {
+            if (file.empty()) continue;
+            const Image img = read_png(file);
+            if (img.rgba.empty()) std::printf("textura ilegivel: %s\n", file.c_str());
+            else *slot = video.upload_texture(img);
         }
         DrawItem d;
         d.mesh = video.upload(p.mesh), d.model = Mat4::object(origin, upright, 1);
