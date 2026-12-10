@@ -36,7 +36,7 @@ void road_panel(Editor& e, std::vector<std::string>& commands) {
             commands.push_back("road_handle " + r->name + " " + std::to_string(e.road_point) + " auto");
         if (r->closed ? ImGui::Button(ICON_CURVE " Abrir estrada") : ImGui::Button(ICON_CURVE " Fechar estrada (fim no começo)"))
             commands.push_back("road_close " + r->name + (r->closed ? " off" : " on"));
-        if (ImGui::Button(ICON_PLUS " Nova estrada (próximo clique)")) e.road.clear(), e.road_point = -1;
+        if (ImGui::Button(ICON_PLUS " Nenhuma: próximo clique começa outra (Esc)")) e.road.clear(), e.road_point = -1;
         ImGui::SameLine();
         if (ImGui::Button(ICON_TRASH " Apagar estrada")) commands.push_back("road_delete " + r->name);
     }

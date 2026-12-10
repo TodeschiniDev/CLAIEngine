@@ -54,6 +54,14 @@ void tests_roads() {
         check(out.size() == 1 && out[0].rfind("road_handle road_001 1 ", 0) == 0, out.empty() ? "nada" : out[0]);
         mouse(e, j, v, 10, 15, 0);
         check(mouse(e, j, v, 10, 15, 1).at(0).rfind("road_add road_001 ", 0) == 0, "longe: ponto novo");
+        mouse(e, j, v, 10, 15, 3);
+        mouse(e, j, v, 15, 1, 0);
+        check(mouse(e, j, v, 15, 1, 1).at(0).rfind("road_insert road_001 1 ", 0) == 0, "sobre a estrada: ponto no meio");
+        mouse(e, j, v, 15, 1, 3);
+        Controls esc;
+        esc.toggle_pause = true;
+        e.input(j.world, v, esc, 0.01f, 640, 400);
+        check(e.road.empty(), "Esc: nenhuma escolhida");
     });
     test("estrada: passa pelos pontos, plana de lado, sobe no maximo 8%, chao segue a pista", [] {
         Game j;

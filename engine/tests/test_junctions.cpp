@@ -41,6 +41,43 @@ void tests_junctions() {
         for (size_t k = 0; k < a.x.size(); k++) worst = std::max(worst, std::fabs(terrain_height(j.world.terrain, a.x[k], a.z[k]) - a.y[k]));
         check(worst < 1e-9, "asfalto mexido em " + num(worst) + " m");
     });
+    test("morro com X e T na mesma estrada: nenhuma estrada sobe mais de 8% (sem degrau)", [] {
+        double worst = 0;
+        std::string where;
+        for (int place = 0; place < 6; place++) {
+            Game j;
+            Editor e;
+            const double ox = -300 + place * 120.0, oz = 150 - place * 70.0;
+            auto at = [&](double x, double z) { return num(ox + x) + " " + num(oz + z); };
+            j.scripts.run_text("terrain { seed = 5, size = 1024, chunk = 64, height = 40, load_radius = 120 }", "level.lua", j.world);
+            j.world.loading = false;
+            update_terrain(j.world, true);
+            e.toggle(j.world);
+            e.run("road_new street 8 " + at(-60, 0), j.world), e.run("road_add road_001 " + at(60, 0), j.world);
+            e.run("road_new street 8 " + at(0, -60), j.world), e.run("road_add road_002 " + at(0, 60), j.world);
+            e.run("road_new street 8 " + at(-50, 22), j.world), e.run("road_add road_003 " + at(-3, 22), j.world);
+            for (const RoadShape& s : j.world.terrain.roads->roads)
+                for (size_t k = 1; k < s.x.size(); k++) {
+                    const double step = std::hypot(s.x[k] - s.x[k - 1], s.z[k] - s.z[k - 1]);
+                    const double over = std::fabs(s.y[k] - s.y[k - 1]) - ROAD_CLIMB * std::max(1.0, step);
+                    if (over > worst) worst = over, where = s.name + " no lugar " + std::to_string(place);
+                }
+        }
+        check(worst < 1e-6, "degrau de " + num(worst) + " m em " + where);
+    });
+    test("estrada fechada: a emenda nao abre (as bordas do comeco e do fim coincidem)", [] {
+        Game j;
+        Editor e;
+        two_roads(j, e, -60, 60);
+        e.run("road_new street 8 100 100", j.world), e.run("road_add road_003 160 100", j.world), e.run("road_add road_003 130 150", j.world);
+        e.run("road_close road_003 on", j.world);
+        const Mesh m = road_mesh_from(j.world.terrain.roads->roads.at(2), j.world.terrain);
+        double gap = 0;
+        for (size_t c = 0; c < 5; c++)
+            gap = std::max(gap, double(std::hypot(m.vertices[c].pos[0] - m.vertices[m.vertices.size() - 5 + c].pos[0],
+                                                  m.vertices[c].pos[2] - m.vertices[m.vertices.size() - 5 + c].pos[2])));
+        check(gap < 1e-3, "emenda aberta em " + num(gap) + " m");
+    });
     test("estrada fechada e continuar pelo comeco: anel volta ao inicio, arquivo guarda, rede da a volta", [] {
         Game j;
         Editor e;

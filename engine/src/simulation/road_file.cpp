@@ -1,0 +1,47 @@
+// A road's file (game/roads/<name>.road): plain text, one line per thing.
+#include "road.h"
+#include <cstdio>
+#include <sstream>
+
+std::string road_path(const std::string& name) { return "roads/" + name + ".road"; }
+
+std::string write_road(const Road& r) {
+    std::string s = "-- estrada feita pelo editor (pontos por onde passa; alca so quando arrastada)\nkind " + r.kind + "\n";
+    char b[160];
+    std::snprintf(b, sizeof b, "width %.2f\n", r.width);
+    s += b;
+    if (r.closed) s += "closed\n";
+    for (const RoadPoint& p : r.points) {
+        if (p.manual) std::snprintf(b, sizeof b, "point %.2f %.2f %.2f %.2f\n", p.x, p.z, p.hx, p.hz);
+        else std::snprintf(b, sizeof b, "point %.2f %.2f\n", p.x, p.z);
+        s += b;
+    }
+    return s;
+}
+
+std::string read_road(const std::string& text, Road& out) {
+    std::istringstream in(text);
+    std::string line;
+    out.points.clear(), out.closed = false;
+    while (std::getline(in, line)) {
+        std::istringstream l(line);
+        std::string word;
+        if (!(l >> word) || word.rfind("--", 0) == 0) continue;
+        if (word == "kind") {
+            l >> out.kind;
+        } else if (word == "width") {
+            if (!(l >> out.width) || out.width <= 0) return "largura estranha: " + line;
+        } else if (word == "closed") {
+            out.closed = true;
+        } else if (word == "point") {
+            RoadPoint p;
+            if (!(l >> p.x >> p.z)) return "ponto sem x z: " + line;
+            if (l >> p.hx >> p.hz) p.manual = true;
+            out.points.push_back(p);
+        } else {
+            return "linha desconhecida: " + line;
+        }
+    }
+    if (out.kind != "street" && out.kind != "highway" && out.kind != "dirt") return "tipo '" + out.kind + "' (street, highway, dirt)";
+    return "";
+}

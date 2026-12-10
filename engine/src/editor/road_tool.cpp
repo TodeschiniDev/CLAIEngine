@@ -71,6 +71,14 @@ struct RoadLines {
 // With the first point chosen (of an open road with more points), new points go before it.
 bool Editor::at_start(const Road* r) const { return r && !r->closed && r->points.size() >= 2 && road_point == 0; }
 
+// A click on the chosen road's own asphalt puts a point there, between the two it lies between (-1: not on it).
+int Editor::insert_at(const Road* r) const {
+    double d = 0;
+    if (!r || r->points.size() < 2) return -1;
+    const size_t piece = road_piece_near(*r, road_at[0], road_at[2], d);
+    return d <= r->width / 2 ? int(piece) + 1 : -1;
+}
+
 void Editor::road_input(const World& w, const Controls& c, const View& view, int width, int height, std::vector<std::string>& out) {
     road_hit = false;
     if (!road_tool || !w.terrain.enabled) {
@@ -81,6 +89,10 @@ void Editor::road_input(const World& w, const Controls& c, const View& view, int
     view.ray(c.mouse_x, c.mouse_y, width, height, from, dir);
     road_hit = ground_hit(w, from, dir, road_at);
     const Road* r = edits.road(road);
+    if (c.toggle_pause && r) {  // Esc: no road chosen (the next click starts a new one)
+        road.clear(), road_point = -1, r = nullptr;
+        message = "nenhuma estrada escolhida: o próximo clique começa uma nova";
+    }
     if (r && (road_point < 0 || road_point >= int(r->points.size()))) road_point = int(r->points.size()) - 1;
     if (c.erase && r && road_point >= 0) out.push_back("road_erase " + road + " " + std::to_string(road_point));
     const RoadLines o{view, width, height, w.terrain, gizmo_lines};
@@ -114,7 +126,8 @@ void Editor::road_input(const World& w, const Controls& c, const View& view, int
         } else if (road_hit) {
             float at[3] = {road_at[0], road_at[1], road_at[2]};
             snap(at);
-            if (r) out.push_back("road_add " + road + " " + two(at[0], at[2]) + (at_start(r) ? " start" : ""));
+            if (const int i = insert_at(r); i >= 0) out.push_back("road_insert " + road + " " + std::to_string(i) + " " + two(road_at[0], road_at[2]));
+            else if (r) out.push_back("road_add " + road + " " + two(at[0], at[2]) + (at_start(r) ? " start" : ""));
             else {
                 char b[96];
                 std::snprintf(b, sizeof b, "road_new %s %.2f %.2f %.2f", road_kind.c_str(), road_width, at[0], at[2]);
@@ -138,7 +151,8 @@ void Editor::road_input(const World& w, const Controls& c, const View& view, int
         float at[3] = {road_at[0], road_at[1], road_at[2]};
         snap(at);
         next = *r, show = true;
-        if (at_start(r)) next.points.insert(next.points.begin(), RoadPoint{at[0], at[2]});
+        if (const int i = insert_at(r); i >= 0) next.points.insert(next.points.begin() + i, RoadPoint{road_at[0], road_at[2]});
+        else if (at_start(r)) next.points.insert(next.points.begin(), RoadPoint{at[0], at[2]});
         else next.points.push_back({at[0], at[2]});
     }
     if (show && next.points.size() >= 2) o.road(next, road_drag ? PREVIEW : (PREVIEW & 0x00ffffff) | 0x90000000u);

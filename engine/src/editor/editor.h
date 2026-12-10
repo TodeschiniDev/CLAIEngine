@@ -87,6 +87,7 @@ private:
     bool road_hit = false;
     void road_input(const World& w, const Controls& c, const View& view, int width, int height, std::vector<std::string>& out);
     bool at_start(const Road* r) const;
+    int insert_at(const Road* r) const;
     float drag_at[3] = {0, 0, 0}, press_x = 0, press_y = 0;
     // The gizmo (gizmo.cpp): 0 none, 1-3 arrow x/y/z, 4 ring. Returns true when the press was on it.
     int gizmo_hover = 0, gizmo_drag = 0;

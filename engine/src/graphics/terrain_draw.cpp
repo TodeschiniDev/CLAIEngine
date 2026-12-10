@@ -40,8 +40,9 @@ Mesh road_mesh_from(const RoadShape& r, const TerrainConfig& ground) {
     Mesh m;
     const size_t n = r.x.size();
     double along = 0;
+    const bool loop = r.closed && n > 2;  // the last sample is the first: the seam looks both ways
     for (size_t k = 0; k < n; k++) {
-        const size_t a = k ? k - 1 : 0, b = std::min(k + 1, n - 1);
+        const size_t a = k ? k - 1 : loop ? n - 2 : 0, b = k + 1 < n ? k + 1 : loop ? 1 : n - 1;
         double fx = r.x[b] - r.x[a], fz = r.z[b] - r.z[a];
         const double len = std::sqrt(fx * fx + fz * fz), rise = (r.y[b] - r.y[a]) / std::max(len, 1e-6);
         fx /= std::max(len, 1e-6), fz /= std::max(len, 1e-6);
