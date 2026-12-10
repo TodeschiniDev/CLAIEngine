@@ -28,6 +28,19 @@ end)
             last_x = q.x;
         }
     };
+    test("rede de seguranca: personagem que atravessou o chao volta para cima dele", [] {
+        Game j;
+        j.scripts.run_text(R"(
+terrain { seed = 5, size = 1024, chunk = 64, height = 10, load_radius = 120, focus = "p" }
+character { name = "p", x = 30, y = game.ground_height(30, 20) - 20, z = 20, height = 1.8, radius = 0.3 }
+)", "level.lua", j.world);
+        update_terrain(j.world, true);
+        j.world.loading = false;
+        for (int i = 0; i < 60; i++) step(j.scripts, j.world);
+        const Vector3 p = j.world.physics.position(j.world.state.objects[0].body);
+        const double ground = terrain_height(j.world.terrain, p.x, p.z);
+        check(std::hypot(p.x - 30, p.z - 20) < 0.5 && p.y > ground && p.y < ground + 2, "y " + num(p.y) + ", chao " + num(ground));
+    });
     test("degrau: correndo contra um meio-fio de 15 cm, sobe sem pulinho; o pulo continua pulo", [&] {
         double top = 0, x = 0;
         run(false, top, x);

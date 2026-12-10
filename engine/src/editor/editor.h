@@ -54,6 +54,7 @@ public:
     bool player_moved = false;
     std::string folder;  // the game folder (set by the window); empty: nothing is kept
     void player_start(World& w);
+    std::string player_where(const World& w) const;  // "; jogador em x .. y .. z .." (for the messages)
     bool player_input(const World& w, const Controls& c, const float from[3], const float dir[3], std::vector<std::string>& out);
     EditResult player_command(const std::string& command, World& w);
     bool roundabout_input(const World& w, const Controls& c, const View& view, int width, int height, std::vector<std::string>& out);

@@ -219,5 +219,6 @@ void step(Scripts& s, World& m) {
     const auto rising = rising_before(m);
     m.physics.step(STEP_SECONDS);
     calm_bumps(m, rising);  // a curb is climbed, not hopped
+    catch_fallen(m);        // and nobody stays under the ground
     m.state.step++;
 }

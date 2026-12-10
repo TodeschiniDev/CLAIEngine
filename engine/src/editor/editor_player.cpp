@@ -58,6 +58,13 @@ EditResult Editor::player_command(const std::string& command, World& w) {
     return message = t.message, t;
 }
 
+std::string Editor::player_where(const World& w) const {
+    const Object* o = player(w);
+    if (!o) return "";
+    const Vector3 p = w.physics.position(o->body);
+    return "; jogador em x " + fixed(float(p.x)) + " y " + fixed(float(p.y)) + " z " + fixed(float(p.z));
+}
+
 void Editor::player_start(World& w) {
     if (!player_moved && !folder.empty()) {  // kept from an earlier opening
         std::ifstream in(folder + "/player_start.txt");

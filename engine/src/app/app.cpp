@@ -27,7 +27,7 @@ void prepare(Video& v) {
     v.load_skinned_shaders(CLAI_SHADERS_BIN "/skinned.vert.spv", CLAI_SHADERS_BIN "/skinned.frag.spv");
 }
 
-void notify(const std::string& text) { std::printf("%s\n", text.c_str()), std::fflush(stdout); }
+void notify(const std::string& text) { session_log(text); }
 
 // --photo out.png [steps] [width] [height] [yaw]: yaw = where the camera stands around what it follows (radians).
 int test_photo(const GameConfig& cfg, const std::string& out, long steps, int width, int height, float yaw) {
@@ -54,6 +54,7 @@ int test_photo(const GameConfig& cfg, const std::string& out, long steps, int wi
 }
 
 int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the level plays
+    session_log_open(cfg.folder + "/../ultima_sessao.txt");
     Video v(Video::Mode::window);
     prepare(v);
     Drawer drawer(v, assets_folder(cfg.folder));
@@ -95,7 +96,7 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
         drawer.reset(v, j->world);
         sound.recipes(j->world.sound_recipes);
         start(with_menu);
-        notify(std::string(reason) + ": fase recomecada");
+        notify(std::string(reason) + ": fase recomecada" + editor.player_where(j->world));
     };
     // Acao vinda do menu (teclas, controle ou conversa). Devolve false para fechar o jogo.
     auto act = [&](const std::string& a) {
@@ -158,7 +159,7 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
         }
         if (editor.on && !panels) panels = make_editor_layer(v, [&] { editor_ui(editor, j->world, thumbs, panel_commands); });
         v.set_layer(editor.on ? panels.get() : nullptr);
-        return std::string(editor.on ? "editor ligado (Tab desliga)" : "editor desligado");
+        return editor.on ? std::string("editor ligado (Tab desliga)") : "editor desligado" + editor.player_where(j->world);
     };
 
     CameraRig rig;

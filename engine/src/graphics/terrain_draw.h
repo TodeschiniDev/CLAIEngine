@@ -30,7 +30,10 @@ private:
     std::map<std::pair<int, int>, int> chunk_mesh;
     std::map<std::pair<int, int>, uint64_t> stamp;  // the sculpting and roads each mesh was made with
     uint64_t roads_built = 0;                       // the roads' version the meshes below were made from
-    std::vector<int> road_mesh;
+    // The roads cut in pieces, one per terrain chunk: a piece is drawn only while its chunk is (no road
+    // floating where the ground is not loaded yet).
+    std::vector<std::pair<std::pair<int, int>, int>> road_mesh;
+    void upload_road(Video& video, const Mesh& whole, double chunk);
     // Meshes being built in parallel (another thread), uploaded when ready: the frame never waits for them.
     std::map<std::pair<int, int>, std::future<Mesh>> building;
     int sea = -1;
@@ -44,5 +47,7 @@ Mesh chunk_mesh_from(const TerrainConfig& c, int cx, int cz);
 Mesh road_mesh_from(const RoadShape& r, const TerrainConfig& ground, int texture = -1);
 // Mesh of a junction: its outline filled, a few centimeters over the roads' strips.
 Mesh junction_mesh_from(const RoadJunction& j, const TerrainConfig& ground, int texture = -1);
+// A mesh cut by chunk (each triangle goes where its middle is).
+std::map<std::pair<int, int>, Mesh> split_by_chunk(const Mesh& whole, double chunk);
 // The sidewalks of the whole network: their tops (tops = true) or the curbs' faces (false).
 Mesh walk_mesh_from(const RoadNetwork& n, bool tops = true, int texture = -1);

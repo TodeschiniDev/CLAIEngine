@@ -16,3 +16,8 @@ constexpr double MAX_BUMP = 0.5;  // m/s per step (30 m/s^2)
 std::vector<std::pair<uint32_t, double>> rising_before(const World& m);
 // Right after it: takes away what the contacts added above MAX_BUMP.
 void calm_bumps(World& m, const std::vector<std::pair<uint32_t, double>>& before);
+
+// Safety net: a character more than FELL_BELOW under the terrain (it went through the ground somehow) is put
+// back standing on it, at the same x and z. Without terrain{}: nothing.
+constexpr double FELL_BELOW = 5;
+void catch_fallen(World& m);

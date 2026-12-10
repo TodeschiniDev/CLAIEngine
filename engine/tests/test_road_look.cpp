@@ -27,5 +27,17 @@ void tests_road_look() {
         double low = 2, high = -1;
         for (const Vertex& v : faces.vertices) low = std::fmin(low, v.uv[1]), high = std::fmax(high, v.uv[1]);
         check(low >= 0.45 && high <= 1.001, "meio-fio na metade de baixo da imagem: " + num(low) + " a " + num(high));
+        // Cut by chunk (64 m): every triangle kept once, each in the chunk its middle is in.
+        size_t triangles = 0;
+        bool inside = true;
+        for (const auto& [chunk, piece] : split_by_chunk(road, 64)) {
+            triangles += piece.indices.size() / 3;
+            for (size_t t = 0; t + 2 < piece.indices.size(); t += 3) {
+                double x = 0;
+                for (int k = 0; k < 3; k++) x += piece.vertices[piece.indices[t + k]].pos[0] / 3;
+                inside = inside && std::floor(x / 64) == chunk.first && piece.texture == 7;
+            }
+        }
+        check(triangles == road.indices.size() / 3 && inside, "pedacos: " + num(triangles) + " triangulos");
     });
 }

@@ -119,22 +119,38 @@ Mesh flat_sheet(float half) {
 }
 }  // namespace
 
+std::map<std::pair<int, int>, Mesh> split_by_chunk(const Mesh& whole, double chunk) {
+    std::map<std::pair<int, int>, Mesh> pieces;
+    for (size_t t = 0; t + 2 < whole.indices.size(); t += 3) {
+        const Vertex* v[3] = {&whole.vertices[whole.indices[t]], &whole.vertices[whole.indices[t + 1]], &whole.vertices[whole.indices[t + 2]]};
+        const double x = (v[0]->pos[0] + v[1]->pos[0] + v[2]->pos[0]) / 3, z = (v[0]->pos[2] + v[1]->pos[2] + v[2]->pos[2]) / 3;
+        Mesh& p = pieces[{int(std::floor(x / chunk)), int(std::floor(z / chunk))}];
+        p.texture = whole.texture;
+        for (const Vertex* each : v) p.indices.push_back(uint32_t(p.vertices.size())), p.vertices.push_back(*each);
+    }
+    return pieces;
+}
+
+void TerrainMeshes::upload_road(Video& video, const Mesh& whole, double chunk) {
+    for (const auto& [where, piece] : split_by_chunk(whole, chunk)) road_mesh.push_back({where, video.upload(piece)});
+}
+
 int TerrainMeshes::sync(Video& video, const World& m, bool wait) {
     if (!m.terrain.enabled) return 0;
     if (sea < 0) sea = video.upload(flat_sheet(float(m.terrain.size) * 2)), built_for = m.terrain;
     if (const uint64_t v = m.terrain.roads ? m.terrain.roads->version : 0; v != roads_built) {  // the roads changed
-        for (int mesh : road_mesh) video.release_mesh(mesh);
+        for (const auto& [chunk, mesh] : road_mesh) video.release_mesh(mesh);
         road_mesh.clear();
         if (!look_loaded) look = load_road_look(video, assets), notes += look.notes, look_loaded = true;
         auto surface = [&](const std::string& kind) { return kind == "dirt" ? look.dirt : look.asphalt; };
         if (m.terrain.roads)
             for (const RoadShape& r : m.terrain.roads->roads)
-                if (r.x.size() >= 2) road_mesh.push_back(video.upload(road_mesh_from(r, m.terrain, surface(r.kind))));
+                if (r.x.size() >= 2) upload_road(video, road_mesh_from(r, m.terrain, surface(r.kind)), m.terrain.chunk);
         if (m.terrain.roads)
             for (const RoadJunction& j : m.terrain.roads->junctions)
-                if (j.outline.size() >= 6) road_mesh.push_back(video.upload(junction_mesh_from(j, m.terrain, surface(j.kind))));
+                if (j.outline.size() >= 6) upload_road(video, junction_mesh_from(j, m.terrain, surface(j.kind)), m.terrain.chunk);
         if (m.terrain.roads && !m.terrain.roads->walk.empty())
-            for (const bool tops : {true, false}) road_mesh.push_back(video.upload(walk_mesh_from(*m.terrain.roads, tops, tops ? look.walk : look.curb)));
+            for (const bool tops : {true, false}) upload_road(video, walk_mesh_from(*m.terrain.roads, tops, tops ? look.walk : look.curb), m.terrain.chunk);
         roads_built = v;
     }
     constexpr int UPLOADS_PER_FRAME = 4;
@@ -190,7 +206,8 @@ void TerrainMeshes::add_to_scene(const World& m, const SceneMeshes& meshes, std:
         d.color[0] = 0.12f, d.color[1] = 0.25f, d.color[2] = 0.38f;
         scene.push_back(d);
     }
-    for (int mesh : road_mesh) {
+    for (const auto& [chunk, mesh] : road_mesh) {
+        if (!chunk_mesh.count(chunk)) continue;  // its ground is not on screen
         DrawItem d;
         d.mesh = mesh;
         const float at[3] = {0, 0, 0};
@@ -251,7 +268,7 @@ void TerrainMeshes::reset(Video& video, const TerrainConfig& next) {
     for (const auto& [key, mesh] : chunk_mesh) video.release_mesh(mesh);
     chunk_mesh.clear();
     stamp.clear();
-    for (int mesh : road_mesh) video.release_mesh(mesh);
+    for (const auto& [chunk, mesh] : road_mesh) video.release_mesh(mesh);
     road_mesh.clear(), roads_built = 0;
     if (sea >= 0) video.release_mesh(sea);
     sea = -1;

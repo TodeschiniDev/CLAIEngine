@@ -12,3 +12,9 @@ struct GameConfig {
 // Sem argumentos: janela (placa de verdade), fase rodando, conversa aberta, recarga ao editar.
 // --foto saida.png N: foto de teste (placa simulada) da fase no passo N, e sai.
 int run(const GameConfig& config, int argc, char** argv);
+
+// What the window says (the same lines as the console), also kept in a file next to the game folder: the
+// owner opens the game from the Explorer, its console closes with it, and the file tells Claude afterwards
+// what happened and in what order. Each opening starts the file over.
+void session_log_open(const std::string& path);
+void session_log(const std::string& text);  // prints it and adds it to the file (with the time)
