@@ -19,6 +19,7 @@ struct GpuMesh {
     float radius = 0;  // bounding sphere around the mesh origin (for culling)
     int texture = -1;  // scene meshes: texture number (textures live with the characters' ones)
     int normal_map = -1;  // scene meshes: their relief texture (-1 = none)
+    int rough_map = -1;   // scene meshes: their shine texture (-1 = none)
 };
 
 // Scene in batches (scene_gpu.cpp): one draw call per mesh, objects outside the view skipped.

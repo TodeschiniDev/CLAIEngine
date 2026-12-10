@@ -32,7 +32,7 @@ engine\build\Release\vitrine.exe modelo inbox\REQ-02\SM_Street_Lamp_A.fbx
 - Roda em menos de um segundo.
 
 **Dúvidas:**
-- **glTF (.glb):** hoje a engine lê só a cor do material (ou a cor do vértice, `COLOR_0`), **não a textura**; tudo vira uma peça só. **FBX:** uma parte por material, cada uma com a sua textura de cor (procurada ao lado do .fbx), então várias texturas por modelo funcionam. Até a engine ler textura de .glb, **entregue em FBX** o que tiver textura. Desde `v0.9.28` o relevo `_N` é usado (ruas e FBX; nomes aceitos em `docs/decisoes/materiais.md`); `_R` ainda não.
+- **glTF (.glb):** hoje a engine lê só a cor do material (ou a cor do vértice, `COLOR_0`), **não a textura**; tudo vira uma peça só. **FBX:** uma parte por material, cada uma com a sua textura de cor (procurada ao lado do .fbx), então várias texturas por modelo funcionam. Até a engine ler textura de .glb, **entregue em FBX** o que tiver textura. Desde `v0.9.28` o relevo `_N` é usado e desde `v0.9.29` o brilho `_R` (ruas e FBX; nomes aceitos em `docs/decisoes/materiais.md`); a vitrine ganhou a foto `contra_o_sol`, onde o brilho aparece.
 - **Grade de 2 m:** está no chão de toda foto de modelo.
 
 ## Conferência (modelador)

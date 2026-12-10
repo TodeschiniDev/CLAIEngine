@@ -38,7 +38,7 @@ private:
     // The roads cut in pieces, one per terrain chunk: a piece is drawn only while its chunk is (no road
     // floating where the ground is not loaded yet).
     std::vector<std::pair<std::pair<int, int>, int>> road_mesh;
-    void upload_road(Video& video, const Mesh& whole, double chunk, int relief);
+    void upload_road(Video& video, const Mesh& whole, double chunk);
     // Meshes being built in parallel (another thread), uploaded when ready: the frame never waits for them.
     std::map<std::pair<int, int>, std::future<Mesh>> building;
     int sea = -1;

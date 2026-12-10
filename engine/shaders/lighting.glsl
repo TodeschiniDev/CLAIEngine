@@ -29,8 +29,9 @@ float sunlit(vec3 world_pos, vec3 n) {
   return mix(sum / 9.0, 1.0, smoothstep(0.85, 1.0, edge));
 }
 
-// Final color of a surface: base color lit (glow 1 = shines by itself), then the fog.
-vec3 shade(vec3 base, float glow, vec3 normal, vec3 world_pos) {
+// Final color of a surface: base color lit (glow 1 = shines by itself), the shine, then the fog.
+// rough: from the _R map, 0 = smooth as polished paint, 1 = no shine at all; < 0 = no map (no shine, as before).
+vec3 shade_rough(vec3 base, float glow, vec3 normal, vec3 world_pos, float rough) {
   vec3 n = normalize(normal);
   float facing = dot(n, SUN);
   float l = master.x + master.y * max(facing, 0.0) * (facing > 0.0 ? sunlit(world_pos, n) : 1.0);
@@ -56,9 +57,23 @@ vec3 shade(vec3 base, float glow, vec3 normal, vec3 world_pos) {
     light += beacon[2].rgb * beacon[2].w * beam * a * (0.3 + 0.7 * max(dot(n, -d / dist), 0.0));
   }
   vec3 c = base * mix(light, vec3(1.0), glow);
+  if (rough >= 0.0) {  // shine: the sun's reflection (Blinn-Phong, normalized) and the sky seen at grazing angles
+    vec3 v = normalize(eye.xyz - world_pos);
+    float nv = max(dot(n, v), 0.0);
+    float a = max(rough * rough, 0.002), power = 2.0 / (a * a) - 2.0;
+    vec3 h = normalize(SUN + v);
+    float fres = 0.04 + 0.96 * pow(1.0 - max(dot(v, h), 0.0), 5.0);
+    // (power + 8) / 8π, times π: the diffuse light here is base × light (no 1/π), so the shine is scaled the same way
+    float sun_spec = (power + 8.0) / 8.0 * pow(max(dot(n, h), 0.0), power) * fres * max(facing, 0.0);
+    if (facing > 0.0) sun_spec *= sunlit(world_pos, n);
+    float sky_spec = (0.04 + 0.96 * pow(1.0 - nv, 5.0)) * (1.0 - rough) * (1.0 - rough);
+    c += vec3(master.y * min(sun_spec, 8.0)) + sky.rgb * sky_spec * master.x * 2.0;
+  }
   if (master.w > master.z) {
     float f = clamp((length(world_pos - eye.xyz) - master.z) / (master.w - master.z), 0.0, 1.0);
     c = mix(c, fog.rgb, f);
   }
   return c;
 }
+
+vec3 shade(vec3 base, float glow, vec3 normal, vec3 world_pos) { return shade_rough(base, glow, normal, world_pos, -1.0); }

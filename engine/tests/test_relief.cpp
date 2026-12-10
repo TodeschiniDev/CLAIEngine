@@ -1,4 +1,4 @@
-// Relief maps (_N): they bend the light on a flat surface, without changing its shape.
+// Relief maps (_N) bend the light on a flat surface, without changing its shape; shine maps (_R) reflect the sun.
 #include "image.h"
 #include "support.h"
 #include "video.h"
@@ -7,8 +7,9 @@ Video& shared_test_video();  // test_graphics.cpp
 
 namespace {
 
-// A flat 4 m square on the ground, its texture once over it; 'relief' = a map of one color (r, g, b).
-Image ground_photo(int relief_r, int relief_g, int relief_b) {
+// A flat 4 m square on the ground, its texture once over it; 'relief' = a map of one color (r, g, b);
+// 'rough' = a shine map of one gray (-1 = none); 'mirror': the camera where the sun's reflection is, mid-picture.
+Image ground_photo(int relief_r, int relief_g, int relief_b, int rough = -1, bool mirror = false) {
     Video& video = shared_test_video();
     Mesh m;
     const float corners[4][2] = {{-2, -2}, {2, -2}, {2, 2}, {-2, 2}};
@@ -24,10 +25,17 @@ Image ground_photo(int relief_r, int relief_g, int relief_b) {
         for (int k = 0; k < 4; k++) map.rgba.insert(map.rgba.end(), {uint8_t(relief_r), uint8_t(relief_g), uint8_t(relief_b), 255});
         m.normal_map = video.upload_texture(map);
     }
+    if (rough >= 0) {
+        Image map;
+        map.width = map.height = 2;
+        for (int k = 0; k < 4; k++) map.rgba.insert(map.rgba.end(), {uint8_t(rough), uint8_t(rough), uint8_t(rough), 255});
+        m.rough_map = video.upload_texture(map);
+    }
     DrawItem d;
     d.mesh = video.upload(m);
     View v;
     v.distance = 5, v.tilt = 1.2f;
+    if (mirror) v.tilt = 0.833f, v.yaw = -2.56f;  // eye toward the sun's direction mirrored on the ground
     return video.photo(64, 64, v, {d}, Lighting{});
 }
 
@@ -45,5 +53,11 @@ void tests_relief() {
         // Green up the image = toward -v = -z here; the sun is toward +z: darker. (OpenGL maps: green up.)
         const int up = middle_green(ground_photo(128, 200, 230));
         check(up < none - 5, "verde para cima da imagem " + std::to_string(up) + " sem " + std::to_string(none));
+    });
+    test("brilho: liso reflete o sol (clareia no reflexo), aspero quase nao; sem mapa igual a antes", [] {
+        const int none = middle_green(ground_photo(-1, 0, 0, -1, true));
+        const int smooth = middle_green(ground_photo(-1, 0, 0, 20, true)), rough = middle_green(ground_photo(-1, 0, 0, 255, true));
+        check(smooth > none + 40, "liso " + std::to_string(smooth) + " sem mapa " + std::to_string(none));
+        check(rough < none + 15, "aspero " + std::to_string(rough) + " sem mapa " + std::to_string(none));
     });
 }

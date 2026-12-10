@@ -7,10 +7,9 @@ namespace {
 
 namespace fs = std::filesystem;
 
-// The material's color image, looked for by its file name next to the .fbx (or in a Textures folder there):
+// A texture the file points to, looked for by its file name next to the .fbx (or in a Textures folder there):
 // the path written in the file is usually the author's machine.
-std::string texture_file(const ufbx_material* m, const fs::path& folder) {
-    const ufbx_texture* t = m->pbr.base_color.texture ? m->pbr.base_color.texture : m->fbx.diffuse_color.texture;
+std::string found_file(const ufbx_texture* t, const fs::path& folder) {
     if (!t) return "";
     for (const ufbx_string& s : {t->relative_filename, t->filename}) {
         if (!s.length) continue;
@@ -24,26 +23,23 @@ std::string texture_file(const ufbx_material* m, const fs::path& folder) {
     return "";
 }
 
-// The relief map: the one the material points to, or one named after the color image (X_N, or X_Albedo /
-// X_BaseColor / X_Color / X_Diffuse -> X_Normal), next to it, .png or .jpg.
-std::string normal_file(const ufbx_material* m, const fs::path& folder, const std::string& color) {
-    for (const ufbx_texture* t : {m->pbr.normal_map.texture, m->fbx.normal_map.texture})
-        for (const ufbx_string* s : {t ? &t->relative_filename : nullptr, t ? &t->filename : nullptr}) {
-            if (!s || !s->length) continue;
-            std::string raw(s->data, s->length);
-            for (char& c : raw)
-                if (c == '\\') c = '/';
-            const fs::path name = fs::path(raw).filename();
-            for (const fs::path& at : {folder / name, folder / "Textures" / name})
-                if (fs::exists(at)) return at.string();
-        }
+std::string texture_file(const ufbx_material* m, const fs::path& folder) {
+    return found_file(m->pbr.base_color.texture ? m->pbr.base_color.texture : m->fbx.diffuse_color.texture, folder);
+}
+
+// A map that goes with the color image: the one the material points to ('pointed'), or one named after the
+// color image, next to it, .png or .jpg: X_<short> (X_N, X_R), or X_Albedo / X_BaseColor / X_Color / X_Diffuse ->
+// X_<long> (X_Normal, X_Roughness).
+std::string map_file(const ufbx_texture* pointed, const fs::path& folder, const std::string& color, const char* short_end,
+                     const char* long_end) {
+    if (std::string f = found_file(pointed, folder); !f.empty()) return f;
     if (color.empty()) return "";
     const fs::path c(color);
-    std::string stem = c.stem().string();
-    std::vector<std::string> names = {stem + "_N"};
-    for (const char* end : {"_Albedo", "_BaseColor", "_Color", "_Diffuse"})
-        if (stem.size() > std::string(end).size() && stem.compare(stem.size() - std::string(end).size(), std::string::npos, end) == 0)
-            names.push_back(stem.substr(0, stem.size() - std::string(end).size()) + "_Normal");
+    const std::string stem = c.stem().string();
+    std::vector<std::string> names = {stem + short_end};
+    for (const std::string end : {"_Albedo", "_BaseColor", "_Color", "_Diffuse"})
+        if (stem.size() > end.size() && stem.compare(stem.size() - end.size(), std::string::npos, end) == 0)
+            names.push_back(stem.substr(0, stem.size() - end.size()) + long_end);
     for (const std::string& n : names)
         for (const char* ext : {".png", ".jpg"})
             if (fs::exists(c.parent_path() / (n + ext))) return (c.parent_path() / (n + ext)).string();
@@ -79,7 +75,9 @@ std::vector<ModelPart> load_fbx_parts(const std::string& path) {
                 float base[3] = {0.8f, 0.8f, 0.8f};
                 if (mat) {
                     part.texture = texture_file(mat, folder);
-                    part.normal = normal_file(mat, folder, part.texture);
+                    const ufbx_texture* bump = mat->pbr.normal_map.texture ? mat->pbr.normal_map.texture : mat->fbx.normal_map.texture;
+                    part.normal = map_file(bump, folder, part.texture, "_N", "_Normal");
+                    part.rough = map_file(mat->pbr.roughness.texture, folder, part.texture, "_R", "_Roughness");
                     const ufbx_material_map& bc = mat->pbr.base_color;
                     if (bc.has_value) base[0] = float(bc.value_vec4.x), base[1] = float(bc.value_vec4.y), base[2] = float(bc.value_vec4.z);
                 }

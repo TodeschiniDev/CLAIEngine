@@ -12,6 +12,7 @@ struct ModelPart {
     std::string texture;  // full path of the color image ("" = none, or not found next to the .fbx)
     std::string normal;   // full path of its relief map (the file's normal map, or by name: X_N, or
                           // X_Albedo -> X_Normal next to the color image; "" = none)
+    std::string rough;    // its shine map, the same way (X_R, X_Albedo -> X_Roughness; "" = none)
 };
 
 // Error: exception that explains.

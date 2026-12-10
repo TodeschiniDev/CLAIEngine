@@ -10,7 +10,8 @@ layout(set = 2, binding = 0) uniform sampler2D tex;
 layout(location = 0) out vec4 frag_color;
 #include "lighting.glsl"
 layout(set = 2, binding = 2) uniform sampler2D relief;  // the mesh's _N map (OpenGL: green up)
-layout(set = 3, binding = 1) uniform Material { vec4 material; };  // x: 1 = has a relief map
+layout(set = 2, binding = 3) uniform sampler2D roughness;  // the mesh's _R map (red: 0 smooth, 1 rough)
+layout(set = 3, binding = 1) uniform Material { vec4 material; };  // x: 1 = has a relief map; y: 1 = has _R
 
 // The relief map bends the normal. Its frame (along u, along v) comes from how the position and the texture
 // place change from pixel to pixel (no tangents in the meshes). The texture's rows go down (v grows down the
@@ -31,5 +32,6 @@ vec3 bumped(vec3 n) {
 void main() {
   vec3 n = normalize(world_normal);
   if (material.x > 0.5) n = bumped(n);
-  frag_color = vec4(shade(color.rgb * texture(tex, uv).rgb, color.a, n, world_pos), 1.0);
+  float rough = material.y > 0.5 ? texture(roughness, uv).r : -1.0;
+  frag_color = vec4(shade_rough(color.rgb * texture(tex, uv).rgb, color.a, n, world_pos, rough), 1.0);
 }

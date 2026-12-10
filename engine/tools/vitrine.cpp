@@ -46,8 +46,10 @@ bool shoot(Video& video, const World& w, const std::vector<DrawItem>& scene, con
 }
 
 int roads(const std::string& folder, const std::string& out) {
-    for (const char* name : {"T_Road_Asphalt_A", "T_Road_Dirt", "T_Sidewalk_Blocks", "T_Curb"})
+    for (const char* name : {"T_Road_Asphalt_A", "T_Road_Dirt", "T_Sidewalk_Blocks", "T_Curb"}) {
+        if (!std::filesystem::exists(folder + "/" + name + "_R.png")) std::printf("sem %s_R.png (sem brilho)\n", name);
         if (!std::filesystem::exists(folder + "/" + name + ".png")) std::printf("falta %s.png (fica a cor lisa)\n", name);
+    }
     Game j;
     j.scripts.run_text(std::string(DAYLIGHT) +
                            "terrain { seed = 5, size = 512, chunk = 64, height = 2, load_radius = 160, flat_radius = 200, flat_blend = 240 }",
@@ -100,6 +102,7 @@ int model(const std::string& file, const std::string& out) {
     for (const ModelPart& p : parts) {
         if (!p.texture.empty()) textures += " " + std::filesystem::path(p.texture).filename().string();
         if (!p.normal.empty()) textures += " (relevo " + std::filesystem::path(p.normal).filename().string() + ")";
+        if (!p.rough.empty()) textures += " (brilho " + std::filesystem::path(p.rough).filename().string() + ")";
     }
     std::printf("materiais %zu; texturas de cor:%s\n", parts.size(), textures.empty() ? " nenhuma (so a cor do material)" : textures.c_str());
     if (!fbx) std::printf("aviso: de .glb a engine ainda le so a cor do material, nao a textura (use .fbx para textura)\n");
@@ -112,7 +115,8 @@ int model(const std::string& file, const std::string& out) {
     std::vector<DrawItem> scene;
     const float upright[4] = {0, 0, 0, 1}, origin[3] = {0, 0, 0};
     for (ModelPart& p : parts) {
-        for (const auto& [file, slot] : {std::pair{p.texture, &p.mesh.texture}, std::pair{p.normal, &p.mesh.normal_map}}) {
+        for (const auto& [file, slot] : {std::pair{p.texture, &p.mesh.texture}, std::pair{p.normal, &p.mesh.normal_map},
+                                        std::pair{p.rough, &p.mesh.rough_map}}) {
             if (file.empty()) continue;
             const Image img = read_png(file);
             if (img.rgba.empty()) std::printf("textura ilegivel: %s\n", file.c_str());
@@ -148,6 +152,7 @@ int model(const std::string& file, const std::string& out) {
                  {{"frente", look(cx, cy, cz, near, PI, 0.15f)},  // from -Z: where signs and lights face
                   {"lado", look(cx, cy, cz, near, PI / 2, 0.15f)},
                   {"tres_quartos", look(cx, cy, cz, near, 0.75f * PI, 0.35f)},
+                  {"contra_o_sol", look(cx, cy, cz, near, -2.56f, 0.6f)},  // facing the sun: where the shine (_R) shows
                   {"longe_50m", look(cx, cy, cz, 50, 0.75f * PI, 0.3f)}},
                  out)
                ? 0

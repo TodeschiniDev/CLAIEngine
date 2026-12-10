@@ -73,7 +73,7 @@ void Video::load_shaders(const std::string& vert_spv, const std::string& frag_sp
     SDL_GPUShader* vs = SDL_CreateGPUShader(d->dev, &si);
     si.code = f.data(), si.code_size = f.size(), si.stage = SDL_GPU_SHADERSTAGE_FRAGMENT;
     si.num_uniform_buffers = 2;  // the light; the mesh's material (has a relief map)
-    si.num_samplers = 3;         // the mesh's texture, the sun's shadow map, the mesh's relief
+    si.num_samplers = 4;         // the mesh's texture, the sun's shadow map, the mesh's relief, its shine
     SDL_GPUShader* fs = SDL_CreateGPUShader(d->dev, &si);
     if (!vs || !fs) {
         std::string error = SDL_GetError();
@@ -118,7 +118,7 @@ int Video::upload(const Mesh& m) {
     SDL_SubmitGPUCommandBuffer(cmd);
     SDL_ReleaseGPUTransferBuffer(d->dev, tb);  // freed by SDL when the copy is done: no need to wait for the card
     mg.index_count = Uint32(m.indices.size());
-    mg.texture = m.texture, mg.normal_map = m.normal_map;
+    mg.texture = m.texture, mg.normal_map = m.normal_map, mg.rough_map = m.rough_map;
     for (const Vertex& v : m.vertices)
         mg.radius = std::fmax(mg.radius, std::sqrt(v.pos[0] * v.pos[0] + v.pos[1] * v.pos[1] + v.pos[2] * v.pos[2]));
     for (size_t i = 0; i < d->meshes.size(); i++)
