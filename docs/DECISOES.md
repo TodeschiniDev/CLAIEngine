@@ -66,7 +66,7 @@ Uma linha por decisão, com o custo de voltar atrás; detalhes em `docs/decisoes
 
 ## Arte — `decisoes/pedidos-de-modelos.md`, `decisoes/materiais.md`
 - Realista como base (estilizada depois); pedidos REQ/ENG ao modelador, vitrine sem tela. Médio.
-- Materiais: relevo `_N` e brilho `_R` (ruas, FBX), achados pelo nome. Baixo.
+- Materiais: relevo `_N` e brilho `_R` (ruas, FBX), achados pelo nome; luz do céu por direção. Baixo.
 
 ## Editor — `decisoes/editor.md`
 - Dentro da janela do jogo (Tab), só no PC de desenvolvimento; escreve `game/placed.lua`; tudo é comando de texto, com desfazer. Baixo.

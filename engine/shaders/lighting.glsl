@@ -1,4 +1,4 @@
-// Lighting shared by the scene shaders: general light + fixed "sun", up to 8 point lights, the beacon
+// Lighting shared by the scene shaders: general light (by direction, sky above, ground below) + fixed "sun", up to 8 point lights, the beacon
 // beam and fog. Fragment uniforms in set 3 (SDL_GPU rule). Only vec4 (std140). See LightUniforms in light_gpu.h.
 layout(set = 3, binding = 0) uniform Light {
   vec4 sky;       // rgb
@@ -29,13 +29,22 @@ float sunlit(vec3 world_pos, vec3 n) {
   return mix(sum / 9.0, 1.0, smoothstep(0.85, 1.0, edge));
 }
 
+// The general light by direction: facing up gets the sky (as much light as before, a touch of the sky's color),
+// facing down gets what the ground throws back (less light, earth tone); walls get a bit less (they see half the sky).
+// The sky's tint is relative to its brightness: a dark night sky does not dim it twice.
+const vec3 GROUND_TINT = vec3(1.0, 0.9, 0.75);
+vec3 sky_light(vec3 n) {
+  float bright = max(dot(sky.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.05);
+  vec3 above = mix(vec3(1.0), sky.rgb / bright, 0.3), below = 0.55 * GROUND_TINT;
+  return master.x * mix(below, above, 0.5 + 0.5 * n.y);
+}
+
 // Final color of a surface: base color lit (glow 1 = shines by itself), the shine, then the fog.
 // rough: from the _R map, 0 = smooth as polished paint, 1 = no shine at all; < 0 = no map (no shine, as before).
 vec3 shade_rough(vec3 base, float glow, vec3 normal, vec3 world_pos, float rough) {
   vec3 n = normalize(normal);
   float facing = dot(n, SUN);
-  float l = master.x + master.y * max(facing, 0.0) * (facing > 0.0 ? sunlit(world_pos, n) : 1.0);
-  vec3 light = vec3(l);
+  vec3 light = sky_light(n) + vec3(master.y * max(facing, 0.0) * (facing > 0.0 ? sunlit(world_pos, n) : 1.0));
   for (int i = 0; i < int(info.x); i++) {
     vec3 d = point_lights[2 * i].xyz - world_pos;
     float dist = max(length(d), 0.001);

@@ -24,7 +24,7 @@ Direção do dono: lutar, atirar, dirigir, explorar num mundo aberto de porte m�
 | Máquina-alvo e orçamento de desempenho | DECIDIDO | Steam Deck; buscar o máximo, nunca abaixo de 30 quadros (33 ms); testes de desempenho no p5 |
 | Robôs que jogam (testes de jogabilidade) | DECIDIDO | `robot{}` com roteiro e comandos na fila; mais tipos quando um marco pedir |
 | Mundo em pedaços, terreno, coordenadas longe da origem | DECIDIDO | p5: pedaços ao andar, determinístico Win × Linux; até ~4 km sem mudar a origem |
-| Desenho para terceira pessoa (materiais, sombras, muitos objetos, distância) | ABERTO | lotes, corte, texturas, sombras, relevo `_N` e brilho `_R` (`materiais.md`); falta medir a área urbana |
+| Desenho para terceira pessoa (materiais, sombras, muitos objetos, distância) | ABERTO | lotes, corte, texturas, sombras, relevo `_N`, brilho `_R` e luz do céu por direção (`materiais.md`); falta medir a área urbana |
 | Prédios, interiores, luz com ciclo de dia | ABERTO | plano em `decisoes/predios.md` (etapas 3 a 5 da fatia) |
 | Personagem: controle, câmera no ombro, animação (ozz) | DECIDIDO | p5: cápsula, câmera no ombro, animação (`decisoes/animacao.md`); falta mirar/atirar (vai com o combate) e IK de pé |
 | Travessia (escalar, pular obstáculos) | ADIADO | animações na inbox; falta detectar a borda e prender o corpo. Depois do combate |

@@ -18,7 +18,14 @@ Decisão do Claude, pedida pelo dono em 10/12/2026 ("materiais com relevo", depo
 - **Como acha:** como o relevo: o mapa que o material do FBX aponta, ou `X_R` / `X_Albedo` → `X_Roughness`; ruas: `<textura>_R.png`. Sem mapa: sem brilho, igual a antes.
 - **Vitrine:** foto nova `contra_o_sol`, onde o brilho aparece.
 - **Teste:** `test_relief.cpp`: liso no ângulo do reflexo clareia; áspero quase não.
-- **Falta:** as texturas das ruas do REQ-01 vieram sem `_R` (pedir ao modelador).
+- **Ruas:** os `_R` vieram no REQ-03 (aceito 10/12/2026).
+
+## Luz do céu por direção (`v0.9.30`, pedido do dono)
+- **O que faz:** a luz geral deixa de ser igual de todos os lados. Virado para cima: a mesma força de antes, com um toque da cor do céu. Virado para baixo: 55% da força, cor de terra (o que o chão devolve). Paredes ficam no meio (~78%): o lado sem sol escurece um pouco e as formas aparecem. Custo de voltar: baixo (uma função em `lighting.glsl`).
+- **Por que o chão não clareia:** é a maior parte da tela; clarear tudo para cima estourava o branco e mudava a cara de todos os jogos.
+- **Céu:** a cor entra relativa ao brilho do céu, então à noite (céu escuro) a luz geral não escurece duas vezes; o tom acompanha clima e hora.
+- **Vale para tudo:** cenário, peças, terreno e personagem (todos usam `shade`).
+- **Teste:** `test_relief.cpp`: só luz geral, virado para cima mais claro e azulado, de lado no meio, para baixo mais escuro.
 
 ## O que ainda falta para o material aparecer bem
-- A luz ambiente é igual de todos os lados e o sol vem alto. Próximos passos possíveis: **luz do céu de cima mais forte que a de baixo**, **sombra nas frestas** (`_AO`), **metal** (mapa `_M`). Cada um muda a cara das cenas: decisão do dono antes.
+- Sol alto e fixo. Próximos passos possíveis: **sombra nas frestas** (`_AO`), **metal** (mapa `_M`), cor do chão de baixo tirada do terreno de verdade. Cada um muda a cara das cenas: decisão do dono antes.

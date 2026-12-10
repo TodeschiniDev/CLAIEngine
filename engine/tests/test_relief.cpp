@@ -1,4 +1,7 @@
-// Relief maps (_N) bend the light on a flat surface, without changing its shape; shine maps (_R) reflect the sun.
+// Relief maps (_N) bend the light on a flat surface, without changing its shape; shine maps (_R) reflect the sun;
+// the general light depends on where the surface faces (sky above, ground below).
+#include <array>
+
 #include "image.h"
 #include "support.h"
 #include "video.h"
@@ -39,6 +42,24 @@ Image ground_photo(int relief_r, int relief_g, int relief_b, int rough = -1, boo
     return video.photo(64, 64, v, {d}, Lighting{});
 }
 
+// The same square lit only by the general light (no sun), its normal pointing (nx, ny, nz): middle pixel's rgb.
+std::array<int, 3> facing_photo(float nx, float ny, float nz) {
+    Video& video = shared_test_video();
+    Mesh m;
+    const float corners[4][2] = {{-2, -2}, {2, -2}, {2, 2}, {-2, 2}};
+    for (const auto& c : corners) m.vertices.push_back(Vertex{{c[0], 0, c[1]}, {nx, ny, nz}});
+    m.indices = {0, 2, 1, 0, 3, 2};
+    DrawItem d;
+    d.mesh = video.upload(m);
+    View v;
+    v.distance = 5, v.tilt = 1.2f;
+    Lighting l;
+    l.sun = 0;
+    const Image img = video.photo(64, 64, v, {d}, l);
+    const uint8_t* p = &img.rgba[(32 * img.width + 32) * 4];
+    return {p[0], p[1], p[2]};
+}
+
 int middle_green(const Image& img) { return img.rgba[(32 * img.width + 32) * 4 + 1]; }
 
 }  // namespace
@@ -59,5 +80,13 @@ void tests_relief() {
         const int smooth = middle_green(ground_photo(-1, 0, 0, 20, true)), rough = middle_green(ground_photo(-1, 0, 0, 255, true));
         check(smooth > none + 40, "liso " + std::to_string(smooth) + " sem mapa " + std::to_string(none));
         check(rough < none + 15, "aspero " + std::to_string(rough) + " sem mapa " + std::to_string(none));
+    });
+    test("luz do ceu: virado para cima mais claro e azulado, de lado no meio, para baixo mais escuro e cor de terra", [] {
+        const auto up = facing_photo(0, 1, 0), side = facing_photo(1, 0, 0), down = facing_photo(0, -1, 0);
+        const auto txt = [](const std::array<int, 3>& c) {
+            return std::to_string(c[0]) + "," + std::to_string(c[1]) + "," + std::to_string(c[2]);
+        };
+        check(up[1] > side[1] + 5 && side[1] > down[1] + 5, "cima " + txt(up) + " lado " + txt(side) + " baixo " + txt(down));
+        check(up[2] - up[0] > down[2] - down[0], "azul cima " + txt(up) + " baixo " + txt(down));
     });
 }
