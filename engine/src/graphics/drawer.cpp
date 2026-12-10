@@ -1,6 +1,7 @@
 #include "drawer.h"
 
 Drawer::Drawer(Video& video, const std::string& assets) : models(assets), puppets(assets) {
+    terrain.assets = assets;
     meshes.cube = video.upload(cube());
     meshes.sphere = video.upload(sphere());
     meshes.capsule = video.upload(capsule());
@@ -22,6 +23,7 @@ Vector3 Smoothing::position(const World& w, const Object& o) const {
 
 std::vector<DrawItem> Drawer::scene(Video& video, const World& w, const Smoothing* smooth) {
     terrain.sync(video, w, wait_for_terrain);
+    if (!terrain.notes.empty()) models.notes += terrain.notes, terrain.notes.clear();  // the window says them
     std::vector<DrawItem> s = build_scene(w, meshes);
     if (smooth)  // build_scene put one item per object first, in order: move each to its smoothed place
         for (size_t i = 0; i < w.state.objects.size() && i < s.size(); i++) {

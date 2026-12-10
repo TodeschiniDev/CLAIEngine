@@ -34,7 +34,7 @@ Mesh chunk_mesh_from(const TerrainConfig& c, int cx, int cz) {
 }
 
 // The strip follows the ground as the terrain has it (5 lines across), so no ground ever shows through it.
-Mesh road_mesh_from(const RoadShape& r, const TerrainConfig& ground) {
+Mesh road_mesh_from(const RoadShape& r, const TerrainConfig& ground, int texture) {
     const float* tone = r.kind == "highway" ? ROAD_HIGHWAY : r.kind == "dirt" ? ROAD_DIRT : ROAD_STREET;
     constexpr int ACROSS = 5;
     Mesh m;
@@ -51,11 +51,12 @@ Mesh road_mesh_from(const RoadShape& r, const TerrainConfig& ground) {
         for (int c = 0; c < ACROSS; c++) {  // from the left edge to the right one
             const double side = -1 + 2.0 * c / (ACROSS - 1), x = r.x[k] - fz * r.half * side, z = r.z[k] + fx * r.half * side;
             Vertex v{{float(x), float(terrain_height(ground, x, z) + 0.05), float(z)}, {nx, ny, nz}};
-            for (int i = 0; i < 3; i++) v.color[i] = tone[i];
-            v.uv[0] = float(c) / (ACROSS - 1), v.uv[1] = float(along / (2 * r.half));
+            for (int i = 0; i < 3; i++) v.color[i] = texture >= 0 ? 1 : tone[i];
+            v.uv[0] = float(r.half * side / ASPHALT_METERS + 0.5), v.uv[1] = float(along / ASPHALT_METERS);
             m.vertices.push_back(v);
         }
     }
+    m.texture = texture;
     for (uint32_t k = 0; k + 1 < uint32_t(n); k++)
         for (uint32_t c = 0; c + 1 < ACROSS; c++) {
             const uint32_t a = k * ACROSS + c, b = a + 1, d = a + ACROSS, e = d + 1;  // facing up, like the chunks
@@ -64,14 +65,16 @@ Mesh road_mesh_from(const RoadShape& r, const TerrainConfig& ground) {
     return m;
 }
 
-Mesh junction_mesh_from(const RoadJunction& j, const TerrainConfig& ground) {
+Mesh junction_mesh_from(const RoadJunction& j, const TerrainConfig& ground, int texture) {
     const float* tone = j.kind == "highway" ? ROAD_HIGHWAY : j.kind == "dirt" ? ROAD_DIRT : ROAD_STREET;
     Mesh m;
     auto vertex = [&](double x, double z) {
         Vertex v{{float(x), float(terrain_height(ground, x, z) + 0.09), float(z)}, {0, 1, 0}};  // over the strips
-        for (int c = 0; c < 3; c++) v.color[c] = tone[c];
+        for (int c = 0; c < 3; c++) v.color[c] = texture >= 0 ? 1 : tone[c];
+        v.uv[0] = float(x / ASPHALT_METERS), v.uv[1] = float(z / ASPHALT_METERS);  // the world's grid
         m.vertices.push_back(v);
     };
+    m.texture = texture;
     vertex(j.x, j.z);
     for (size_t i = 0; i + 1 < j.outline.size(); i += 2) vertex(j.outline[i], j.outline[i + 1]);
     const uint32_t count = uint32_t(m.vertices.size()) - 1;
@@ -80,9 +83,11 @@ Mesh junction_mesh_from(const RoadJunction& j, const TerrainConfig& ground) {
 }
 
 // The sidewalks: their triangles as they are, each with its own facing (lit as flat faces), concrete grey.
-Mesh walk_mesh_from(const RoadNetwork& n) {
+// Tops: the texture on the world's grid. Curbs' faces: along the face, the image's lower half standing.
+Mesh walk_mesh_from(const RoadNetwork& n, bool tops, int texture) {
     static const float CONCRETE[3] = {0.6f, 0.6f, 0.57f};
     Mesh m;
+    m.texture = texture;
     for (size_t t = 0; t + 9 <= n.walk.size(); t += 9) {
         const float* p = &n.walk[t];
         const float ux = p[3] - p[0], uy = p[4] - p[1], uz = p[5] - p[2], vx = p[6] - p[0], vy = p[7] - p[1], vz = p[8] - p[2];
@@ -91,9 +96,14 @@ Mesh walk_mesh_from(const RoadNetwork& n) {
         if (len < 1e-9f) continue;
         nx /= len, ny /= len, nz /= len;
         if (ny < -0.01f) nx = -nx, ny = -ny, nz = -nz;  // tops face up
+        if ((ny > 0.7f) != tops) continue;
+        const float low = std::min({p[1], p[4], p[7]}), side = std::hypot(nx, nz);
+        const float tx = side > 1e-6f ? -nz / side : 1, tz = side > 1e-6f ? nx / side : 0;  // along the face
         for (int c = 0; c < 3; c++) {
             Vertex v{{p[c * 3], p[c * 3 + 1] + 0.05f, p[c * 3 + 2]}, {nx, ny, nz}};  // as high over the ground as the road strips
-            for (int i = 0; i < 3; i++) v.color[i] = CONCRETE[i];
+            for (int i = 0; i < 3; i++) v.color[i] = texture >= 0 ? 1 : CONCRETE[i];
+            if (tops) v.uv[0] = float(p[c * 3] / WALK_METERS), v.uv[1] = float(p[c * 3 + 2] / WALK_METERS);
+            else v.uv[0] = float((p[c * 3] * tx + p[c * 3 + 2] * tz) / CURB_METERS), v.uv[1] = float(std::max(0.5, 1 - (p[c * 3 + 1] - low) / CURB_HEIGHT));  // a taller face: still the face
             m.indices.push_back(uint32_t(m.vertices.size())), m.vertices.push_back(v);
         }
     }
@@ -115,13 +125,16 @@ int TerrainMeshes::sync(Video& video, const World& m, bool wait) {
     if (const uint64_t v = m.terrain.roads ? m.terrain.roads->version : 0; v != roads_built) {  // the roads changed
         for (int mesh : road_mesh) video.release_mesh(mesh);
         road_mesh.clear();
+        if (!look_loaded) look = load_road_look(video, assets), notes += look.notes, look_loaded = true;
+        auto surface = [&](const std::string& kind) { return kind == "dirt" ? look.dirt : look.asphalt; };
         if (m.terrain.roads)
             for (const RoadShape& r : m.terrain.roads->roads)
-                if (r.x.size() >= 2) road_mesh.push_back(video.upload(road_mesh_from(r, m.terrain)));
+                if (r.x.size() >= 2) road_mesh.push_back(video.upload(road_mesh_from(r, m.terrain, surface(r.kind))));
         if (m.terrain.roads)
             for (const RoadJunction& j : m.terrain.roads->junctions)
-                if (j.outline.size() >= 6) road_mesh.push_back(video.upload(junction_mesh_from(j, m.terrain)));
-        if (m.terrain.roads && !m.terrain.roads->walk.empty()) road_mesh.push_back(video.upload(walk_mesh_from(*m.terrain.roads)));
+                if (j.outline.size() >= 6) road_mesh.push_back(video.upload(junction_mesh_from(j, m.terrain, surface(j.kind))));
+        if (m.terrain.roads && !m.terrain.roads->walk.empty())
+            for (const bool tops : {true, false}) road_mesh.push_back(video.upload(walk_mesh_from(*m.terrain.roads, tops, tops ? look.walk : look.curb)));
         roads_built = v;
     }
     constexpr int UPLOADS_PER_FRAME = 4;

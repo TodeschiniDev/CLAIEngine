@@ -1,4 +1,5 @@
 #pragma once
+#include "road_look.h"
 #include "scene.h"
 #include <future>
 #include <map>
@@ -20,8 +21,12 @@ public:
     // New match: frees everything only if the terrain changed shape. Same terrain (e.g. the editor moved an
     // object): keeps the meshes, so the scenery does not vanish and come back.
     void reset(Video& video, const TerrainConfig& next);
+    std::string assets;  // the owner's assets folder (the roads' textures are in its roads/)
+    std::string notes;   // things to tell the owner once (a texture that could not be read)
 
 private:
+    RoadLook look;
+    bool look_loaded = false;
     std::map<std::pair<int, int>, int> chunk_mesh;
     std::map<std::pair<int, int>, uint64_t> stamp;  // the sculpting and roads each mesh was made with
     uint64_t roads_built = 0;                       // the roads' version the meshes below were made from
@@ -35,9 +40,9 @@ private:
 // Mesh of one chunk from its heights (positions relative to the chunk corner).
 Mesh chunk_mesh_from(const TerrainConfig& c, int cx, int cz);
 // Mesh of one road (in the world): a strip as wide as the road, a few centimeters over the ground (as the
-// terrain 'ground', roads included, has it).
-Mesh road_mesh_from(const RoadShape& r, const TerrainConfig& ground);
+// terrain 'ground', roads included, has it). texture >= 0: white vertices, the texture along the road.
+Mesh road_mesh_from(const RoadShape& r, const TerrainConfig& ground, int texture = -1);
 // Mesh of a junction: its outline filled, a few centimeters over the roads' strips.
-Mesh junction_mesh_from(const RoadJunction& j, const TerrainConfig& ground);
-// The sidewalks of the whole network (one mesh).
-Mesh walk_mesh_from(const RoadNetwork& n);
+Mesh junction_mesh_from(const RoadJunction& j, const TerrainConfig& ground, int texture = -1);
+// The sidewalks of the whole network: their tops (tops = true) or the curbs' faces (false).
+Mesh walk_mesh_from(const RoadNetwork& n, bool tops = true, int texture = -1);
