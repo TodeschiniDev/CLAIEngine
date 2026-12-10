@@ -1,0 +1,53 @@
+"""Baixa os materiais do ambientCG (licenca CC0) usados nas texturas do jogo, para .downloads/ambientcg/ (fora do git).
+
+Uso: python tools/textures/fetch_ambientcg.py      Saida curta: "ambientcg ok (N itens)" ou o erro.
+Ja baixado e conferido = nao baixa de novo. Para trocar um material: id E sha256 aqui.
+Separado de tools/download.py de proposito: so quem refaz texturas precisa (cerca de 160 MB); o CI nao.
+"""
+import hashlib
+import os
+import sys
+import urllib.request
+import zipfile
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+DESTINO = os.path.join(RAIZ, ".downloads", "ambientcg")
+
+# id do ambientCG (versao 2K-JPG), sha256 do zip, onde e usado
+ITENS = [
+    ("Road013A", "8cf3bc394464c919b5b873424b16f6a3be92ca4a81bab83bb88f003320436cd9", "REQ-01 asfalto A"),
+    ("Road013C", "90963f8b1813da0e9fd4145fbec55148fba0ef8d1fbbcac6437732b4c3d4b2c4", "REQ-01 asfalto B"),
+    ("Ground103", "6557e7cd452a1dc0d402c69a13b32f9ae082e7ef3dfab4fb1b49a4ffc7b1afa5", "REQ-01 terra"),
+    ("Concrete032", "beec292ab3eecd7664ddd3c73ba16590ce0babe9dfbc5f8c0a7e23d3a17df8e4", "REQ-01 calcada de concreto e meio-fio"),
+    ("PavingStones099", "39f216ecff226f225eaaf818fd75b71907d2f2c9b9c34a5abbb757eed59b6d4a", "REQ-01 bloquinhos"),
+]
+
+
+def sha256(caminho):
+    h = hashlib.sha256()
+    with open(caminho, "rb") as f:
+        for bloco in iter(lambda: f.read(1 << 20), b""):
+            h.update(bloco)
+    return h.hexdigest()
+
+
+def main():
+    os.makedirs(DESTINO, exist_ok=True)
+    for asset, soma, _uso in ITENS:
+        zip_ = os.path.join(DESTINO, asset + ".zip")
+        if not (os.path.exists(zip_) and sha256(zip_) == soma):
+            url = f"https://ambientcg.com/get?file={asset}_2K-JPG.zip"
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req, timeout=120) as r, open(zip_, "wb") as f:
+                f.write(r.read())
+            if sha256(zip_) != soma:
+                sys.exit(f"ERRO: {asset}: assinatura diferente (o site trocou o arquivo?)")
+        pasta = os.path.join(DESTINO, asset)
+        if not os.path.isdir(pasta):
+            with zipfile.ZipFile(zip_) as z:
+                z.extractall(pasta)
+    print(f"ambientcg ok ({len(ITENS)} itens)")
+
+
+if __name__ == "__main__":
+    main()

@@ -52,7 +52,12 @@ Cidade contemporânea comum, sem país definido ainda. Estilizado e não fotogr�
 
 **Estilo:** ficou mais realista que o "estilizado, não fotográfico" do pedido, por escolha do dono. Se valer para os próximos pedidos, convém atualizar o LEIAME.
 
-Os programas que geram tudo e os arquivos originais baixados ficaram na pasta temporária do modelador; se quiserem guardar para refazer variações, digam onde.
+**Para o Claude da engine (autorizado pelo dono em 10/12/2026):** guardei os programas em `tools/textures/`:
+- `fetch_ambientcg.py` baixa os 5 originais (cerca de 160 MB) para `.downloads/ambientcg/`, que já está fora do git, conferindo a assinatura. Não entrou no `tools/download.py` de propósito, para o CI não baixar 160 MB à toa.
+- `req01_streets.py` refaz as 7 texturas em `inbox/REQ-01/`; rodado de novo, sai igual, bit a bit.
+- `tile_preview.py` faz a prévia 3 × 3.
+
+Usam só numpy e PIL. Estão fora dos testes e o `metrics.py` passa (14 ok). Ao copiar as texturas para `assets/`, registre a origem: ambientCG, licença CC0, ids na tabela acima.
 
 ## Conferência
 10/12/2026, Claude: **aceito.** Os 7 PNG e os 6 `_N` têm os nomes e tamanhos pedidos; `T_Road_Lines` tem transparência. Repetidas lado a lado, nenhuma mostra costura; as faixas estão nas colunas descritas. O realista vale para os próximos pedidos (LEIAME atualizado). Guarde os originais e os programas em `inbox/REQ-01/fonte/`. Falta ver no jogo a 5 m e a 50 m: depende de a engine aplicar as texturas nas ruas (trabalho do Claude). Se piscar de longe, abro um REQ de ajuste.
