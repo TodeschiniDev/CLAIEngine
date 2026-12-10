@@ -19,44 +19,12 @@
 
 namespace {
 
-const std::string VERT_SPV = CLAI_SHADERS_BIN "/scene.vert.spv", FRAG_SPV = CLAI_SHADERS_BIN "/scene.frag.spv";
-
-void prepare(Video& v) {
-    v.load_shaders(VERT_SPV, FRAG_SPV);
-    v.load_overlay(CLAI_SHADERS_BIN "/overlay.vert.spv", CLAI_SHADERS_BIN "/overlay.frag.spv", CLAI_FONT);
-    v.load_skinned_shaders(CLAI_SHADERS_BIN "/skinned.vert.spv", CLAI_SHADERS_BIN "/skinned.frag.spv");
-}
-
 void notify(const std::string& text) { session_log(text); }
-
-// --photo out.png [steps] [width] [height] [yaw]: yaw = where the camera stands around what it follows (radians).
-int test_photo(const GameConfig& cfg, const std::string& out, long steps, int width, int height, float yaw) {
-    Video v(Video::Mode::test);
-    prepare(v);
-    Drawer drawer(v, assets_folder(cfg.folder));
-    drawer.wait_for_terrain = true;
-    std::string error;
-    auto j = new_match(cfg.folder, error);
-    if (!j) throw std::runtime_error(error);
-    for (long i = 0; i < steps; i++) {
-        step_once(*j);
-        if (i >= steps - 60) drawer.scene(v, j->world);  // the last second: animations get going
-    }
-    View view;
-    view.yaw = yaw;
-    CameraRig rig;  // a level with camera{}: the photo looks at what it follows
-    if (!j->world.camera.follow.empty()) rig.update(view, j->world, Controls{}, 1.0f);
-    if (!save_png(out, v.photo(width, height, view, drawer.scene(v, j->world), build_lighting(j->world),
-                                  build_overlay(j->world, width, height), drawer.puppets.characters)))
-        throw std::runtime_error("nao consegui gravar " + out);
-    notify("foto salva: " + out + " (passo " + std::to_string(steps) + ")");
-    return 0;
-}
 
 int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the level plays
     session_log_open(cfg.folder + "/../ultima_sessao.txt");
     Video v(Video::Mode::window);
-    prepare(v);
+    load_engine_shaders(v);
     Drawer drawer(v, assets_folder(cfg.folder));
     std::string error;
     auto j = new_match(cfg.folder, error);

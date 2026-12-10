@@ -61,14 +61,16 @@ Uma linha por decisão, com o custo de voltar atrás; detalhes em `docs/decisoes
 ## Mundo aberto (fase 2) — `decisoes/mundo-aberto.md`
 - Desempenho: buscar o máximo; nunca abaixo de 30 quadros por segundo no Steam Deck (33 ms por quadro). Alto.
 - Assets do dono fora do git, na máquina dele; sem o asset, o arquétipo cai na blocagem (testes e GitHub rodam assim). Médio.
-- 1 unidade = 1 metro, Y para cima; glTF (.glb) e materiais do glTF; terreno em grade de alturas por pedaços; Dear ImGui nos editores. Médio.
+- 1 unidade = 1 metro, Y para cima; FBX (ufbx) com texturas, .glb só com cor; terreno em grade de alturas por pedaços; Dear ImGui nos editores. Médio.
 - p5: `terrain{}` em pedaços, desenho em lote, `character{}`, `camera{}`. Médio.
+
+## Arte — `decisoes/pedidos-de-modelos.md`, `decisoes/materiais.md`
+- Realista como base (estilizada depois); pedidos REQ/ENG ao modelador, vitrine sem tela. Médio.
+- Materiais: relevo `_N` (ruas, FBX); `_R` depois. Baixo.
 
 ## Editor — `decisoes/editor.md`
 - Dentro da janela do jogo (Tab), só no PC de desenvolvimento; escreve `game/placed.lua`; tudo é comando de texto, com desfazer. Baixo.
 - Relevo: regras + pincel; estradas (`estradas.md`, `estradas-encontros.md`); água (`agua.md`). Médio.
-- Arte realista como base (estilizada depois); pedidos REQ/ENG ao modelador (`pedidos-de-modelos.md`). Médio.
-- Materiais: relevo `_N` (ruas, FBX); `_R` depois (`materiais.md`). Baixo.
 - Interface (`editor-interface.md`): layout livre salvo por pessoa; atalhos do Unity. Baixo.
 
 ## Fatia jogável 1 — `decisoes/fatia-1.md`

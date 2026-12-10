@@ -23,12 +23,6 @@ constexpr int WIDTH = 960, HEIGHT = 540;
 const char* DAYLIGHT = "environment { sky = { 0.55, 0.7, 0.85 }, fog = { 0.6, 0.72, 0.82 }, fog_start = 90, fog_end = 290, "
                        "ambient = 0.35, sun = 0.65 }\n";
 
-void prepare(Video& v) {
-    v.load_shaders(CLAI_SHADERS_BIN "/scene.vert.spv", CLAI_SHADERS_BIN "/scene.frag.spv");
-    v.load_overlay(CLAI_SHADERS_BIN "/overlay.vert.spv", CLAI_SHADERS_BIN "/overlay.frag.spv", CLAI_FONT);
-    v.load_skinned_shaders(CLAI_SHADERS_BIN "/skinned.vert.spv", CLAI_SHADERS_BIN "/skinned.frag.spv");
-}
-
 View look(float x, float y, float z, float distance, float yaw, float tilt) {
     View v;
     v.target[0] = x, v.target[1] = y, v.target[2] = z, v.distance = distance, v.yaw = yaw, v.tilt = tilt;
@@ -65,7 +59,7 @@ int roads(const std::string& folder, const std::string& out) {
     for (const char* c : {"road_new street 8 -90 0", "road_add road_001 90 0", "road_new street 8 0 -90", "road_add road_002 0 90"})
         if (EditResult r = e.run(c, j.world); !r.ok) return std::printf("erro na cena: %s\n", r.message.c_str()), 1;
     Video video(Video::Mode::test);
-    prepare(video);
+    load_engine_shaders(video);
     Drawer drawer(video, "");
     drawer.terrain.roads_folder = folder, drawer.wait_for_terrain = true;
     const std::vector<DrawItem> scene = drawer.scene(video, j.world);
@@ -113,7 +107,7 @@ int model(const std::string& file, const std::string& out) {
     Game j;
     j.scripts.run_text(DAYLIGHT, "vitrine.lua", j.world);
     Video video(Video::Mode::test);
-    prepare(video);
+    load_engine_shaders(video);
     Drawer drawer(video, "");
     std::vector<DrawItem> scene;
     const float upright[4] = {0, 0, 0, 1}, origin[3] = {0, 0, 0};

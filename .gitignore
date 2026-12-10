@@ -9,3 +9,4 @@ bin/
 # Caixa de entrada de assets do dono (pesados, fora do git); so o LEIAME vai para o git
 /inbox/*
 !/inbox/LEIAME.md
+__pycache__/

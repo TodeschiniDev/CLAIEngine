@@ -13,6 +13,9 @@ struct Smoothing {
     Vector3 position(const World& w, const Object& o) const;
 };
 
+// The engine's shaders (scene, overlay, characters), from the build's shader folder: before any drawing.
+void load_engine_shaders(Video& video);
+
 // Everything drawn in a frame: the objects (blockout or the archetype's model), the terrain chunks loaded
 // now and their props; animated characters go to 'puppets.characters'. Used by the window, the photos and
 // the tests. Presentation only.

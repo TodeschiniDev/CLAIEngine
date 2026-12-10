@@ -1,5 +1,11 @@
 #include "drawer.h"
 
+void load_engine_shaders(Video& v) {
+    v.load_shaders(CLAI_SHADERS_BIN "/scene.vert.spv", CLAI_SHADERS_BIN "/scene.frag.spv");
+    v.load_overlay(CLAI_SHADERS_BIN "/overlay.vert.spv", CLAI_SHADERS_BIN "/overlay.frag.spv", CLAI_FONT);
+    v.load_skinned_shaders(CLAI_SHADERS_BIN "/skinned.vert.spv", CLAI_SHADERS_BIN "/skinned.frag.spv");
+}
+
 Drawer::Drawer(Video& video, const std::string& assets) : models(assets), puppets(assets) {
     terrain.roads_folder = assets.empty() ? "" : assets + "/roads";
     meshes.cube = video.upload(cube());

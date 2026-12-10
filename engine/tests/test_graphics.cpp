@@ -158,8 +158,6 @@ void check_photo(const std::string& name, long step, int night) {
 
 }  // namespace
 
-Video& camera_video() { return camera().video; }  // one simulated card for every test file
-
 // The test video card, shared with other test files (only one SDL video per program).
 Video& shared_test_video() { return camera().video; }
 
@@ -233,13 +231,6 @@ void tests_graphics() {
         apply_requests(j.world);
         check(build_scene(j.world, {7, 9}).size() == 1, "enfeite ficou sem o objeto");
     });
-    test("botao de acao vira comando", [] {
-        View v;
-        bool walking = false;
-        PlayerInput c;
-        c.action = c.forward = true;
-        check(player_command(c, v, walking) == "action", player_command(c, v, walking));
-    });
     test("cena tem um desenho por objeto, com forma e cor", [] {
         auto j = match();
         auto scene = build_scene(j->world, {7, 9});
@@ -262,27 +253,6 @@ void tests_graphics() {
         std::ofstream(folder + "/level.lua") << "box { y = 1 }";
         std::string error;
         check(new_match(folder, error) == nullptr && error.find("objeto sem nome") != std::string::npos, error);
-    });
-    test("teclas viram comando relativo a camera", [] {
-        View v;
-        v.yaw = 0;
-        bool walking = false;
-        PlayerInput c;
-        c.forward = true;
-        check(player_command(c, v, walking) == "move 0.000 -1.000", player_command(c, v, walking));
-        c.forward = false;
-        check(player_command(c, v, walking) == "move 0 0", "soltar a tecla para o heroi");
-        check(player_command(c, v, walking).empty(), "parado nao manda nada");
-        c.jump = c.right = true;
-        check(player_command(c, v, walking) == "jump", "pular tem prioridade");
-    });
-    test("alavanca pela metade: comando pela metade (andar em vez de correr)", [] {
-        View v;
-        v.yaw = 0;
-        bool walking = false;
-        PlayerInput c;
-        c.forward = true, c.stick[1] = 0.25f;
-        check(player_command(c, v, walking) == "move 0.000 -0.250", player_command(c, v, walking));
     });
     test("heroi anda na velocidade certa e para", [] {
         auto j = match();

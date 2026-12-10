@@ -3,13 +3,13 @@
 #include "support.h"
 #include "video.h"
 
-Video& camera_video();  // test_graphics.cpp
+Video& shared_test_video();  // test_graphics.cpp
 
 namespace {
 
 // A flat 4 m square on the ground, its texture once over it; 'relief' = a map of one color (r, g, b).
 Image ground_photo(int relief_r, int relief_g, int relief_b) {
-    Video& video = camera_video();
+    Video& video = shared_test_video();
     Mesh m;
     const float corners[4][2] = {{-2, -2}, {2, -2}, {2, 2}, {-2, 2}};
     for (const auto& c : corners) {
