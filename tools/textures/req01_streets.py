@@ -6,7 +6,7 @@ import numpy as np
 from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-DL = os.path.join(ROOT, ".downloads", "ambientcg")
+DL = os.path.join(ROOT, "inbox", "REQ-01", "fonte")
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "inbox", "REQ-01")
 os.makedirs(OUT, exist_ok=True)
 RNG = np.random.default_rng(10122026)

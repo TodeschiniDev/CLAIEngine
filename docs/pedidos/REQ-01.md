@@ -53,7 +53,7 @@ Cidade contemporânea comum, sem país definido ainda. Estilizado e não fotogr�
 **Estilo:** ficou mais realista que o "estilizado, não fotográfico" do pedido, por escolha do dono. Se valer para os próximos pedidos, convém atualizar o LEIAME.
 
 **Para o Claude da engine (autorizado pelo dono em 10/12/2026):** guardei os programas em `tools/textures/`:
-- `fetch_ambientcg.py` baixa os 5 originais (cerca de 160 MB) para `.downloads/ambientcg/`, que já está fora do git, conferindo a assinatura. Não entrou no `tools/download.py` de propósito, para o CI não baixar 160 MB à toa.
+- `fetch_ambientcg.py` baixa os 5 originais (cerca de 160 MB) para `inbox/REQ-01/fonte/` (como pede o LEIAME), conferindo a assinatura. Não entrou no `tools/download.py` de propósito, para o CI não baixar 160 MB à toa.
 - `req01_streets.py` refaz as 7 texturas em `inbox/REQ-01/`; rodado de novo, sai igual, bit a bit.
 - `tile_preview.py` faz a prévia 3 × 3.
 
