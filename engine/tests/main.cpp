@@ -31,6 +31,7 @@ void tests_junctions();  // test_junctions.cpp
 void tests_roundabout();  // test_roundabout.cpp
 void tests_water();  // test_water.cpp
 void tests_sidewalk();  // test_sidewalk.cpp
+void tests_bumps();  // test_bumps.cpp
 uint64_t fingerprint_terrain();  // test_terrain.cpp
 uint64_t fingerprint_navigation();  // test_navigation.cpp
 void tests_graphics();  // test_graphics.cpp
@@ -257,6 +258,7 @@ int main(int argc, char** argv) {
     tests_roundabout();
     tests_water();
     tests_sidewalk();
+    tests_bumps();
     tests_character();
     tests_graphics();
 

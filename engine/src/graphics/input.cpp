@@ -22,7 +22,9 @@ Controls Video::controls() {
         if (press && !ui_mouse) drop = true, flying = flying || right;
         if (e.type == SDL_EVENT_MOUSE_BUTTON_UP && right) flying = false;
         const bool typing = e.type == SDL_EVENT_KEY_DOWN || e.type == SDL_EVENT_TEXT_INPUT;
-        if (d->layer && !(flying && typing)) d->layer->event(&e);
+        // Tab is always the editor's on/off, never the panels' (they would jump from field to field with it).
+        const bool tab = (e.type == SDL_EVENT_KEY_DOWN || e.type == SDL_EVENT_KEY_UP) && e.key.key == SDLK_TAB;
+        if (d->layer && !(flying && typing) && !tab) d->layer->event(&e);
         if (e.type == SDL_EVENT_QUIT) c.close = true;
         if (e.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED && e.window.windowID == SDL_GetWindowID(d->window)) c.close = true;
         if (!ui_mouse) {
@@ -63,9 +65,9 @@ Controls Video::controls() {
             menu_stick = now;
         }
         if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && e.gbutton.button == SDL_GAMEPAD_BUTTON_WEST) c.player[1].action = true;
+        if (tab && e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat) c.edit_toggle = drop = true;  // even while typing
         if (e.type != SDL_EVENT_KEY_DOWN || e.key.repeat || (ui_keys && !flying)) continue;
         const bool ctrl = (e.key.mod & SDL_KMOD_CTRL) != 0;
-        if (e.key.key == SDLK_TAB) c.edit_toggle = true;
         if (e.key.key == SDLK_DELETE) c.erase = true;
         if (e.key.key == SDLK_Q) c.rotate_left = true;
         if (e.key.key == SDLK_E) c.rotate_right = true;

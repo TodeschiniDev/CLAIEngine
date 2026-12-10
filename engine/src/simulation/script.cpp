@@ -1,6 +1,7 @@
 #include "script.h"
 #include "lua_support.h"
 #include "water.h"
+#include "bumps.h"
 #include <fstream>
 #include <sstream>
 #include <stdexcept>
@@ -215,6 +216,8 @@ void step(Scripts& s, World& m) {
     apply_requests(m);
     update_terrain(m, false);
     wade(m);  // characters stop at waist-deep water
+    const auto rising = rising_before(m);
     m.physics.step(STEP_SECONDS);
+    calm_bumps(m, rising);  // a curb is climbed, not hopped
     m.state.step++;
 }
