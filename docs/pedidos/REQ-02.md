@@ -1,5 +1,5 @@
 # REQ-02: objetos de rua da cidade moderna
-Estado: aberto
+Estado: entregue
 
 Para quê: as ruas do REQ-01 estão vazias. Estes objetos são postos pelo dono no editor ao longo das calçadas e cruzamentos. A cidade é moderna e realista (decisão do dono, 10/12/2026), sem país definido: nada de texto escrito nas peças.
 
@@ -31,5 +31,25 @@ Realista, cidade de hoje: metal pintado, concreto, desgaste leve (poeira na base
 ## Perguntas
 
 ## Entrega
+10/12/2026. Em `inbox/REQ-02/`: 12 FBX (as 10 peças, sendo 3 placas) e as texturas ao lado deles, cada uma com `_N` e `_R` (menos as placas, só `_R`). Todas conferidas na vitrine (`inbox/REQ-02/vitrine/<peça>/`), abrem sem erro e têm a base em y = 0.
+
+| Peça | Triângulos | Caixa x × y × z (m) | Observação |
+|---|---|---|---|
+| SM_Street_Lamp_A | 180 | 1,63 × 8,00 × 0,26 | x vai de −0,13 (base) a 1,5 (fim da luminária); o meio da caixa fica a 0,69 m do pivô, que está no pé do poste |
+| SM_Street_TrafficLight_A | 440 | 4,15 × 5,50 × 0,44 | braço de 4 m em +X; caixa de 3 luzes e repetidor de pedestre (2,5 m) virados para −Z |
+| SM_Street_Sign_Pole_A | 44 | 0,06 × 2,60 × 0,06 | |
+| SM_Street_Sign_Speed40 / _Crosswalk / _NoParking | 124 / 12 / 124 | 0,60 × 0,60 × 0,01 | pivô no meio da borda de baixo; frente para −Z; verso cinza |
+| SM_Street_Bin_A | 276 | 0,49 × 1,00 × 0,49 | corpo verde-escuro sobre pedestal grafite |
+| SM_Street_Bench_A | 180 | 1,80 × 0,88 × 0,52 | assento e encosto de madeira, encosto do lado +Z |
+| SM_Street_Hydrant_A | 488 | 0,46 × 0,80 × 0,34 | vermelho (o que se vê nas calçadas; não é cor sóbria, mas é a cor do objeto) |
+| SM_Street_Bollard_A | 152 | 0,15 × 0,90 × 0,15 | faixa clara a 0,7 m |
+| SM_Street_Drain_A | 12 | 0,90 × 0,02 × 0,40 | grelha só na textura (sem furos: a engine não tem transparência) |
+| SM_Street_BusStop_A | 156 | 4,00 × 2,60 × 1,60 | fundo e abas laterais em painel sólido cinza-azulado escuro (no lugar do vidro), banco de madeira |
+
+**Texturas (divididas entre as peças; a imagem repete em metros, como nas ruas):** `T_Street_Metal_Graphite` (1 m), `T_Street_Metal_Green` (1 m), `T_Street_Metal_Red` (512 px, 0,5 m), `T_Street_Metal_Galvanized` (1 m), `T_Street_Wood` (1 m, veio ao longo de X), `T_Street_Concrete` (2 m; feita do Concrete032 do REQ-01, CC0 ambientCG; ainda sem peça que a use), `T_Street_Signs` (as 3 placas num quadro só: 40 em cima à esquerda, faixa de pedestre em cima à direita, proibido estacionar embaixo à esquerda, cinza do verso embaixo à direita) e `T_Street_Drain` (512 px, a grelha inteira). As lentes do semáforo, a placa de LED do poste, o "vidro" e o miolo escuro da lixeira são materiais de cor lisa, sem textura.
+
+**Diferente do pedido:** nenhuma peça tem uma textura só dela (`T_Street_<Peça>`): dividir os metais deixa menos imagens e tudo do mesmo jeito. Não usei modelos prontos (Sketchfab): lá quase tudo é CC-BY, não CC0, e as medidas exatas saem mais fáceis do zero. Tudo foi feito por programa no Blender, sem foto, exceto o concreto.
+
+**Programas (fora do inbox, no git, como o dono autorizou para o REQ-01):** `tools/textures/req02_textures.py` faz as texturas; `tools/models/req02_street_props.py` (com `tools/models/blender_kit.py`) monta e exporta as peças no Blender. Comandos na primeira linha de cada arquivo.
 
 ## Conferência

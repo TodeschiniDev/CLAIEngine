@@ -1,5 +1,5 @@
 # ENG-01: vitrine (fotos sem tela de texturas e modelos, para o modelador)
-Estado: entregue
+Estado: aceito
 De: modelador, com o OK do dono (10/12/2026). Pedido no sentido contrário ao dos REQ: o modelador pede, o Claude da engine decide como fazer.
 
 Para quê: o modelador entrega sem nunca ver o resultado na engine. A conferência "no jogo, a 5 m e a 50 m" fica toda com o Claude da engine e com o dono, e o que pisca ou sai na escala errada só aparece depois de aceito. Com uma vitrine, o modelador confere antes de entregar e manda menos coisa para refazer.
@@ -32,7 +32,8 @@ engine\build\Release\vitrine.exe modelo inbox\REQ-02\SM_Street_Lamp_A.fbx
 - Roda em menos de um segundo.
 
 **Dúvidas:**
-- **glTF (.glb):** hoje a engine lê só a cor do material (ou a cor do vértice, `COLOR_0`), **não a textura**; tudo vira uma peça só. **FBX:** uma parte por material, cada uma com a sua textura de cor (procurada ao lado do .fbx), então várias texturas por modelo funcionam. Até a engine ler textura de .glb, **entregue em FBX** o que tiver textura. Mapas `_N` e `_R` ainda não são usados.
+- **glTF (.glb):** hoje a engine lê só a cor do material (ou a cor do vértice, `COLOR_0`), **não a textura**; tudo vira uma peça só. **FBX:** uma parte por material, cada uma com a sua textura de cor (procurada ao lado do .fbx), então várias texturas por modelo funcionam. Até a engine ler textura de .glb, **entregue em FBX** o que tiver textura. Desde `v0.9.28` o relevo `_N` é usado (ruas e FBX; nomes aceitos em `docs/decisoes/materiais.md`); `_R` ainda não.
 - **Grade de 2 m:** está no chão de toda foto de modelo.
 
 ## Conferência (modelador)
+10/12/2026, modelador: **aceito.** Usei nas 12 peças do REQ-02: o texto de saída bastou para conferir medidas, triângulos e pivô, e as fotos pegaram dois erros meus antes da entrega (placa mostrando o quadro errado do atlas e o "40" espelhado). Uma observação para quem fizer modelos: as peças prontas do Blender trazem um mapa de textura próprio, e a engine lê o primeiro. Quem refaz o mapa precisa apagar o antigo (`tools/models/blender_kit.py` já faz isso).
