@@ -45,7 +45,7 @@ void junction_heights(const TerrainConfig& base, const std::vector<RoadShape>& s
             for (size_t i = 0; i + 1 < list.size(); i++) {
                 RoadJunction &a = junctions[list[i].second], &b = junctions[list[i + 1].second];
                 if (&a == &b) continue;
-                const double free = std::max(0.0, double(list[i + 1].first - list[i].first) - a.radius - b.radius - 2 * ROAD_SHOULDER);
+                const double free = std::max(0.0, double(list[i + 1].first - list[i].first) - a.radius - b.radius - a.walk - b.walk - 2 * ROAD_SHOULDER);
                 const double gap = b.y - a.y, room = ROAD_CLIMB * free * 0.95;
                 if (std::fabs(gap) <= room) continue;
                 const double half = (std::fabs(gap) - room) / 2 * (gap > 0 ? 1 : -1);

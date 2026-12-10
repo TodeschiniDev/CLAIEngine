@@ -1,4 +1,5 @@
 // Water: a character walking into the sea stops with the water at its waist, and slides along the shore.
+#include "editor.h"
 #include "scene.h"
 #include "support.h"
 #include "water.h"
@@ -26,5 +27,24 @@ end)
         for (int i = 0; i < 60 * 3; i++) step(j.scripts, j.world);  // along the shore
         const Vector3 q = j.world.physics.position(body);
         check(q.z > p.z + 5 && water_depth(j.world, q.x, q.z) <= 0.95, "desliza pela praia: z " + num(q.z - p.z));
+    });
+
+    test("editor: 'Jogador aqui' traz o jogador para o chao no meio da tela", [] {
+        Game j;
+        j.scripts.run_text(R"(
+terrain { seed = 5, size = 1024, chunk = 64, height = 10, load_radius = 200, focus = "p" }
+character { name = "p", x = 0, y = game.ground_height(0, 0) + 1.2, z = 0, height = 1.8, radius = 0.3 }
+camera { follow = "p" }
+)", "level.lua", j.world);
+        update_terrain(j.world, true);
+        j.world.loading = false;
+        Editor e;
+        e.toggle(j.world);
+        View v;
+        v.target[0] = 120, v.target[2] = -80, v.target[1] = float(terrain_height(j.world.terrain, 120, -80)), v.distance = 20;
+        e.input(j.world, v, Controls{}, 0.0f, 640, 400);
+        check(e.run("player_here", j.world).ok, e.message);
+        const Vector3 p = j.world.physics.position(j.world.state.objects[0].body);
+        check(std::hypot(p.x - 120, p.z + 80) < 3 && p.y > terrain_height(j.world.terrain, p.x, p.z), "jogador em " + num(p.x) + " " + num(p.z));
     });
 }

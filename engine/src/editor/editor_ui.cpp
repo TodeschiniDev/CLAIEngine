@@ -121,6 +121,9 @@ void toolbar(Editor& e, const World& w, std::vector<std::string>& commands) {
     if (ImGui::Button(ICON_REDO)) commands.push_back("redo");
     ImGui::SetItemTooltip("Refazer (Ctrl+Y)");
     ImGui::EndDisabled();
+    next_if_fits(button_width(ICON_PLUS " Jogador aqui") + 30);
+    if (ImGui::Button(ICON_PLUS " Jogador aqui")) commands.push_back("player_here");
+    ImGui::SetItemTooltip("Traz o jogador para o chão no meio da tela (para testar; o início da fase não muda). Tab volta ao jogo.");
     next_if_fits(radio_width(ICON_GRID " Grade"));
     ImGui::Checkbox(ICON_GRID " Grade", &e.grid);
     ImGui::SetItemTooltip("G liga/desliga. Peças e pontos caem na grade; giro de 90 graus.");

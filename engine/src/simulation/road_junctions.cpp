@@ -123,7 +123,7 @@ void shape_junction(RoadJunction& j, const std::vector<RoadShape>& shapes) {
         }
     }
     std::sort(arms.begin(), arms.end(), [](const Arm& a, const Arm& b) { return a.angle < b.angle; });
-    j.outline.clear(), j.radius = j.reach;
+    j.outline.clear(), j.curbs.clear(), j.radius = j.reach;
     if (arms.size() < 2) return;
     for (size_t i = 0; i < arms.size(); i++) {
         const Arm &a = arms[i], &b = arms[(i + 1) % arms.size()];
@@ -131,6 +131,7 @@ void shape_junction(RoadJunction& j, const std::vector<RoadShape>& shapes) {
         const double lx = a.px - a.uz * a.half, lz = a.pz + a.ux * a.half;  // left
         const double nx = b.px + b.uz * b.half, nz = b.pz - b.ux * b.half;  // next right
         j.outline.insert(j.outline.end(), {rx, rz, lx, lz});
+        const size_t mark = j.outline.size() - 2;  // the curb: from this arm's left edge to the next one's right
         if (a.road == b.road && a.sign == -b.sign) {  // both ways of one road side by side: its own edge (a curve stays a curve)
             const RoadShape& s = shapes[a.road];
             for (long q = a.at - a.sign; q != b.at; q -= a.sign) {
@@ -138,19 +139,21 @@ void shape_junction(RoadJunction& j, const std::vector<RoadShape>& shapes) {
                 const double tx = s.x[m1] - s.x[m0], tz = s.z[m1] - s.z[m0], tl = std::hypot(tx, tz);
                 if (tl > 1e-9) j.outline.insert(j.outline.end(), {s.x[m] - a.sign * tz / tl * s.half, s.z[m] + a.sign * tx / tl * s.half});
             }
-            continue;
+        } else {
+            // The corner: from this left edge to the next right edge, rounded toward where the two edges meet.
+            const double den = a.ux * b.uz - a.uz * b.ux;
+            double cx = (lx + nx) / 2, cz = (lz + nz) / 2;
+            if (std::fabs(den) > 1e-3) {
+                const double t = ((nx - lx) * b.uz - (nz - lz) * b.ux) / den, u = ((nx - lx) * a.uz - (nz - lz) * a.ux) / den;
+                if (t < 0 && u < 0) cx = lx + a.ux * t, cz = lz + a.uz * t;
+            }
+            for (int s = 1; s < 6; s++) {
+                const double t = s / 6.0, v = 1 - t;
+                j.outline.insert(j.outline.end(), {v * v * lx + 2 * v * t * cx + t * t * nx, v * v * lz + 2 * v * t * cz + t * t * nz});
+            }
         }
-        // The corner: from this left edge to the next right edge, rounded toward where the two edges meet.
-        const double den = a.ux * b.uz - a.uz * b.ux;
-        double cx = (lx + nx) / 2, cz = (lz + nz) / 2;
-        if (std::fabs(den) > 1e-3) {
-            const double t = ((nx - lx) * b.uz - (nz - lz) * b.ux) / den, u = ((nx - lx) * a.uz - (nz - lz) * a.ux) / den;
-            if (t < 0 && u < 0) cx = lx + a.ux * t, cz = lz + a.uz * t;
-        }
-        for (int s = 1; s < 6; s++) {
-            const double t = s / 6.0, v = 1 - t;
-            j.outline.insert(j.outline.end(), {v * v * lx + 2 * v * t * cx + t * t * nx, v * v * lz + 2 * v * t * cz + t * t * nz});
-        }
+        std::vector<double>& curb = j.curbs.emplace_back(j.outline.begin() + long(mark), j.outline.end());
+        curb.insert(curb.end(), {nx, nz});
     }
     for (size_t i = 0; i + 1 < j.outline.size(); i += 2) j.radius = std::max(j.radius, std::hypot(j.outline[i] - j.x, j.outline[i + 1] - j.z));
 }

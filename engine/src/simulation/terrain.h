@@ -41,6 +41,8 @@ struct LoadedChunk {
     int cx = 0, cz = 0;
     uint32_t body = 0;  // terrain body of this chunk
     std::vector<Prop> props;
+    static constexpr uint32_t NONE = 0xFFFFFFFF;
+    uint32_t walk = NONE;  // the sidewalks in this chunk (one still mesh), if any
 };
 
 // Height of the ground at x, z (meters): the rules, the sculpting, then the roads. Below 0 = under the sea.

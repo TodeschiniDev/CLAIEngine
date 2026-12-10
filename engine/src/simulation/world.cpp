@@ -1,5 +1,6 @@
 #include "world.h"
 #include "collision_mesh.h"
+#include "road_walk.h"
 #include <algorithm>
 #include <stdexcept>
 
@@ -28,6 +29,14 @@ void create_chunk_bodies(World& m, LoadedChunk& c, bool reuse) {
     const std::vector<float> h = chunk_heights(t, c.cx, c.cz);
     const uint32_t ground = reuse ? c.body : new_body_index(m.state);
     c.body = m.physics.create_heightfield(c.cx * t.chunk, c.cz * t.chunk, t.samples, t.chunk / (t.samples - 1), h.data(), ground);
+    const std::vector<float> walk = t.roads ? walk_in(*t.roads, c.cx * t.chunk, c.cz * t.chunk, t.chunk) : std::vector<float>{};
+    if (!reuse) c.walk = LoadedChunk::NONE;
+    if (!walk.empty()) {  // the sidewalks: a still mesh of their triangles (world coordinates)
+        std::vector<uint32_t> corners(walk.size() / 3);
+        for (uint32_t i = 0; i < corners.size(); i++) corners[i] = i;
+        const uint32_t index = reuse && c.walk != LoadedChunk::NONE ? c.walk : new_body_index(m.state);
+        c.walk = m.physics.create_mesh(walk, corners, 1, {0, 0, 0}, 0, index);
+    }
     const std::vector<PropPlan> plan = chunk_props(t, c.cx, c.cz);
     if (!reuse) c.props.clear();
     for (size_t i = 0; i < plan.size(); i++) {
@@ -53,6 +62,7 @@ void refresh_chunks(World& m, const std::vector<std::pair<int, int>>& chunks) {
     for (LoadedChunk& c : m.state.chunks) {
         if (std::find(chunks.begin(), chunks.end(), std::make_pair(c.cx, c.cz)) == chunks.end()) continue;
         for (const Prop& p : c.props) free_body(m, p.body);
+        if (c.walk != LoadedChunk::NONE) free_body(m, c.walk);
         free_body(m, c.body);
         create_chunk_bodies(m, c, false);
     }
@@ -72,6 +82,7 @@ void update_terrain(World& m, bool all_now) {
             continue;
         }
         for (const Prop& p : list[i].props) free_body(m, p.body);
+        if (list[i].walk != LoadedChunk::NONE) free_body(m, list[i].walk);
         free_body(m, list[i].body);
         list.erase(list.begin() + long(i));
     }

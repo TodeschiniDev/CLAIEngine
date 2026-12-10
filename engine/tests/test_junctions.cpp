@@ -112,7 +112,7 @@ void tests_junctions() {
         for (const Vertex& v : strip.vertices) above = above && v.pos[1] >= terrain_height(j.world.terrain, v.pos[0], v.pos[2]) + 0.04;
         for (const Vertex& v : top.vertices) above = above && v.pos[1] >= x.y + 0.08;
         check(above, "faixa sobre o chao, encontro sobre a faixa");
-        check(on_road(n, 5, 5) && !on_road(n, 7, 7), "esquina e asfalto; fora dela, nao");
+        check(on_road(n, 5, 5) && on_road(n, 7, 7) && !on_road(n, 12, 12), "esquina, asfalto e calcada; fora dela, nao");
     });
     test("cruzamento T: faixas que se encostam viram encontro de tres bracos, a ponta vai ao meio; longe, nada", [] {
         Game j;

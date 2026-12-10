@@ -165,6 +165,17 @@ EditResult Editor::run(const std::string& command, World& w) {
         t.ok = true, t.message = road_tool ? "ferramenta: estrada" : "ferramenta: escolher";
         return message = t.message, t;
     }
+    if (command == "player_here") {  // tests: the player (what the camera follows) to the ground in the middle of the screen
+        EditResult t;
+        const std::string& who = w.camera.follow.empty() ? w.terrain.focus : w.camera.follow;
+        const Object* o = nullptr;
+        for (const Object& each : w.state.objects) o = each.name == who ? &each : o;
+        t.ok = o && center_hit;
+        if (t.ok) w.physics.place(o->body, {center[0], center[1] + o->half_height + 0.1, center[2]});
+        t.message = !o ? "nao ha jogador (camera{} sem follow)" : !center_hit ? "olhe para o chao: o jogador vai para o meio da tela"
+                                                                            : "jogador trazido para o meio da tela (so agora: o inicio da fase nao muda)";
+        return message = t.message, t;
+    }
     EditResult r = edits.run(command);
     message = r.message;
     if (r.ok && !r.archetype.empty()) {

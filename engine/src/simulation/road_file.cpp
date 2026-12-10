@@ -11,6 +11,7 @@ std::string write_road(const Road& r) {
     std::snprintf(b, sizeof b, "width %.2f\n", r.width);
     s += b;
     if (r.closed) s += "closed\n";
+    if (r.sidewalk >= 0) std::snprintf(b, sizeof b, "sidewalk %.2f\n", r.sidewalk), s += b;
     for (const RoadPoint& p : r.points) {
         if (p.manual) std::snprintf(b, sizeof b, "point %.2f %.2f %.2f %.2f\n", p.x, p.z, p.hx, p.hz);
         else std::snprintf(b, sizeof b, "point %.2f %.2f\n", p.x, p.z);
@@ -22,7 +23,7 @@ std::string write_road(const Road& r) {
 std::string read_road(const std::string& text, Road& out) {
     std::istringstream in(text);
     std::string line;
-    out.points.clear(), out.closed = false;
+    out.points.clear(), out.closed = false, out.sidewalk = -1;
     while (std::getline(in, line)) {
         std::istringstream l(line);
         std::string word;
@@ -31,6 +32,8 @@ std::string read_road(const std::string& text, Road& out) {
             l >> out.kind;
         } else if (word == "width") {
             if (!(l >> out.width) || out.width <= 0) return "largura estranha: " + line;
+        } else if (word == "sidewalk") {
+            if (!(l >> out.sidewalk) || out.sidewalk < 0) return "calcada estranha: " + line;
         } else if (word == "closed") {
             out.closed = true;
         } else if (word == "point") {

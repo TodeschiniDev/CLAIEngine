@@ -39,3 +39,5 @@ Mesh chunk_mesh_from(const TerrainConfig& c, int cx, int cz);
 Mesh road_mesh_from(const RoadShape& r, const TerrainConfig& ground);
 // Mesh of a junction: its outline filled, a few centimeters over the roads' strips.
 Mesh junction_mesh_from(const RoadJunction& j, const TerrainConfig& ground);
+// The sidewalks of the whole network (one mesh).
+Mesh walk_mesh_from(const RoadNetwork& n);

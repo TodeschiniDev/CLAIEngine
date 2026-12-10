@@ -73,6 +73,10 @@ void road_panel(Editor& e, std::vector<std::string>& commands) {
             commands.push_back("road_close " + r->name + (r->closed ? " off" : " on"));
         if (button_next(ICON_PLUS " Nenhuma: próximo clique começa outra (Esc)")) e.road.clear(), e.road_point = -1;
         if (button_next(ICON_TRASH " Apagar estrada (Shift+Delete)")) commands.push_back("road_delete " + r->name);
+        static float walk = 0;  // the chosen road's sidewalk (each side)
+        if (!ImGui::IsAnyItemActive()) walk = float(road_sidewalk(*r));
+        ImGui::SliderFloat(fit_label("calçada (m)").c_str(), &walk, 0, 2.5f, "%.1f");
+        if (ImGui::IsItemDeactivatedAfterEdit()) commands.push_back("road_sidewalk " + r->name + " " + std::to_string(walk));
         double cx, cz;
         if (const double now = roundabout_radius(*r, cx, cz); now > 0) {  // the chosen road is a balão's ring
             static float radius = 0;

@@ -115,7 +115,7 @@ bool make_roundabout(std::vector<Road>& roads, double x, double z, double radius
     }
     if (!widest) return false;
     Road loop;
-    loop.name = ring = name_of(next++), loop.kind = widest->kind, loop.width = widest->width, loop.closed = true;
+    loop.name = ring = name_of(next++), loop.kind = widest->kind, loop.width = widest->width, loop.sidewalk = widest->sidewalk, loop.closed = true;
     for (int k = 0; k < 8; k++) {  // 8 points: the automatic handles make it within 1% of a circle
         const double a = (k + 0.5) * 0.785398163;
         loop.points.push_back({x + std::cos(a) * radius, z + std::sin(a) * radius});

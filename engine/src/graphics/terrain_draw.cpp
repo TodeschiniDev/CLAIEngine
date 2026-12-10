@@ -79,6 +79,27 @@ Mesh junction_mesh_from(const RoadJunction& j, const TerrainConfig& ground) {
     return m;
 }
 
+// The sidewalks: their triangles as they are, each with its own facing (lit as flat faces), concrete grey.
+Mesh walk_mesh_from(const RoadNetwork& n) {
+    static const float CONCRETE[3] = {0.6f, 0.6f, 0.57f};
+    Mesh m;
+    for (size_t t = 0; t + 9 <= n.walk.size(); t += 9) {
+        const float* p = &n.walk[t];
+        const float ux = p[3] - p[0], uy = p[4] - p[1], uz = p[5] - p[2], vx = p[6] - p[0], vy = p[7] - p[1], vz = p[8] - p[2];
+        float nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+        const float len = std::sqrt(nx * nx + ny * ny + nz * nz);
+        if (len < 1e-9f) continue;
+        nx /= len, ny /= len, nz /= len;
+        if (ny < -0.01f) nx = -nx, ny = -ny, nz = -nz;  // tops face up
+        for (int c = 0; c < 3; c++) {
+            Vertex v{{p[c * 3], p[c * 3 + 1] + 0.05f, p[c * 3 + 2]}, {nx, ny, nz}};  // as high over the ground as the road strips
+            for (int i = 0; i < 3; i++) v.color[i] = CONCRETE[i];
+            m.indices.push_back(uint32_t(m.vertices.size())), m.vertices.push_back(v);
+        }
+    }
+    return m;
+}
+
 namespace {
 Mesh flat_sheet(float half) {
     Mesh m;
@@ -100,6 +121,7 @@ int TerrainMeshes::sync(Video& video, const World& m, bool wait) {
         if (m.terrain.roads)
             for (const RoadJunction& j : m.terrain.roads->junctions)
                 if (j.outline.size() >= 6) road_mesh.push_back(video.upload(junction_mesh_from(j, m.terrain)));
+        if (m.terrain.roads && !m.terrain.roads->walk.empty()) road_mesh.push_back(video.upload(walk_mesh_from(*m.terrain.roads)));
         roads_built = v;
     }
     constexpr int UPLOADS_PER_FRAME = 4;

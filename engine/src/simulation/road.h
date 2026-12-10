@@ -23,6 +23,7 @@ struct Road {
     std::string name, kind = "street";  // street, highway, dirt
     double width = 8;
     bool closed = false;  // the last point joins the first (a loop; needs 3 points)
+    double sidewalk = -1;  // width of the sidewalk on each side (meters); -1 = by kind (street 2, others none)
     std::vector<RoadPoint> points;
     bool operator==(const Road&) const = default;
 };
@@ -31,6 +32,7 @@ struct Road {
 struct RoadShape {
     std::string name, kind;
     double half = 4;                    // half the width
+    double walk = 0;                    // sidewalk width on each side (0 = none)
     std::vector<double> x, z, y;        // the middle line
     std::vector<double> box;            // per group of samples: min x, min z, max x, max z (with the reach)
     bool closed = false;                // a loop: the last sample is the first
@@ -45,12 +47,16 @@ struct RoadJunction {
     std::string kind;                            // of the widest road (its color)
     std::vector<std::pair<size_t, size_t>> on;   // (road in the network, its sample at the junction)
     std::vector<double> outline;                 // x, z around the asphalt, counterclockwise
+    double walk = 0;                             // the widest sidewalk of its roads
+    std::vector<std::vector<double>> curbs;      // x, z along the outline between the arms (where sidewalks go)
 };
 
 struct RoadNetwork {
     uint64_t version = 0;
     std::vector<RoadShape> roads;
     std::vector<RoadJunction> junctions;
+    std::vector<float> walk;        // sidewalk triangles (road_walk.cpp): 9 numbers each (x, y, z of 3 corners)
+    std::vector<float> walk_solid;  // the same for the physics: the curb as a short ramp
 };
 
 constexpr double ROAD_SHOULDER = 1.0;  // flat beside the road (meters)
@@ -61,6 +67,8 @@ constexpr double ROAD_CORNER = 3;      // radius of a junction's corners (meters
 
 // Handle of point i as the curve uses it (the dragged one, or the automatic one).
 void road_handle(const Road& r, size_t i, double& hx, double& hz);
+// The sidewalk width a road has (its own, or by kind).
+double road_sidewalk(const Road& r);
 // How many curves the road has (a loop: one more, back to the first point), and the point at t (0 to 1) of one.
 size_t road_pieces(const Road& r);
 void road_piece_point(const Road& r, size_t piece, double t, double& x, double& z);
