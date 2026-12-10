@@ -21,6 +21,49 @@ double to_middle(const RoadNetwork& n, double x, double z, double& half) {
     return best;
 }
 
+// Points along the middle of every sidewalk (beside each road, outside any asphalt) that no top triangle covers.
+std::string walk_holes(const RoadNetwork& n) {
+    auto covered = [&](double x, double z) {
+        for (size_t t = 0; t + 9 <= n.walk.size(); t += 9) {
+            const float* q = n.walk.data() + t;
+            const double ux = q[3] - q[0], uy = q[4] - q[1], uz = q[5] - q[2], vx = q[6] - q[0], vy = q[7] - q[1], vz = q[8] - q[2];
+            const double ny = uz * vx - ux * vz, nx = uy * vz - uz * vy, nz = ux * vy - uy * vx;
+            if (std::fabs(ny) < 0.9 * std::sqrt(nx * nx + ny * ny + nz * nz)) continue;  // tops only
+            const double d1 = (x - q[3]) * (q[2] - q[5]) - (q[0] - q[3]) * (z - q[5]);
+            const double d2 = (x - q[6]) * (q[5] - q[8]) - (q[3] - q[6]) * (z - q[8]);
+            const double d3 = (x - q[0]) * (q[8] - q[2]) - (q[6] - q[0]) * (z - q[2]);
+            if (!((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0))) return true;
+        }
+        return false;
+    };
+    auto in_junction = [&](double x, double z) {  // inside some junction's outline: asphalt
+        for (const RoadJunction& j : n.junctions) {
+            bool in = false;
+            const size_t m = j.outline.size() / 2;
+            for (size_t i = 0, k = m - 1; i < m; k = i++) {
+                const double xi = j.outline[i * 2], zi = j.outline[i * 2 + 1], xk = j.outline[k * 2], zk = j.outline[k * 2 + 1];
+                if ((zi > z) != (zk > z) && x < (xk - xi) * (z - zi) / (zk - zi) + xi) in = !in;
+            }
+            if (in) return true;
+        }
+        return false;
+    };
+    std::string holes;
+    int count = 0;
+    for (const RoadShape& s : n.roads)
+        for (size_t k = 1; k + 1 < s.x.size(); k++) {
+            const double tx = s.x[k + 1] - s.x[k - 1], tz = s.z[k + 1] - s.z[k - 1], tl = std::hypot(tx, tz);
+            for (const double side : {-1.0, -0.5, 0.5, 1.0}) {  // the middle and near the outer edge, both sides
+                const double out = s.half + s.walk * (std::fabs(side) < 1 ? 0.5 : 0.97), sign = side > 0 ? 1 : -1;
+                const double x = s.x[k] - tz / tl * sign * out, z = s.z[k] + tx / tl * sign * out;
+                double half = 0;
+                if (s.walk <= 0 || to_middle(n, x, z, half) < half + 0.2 || in_junction(x, z)) continue;  // over some asphalt
+                if (!covered(x, z) && count++ < 4) holes += " (" + num(x) + ", " + num(z) + ")";
+            }
+        }
+    return count ? std::to_string(count) + " buracos:" + holes : "";
+}
+
 void level(Game& j) {
     j.scripts.run_text(R"(
 terrain { seed = 5, size = 1024, chunk = 64, height = 10, load_radius = 150, focus = "p" }
@@ -81,6 +124,21 @@ void tests_sidewalk() {
         check(read_road(write_road(*e.edits.road("road_001")), back).empty() && back.sidewalk == 0, "arquivo guarda a calcada");
     });
 
+    test("calcada: sem buraco entre a da rua e a do encontro (X, T e balao)", [] {
+        Game j;
+        level(j);
+        Editor e;
+        e.toggle(j.world);
+        e.run("road_new street 8 -60 0", j.world), e.run("road_add road_001 60 0", j.world);
+        e.run("road_new street 8 0 -60", j.world), e.run("road_add road_002 0 60", j.world);
+        e.run("road_new street 8 -60 100", j.world), e.run("road_add road_003 60 100", j.world);
+        e.run("road_new street 8 0 100", j.world), e.run("road_add road_004 0 160", j.world);
+        e.run("road_new street 8 -60 -150", j.world), e.run("road_add road_005 60 -150", j.world);
+        e.run("road_new street 8 0 -210", j.world), e.run("road_add road_006 0 -90", j.world);
+        check(e.run("road_roundabout 0 -150 16", j.world).ok, e.message);
+        const std::string holes = walk_holes(*j.world.terrain.roads);
+        check(holes.empty(), holes);
+    });
     test("calcada: o jogador anda da rua e sobe o meio-fio, dos dois lados", [] {
       for (const double way : {1.0, -1.0}) {
         Game j;

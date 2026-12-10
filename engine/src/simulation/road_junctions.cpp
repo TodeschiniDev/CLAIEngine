@@ -117,7 +117,10 @@ void shape_junction(RoadJunction& j, const std::vector<RoadShape>& shapes) {
         for (long sign = -1; sign <= 1; sign += 2) {
             const size_t far = sample(s, long(k) + sign * step), back = sample(s, long(k) + sign * (step - 1));
             if (std::hypot(s.x[far] - j.x, s.z[far] - j.z) < j.reach * 0.5) continue;  // the road ends here
-            const double dx = s.x[far] - s.x[back], dz = s.z[far] - s.z[back], len = std::hypot(dx, dz);
+            // The direction at the cap as the road's own sidewalk takes it (the samples on both sides): on a curve
+            // a one-sided direction leaves a wedge between the road's sidewalk and the junction's.
+            const size_t ahead = sample(s, long(k) + sign * (step + 1));
+            const double dx = s.x[ahead] - s.x[back], dz = s.z[ahead] - s.z[back], len = std::hypot(dx, dz);
             if (len < 1e-9) continue;
             arms.push_back({std::atan2(s.z[far] - j.z, s.x[far] - j.x), dx / len, dz / len, s.half, s.x[far], s.z[far], r, long(k) + sign * step, sign});
         }

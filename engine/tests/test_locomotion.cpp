@@ -20,12 +20,12 @@ void tests_locomotion() {
         Archetype a;
         const ClipTable t = rifle_clips();
         Locomotion l;
-        auto pick = [&](float speed, bool armed) { return l.choose(a, t, Motion{speed, 0, 0, 1.0f / 60, armed}).clip; };
+        auto pick = [&](float speed, bool armed) { return l.choose(a, t, Motion{speed, 0, 0, 0, 1.0f / 60, armed}).clip; };
         check(pick(0, false) == "idle" && pick(1.3f, false) == "walk" && pick(5, false) == "run", "sem arma: " + pick(1.3f, false));
         check(pick(0, true) == "armed_idle" && pick(1.5f, true) == "armed_walk" && pick(4, true) == "armed_run" &&
                   pick(7, true) == "armed_sprint",
               "com arma a 7 m/s: " + pick(7, true));
-        const ClipChoice c = l.choose(a, t, Motion{2, 0, 0, 1.0f / 60, true});
+        const ClipChoice c = l.choose(a, t, Motion{2, 0, 0, 0, 1.0f / 60, true});
         check(c.clip == "armed_walk" && c.rate > 1.2f && c.rate <= 1.6f, c.clip + " no ritmo " + num(c.rate));
     });
     test("pulo em tres partes: subindo, no ar, aterrissando (e correndo corta a aterrissagem)", [] {
@@ -33,12 +33,13 @@ void tests_locomotion() {
         const ClipTable t = rifle_clips();
         Locomotion l;
         const float dt = 1.0f / 60;
-        check(l.choose(a, t, Motion{0, 4, 0.1f, dt, true}).clip == "armed_jump_up", "subindo");
-        check(l.choose(a, t, Motion{0, -2, 0.5f, dt, true}).clip == "armed_jump_loop", "caindo");
-        const ClipChoice land = l.choose(a, t, Motion{0, 0, 0, dt, true});
+        check(l.choose(a, t, Motion{0, 4, 0.1f, 1, dt, true}).clip == "armed_jump_up", "subindo");
+        check(l.choose(a, t, Motion{0, -2, 0.5f, 1, dt, true}).clip == "armed_jump_loop", "caindo");
+        const ClipChoice land = l.choose(a, t, Motion{0, 0, 0, 0, dt, true});
         check(land.clip == "armed_jump_land" && !land.loop, "ao tocar o chao: " + land.clip);
-        check(l.choose(a, t, Motion{0, 0, 0, dt, true}).clip == "armed_jump_land", "continua aterrissando");
-        check(l.choose(a, t, Motion{4, 0, 0, dt, true}).clip == "armed_run", "correndo sai da aterrissagem");
-        check(l.choose(a, t, Motion{0, 0, 0.1f, dt, false}).clip == "idle", "desnivel curto nao e pulo");
+        check(l.choose(a, t, Motion{0, 0, 0, 0, dt, true}).clip == "armed_jump_land", "continua aterrissando");
+        check(l.choose(a, t, Motion{4, 0, 0, 0, dt, true}).clip == "armed_run", "correndo sai da aterrissagem");
+        check(l.choose(a, t, Motion{0, 0, 0.1f, 0.5f, dt, false}).clip == "idle", "desnivel curto nao e pulo");
+        check(l.choose(a, t, Motion{5, 2.5f, 0.3f, 0.12f, dt, true}).clip == "armed_run", "subir meio-fio correndo nao e pulo");
     });
 }

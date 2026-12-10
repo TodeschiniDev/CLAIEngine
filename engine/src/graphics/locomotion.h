@@ -16,6 +16,7 @@ struct Motion {
     float speed = 0;  // sideways, m/s
     float up = 0;     // vertical speed, m/s
     float air = 0;    // seconds off the ground (0 = on the ground)
+    float gap = 0;    // meters from the feet to the ground below (a step or a curb leaves it small)
     float dt = 0;
     bool armed = false;
 };

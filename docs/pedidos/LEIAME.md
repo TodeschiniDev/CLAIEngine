@@ -1,0 +1,35 @@
+# Pedidos de modelos 3D: leia antes de cada pedido
+
+Esta pasta é o quadro de pedidos entre o Claude da engine e o modelador. Cada pedido é um arquivo `REQ-NN.md`.
+
+## Para o modelador
+1. Procure aqui os REQ com `Estado: aberto`. Faça um por vez, do menor número para o maior.
+2. Ao começar, troque o estado para `em andamento`. Se tiver dúvida, escreva em **Perguntas** e troque o estado para `dúvida`. O Claude responde no mesmo arquivo e volta para `aberto`.
+3. Entregue em `inbox/REQ-NN/` (na raiz do projeto, fora do git): os arquivos e mais nada. No REQ, preencha **Entrega** (o que fez, o que ficou diferente do pedido e por quê) e troque o estado para `entregue`.
+4. O Claude confere e muda para `aceito` ou `refazer`. No caso de `refazer`, ele diz o quê em **Conferência**. Quando ficar `refazer`, entregue de novo na mesma pasta e volte o estado para `entregue`.
+5. Não mexa em nada fora desta pasta e do `inbox/REQ-NN/`. No REQ, escreva só em Perguntas e Entrega, e na linha Estado.
+
+## Regras da engine (valem para todo pedido, salvo se o REQ disser outra coisa)
+- **Medidas:** 1 unidade = 1 metro, Y para cima. O personagem de referência tem 1,8 m.
+- **Formato:** modelos em FBX ou glTF binário (.glb), um arquivo por peça. Texturas em PNG.
+- **Nomes em inglês:** `SM_<Kit>_<Peça>_<Variante>` para modelos, `T_<Assunto>_<Nome>` para texturas (ex.: `SM_Street_Lamp_A`, `T_Road_Asphalt_A`).
+- **Pivô:** no meio da base, no chão (y = 0), salvo se o REQ mandar outro (peças de prédio: no canto, na grade de 2 m).
+- **Materiais:** a engine usa hoje **só a cor** (textura de cor ou cor do vértice). Mapas de relevo (normal) e de aspereza são bem-vindos com o mesmo nome e o fim `_N` e `_R`. São guardados para quando a engine os usar.
+- **Texturas que repetem** (chão, parede) emendam sem costura nos quatro lados. O REQ diz quantos metros a imagem cobre.
+- **Colisão:** quem faz é a engine. Não mande colisão, luz nem câmera.
+- **Triângulos:** o REQ diz o limite por peça. Na dúvida, menos.
+- O jogo é estilizado e não fotográfico: formas claras, desgaste visível, sem ruído fino que pisca de longe.
+
+## Modelo de pedido (o Claude escreve)
+```
+# REQ-NN: <título>
+Estado: aberto | em andamento | dúvida | entregue | aceito | refazer
+Para quê: <onde aparece no jogo>
+O que a engine já faz: <o que não precisa ser modelado>
+Itens: <lista numerada; cada um com nome, medidas em m, pivô, variantes, limite>
+Estilo: <época, cores, referência em palavras>
+Pronto quando: <o que o Claude vai medir para aceitar>
+## Perguntas
+## Entrega
+## Conferência
+```

@@ -120,7 +120,8 @@ std::vector<std::string> Editor::input(const World& w, View& view, const Control
     picture_width = width, picture_height = height;
     const bool on_gizmo = gizmo_input(view, c, width, height, out);
     road_input(w, c, view, width, height, out);
-    if (brush == none && !road_tool && c.mouse_left_down && !on_gizmo) {  // a brush or the road tool: the left button is theirs
+    const bool took = player_input(w, c, from, dir, out);  // "Jogador aqui" armed: this click is its
+    if (brush == none && !road_tool && c.mouse_left_down && !on_gizmo && !took) {  // a brush or the road tool: the left button is theirs
         selected = pick(w, from, dir);
         dragging = !selected.empty(), drag_hit = false;
         press_x = c.mouse_x, press_y = c.mouse_y;
@@ -165,17 +166,7 @@ EditResult Editor::run(const std::string& command, World& w) {
         t.ok = true, t.message = road_tool ? "ferramenta: estrada" : "ferramenta: escolher";
         return message = t.message, t;
     }
-    if (command == "player_here") {  // tests: the player (what the camera follows) to the ground in the middle of the screen
-        EditResult t;
-        const std::string& who = w.camera.follow.empty() ? w.terrain.focus : w.camera.follow;
-        const Object* o = nullptr;
-        for (const Object& each : w.state.objects) o = each.name == who ? &each : o;
-        t.ok = o && center_hit;
-        if (t.ok) player_at = {center[0], center[1], center[2]}, player_moved = true, player_start(w);
-        t.message = !o ? "nao ha jogador (camera{} sem follow)" : !center_hit ? "olhe para o chao: o jogador vai para o meio da tela"
-                                                                            : "jogador aqui; recomecar (R) tambem volta para ca ate fechar o jogo";
-        return message = t.message, t;
-    }
+    if (command == "player_here" || command.rfind("player_at ", 0) == 0) return player_command(command, w);
     EditResult r = edits.run(command);
     message = r.message;
     if (r.ok && !r.archetype.empty()) {
@@ -189,12 +180,6 @@ EditResult Editor::run(const std::string& command, World& w) {
     if (!r.placed.empty()) selected = r.placed;
     if (!edits.find(selected)) selected.clear();
     return r;
-}
-
-void Editor::player_start(World& w) const {
-    const std::string& who = w.camera.follow.empty() ? w.terrain.focus : w.camera.follow;
-    for (const Object& o : w.state.objects)
-        if (player_moved && o.name == who) w.physics.place(o.body, {player_at[0], player_at[1] + o.half_height + 0.1, player_at[2]});
 }
 
 void Editor::snap(float p[3]) const {

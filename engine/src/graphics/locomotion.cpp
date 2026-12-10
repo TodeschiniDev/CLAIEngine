@@ -6,6 +6,8 @@ namespace {
 
 const float STILL = 0.4f;                          // m/s: slower than this counts as standing
 const float JUMP_TIME = 0.05f, FALL_TIME = 0.25f;  // a jump (going up) counts at once; a fall only after a while
+const float AIR_GAP = 0.3f;  // m: feet higher than this over the ground. Running up a step or a curb pops the body up
+                             // a little and off the ground for a moment: not a jump.
 const float GRAVITY = 9.81f;
 
 }  // namespace
@@ -22,7 +24,7 @@ ClipChoice Locomotion::choose(const Archetype& a, const ClipTable& clips, const 
         return ClipChoice{clip, rate, loop};
     };
 
-    const bool in_air = m.air > FALL_TIME || (m.air > JUMP_TIME && m.up > 1);
+    const bool in_air = m.gap > AIR_GAP && (m.air > FALL_TIME || (m.air > JUMP_TIME && m.up > 1));
     if (in_air) {
         const std::string rise = pick("jump_up"), fall = pick("jump_loop"), whole = pick("jump");
         if (!rise.empty() || !fall.empty()) {  // jump in parts: going up, in the air, landing

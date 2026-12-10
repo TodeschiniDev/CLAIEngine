@@ -1,0 +1,53 @@
+// "Jogador aqui" (pedido do dono, para testar rapido): o botao arma, o proximo clique no chao leva o jogador
+// para la. Vale ate fechar o jogo: recomecar a fase (R, ou um arquivo dela mudado) o devolve para la.
+#include "editor.h"
+#include <cstdio>
+#include <sstream>
+
+namespace {
+
+std::string fixed(float v) {
+    char text[32];
+    std::snprintf(text, sizeof text, "%.2f", double(v));
+    return text;
+}
+
+const Object* player(const World& w) {  // what the camera follows (or what the terrain loads around)
+    const std::string& who = w.camera.follow.empty() ? w.terrain.focus : w.camera.follow;
+    for (const Object& o : w.state.objects)
+        if (o.name == who) return &o;
+    return nullptr;
+}
+
+}  // namespace
+
+bool Editor::player_input(const World& w, const Controls& c, const float from[3], const float dir[3], std::vector<std::string>& out) {
+    if (!player_pick || !c.mouse_left_down) return false;
+    float at[3];
+    if (!ground_hit(w, from, dir, at)) return message = "clique no chao (o ceu nao vale)", true;
+    player_pick = false;
+    out.push_back("player_at " + fixed(at[0]) + " " + fixed(at[1]) + " " + fixed(at[2]));
+    return true;
+}
+
+EditResult Editor::player_command(const std::string& command, World& w) {
+    EditResult t;
+    float at[3] = {center[0], center[1], center[2]};
+    bool ground = center_hit;  // player_here: the middle of the screen (the conversation's way)
+    if (command != "player_here") {
+        std::istringstream in(command.substr(10));
+        ground = bool(in >> at[0] >> at[1] >> at[2]);
+    }
+    const Object* o = player(w);
+    t.ok = o && ground;
+    if (t.ok) player_at = {at[0], at[1], at[2]}, player_moved = true, player_start(w);
+    t.message = !o ? "nao ha jogador (camera{} sem follow)"
+              : !ground ? "olhe para o chao: o jogador vai para o meio da tela"
+                        : "jogador em x " + fixed(at[0]) + " z " + fixed(at[2]) + "; Tab joga daqui, R tambem volta para ca ate fechar o jogo";
+    return message = t.message, t;
+}
+
+void Editor::player_start(World& w) const {
+    if (const Object* o = player(w); o && player_moved)
+        w.physics.place(o->body, {player_at[0], player_at[1] + o->half_height + 0.1, player_at[2]});
+}

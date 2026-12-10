@@ -122,8 +122,12 @@ void toolbar(Editor& e, const World& w, std::vector<std::string>& commands) {
     ImGui::SetItemTooltip("Refazer (Ctrl+Y)");
     ImGui::EndDisabled();
     next_if_fits(button_width(ICON_PLUS " Jogador aqui") + 30);
-    if (ImGui::Button(ICON_PLUS " Jogador aqui")) commands.push_back("player_here");
-    ImGui::SetItemTooltip("Traz o jogador para o chão no meio da tela (para testar; o início da fase não muda). Tab volta ao jogo.");
+    const bool armed = e.player_pick;  // lit while waiting for the click on the ground
+    if (armed) ImGui::PushStyleColor(ImGuiCol_Button, ImGui::GetStyleColorVec4(ImGuiCol_ButtonActive));
+    if (ImGui::Button(ICON_PLUS " Jogador aqui"))
+        e.player_pick = !armed, e.message = armed ? "" : "clique no chao onde o jogador deve ficar";
+    if (armed) ImGui::PopStyleColor();
+    ImGui::SetItemTooltip("Aperte e clique no chão: o jogador vai para lá (para testar; o início da fase não muda). Tab volta ao jogo.");
     next_if_fits(radio_width(ICON_GRID " Grade"));
     ImGui::Checkbox(ICON_GRID " Grade", &e.grid);
     ImGui::SetItemTooltip("G liga/desliga. Peças e pontos caem na grade; giro de 90 graus.");

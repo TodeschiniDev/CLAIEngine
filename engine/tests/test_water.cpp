@@ -47,8 +47,12 @@ camera { follow = "p" }
         const Vector3 p = j.world.physics.position(j.world.state.objects[0].body);
         check(std::hypot(p.x - 120, p.z + 80) < 3 && p.y > terrain_height(j.world.terrain, p.x, p.z), "jogador em " + num(p.x) + " " + num(p.z));
         v.target[0] = -400, v.target[2] = 300, v.target[1] = float(terrain_height(j.world.terrain, -400, 300));  // far: no ground loaded there yet
-        e.input(j.world, v, Controls{}, 0.0f, 640, 400);
-        check(e.run("player_here", j.world).ok, e.message);
+        e.player_pick = true;  // the button, then a click on the ground (the middle of the picture)
+        Controls click;
+        click.mouse_left_down = click.mouse_left = true, click.mouse_x = 320, click.mouse_y = 200;
+        const std::vector<std::string> todo = e.input(j.world, v, click, 0.0f, 640, 400);
+        check(todo.size() == 1 && todo[0].rfind("player_at ", 0) == 0 && !e.player_pick, "o clique leva o jogador");
+        for (const std::string& command : todo) check(e.run(command, j.world).ok, e.message);
         e.toggle(j.world);  // Tab: back to the game
         for (int i = 0; i < 180; i++) step(j.scripts, j.world);
         const Vector3 q = j.world.physics.position(j.world.state.objects[0].body);

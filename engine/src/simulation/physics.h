@@ -45,6 +45,7 @@ public:
     void impulse(uint32_t body, Vector3 velocity_change);
     void place(uint32_t body, Vector3 pos);  // leva para pos, parado e de pe
     bool grounded(uint32_t body, double half_height) const;  // ha algo logo abaixo?
+    double ground_gap(uint32_t body, double half_height, double reach) const;  // from the feet to what is below (up to reach)
     bool sleeping(uint32_t body) const;
 
     // Estado inteiro da fisica em bytes (para salvar, voltar no tempo e comparar partidas).

@@ -183,6 +183,15 @@ bool PhysicsWorld::grounded(uint32_t c, double half_height) const {
     return d->reference_fn.GetNarrowPhaseQuery().CastRay(radius, fix, {}, {}, JPH::IgnoreSingleBodyFilter(body_id(c)));
 }
 
+double PhysicsWorld::ground_gap(uint32_t c, double half_height, double reach) const {
+    JPH::RVec3 origin = d->reference_fn.GetBodyInterface().GetCenterOfMassPosition(body_id(c));
+    const float length = float(half_height + reach);
+    JPH::RRayCast down{origin, JPH::Vec3(0, -length, 0)};
+    JPH::RayCastResult hit;
+    if (!d->reference_fn.GetNarrowPhaseQuery().CastRay(down, hit, {}, {}, JPH::IgnoreSingleBodyFilter(body_id(c)))) return reach;
+    return std::max(0.0, double(hit.mFraction) * length - half_height);
+}
+
 bool PhysicsWorld::sleeping(uint32_t c) const { return !d->reference_fn.GetBodyInterface().IsActive(body_id(c)); }
 
 std::string PhysicsWorld::save() const {
