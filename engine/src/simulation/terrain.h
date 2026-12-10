@@ -57,5 +57,12 @@ struct PropPlan {
 std::vector<PropPlan> chunk_props(const TerrainConfig& c, int cx, int cz);
 // Chunk coordinates that should exist around (x, z), in a fixed order.
 std::vector<std::pair<int, int>> wanted_chunks(const TerrainConfig& c, double x, double z);
+// Ground colors (the drawing uses the same): sand by the sea, bare rock on steep slopes, the sea, a street.
+constexpr float TERRAIN_SAND[3] = {0.76f, 0.7f, 0.5f}, TERRAIN_ROCK[3] = {0.45f, 0.43f, 0.4f};
+constexpr float TERRAIN_SEA[3] = {0.12f, 0.25f, 0.38f}, TERRAIN_STREET[3] = {0.3f, 0.3f, 0.32f};
+// Color of the ground at x, z as it is drawn (grass, sand, rock, sea or road), without textures.
+void ground_color(const TerrainConfig& c, double x, double z, float out[3]);
+// Average ground color within 'radius' meters of x, z (5 x 5 points): what the ground throws back up.
+void ground_color_around(const TerrainConfig& c, double x, double z, double radius, float out[3]);
 // Prop sizes in the world: tree trunk half-size and crown radius, rock radius.
 constexpr double TREE_TRUNK = 0.25, TREE_CROWN = 1.4;

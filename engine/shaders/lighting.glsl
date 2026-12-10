@@ -11,6 +11,7 @@ layout(set = 3, binding = 0) uniform Light {
   vec4 edge[2];    // per point light: 0 = fades out slowly; e.g. 0.2 = strong up to the last 20% of the range
   mat4 sun_vp;     // where a point falls in the sun's shadow map
   vec4 shadow;     // map pixel (0 to 1), on, push along the normal (m)
+  vec4 ground;     // rgb: color of the ground around (what it throws back up)
 };
 // The sun's shadow map (each fragment shader keeps binding 0 for its own texture).
 layout(set = 2, binding = 1) uniform sampler2DShadow sun_shadow;
@@ -30,12 +31,13 @@ float sunlit(vec3 world_pos, vec3 n) {
 }
 
 // The general light by direction: facing up gets the sky (as much light as before, a touch of the sky's color),
-// facing down gets what the ground throws back (less light, earth tone); walls get a bit less (they see half the sky).
-// The sky's tint is relative to its brightness: a dark night sky does not dim it twice.
-const vec3 GROUND_TINT = vec3(1.0, 0.9, 0.75);
+// facing down gets what the ground around throws back (less light, the ground's tint: green over grass, gray
+// over streets); walls get a bit less (they see half the sky). Tints are relative to brightness: a dark night
+// sky or dark asphalt changes the color, not the strength.
+float brightness(vec3 c) { return max(dot(c, vec3(0.2126, 0.7152, 0.0722)), 0.02); }
 vec3 sky_light(vec3 n) {
-  float bright = max(dot(sky.rgb, vec3(0.2126, 0.7152, 0.0722)), 0.05);
-  vec3 above = mix(vec3(1.0), sky.rgb / bright, 0.3), below = 0.55 * GROUND_TINT;
+  vec3 above = mix(vec3(1.0), sky.rgb / max(brightness(sky.rgb), 0.05), 0.3);
+  vec3 below = 0.5 * mix(vec3(1.0), ground.rgb / brightness(ground.rgb), 0.6);
   return master.x * mix(below, above, 0.5 + 0.5 * n.y);
 }
 

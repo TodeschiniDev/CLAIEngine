@@ -31,6 +31,7 @@ struct Lighting {
     float ambient_light = 0.35f, sun = 0.65f;
     float fog[3] = {0.55f, 0.7f, 0.85f};
     float fog_start = 0, fog_end = 0;  // fim <= inicio: sem nevoa
+    float ground[3] = {0.5f, 0.45f, 0.375f};  // color of the ground around (the light from below takes its tint)
     struct Point {
         float pos[3], range, color[3], intensity;
         float edge = 0;  // 0 = esmaece aos poucos; ex. 0.2 = forte ate os ultimos 20% do alcance

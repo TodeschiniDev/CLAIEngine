@@ -4,7 +4,7 @@
 #include <cmath>
 
 namespace {
-const float ROAD_STREET[3] = {0.3f, 0.3f, 0.32f}, ROAD_HIGHWAY[3] = {0.2f, 0.2f, 0.22f}, ROAD_DIRT[3] = {0.45f, 0.36f, 0.25f};
+const float *ROAD_STREET = TERRAIN_STREET, ROAD_HIGHWAY[3] = {0.2f, 0.2f, 0.22f}, ROAD_DIRT[3] = {0.45f, 0.36f, 0.25f};
 }  // namespace
 
 Mesh road_mesh_from(const RoadShape& r, const TerrainConfig& ground, int texture) {

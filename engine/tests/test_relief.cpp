@@ -4,6 +4,7 @@
 
 #include "image.h"
 #include "support.h"
+#include "terrain.h"
 #include "video.h"
 
 Video& shared_test_video();  // test_graphics.cpp
@@ -43,7 +44,7 @@ Image ground_photo(int relief_r, int relief_g, int relief_b, int rough = -1, boo
 }
 
 // The same square lit only by the general light (no sun), its normal pointing (nx, ny, nz): middle pixel's rgb.
-std::array<int, 3> facing_photo(float nx, float ny, float nz) {
+std::array<int, 3> facing_photo(float nx, float ny, float nz, const float* ground = nullptr) {
     Video& video = shared_test_video();
     Mesh m;
     const float corners[4][2] = {{-2, -2}, {2, -2}, {2, 2}, {-2, 2}};
@@ -55,6 +56,7 @@ std::array<int, 3> facing_photo(float nx, float ny, float nz) {
     v.distance = 5, v.tilt = 1.2f;
     Lighting l;
     l.sun = 0;
+    if (ground) l.ground[0] = ground[0], l.ground[1] = ground[1], l.ground[2] = ground[2];
     const Image img = video.photo(64, 64, v, {d}, l);
     const uint8_t* p = &img.rgba[(32 * img.width + 32) * 4];
     return {p[0], p[1], p[2]};
@@ -88,5 +90,19 @@ void tests_relief() {
         };
         check(up[1] > side[1] + 5 && side[1] > down[1] + 5, "cima " + txt(up) + " lado " + txt(side) + " baixo " + txt(down));
         check(up[2] - up[0] > down[2] - down[0], "azul cima " + txt(up) + " baixo " + txt(down));
+    });
+    test("cor do chao em volta: grama, areia e mar pela altura; a luz de baixo puxa para ela", [] {
+        TerrainConfig c;
+        c.enabled = true, c.flat_radius = 500;
+        float out[3];
+        c.flat_height = 10, ground_color_around(c, 0, 0, 30, out);
+        check(out[1] == c.color[1] && out[0] == c.color[0], "grama " + std::to_string(out[1]));
+        c.flat_height = 1, ground_color_around(c, 0, 0, 30, out);
+        check(out[0] == TERRAIN_SAND[0], "areia " + std::to_string(out[0]));
+        c.flat_height = -3, ground_color_around(c, 0, 0, 30, out);
+        check(out[2] == TERRAIN_SEA[2], "mar " + std::to_string(out[2]));
+        const float grass[3] = {0.32f, 0.42f, 0.25f}, street[3] = {0.3f, 0.3f, 0.32f};
+        const auto g = facing_photo(0, -1, 0, grass), a = facing_photo(0, -1, 0, street);
+        check(g[1] - g[2] > a[1] - a[2] + 5, "verde por baixo " + std::to_string(g[1] - g[2]) + " rua " + std::to_string(a[1] - a[2]));
     });
 }

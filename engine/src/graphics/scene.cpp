@@ -76,6 +76,11 @@ Lighting build_lighting(const World& m) {
         for (int i = 0; i < 3; i++) l.sky[i] += (x.sky[i] - l.sky[i]) * t, l.fog[i] += (x.fog[i] - l.fog[i]) * t;
         l.ambient_light += (float(x.ambient_light) - l.ambient_light) * t, l.sun += (float(x.sun) - l.sun) * t;
     }
+    if (m.terrain.enabled) {  // the light from below takes the ground's color around the focus (the player)
+        float at[3] = {0, 0, 0};
+        light_position(m, m.terrain.focus, Vector3{0, 0, 0}, at);
+        ground_color_around(m.terrain, at[0], at[2], 30, l.ground);
+    }
     for (const Light& z : m.lights) {
         if (l.point_count >= 8) break;
         Lighting::Point& p = l.points[l.point_count];

@@ -26,6 +26,7 @@ Decisão do Claude, pedida pelo dono em 10/12/2026 ("materiais com relevo", depo
 - **Céu:** a cor entra relativa ao brilho do céu, então à noite (céu escuro) a luz geral não escurece duas vezes; o tom acompanha clima e hora.
 - **Vale para tudo:** cenário, peças, terreno e personagem (todos usam `shade`).
 - **Teste:** `test_relief.cpp`: só luz geral, virado para cima mais claro e azulado, de lado no meio, para baixo mais escuro.
+- **Cor de baixo vem do chão (`v0.9.31`, pedido do dono):** média da cor do chão num raio de 30 m em volta do foco do terreno (o jogador), 5 × 5 pontos: grama, areia, pedra, mar e rua, com as mesmas regras do desenho (`ground_color` em `terrain_color.cpp`). Entra relativa ao brilho, então muda o tom (verde na grama, cinza na rua), não a força. Sem terreno: um tom de terra fixo, igual a antes. Uma cor para a cena em volta, não por ponto: barato e suficiente; por ponto pediria um mapa do chão em textura. No editor, com a câmera longe do jogador, vale o chão do jogador.
 
 ## O que ainda falta para o material aparecer bem
-- Sol alto e fixo. Próximos passos possíveis: **sombra nas frestas** (`_AO`), **metal** (mapa `_M`), cor do chão de baixo tirada do terreno de verdade. Cada um muda a cara das cenas: decisão do dono antes.
+- Sol alto e fixo. Próximos passos possíveis: **sombra nas frestas** (`_AO`), **metal** (mapa `_M`), texturas da rua na cor de baixo (hoje cor lisa de asfalto). Cada um muda a cara das cenas: decisão do dono antes.

@@ -13,11 +13,12 @@ struct LightUniforms {
     float edge[2][4];
     float sun_vp[16];  // where each point falls in the shadow map
     float shadow[4];   // map pixel (0 to 1), on, push along the normal (m)
+    float ground[4];   // color of the ground around
 };
 
 inline LightUniforms prepare_lighting(const Lighting& l, const float eye[3]) {
     LightUniforms u{};
-    for (int i = 0; i < 3; i++) u.sky[i] = l.sky[i], u.fog[i] = l.fog[i], u.eye[i] = eye[i];
+    for (int i = 0; i < 3; i++) u.sky[i] = l.sky[i], u.fog[i] = l.fog[i], u.eye[i] = eye[i], u.ground[i] = l.ground[i];
     u.master[0] = l.ambient_light, u.master[1] = l.sun, u.master[2] = l.fog_start, u.master[3] = l.fog_end;
     u.info[0] = float(l.point_count), u.info[1] = l.has_beacon ? 1.0f : 0.0f;
     for (int k = 0; k < l.point_count && k < 8; k++) {
