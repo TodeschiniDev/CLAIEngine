@@ -20,6 +20,9 @@ ITENS = [
     ("Ground103", "6557e7cd452a1dc0d402c69a13b32f9ae082e7ef3dfab4fb1b49a4ffc7b1afa5", "REQ-01"),
     ("Concrete032", "beec292ab3eecd7664ddd3c73ba16590ce0babe9dfbc5f8c0a7e23d3a17df8e4", "REQ-01"),
     ("PavingStones099", "39f216ecff226f225eaaf818fd75b71907d2f2c9b9c34a5abbb757eed59b6d4a", "REQ-01"),
+    ("PaintedMetal004", "2ebc9feab92e00aa026d538b5ad068d573258eb4509245efb67eb29583d574fa", "REQ-02"),
+    ("Metal016", "0fbb57ee6787731f538f711223109eb5539287f8c0eda7ccba690858c3ece213", "REQ-02"),
+    ("Wood092", "4c392495ec8689024659de2099f538089556d77dd7c2f2c2d70a707fa7d29d54", "REQ-02"),
 ]
 
 

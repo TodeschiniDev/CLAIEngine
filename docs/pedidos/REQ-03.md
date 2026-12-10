@@ -1,5 +1,5 @@
 # REQ-03: mapas de brilho (`_R`) das texturas de rua
-Estado: aberto
+Estado: entregue
 
 Para quê: desde `v0.9.29` a engine usa o mapa de aspereza `_R` (brilho do sol, que muda com o ângulo). As texturas do REQ-01 vieram só com cor e `_N`, então ruas e calçadas ficam sem brilho, enquanto as peças do REQ-02 já brilham. Asfalto e calçada devem ficar quase foscos, com alguma variação: o asfalto mais gasto (onde passam pneus) e as manchas são um pouco mais lisos.
 
@@ -27,5 +27,17 @@ Se a fonte CC0 do REQ-01 (ambientCG, em `inbox/REQ-01/fonte/`) tiver o mapa `Rou
 ## Perguntas
 
 ## Entrega
+10/12/2026. Em `inbox/REQ-03/`: **6** arquivos `_R` (o pedido diz 7, mas lista 6; o das faixas ficou para depois, como o próprio pedido diz). Cada um tem o tamanho da sua cor, emenda sem costura (a diferença entre as bordas é a mesma que entre pixels vizinhos) e vem dos mapas `Roughness` das mesmas fotos do REQ-01, cortados e repetidos como a cor. A variação fina foi suavizada.
+
+| Arquivo | Média (0..1) | Como |
+|---|---|---|
+| T_Road_Asphalt_A_R | 0,80 | foto + manchas e partes mais escuras da cor mais lisas (até ~0,6) |
+| T_Road_Asphalt_B_R | 0,80 | idem; remendos mais lisos, bordas dos remendos ásperas |
+| T_Road_Dirt_R | 0,95 | quase sem variação |
+| T_Sidewalk_Concrete_R | 0,80 | juntas (as mesmas da cor) em 0,95 |
+| T_Sidewalk_Blocks_R | 0,78 no todo; 0,75 nos blocos | juntas (achadas no mapa de altura da foto, 12% da imagem) em 0,95 |
+| T_Curb_R | 0,76 | quina gasta (o meio da imagem) em 0,65, junta em 0,95 |
+
+Vitrine com cor, `_N` e `_R` juntos: sem aviso de mapa faltando. Programa: `tools/textures/req03_roughness.py`.
 
 ## Conferência

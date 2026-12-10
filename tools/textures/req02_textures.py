@@ -46,33 +46,63 @@ def save(rgb, name, height=None, rough=None):
         Image.fromarray((np.clip(rough, 0, 1) * 255).round().astype(np.uint8), "L").save(f"{OUT}/{name}_R.png", optimize=True)
 
 
-def painted_metal(name, colour, size=1024):
-    """Powder-coated metal: even colour, soft shading, a few light scratches and chips. Tile = 1 m."""
-    shade = 1 + 0.035 * noise(size, size, 200) + 0.015 * noise(size, size, 30)
-    sc = scratches(size, size, 60, size * 0.12)
-    chips = np.clip((noise(size, size, 6) - 2.6) * 3, 0, 1)
-    rgb = np.asarray(colour, np.float32)[None, None, :] * shade[..., None]
-    rgb = rgb * (1 - 0.35 * sc[..., None]) + np.array([150, 150, 148]) * 0.35 * sc[..., None]
-    rgb = rgb * (1 - chips[..., None]) + np.array([95, 95, 95]) * chips[..., None]
-    save(rgb, name, height=-0.6 * sc - chips, rough=0.45 + 0.08 * noise(size, size, 80) + 0.3 * sc)
+FONTE = os.path.join(ROOT, "inbox", "REQ-02", "fonte")  # ambientCG CC0 originals (fetch_ambientcg.py)
+
+
+def photo(asset, kind, size, mode="RGB"):
+    im = Image.open(f"{FONTE}/{asset}/{asset}_2K-JPG_{kind}.jpg").convert(mode)
+    return np.asarray(im.resize((size, size), Image.LANCZOS), np.float32)
+
+
+def blur_wrap(a, px):
+    f = np.fft.fft2(a, axes=(0, 1))
+    fy, fx = np.fft.fftfreq(a.shape[0])[:, None], np.fft.fftfreq(a.shape[1])[None, :]
+    g = np.exp(-2 * (np.pi * px) ** 2 * (fx * fx + fy * fy))
+    return np.real(np.fft.ifft2(f * (g[..., None] if a.ndim == 3 else g), axes=(0, 1)))
+
+
+def save_maps(rgb, name, normal_gl, rough):
+    """Colour, the photo's own normal map (OpenGL) and roughness (0..1)."""
+    Image.fromarray(np.clip(rgb, 0, 255).round().astype(np.uint8), "RGB").save(f"{OUT}/{name}.png", optimize=True)
+    Image.fromarray(np.clip(normal_gl, 0, 255).round().astype(np.uint8), "RGB").save(f"{OUT}/{name}_N.png", optimize=True)
+    Image.fromarray((np.clip(rough, 0, 1) * 255).round().astype(np.uint8), "L").save(f"{OUT}/{name}_R.png", optimize=True)
+
+
+def painted_metal(name, colour, size=1024, wear=0.3):
+    """PaintedMetal004 (red paint, scratches and chips down to bare steel) repainted in `colour`.
+    Bare steel = the unsaturated pixels; `wear` keeps that share of it (the REQ asks for light wear). Tile = 1 m."""
+    c = photo("PaintedMetal004", "Color", size)
+    sat = (c.max(-1) - c.min(-1)) / (c.max(-1) + 1)
+    mask = np.clip((0.45 - sat) / 0.25, 0, 1)
+    bare = mask * wear
+    lum = blur_wrap(c.mean(-1), 1.5)  # no fine dots: they shimmer
+    paint_lum = lum[mask < 0.05].mean()
+    shade = np.clip(1 + (lum - paint_lum) / paint_lum * 0.3 * (1 - mask), 0.85, 1.15)
+    paint = np.asarray(colour, np.float32)[None, None, :] * shade[..., None]
+    steel = np.array([128, 130, 132], np.float32)[None, None, :] * (lum / lum[mask > 0.5].mean())[..., None]
+    rgb = paint * (1 - bare[..., None]) + steel * bare[..., None]
+    n = photo("PaintedMetal004", "NormalGL", size)
+    n = 127.5 + (n - 127.5) * np.array([1, 1, 0])[None, None, :] * (0.4 + 0.6 * bare[..., None]) + np.array([0, 0, 127.5])
+    rough = photo("PaintedMetal004", "Roughness", size, "L") / 255
+    save_maps(rgb, name, n, rough * (1 - bare) + 0.35 * bare)
 
 
 painted_metal("T_Street_Metal_Graphite", (58, 61, 64))
 painted_metal("T_Street_Metal_Green", (40, 66, 52))
 painted_metal("T_Street_Metal_Red", (148, 34, 30), 512)
 
-# galvanized steel (sign pole, sign backs): mottled zinc
+# galvanized steel (sign pole): Metal016, toned down to zinc grey; tile = 1 m
 S = 1024
-spangle = 0.035 * noise(S, S, 40) + 0.02 * noise(S, S, 12)
-rgb = np.array([150, 154, 152], np.float32)[None, None, :] * (1 + spangle)[..., None]
-save(rgb, "T_Street_Metal_Galvanized", height=0.3 * noise(S, S, 12), rough=0.35 + 0.1 * noise(S, S, 40))
+c = photo("Metal016", "Color", S)
+lum = c.mean(-1)
+rgb = np.array([150, 154, 152], np.float32)[None, None, :] * (1 + (lum - lum.mean()) / lum.mean() * 0.6)[..., None]
+save_maps(rgb, "T_Street_Metal_Galvanized", photo("Metal016", "NormalGL", S), photo("Metal016", "Roughness", S, "L") / 255)
 
-# wood slats of the bench: grain along X (u), tile = 1 m
-yy = np.arange(S)[:, None] / S
-warp = 0.004 * noise(S, S, 300)
-grain = np.sin((yy + warp) * 2 * np.pi * 25 + 0.5 * noise(S, S, 200)) * 0.5 + 0.5
-wood = np.array([128, 86, 54], np.float32)[None, None, :] * (0.85 + 0.15 * grain + 0.05 * noise(S, S, 150))[..., None]
-save(wood, "T_Street_Wood", height=0.5 * grain, rough=0.6 + 0.1 * grain)
+# wood slats (bench, bus stop bench): Wood092, turned so the grain runs along X (u); tile = 1 m
+c = np.rot90(photo("Wood092", "Color", S))
+n = np.rot90(photo("Wood092", "NormalGL", S))
+n = np.stack([255 - n[..., 1], n[..., 0], n[..., 2]], -1)  # the normals turn with the image (OpenGL: green up)
+save_maps(c, "T_Street_Wood", n, np.rot90(photo("Wood092", "Roughness", S, "L")) / 255)
 
 # concrete (bollard base, bus stop): REQ-01 original, light grey; tile = 2 m
 src = os.path.join(ROOT, "inbox", "REQ-01", "fonte", "Concrete032", "Concrete032_2K-JPG_Color.jpg")

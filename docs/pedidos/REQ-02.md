@@ -1,5 +1,5 @@
 # REQ-02: objetos de rua da cidade moderna
-Estado: aceito
+Estado: entregue
 
 Para quê: as ruas do REQ-01 estão vazias. Estes objetos são postos pelo dono no editor ao longo das calçadas e cruzamentos. A cidade é moderna e realista (decisão do dono, 10/12/2026), sem país definido: nada de texto escrito nas peças.
 
@@ -51,6 +51,14 @@ Realista, cidade de hoje: metal pintado, concreto, desgaste leve (poeira na base
 **Diferente do pedido:** nenhuma peça tem uma textura só dela (`T_Street_<Peça>`): dividir os metais deixa menos imagens e tudo do mesmo jeito. Não usei modelos prontos (Sketchfab): lá quase tudo é CC-BY, não CC0, e as medidas exatas saem mais fáceis do zero. Tudo foi feito por programa no Blender, sem foto, exceto o concreto.
 
 **Programas (fora do inbox, no git, como o dono autorizou para o REQ-01):** `tools/textures/req02_textures.py` faz as texturas; `tools/models/req02_street_props.py` (com `tools/models/blender_kit.py`) monta e exporta as peças no Blender. Comandos na primeira linha de cada arquivo.
+
+**Atualização de 10/12/2026 (pedido do dono: texturas de foto CC0).** Só as texturas mudaram; os FBX são os mesmos, com os mesmos nomes de imagem. Por isso o estado voltou para `entregue`: falta copiar as imagens novas para `Fatia1/assets/street`.
+- `T_Street_Metal_Graphite`, `_Green`, `_Red`: da foto **PaintedMetal004** (ambientCG, CC0), repintada em cada cor. Ficou só 30% do desgaste da foto (riscos e lascas até o aço), para seguir o "desgaste leve".
+- `T_Street_Metal_Galvanized`: **Metal016** (ambientCG, CC0), tom de zinco.
+- `T_Street_Wood`: **Wood092** (ambientCG, CC0), girada para o veio correr em X.
+- `_N` e `_R` dessas cinco vêm das próprias fotos.
+- Continuam desenhadas, de propósito: `T_Street_Signs` (placa é impressa) e `T_Street_Drain` (foto de grelha pede transparência). `T_Street_Concrete` já era foto (Concrete032).
+- Originais em `inbox/REQ-02/fonte/` (`tools/textures/fetch_ambientcg.py` baixa de novo, com assinatura). Vitrine rodada de novo nas 12 peças: sem erro, mesmas caixas e triângulos.
 
 ## Conferência
 10/12/2026, Claude da engine (`v0.9.28`). **Aceito.**
