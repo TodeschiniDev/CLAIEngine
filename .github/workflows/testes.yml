@@ -2,12 +2,11 @@
 name: testes
 on:
   push:
-    branches: ['**']
-    # Marcar uma versao (v0.5.3...) confere do zero, sem a compilacao guardada: pega erro que a compilacao
-    # parcial esconderia (ex.: arquivo apagado que ainda e usado). Outras marcas (faxina-N) nao conferem.
-    tags: ['v*']
+    branches: ['**']  # marcas (v*, faxina-N) nao conferem: apontam para um envio ja conferido (economiza a cota)
   pull_request:
-  workflow_dispatch:  # botao "Run workflow": tambem do zero
+  # Botao "Run workflow": confere do zero, sem a compilacao guardada; pega erro que a compilacao parcial
+  # esconderia (ex.: arquivo apagado que ainda e usado). Uma vez por fase, ou quando a cota do mes voltar.
+  workflow_dispatch:
 
 # Um envio novo cancela a conferencia anterior ainda rodando (economiza a cota do GitHub).
 concurrency:
@@ -44,7 +43,7 @@ jobs:
           restore-keys: compilacao-${{ matrix.os }}-${{ steps.maquina.outputs.versao }}-${{ hashFiles('tools/download.py') }}-
       - name: Dependencias (baixadas com conferencia; lavapipe no Linux vem do Mesa)
         env:
-          COMPILAR_DO_ZERO: ${{ startsWith(github.ref, 'refs/tags/') || github.event_name == 'workflow_dispatch' }}
+          COMPILAR_DO_ZERO: ${{ github.event_name == 'workflow_dispatch' }}
         run: |
           python tools/download.py
           python tools/test_cache_dates.py

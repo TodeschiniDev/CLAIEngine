@@ -83,7 +83,7 @@ Uma linha por decisão, com o custo de voltar atrás; detalhes em `docs/decisoes
 
 ## Ferramentas — `decisoes/ferramentas.md`
 - CMake + MSVC/gcc; `compilar.bat` para o dono; bibliotecas pequenas em `third_party/`, grandes por `tools/download.py` com conferência. Baixo.
-- GitHub privado: testes e comparação Windows × Linux a cada envio; compilação guardada (`cache_dates.py`). Baixo.
+- GitHub privado: testes Windows × Linux a cada envio (cota: `ferramentas.md`). Baixo.
 - Métricas com limites; limite só sobe com justificativa escrita. Baixo.
 - Engine em `engine/` com versões marcadas (`v0.1`); jogos a usam por submódulo. Médio.
 - Protótipos ficam como prova executável (decisão do dono). Baixo.
