@@ -67,7 +67,7 @@ Uma linha por decisão, com o custo de voltar atrás; detalhes em `docs/decisoes
 ## Editor — `decisoes/editor.md`
 - Dentro da janela do jogo (Tab), só no PC de desenvolvimento; escreve `game/placed.lua`; tudo é comando de texto, com desfazer. Baixo.
 - Relevo: regras + pincel; estradas (`estradas.md`, `estradas-encontros.md`); água (`agua.md`). Médio.
-- Modelos de precisão: pedidos REQ a um chat modelador; cidade moderna realista, texturas CC0 (`pedidos-de-modelos.md`). Baixo.
+- Arte realista como base da engine (estilizada depois); modelos por pedidos REQ/ENG a um chat modelador (`pedidos-de-modelos.md`). Médio.
 - Interface (`editor-interface.md`): layout livre salvo por pessoa; atalhos do Unity. Baixo.
 
 ## Fatia jogável 1 — `decisoes/fatia-1.md`

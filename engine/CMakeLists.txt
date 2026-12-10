@@ -132,6 +132,9 @@ if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR)
   # asset_info: describes a model file in text (for Claude, who does not see the screen).
   add_executable(asset_info tools/asset_info.cpp)
   target_link_libraries(asset_info PRIVATE claie_ufbx)
+  # vitrine: photos without a window of road textures or a model, for the modeler (pedido ENG-01).
+  add_executable(vitrine tools/vitrine.cpp)
+  target_link_libraries(vitrine PRIVATE claie)
   file(GLOB TEST_SOURCES CONFIGURE_DEPENDS tests/*.cpp)
   add_executable(tests ${TEST_SOURCES})
   target_link_libraries(tests PRIVATE claie)

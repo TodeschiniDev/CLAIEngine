@@ -21,13 +21,18 @@ public:
     // New match: frees everything only if the terrain changed shape. Same terrain (e.g. the editor moved an
     // object): keeps the meshes, so the scenery does not vanish and come back.
     void reset(Video& video, const TerrainConfig& next);
-    std::string assets;  // the owner's assets folder (the roads' textures are in its roads/)
+    std::string roads_folder;  // the roads' textures (the game's <assets>/roads)
     std::string notes;   // things to tell the owner once (a texture that could not be read)
+    // The editor: the ground is also drawn around what the camera looks at (as far as the game loads it around
+    // the player), with its trees and rocks; only drawn, the physics stays around the player.
+    bool around = false;
+    double around_x = 0, around_z = 0;
 
 private:
     RoadLook look;
     bool look_loaded = false;
     std::map<std::pair<int, int>, int> chunk_mesh;
+    std::map<std::pair<int, int>, std::vector<PropPlan>> plans;  // the trees and rocks of each drawn chunk
     std::map<std::pair<int, int>, uint64_t> stamp;  // the sculpting and roads each mesh was made with
     uint64_t roads_built = 0;                       // the roads' version the meshes below were made from
     // The roads cut in pieces, one per terrain chunk: a piece is drawn only while its chunk is (no road

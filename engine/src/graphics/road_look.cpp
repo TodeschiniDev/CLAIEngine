@@ -3,11 +3,11 @@
 #include "video.h"
 #include <filesystem>
 
-RoadLook load_road_look(Video& video, const std::string& assets) {
+RoadLook load_road_look(Video& video, const std::string& folder) {
     RoadLook l;
     auto load = [&](const char* name) {
-        const std::string path = assets + "/roads/" + name + ".png";
-        if (assets.empty() || !std::filesystem::exists(path)) return -1;
+        const std::string path = folder + "/" + name + ".png";
+        if (folder.empty() || !std::filesystem::exists(path)) return -1;
         const Image img = read_png(path);
         if (img.rgba.empty()) return l.notes += "textura de rua ilegivel: " + path + "\n", -1;
         return video.upload_texture(img);

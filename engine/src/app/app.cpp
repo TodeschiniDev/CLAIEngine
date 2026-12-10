@@ -259,11 +259,11 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
         });
         if (j->quit) return 0;
         if (now - last_watch > std::chrono::milliseconds(500)) {
-            if (!watcher.changed().empty()) restart("arquivo da fase mudou", false);
-            last_watch = now;
+            if (last_watch = now; !watcher.changed().empty()) restart("arquivo da fase mudou", false);
         }
         Overlay overlay = menus.is_open() ? menus.draw(j->world.strings, v.font(), jl, ja) : build_overlay(j->world, jl, ja);
         if (following) rig.update(view, j->world, c, float(dt), &smooth);
+        drawer.terrain.around = editor.on, drawer.terrain.around_x = view.target[0], drawer.terrain.around_z = view.target[2];
         const auto scene_began = Clock::now();
         std::vector<DrawItem> scene = drawer.scene(v, j->world, &smooth);
         if (editor.on) editor.markers(j->world, drawer.meshes.cube, scene);

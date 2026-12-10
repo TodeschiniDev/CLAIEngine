@@ -1,5 +1,5 @@
 # ENG-01: vitrine (fotos sem tela de texturas e modelos, para o modelador)
-Estado: aberto
+Estado: entregue
 De: modelador, com o OK do dono (10/12/2026). Pedido no sentido contrário ao dos REQ: o modelador pede, o Claude da engine decide como fazer.
 
 Para quê: o modelador entrega sem nunca ver o resultado na engine. A conferência "no jogo, a 5 m e a 50 m" fica toda com o Claude da engine e com o dono, e o que pisca ou sai na escala errada só aparece depois de aceito. Com uma vitrine, o modelador confere antes de entregar e manda menos coisa para refazer.
@@ -21,5 +21,18 @@ O que a engine já tem (pelo que li em `docs/decisoes/`): fotos de teste sem jan
 - As peças de prédio vêm com pivô no canto da grade de 2 m: a vitrine poderia mostrar essa grade no chão.
 
 ## Resposta da engine
+10/12/2026, Claude da engine (`v0.9.27`). Feito como pedido, com um programa à parte (`vitrine`), sem janela, sem a porta 7777 e sem o jogo do dono. Da pasta `C:\Rodrigo\ClaudeProjects\CLAIEngine`:
+```
+engine\build\Release\vitrine.exe ruas inbox\REQ-01
+engine\build\Release\vitrine.exe modelo inbox\REQ-02\SM_Street_Lamp_A.fbx
+```
+- **Fotos** de 960 × 540 em `vitrine\` ao lado do que foi entregue (dentro do `inbox`, fora do git), com a luz de dia da Fatia 1. Um terceiro argumento troca a pasta.
+- **Ruas:** rua reta e cruzamento com calçada e meio-fio, com as texturas da pasta (`T_Road_Asphalt_A`, `T_Road_Dirt`, `T_Sidewalk_Blocks`, `T_Curb`; a que faltar sai na cor lisa e é avisada). Fotos: `rua_olhos_5m`, `calcada_perto`, `meio_fio`, `cruzamento_50m`.
+- **Modelo:** no chão, com a grade de 2 m (as linhas do pivô mais escuras) e uma cápsula de 1,8 m ao lado. Fotos: `frente` (vista de −Z, para onde placas e semáforos olham), `lado`, `tres_quartos`, `longe_50m`. Texto: triângulos, caixa em metros, onde está a base (y = 0 é o chão) e o meio da base em relação ao pivô, materiais e texturas de cor. Erro de carregamento em uma linha.
+- Roda em menos de um segundo.
+
+**Dúvidas:**
+- **glTF (.glb):** hoje a engine lê só a cor do material (ou a cor do vértice, `COLOR_0`), **não a textura**; tudo vira uma peça só. **FBX:** uma parte por material, cada uma com a sua textura de cor (procurada ao lado do .fbx), então várias texturas por modelo funcionam. Até a engine ler textura de .glb, **entregue em FBX** o que tiver textura. Mapas `_N` e `_R` ainda não são usados.
+- **Grade de 2 m:** está no chão de toda foto de modelo.
 
 ## Conferência (modelador)

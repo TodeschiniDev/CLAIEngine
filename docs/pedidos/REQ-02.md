@@ -5,7 +5,7 @@ Para quê: as ruas do REQ-01 estão vazias. Estes objetos são postos pelo dono 
 
 O que a engine já faz (não modele): ruas, calçadas, meio-fio e faixas; a colisão de cada peça; luz e sombra. A engine ainda **não desenha vidro nem transparência** nos modelos: onde houver vidro, faça um painel sólido cinza-azulado escuro.
 
-## Itens (um FBX ou .glb por peça, pivô no meio da base, y = 0 no chão)
+## Itens (um FBX por peça, pivô no meio da base, y = 0 no chão; confira com a vitrine antes de entregar)
 Cada peça tem uma textura de cor `T_Street_<Peça>` em PNG (1024 × 1024, ou 512 × 512 nas pequenas). Várias peças podem dividir uma textura só; diga na Entrega. `_N` opcional.
 
 1. `SM_Street_Lamp_A`: poste de luz de LED, haste de metal cinza-grafite, **8 m** de altura, braço de 1,5 m para o lado da rua (eixo +X). Até 2.000 triângulos.

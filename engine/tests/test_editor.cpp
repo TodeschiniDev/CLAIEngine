@@ -121,6 +121,27 @@ void tests_editor() {
         t.reset(shared_test_video(), other);
         check(t.loaded() == 0, "terreno diferente: refeito");
     });
+    test("editor: o chao aparece em volta da camera, longe do jogador (so desenhado, a fisica nao muda)", [] {
+        Game j;
+        j.scripts.run_text("terrain { seed = 3, size = 1024, chunk = 64, height = 20, load_radius = 64 }", "t.lua", j.world);
+        j.world.loading = false;
+        update_terrain(j.world, true);
+        TerrainMeshes t;
+        t.sync(shared_test_video(), j.world, true);
+        const size_t game = t.loaded(), bodies = j.world.state.chunks.size();
+        std::vector<DrawItem> before;
+        t.add_to_scene(j.world, SceneMeshes{}, before);
+        t.around = true, t.around_x = 400, t.around_z = -300;  // the editor's camera, far away
+        t.sync(shared_test_video(), j.world, true);
+        std::vector<DrawItem> after;
+        t.add_to_scene(j.world, SceneMeshes{}, after);
+        check(t.loaded() > game && j.world.state.chunks.size() == bodies && after.size() > before.size(),
+              "pedacos " + std::to_string(game) + " -> " + std::to_string(t.loaded()) + ", desenhos " +
+              std::to_string(before.size()) + " -> " + std::to_string(after.size()));
+        t.around = false;
+        t.sync(shared_test_video(), j.world, true);
+        check(t.loaded() == game, "editor desligado: so os do jogo");
+    });
     test("editor: W voa para onde a camera mira (subindo se olha para cima), sem entrar no chao", [] {
         Game j;
         j.scripts.run_text(ARCHETYPES, "level.lua", j.world);

@@ -1,7 +1,7 @@
 #include "drawer.h"
 
 Drawer::Drawer(Video& video, const std::string& assets) : models(assets), puppets(assets) {
-    terrain.assets = assets;
+    terrain.roads_folder = assets.empty() ? "" : assets + "/roads";
     meshes.cube = video.upload(cube());
     meshes.sphere = video.upload(sphere());
     meshes.capsule = video.upload(capsule());

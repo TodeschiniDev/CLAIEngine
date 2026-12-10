@@ -141,7 +141,7 @@ int TerrainMeshes::sync(Video& video, const World& m, bool wait) {
     if (const uint64_t v = m.terrain.roads ? m.terrain.roads->version : 0; v != roads_built) {  // the roads changed
         for (const auto& [chunk, mesh] : road_mesh) video.release_mesh(mesh);
         road_mesh.clear();
-        if (!look_loaded) look = load_road_look(video, assets), notes += look.notes, look_loaded = true;
+        if (!look_loaded) look = load_road_look(video, roads_folder), notes += look.notes, look_loaded = true;
         auto surface = [&](const std::string& kind) { return kind == "dirt" ? look.dirt : look.asphalt; };
         if (m.terrain.roads)
             for (const RoadShape& r : m.terrain.roads->roads)
@@ -156,14 +156,20 @@ int TerrainMeshes::sync(Video& video, const World& m, bool wait) {
     constexpr int UPLOADS_PER_FRAME = 4;
     std::map<std::pair<int, int>, int> next;
     int uploaded = 0;
-    for (const LoadedChunk& c : m.state.chunks) {
-        auto key = std::make_pair(c.cx, c.cz);
+    std::vector<std::pair<int, int>> keys;  // the chunks to draw: the game's, and in the editor those around the view
+    for (const LoadedChunk& c : m.state.chunks) keys.push_back({c.cx, c.cz});
+    if (around)
+        for (const auto& k : wanted_chunks(m.terrain, around_x, around_z))
+            if (std::find(keys.begin(), keys.end(), k) == keys.end()) keys.push_back(k);
+    for (const auto& key : keys) {
+        const LoadedChunk c{key.first, key.second};
         const uint64_t now = layer_stamp(m.terrain.layer.get(), c.cx, c.cz) ^ road_stamp(m.terrain.roads.get(), c.cx, c.cz, m.terrain.chunk) << 32;
         if (auto it = chunk_mesh.find(key); it != chunk_mesh.end()) {
             if (stamp[key] != now) {  // sculpted: made again right now (the brush must be seen while it paints)
                 video.release_mesh(it->second);
                 it->second = video.upload(chunk_mesh_from(m.terrain, c.cx, c.cz)), uploaded++;
                 stamp[key] = now;
+                plans.erase(key);  // the trees follow the sculpted ground
             }
             next[key] = it->second, chunk_mesh.erase(it);
             continue;
@@ -184,13 +190,12 @@ int TerrainMeshes::sync(Video& video, const World& m, bool wait) {
             building.erase(b);
         }
     }
-    for (const auto& [key, mesh] : chunk_mesh) video.release_mesh(mesh);  // chunks that went away
+    for (const auto& [key, mesh] : chunk_mesh) video.release_mesh(mesh), plans.erase(key);  // chunks that went away
     chunk_mesh.swap(next);
-    for (auto b = building.begin(); b != building.end();) {  // gone before its mesh was ready: drop it
-        bool wanted = false;
-        for (const LoadedChunk& c : m.state.chunks) wanted = wanted || (c.cx == b->first.first && c.cz == b->first.second);
-        b = wanted ? std::next(b) : building.erase(b);
-    }
+    for (const auto& [key, mesh] : chunk_mesh)
+        if (!plans.count(key)) plans[key] = chunk_props(m.terrain, key.first, key.second);
+    for (auto b = building.begin(); b != building.end();)  // gone before its mesh was ready: drop it
+        b = std::find(keys.begin(), keys.end(), b->first) != keys.end() ? std::next(b) : building.erase(b);
     return uploaded;
 }
 
@@ -215,18 +220,19 @@ void TerrainMeshes::add_to_scene(const World& m, const SceneMeshes& meshes, std:
         d.color[0] = d.color[1] = d.color[2] = 1;  // the color comes from the vertices (kind of road)
         scene.push_back(d);
     }
-    for (const LoadedChunk& c : m.state.chunks) {
-        auto it = chunk_mesh.find({c.cx, c.cz});
-        if (it != chunk_mesh.end()) {
+    for (const auto& [key, mesh] : chunk_mesh) {
+        {
             DrawItem d;
-            d.mesh = it->second;
-            const float at[3] = {float(c.cx * m.terrain.chunk), 0, float(c.cz * m.terrain.chunk)};
+            d.mesh = mesh;
+            const float at[3] = {float(key.first * m.terrain.chunk), 0, float(key.second * m.terrain.chunk)};
             d.model = Mat4::object(at, none, 1);
             d.color[0] = d.color[1] = d.color[2] = 1;  // the colors come from the vertices (sand, grass, rock)
             scene.push_back(d);
         }
-        for (const Prop& p : c.props) {
-            Vector3 b = m.physics.position(p.body);
+        const auto plan = plans.find(key);
+        if (plan == plans.end()) continue;
+        for (const PropPlan& p : plan->second) {  // where its still body is (world.cpp), the same rules
+            const Vector3 b{p.x, p.kind == 0 ? p.y + TREE_TRUNK * 1.6 * p.size : p.y + p.size * 0.3, p.z};
             DrawItem d;
             if (const std::vector<int>& model = p.kind == 0 ? tree_model : rock_model; !model.empty()) {  // final art: pivot on the ground
                 auto a = m.archetypes.find(p.kind == 0 ? "tree" : "rock");
@@ -266,7 +272,7 @@ void TerrainMeshes::reset(Video& video, const TerrainConfig& next) {
     if (same) return;
     building.clear();  // waits for the threads still building
     for (const auto& [key, mesh] : chunk_mesh) video.release_mesh(mesh);
-    chunk_mesh.clear();
+    chunk_mesh.clear(), plans.clear();
     stamp.clear();
     for (const auto& [chunk, mesh] : road_mesh) video.release_mesh(mesh);
     road_mesh.clear(), roads_built = 0;
