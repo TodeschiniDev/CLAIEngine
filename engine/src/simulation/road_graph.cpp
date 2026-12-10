@@ -17,6 +17,7 @@ RoadGraph road_graph(const RoadNetwork& n) {
                 if (road == r) stops.push_back({k, j});
         const size_t at_junctions = stops.size();
         for (size_t end : {size_t(0), s.x.size() - 1}) {  // an end that is not at a junction is a node of its own
+            if (s.closed) break;  // a loop has no ends
             const bool joined = std::any_of(stops.begin(), stops.begin() + long(at_junctions), [&](auto& st) {
                 const RoadJunction& j = n.junctions[st.second];
                 return std::hypot(s.x[end] - j.x, s.z[end] - j.z) <= j.reach + 1;
@@ -24,12 +25,16 @@ RoadGraph road_graph(const RoadNetwork& n) {
             if (!joined) stops.push_back({end, g.nodes.size()}), g.nodes.push_back({s.x[end], s.z[end], false});
         }
         std::sort(stops.begin(), stops.end());
-        for (size_t i = 0; i + 1 < stops.size(); i++) {
-            if (stops[i].second == stops[i + 1].second) continue;
+        auto walk = [&](size_t from, size_t to) {  // meters along the road from sample to sample
             double length = 0;
-            for (size_t k = stops[i].first; k < stops[i + 1].first; k++) length += std::hypot(s.x[k + 1] - s.x[k], s.z[k + 1] - s.z[k]);
-            g.edges.push_back({stops[i].second, stops[i + 1].second, r, length});
-        }
+            for (size_t k = from; k < to; k++) length += std::hypot(s.x[k + 1] - s.x[k], s.z[k + 1] - s.z[k]);
+            return length;
+        };
+        for (size_t i = 0; i + 1 < stops.size(); i++)
+            if (stops[i].second != stops[i + 1].second)
+                g.edges.push_back({stops[i].second, stops[i + 1].second, r, walk(stops[i].first, stops[i + 1].first)});
+        if (s.closed && stops.size() >= 2 && stops.back().second != stops.front().second)  // around the loop's seam
+            g.edges.push_back({stops.back().second, stops.front().second, r, walk(stops.back().first, s.x.size() - 1) + walk(0, stops.front().first)});
     }
     return g;
 }

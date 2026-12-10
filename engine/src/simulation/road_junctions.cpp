@@ -70,13 +70,30 @@ std::vector<RoadJunction> find_junctions(const std::vector<RoadShape>& shapes) {
             for (int side = 0; side < 2; side++)  // an end of one on the other
                 for (auto [from, to] : {std::pair{a, b}, std::pair{b, a}}) {
                     const RoadShape &F = shapes[from], &T = shapes[to];
+                    if (F.closed) continue;  // a loop has no ends
                     const size_t end = side ? F.x.size() - 1 : 0;
                     size_t k = 0;
                     double px = 0, pz = 0;
-                    if (nearest(T, F.x[end], F.z[end], k, px, pz) < T.half + 1) add(found, shapes, px, pz, from, end, to, k);
+                    if (nearest(T, F.x[end], F.z[end], k, px, pz) < T.half + F.half + 1) add(found, shapes, px, pz, from, end, to, k);
                 }
         }
     return found;
+}
+
+void reach_junctions(std::vector<RoadShape>& shapes, std::vector<RoadJunction>& junctions) {
+    for (RoadJunction& j : junctions)
+        for (auto& [r, k] : j.on) {
+            RoadShape& s = shapes[r];
+            if (s.closed || (k != 0 && k + 1 != s.x.size()) || std::hypot(s.x[k] - j.x, s.z[k] - j.z) < 0.5) continue;
+            if (k + 1 == s.x.size()) {
+                s.x.push_back(j.x), s.z.push_back(j.z), k = s.x.size() - 1;
+                continue;
+            }
+            s.x.insert(s.x.begin(), j.x), s.z.insert(s.z.begin(), j.z);
+            for (RoadJunction& other : junctions)  // the samples of this road moved one up
+                for (auto& [r2, k2] : other.on)
+                    if (r2 == r && &k2 != &k) k2++;
+        }
 }
 
 void shape_junction(RoadJunction& j, const std::vector<RoadShape>& shapes) {
@@ -90,16 +107,17 @@ void shape_junction(RoadJunction& j, const std::vector<RoadShape>& shapes) {
     std::vector<Arm> arms;
     for (auto [r, k] : j.on) {  // each road leaves the junction one way or both
         const RoadShape& s = shapes[r];
-        const long step = long(std::ceil(j.reach)) + 1;
+        const long step = long(std::ceil(j.reach)) + 1, last = long(s.x.size()) - 1;
         for (long sign = -1; sign <= 1; sign += 2) {
-            const long far = std::clamp(long(k) + sign * step, 0L, long(s.x.size()) - 1);
+            long far = long(k) + sign * step;
+            far = s.closed ? ((far % last) + last) % last : std::clamp(far, 0L, last);  // a loop goes around
             const double dx = s.x[size_t(far)] - j.x, dz = s.z[size_t(far)] - j.z, len = std::hypot(dx, dz);
             if (len < j.reach * 0.5) continue;  // the road ends here
             arms.push_back({std::atan2(dz, dx), dx / len, dz / len, s.half});
         }
     }
     std::sort(arms.begin(), arms.end(), [](const Arm& a, const Arm& b) { return a.angle < b.angle; });
-    j.outline.clear();
+    j.outline.clear(), j.radius = j.reach;
     if (arms.size() < 2) return;
     for (size_t i = 0; i < arms.size(); i++) {
         const Arm &a = arms[i], &b = arms[(i + 1) % arms.size()];
@@ -119,4 +137,5 @@ void shape_junction(RoadJunction& j, const std::vector<RoadShape>& shapes) {
             j.outline.insert(j.outline.end(), {v * v * lx + 2 * v * t * cx + t * t * nx, v * v * lz + 2 * v * t * cz + t * t * nz});
         }
     }
+    for (size_t i = 0; i + 1 < j.outline.size(); i += 2) j.radius = std::max(j.radius, std::hypot(j.outline[i] - j.x, j.outline[i + 1] - j.z));
 }

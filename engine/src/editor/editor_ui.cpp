@@ -85,7 +85,7 @@ const char* const TOOL_TIPS[] = {
     "Clique numa peça: escolhe. Setas: movem (vermelha x, verde altura, azul z); anel: gira. Arrastar a peça: move no chão. Q/E: gira. PageUp/PageDown: andar. F: vai até ela. Ctrl+D: copia ao lado. Delete: apaga.",
     "Clique no chão: põe a peça escolhida em Peças. Clique numa peça: escolhe ela (como em Escolher).",
     "Segure o botão esquerdo no chão: pinta o terreno. Tipo, raio e força em Propriedades. Ctrl+Z desfaz a pincelada.",
-    "Clique no chão: põe ponto no fim da estrada escolhida (ou começa uma). Arrastar ponto: move. Bolinhas rosa: curva (a prévia azul mostra antes de soltar). Quase num ponto, o clique não faz nada. Delete: tira o ponto."};
+    "Clique no chão: põe ponto no fim da estrada escolhida (no começo, se o primeiro ponto estiver escolhido; ou começa uma). Arrastar ponto: move. Bolinhas rosa: curva (a prévia azul mostra antes de soltar). Quase num ponto, o clique não faz nada. Delete: tira o ponto."};
 
 Tool tool_of(const Editor& e) {
     return e.road_tool ? Tool::road : e.brush != Editor::none ? Tool::brush : e.click_places ? Tool::place : Tool::pick;

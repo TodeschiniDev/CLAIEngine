@@ -68,6 +68,9 @@ struct RoadLines {
 
 }  // namespace
 
+// With the first point chosen (of an open road with more points), new points go before it.
+bool Editor::at_start(const Road* r) const { return r && !r->closed && r->points.size() >= 2 && road_point == 0; }
+
 void Editor::road_input(const World& w, const Controls& c, const View& view, int width, int height, std::vector<std::string>& out) {
     road_hit = false;
     if (!road_tool || !w.terrain.enabled) {
@@ -111,7 +114,7 @@ void Editor::road_input(const World& w, const Controls& c, const View& view, int
         } else if (road_hit) {
             float at[3] = {road_at[0], road_at[1], road_at[2]};
             snap(at);
-            if (r) out.push_back("road_add " + road + " " + two(at[0], at[2]));
+            if (r) out.push_back("road_add " + road + " " + two(at[0], at[2]) + (at_start(r) ? " start" : ""));
             else {
                 char b[96];
                 std::snprintf(b, sizeof b, "road_new %s %.2f %.2f %.2f", road_kind.c_str(), road_width, at[0], at[2]);
@@ -135,7 +138,8 @@ void Editor::road_input(const World& w, const Controls& c, const View& view, int
         float at[3] = {road_at[0], road_at[1], road_at[2]};
         snap(at);
         next = *r, show = true;
-        next.points.push_back({at[0], at[2]});
+        if (at_start(r)) next.points.insert(next.points.begin(), RoadPoint{at[0], at[2]});
+        else next.points.push_back({at[0], at[2]});
     }
     if (show && next.points.size() >= 2) o.road(next, road_drag ? PREVIEW : (PREVIEW & 0x00ffffff) | 0x90000000u);
     if (road_drag && !c.mouse_left) {  // let go: the point or the handle lands there

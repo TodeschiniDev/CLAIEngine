@@ -18,10 +18,11 @@ double smoothstep01(double t) {
 // The middle line of the road every meter (x, z), from its Bezier curves.
 void middle_line(const Road& r, std::vector<double>& xs, std::vector<double>& zs) {
     std::vector<double> px, pz;  // the curves in small straight steps first
-    for (size_t i = 0; i + 1 < r.points.size(); i++) {
+    const size_t n = r.points.size(), pieces = r.closed && n >= 3 ? n : n - 1;
+    for (size_t i = 0; i < pieces; i++) {
         double h0x, h0z, h1x, h1z;
-        road_handle(r, i, h0x, h0z), road_handle(r, i + 1, h1x, h1z);
-        const RoadPoint &a = r.points[i], &b = r.points[i + 1];
+        road_handle(r, i, h0x, h0z), road_handle(r, (i + 1) % n, h1x, h1z);
+        const RoadPoint &a = r.points[i], &b = r.points[(i + 1) % n];
         const double c1x = a.x + h0x, c1z = a.z + h0z, c2x = b.x - h1x, c2z = b.z - h1z;
         for (int s = i ? 1 : 0; s <= 32; s++) {
             const double t = s / 32.0, u = 1 - t;
@@ -74,7 +75,7 @@ double one_road(const RoadShape& s, double x, double z, double ground) {
 
 // A junction is flat at its height out to its reach and the shoulder, then banks down like a road.
 double one_junction(const RoadJunction& j, double x, double z, double ground) {
-    const double d = std::hypot(x - j.x, z - j.z), inner = j.reach + ROAD_SHOULDER;
+    const double d = std::hypot(x - j.x, z - j.z), inner = j.radius + ROAD_SHOULDER;
     if (d > inner + ROAD_BANK) return ground;
     if (d <= inner) return j.y;
     const double bank = std::clamp(std::fabs(ground - j.y) * 1.5, 1.0, ROAD_BANK);
@@ -94,7 +95,13 @@ void road_handle(const Road& r, size_t i, double& hx, double& hz) {
         hx = p.hx, hz = p.hz;
         return;
     }
-    const size_t n = r.points.size(), a = i ? i - 1 : 0, b = std::min(i + 1, n - 1);
+    const size_t n = r.points.size();
+    if (r.closed && n >= 3) {  // a loop: every point is a middle point
+        const RoadPoint &a = r.points[(i + n - 1) % n], &b = r.points[(i + 1) % n];
+        hx = (b.x - a.x) / 6, hz = (b.z - a.z) / 6;
+        return;
+    }
+    const size_t a = i ? i - 1 : 0, b = std::min(i + 1, n - 1);
     const double scale = (b - a == 2) ? 6.0 : 3.0;  // middle points: half the span between neighbors, over 3
     hx = (r.points[b].x - r.points[a].x) / scale, hz = (r.points[b].z - r.points[a].z) / scale;
 }
@@ -106,11 +113,12 @@ std::shared_ptr<const RoadNetwork> build_roads(const TerrainConfig& base, const 
     for (const Road& r : roads) {
         if (r.points.size() < 2) continue;
         RoadShape s;
-        s.name = r.name, s.kind = r.kind, s.half = r.width / 2;
+        s.name = r.name, s.kind = r.kind, s.half = r.width / 2, s.closed = r.closed && r.points.size() >= 3;
         middle_line(r, s.x, s.z);
         shapes.push_back(std::move(s));
     }
     n->junctions = find_junctions(shapes);
+    reach_junctions(shapes, n->junctions);
     for (RoadJunction& j : n->junctions) {  // its height: the natural ground around it, smoothed
         shape_junction(j, shapes);
         double sum = 0;
@@ -134,18 +142,17 @@ std::shared_ptr<const RoadNetwork> build_roads(const TerrainConfig& base, const 
             s.y[k] = sum / m;
         }
         std::vector<uint8_t> pinned(count, 0);  // at its junctions the road is at the junction's height
-        s.cut.assign(count, 0);
         for (const RoadJunction& j : n->junctions)
             for (auto [r, k] : j.on) {
                 if (r != index) continue;
                 for (size_t m = 0; m < count; m++) {
                     const double d = std::hypot(s.x[m] - j.x, s.z[m] - j.z);
-                    if (d <= j.reach + ROAD_SHOULDER) s.y[m] = j.y, pinned[m] = 1;
-                    if (d < j.reach - 0.5) s.cut[m] = 1;
+                    if (d <= j.radius + ROAD_SHOULDER) s.y[m] = j.y, pinned[m] = 1;
                 }
             }
         for (size_t k = 1; k < count; k++)
             if (!pinned[k]) s.y[k] = std::clamp(s.y[k], s.y[k - 1] - ROAD_CLIMB, s.y[k - 1] + ROAD_CLIMB);
+        if (s.closed) s.y[count - 1] = s.y[0], pinned[count - 1] = 1;  // a loop meets itself at one height
         for (size_t k = count - 1; k-- > 0;)
             if (!pinned[k]) s.y[k] = std::clamp(s.y[k], s.y[k + 1] - ROAD_CLIMB, s.y[k + 1] + ROAD_CLIMB);
         const double reach = s.half + ROAD_SHOULDER + ROAD_BANK;
@@ -161,6 +168,12 @@ std::shared_ptr<const RoadNetwork> build_roads(const TerrainConfig& base, const 
 }
 
 double road_ground(const RoadNetwork& n, double x, double z, double natural) {
+    for (const RoadJunction& j : n.junctions)
+        if (std::hypot(x - j.x, z - j.z) <= j.radius + ROAD_SHOULDER) return j.y;
+    double best = 1e30, flat = 0;
+    for (const RoadShape& s : n.roads)
+        if (double d, ry; s.x.size() >= 2 && closest(s, x, z, d, ry) && d <= s.half + ROAD_SHOULDER && d < best) best = d, flat = ry;
+    if (best < 1e30) return flat;
     double g = natural;
     for (const RoadShape& s : n.roads) g = one_road(s, x, z, g);
     for (const RoadJunction& j : n.junctions) g = one_junction(j, x, z, g);
@@ -173,7 +186,7 @@ bool on_road(const RoadNetwork& n, double x, double z) {
         if (s.x.size() >= 2 && closest(s, x, z, d, y) && d <= s.half + ROAD_SHOULDER) return true;
     }
     for (const RoadJunction& j : n.junctions)
-        if (std::hypot(x - j.x, z - j.z) <= j.reach + ROAD_SHOULDER) return true;
+        if (std::hypot(x - j.x, z - j.z) <= j.radius + ROAD_SHOULDER) return true;
     return false;
 }
 
@@ -207,6 +220,7 @@ std::string write_road(const Road& r) {
     char b[160];
     std::snprintf(b, sizeof b, "width %.2f\n", r.width);
     s += b;
+    if (r.closed) s += "closed\n";
     for (const RoadPoint& p : r.points) {
         if (p.manual) std::snprintf(b, sizeof b, "point %.2f %.2f %.2f %.2f\n", p.x, p.z, p.hx, p.hz);
         else std::snprintf(b, sizeof b, "point %.2f %.2f\n", p.x, p.z);
@@ -218,7 +232,7 @@ std::string write_road(const Road& r) {
 std::string read_road(const std::string& text, Road& out) {
     std::istringstream in(text);
     std::string line;
-    out.points.clear();
+    out.points.clear(), out.closed = false;
     while (std::getline(in, line)) {
         std::istringstream l(line);
         std::string word;
@@ -227,6 +241,8 @@ std::string read_road(const std::string& text, Road& out) {
             l >> out.kind;
         } else if (word == "width") {
             if (!(l >> out.width) || out.width <= 0) return "largura estranha: " + line;
+        } else if (word == "closed") {
+            out.closed = true;
         } else if (word == "point") {
             RoadPoint p;
             if (!(l >> p.x >> p.z)) return "ponto sem x z: " + line;

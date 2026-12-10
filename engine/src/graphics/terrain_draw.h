@@ -34,7 +34,8 @@ private:
 
 // Mesh of one chunk from its heights (positions relative to the chunk corner).
 Mesh chunk_mesh_from(const TerrainConfig& c, int cx, int cz);
-// Mesh of one road (in the world): a strip as wide as the road, a few centimeters over the ground.
-Mesh road_mesh_from(const RoadShape& r);
-// Mesh of a junction: its outline filled, flat, a centimeter over the roads.
-Mesh junction_mesh_from(const RoadJunction& j);
+// Mesh of one road (in the world): a strip as wide as the road, a few centimeters over the ground (as the
+// terrain 'ground', roads included, has it).
+Mesh road_mesh_from(const RoadShape& r, const TerrainConfig& ground);
+// Mesh of a junction: its outline filled, a few centimeters over the roads' strips.
+Mesh junction_mesh_from(const RoadJunction& j, const TerrainConfig& ground);

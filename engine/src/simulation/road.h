@@ -22,6 +22,7 @@ struct RoadPoint {
 struct Road {
     std::string name, kind = "street";  // street, highway, dirt
     double width = 8;
+    bool closed = false;  // the last point joins the first (a loop; needs 3 points)
     std::vector<RoadPoint> points;
     bool operator==(const Road&) const = default;
 };
@@ -32,14 +33,15 @@ struct RoadShape {
     double half = 4;                    // half the width
     std::vector<double> x, z, y;        // the middle line
     std::vector<double> box;            // per group of samples: min x, min z, max x, max z (with the reach)
-    std::vector<uint8_t> cut;           // 1 = inside a junction (its own asphalt covers the road there)
+    bool closed = false;                // a loop: the last sample is the first
 };
 
 // Where roads meet (they cross, or one ends on another): found by itself, no file. Flat at one height, its
-// own asphalt with rounded corners; the roads' strips stop at its edge.
+// own asphalt with rounded corners, drawn over the roads' strips.
 struct RoadJunction {
     double x = 0, z = 0, y = 0;
-    double reach = 0;                            // from the middle to where the roads' strips start
+    double reach = 0;                            // from the middle to where each arm's edge ends
+    double radius = 0;                           // to the farthest point of the outline (flat inside)
     std::string kind;                            // of the widest road (its color)
     std::vector<std::pair<size_t, size_t>> on;   // (road in the network, its sample at the junction)
     std::vector<double> outline;                 // x, z around the asphalt, counterclockwise
@@ -64,7 +66,8 @@ void road_middle(const Road& r, std::vector<double>& xs, std::vector<double>& zs
 // The roads ready for the terrain: each one on the ground as the earlier ones left it. 'base' is the terrain
 // without roads (rules and sculpting). 'version' tells the drawing that something changed.
 std::shared_ptr<const RoadNetwork> build_roads(const TerrainConfig& base, const std::vector<Road>& roads, uint64_t version);
-// Ground height at x, z after the roads, from the height 'natural' had there without them.
+// Ground height at x, z after the roads, from the height 'natural' had there without them. A junction or a
+// road's flat part decides alone (another road's bank never lifts it); elsewhere the banks blend.
 double road_ground(const RoadNetwork& n, double x, double z, double natural);
 // True when x, z is on a road or its shoulder (no trees or rocks there).
 bool on_road(const RoadNetwork& n, double x, double z);
@@ -72,7 +75,7 @@ bool on_road(const RoadNetwork& n, double x, double z);
 std::vector<std::pair<int, int>> road_chunks(const RoadNetwork* n, double chunk);
 uint64_t road_stamp(const RoadNetwork* n, int cx, int cz, double chunk);
 
-// File of a road (game/roads/<name>.road) and its text: "kind", "width", then "point x z [hx hz]" lines.
+// File of a road (game/roads/<name>.road) and its text: "kind", "width", "closed" (a loop), then "point x z [hx hz]" lines.
 std::string road_path(const std::string& name);
 std::string write_road(const Road& r);
 std::string read_road(const std::string& text, Road& out);  // "" = read; otherwise what is wrong

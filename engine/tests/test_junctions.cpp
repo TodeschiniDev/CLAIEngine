@@ -3,6 +3,8 @@
 #include "road_graph.h"
 #include "scene.h"
 #include "support.h"
+#include "terrain_draw.h"
+#include <algorithm>
 #include <cmath>
 
 namespace {
@@ -28,6 +30,36 @@ double height_near(const RoadShape& s, double x, double z) {
 }  // namespace
 
 void tests_junctions() {
+    test("estradas vizinhas: o barranco de uma nao levanta o asfalto da outra", [] {
+        Game j;
+        Editor e;
+        two_roads(j, e, 0, 0);  // the second one moves away: 10 to 30 m from the first
+        e.run("road_move road_002 0 -60 10", j.world), e.run("road_move road_002 1 60 30", j.world);
+        check(j.world.terrain.roads->junctions.empty(), "sem encontro");
+        const RoadShape& a = j.world.terrain.roads->roads[0];
+        double worst = 0;
+        for (size_t k = 0; k < a.x.size(); k++) worst = std::max(worst, std::fabs(terrain_height(j.world.terrain, a.x[k], a.z[k]) - a.y[k]));
+        check(worst < 1e-9, "asfalto mexido em " + num(worst) + " m");
+    });
+    test("estrada fechada e continuar pelo comeco: anel volta ao inicio, arquivo guarda, rede da a volta", [] {
+        Game j;
+        Editor e;
+        two_roads(j, e, -60, 60);
+        e.run("road_new street 8 -30 -30", j.world), e.run("road_add road_003 30 -30", j.world), e.run("road_add road_003 30 30", j.world);
+        check(e.run("road_add road_003 -30 30 start", j.world).ok && e.edits.road("road_003")->points[0].x == -30 &&
+                  e.edits.road("road_003")->points[0].z == 30, "ponto antes do primeiro");
+        check(e.run("road_close road_003 on", j.world).ok, "fechou");
+        const RoadNetwork& n = *j.world.terrain.roads;
+        const RoadShape& ring = n.roads[2];
+        check(ring.closed && std::hypot(ring.x.back() - ring.x.front(), ring.z.back() - ring.z.front()) < 0.05, "volta ao inicio");
+        Road back;
+        check(read_road(write_road(*e.edits.road("road_003")), back).empty() && back.closed, "arquivo guarda o fechado");
+        check(n.junctions.size() == 5, std::to_string(n.junctions.size()) + " encontros (1 no meio, 4 no anel)");
+        const RoadGraph g = road_graph(n);
+        size_t ring_edges = 0;
+        for (const RoadGraph::Edge& d : g.edges) ring_edges += d.road == 2;
+        check(ring_edges == 4, "anel em " + std::to_string(ring_edges) + " trechos");
+    });
     test("cruzamento X: um encontro, quatro bracos, plano na altura dele, faixas cortadas", [] {
         Game j;
         Editor e;
@@ -38,17 +70,20 @@ void tests_junctions() {
         check(x.outline.size() == 4 * 7 * 2, "contorno de 4 bracos: " + std::to_string(x.outline.size()));
         check(std::fabs(terrain_height(j.world.terrain, 0, 0) - x.y) < 1e-6 && std::fabs(terrain_height(j.world.terrain, 5, 5) - x.y) < 1e-6, "chao plano");
         for (const RoadShape& s : n.roads) check(std::fabs(height_near(s, 0, 0) - x.y) < 1e-9, s.name + " na altura do encontro");
-        size_t cut = 0;
-        for (uint8_t c : n.roads[0].cut) cut += c;
-        check(cut >= 10 && cut <= 14, "faixa cortada em " + std::to_string(cut) + " m");
+        const Mesh strip = road_mesh_from(n.roads[0], j.world.terrain), top = junction_mesh_from(x, j.world.terrain);
+        bool above = true;
+        for (const Vertex& v : strip.vertices) above = above && v.pos[1] >= terrain_height(j.world.terrain, v.pos[0], v.pos[2]) + 0.04;
+        for (const Vertex& v : top.vertices) above = above && v.pos[1] >= x.y + 0.08;
+        check(above, "faixa sobre o chao, encontro sobre a faixa");
         check(on_road(n, 5, 5) && !on_road(n, 7, 7), "esquina e asfalto; fora dela, nao");
     });
-    test("cruzamento T: ponta perto da outra estrada vira encontro de tres bracos; longe, nada", [] {
+    test("cruzamento T: faixas que se encostam viram encontro de tres bracos, a ponta vai ao meio; longe, nada", [] {
         Game j;
         Editor e;
-        const RoadNetwork& t = two_roads(j, e, -60, -2);
+        const RoadNetwork& t = two_roads(j, e, -60, -7);
         check(t.junctions.size() == 1 && t.junctions[0].outline.size() == 3 * 7 * 2 && std::fabs(t.junctions[0].z) < 0.5,
               std::to_string(t.junctions.size()) + " encontros");
+        check(std::fabs(t.roads[1].z.back()) < 1e-9, "a ponta chega ao meio do encontro");
         Game k;
         Editor f;
         check(two_roads(k, f, -60, -10).junctions.empty(), "a 10 m: sem encontro");

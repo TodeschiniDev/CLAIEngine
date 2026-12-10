@@ -30,8 +30,13 @@ EditResult Edits::road_command(const std::string& verb, std::istringstream& in) 
         Road& road = *it;
         auto point = [&](int i) { return i >= 0 && i < int(road.points.size()); };
         r.road = name;
-        if (verb == "road_add" && numbers(in, 2, v)) {
-            road.points.push_back({v[0], v[1]}), r.road_point = int(road.points.size()) - 1;
+        std::string word;
+        if (verb == "road_add" && numbers(in, 2, v)) {  // at the end, or "start": before the first point
+            if (in >> word && word == "start") road.points.insert(road.points.begin(), RoadPoint{v[0], v[1]}), r.road_point = 0;
+            else road.points.push_back({v[0], v[1]}), r.road_point = int(road.points.size()) - 1;
+        } else if (verb == "road_close" && (in >> word) && (word == "on" || word == "off")) {
+            if (word == "on" && road.points.size() < 3) return fail("para fechar, a estrada precisa de 3 pontos ou mais");
+            road.closed = word == "on";
         } else if (verb == "road_move" && numbers(in, 3, v) && point(int(v[0]))) {
             road.points[size_t(v[0])].x = v[1], road.points[size_t(v[0])].z = v[2], r.road_point = int(v[0]);
         } else if (verb == "road_handle" && numbers(in, 1, v) && point(int(v[0]))) {
@@ -50,7 +55,7 @@ EditResult Edits::road_command(const std::string& verb, std::istringstream& in) 
                    (kind == "street" || kind == "highway" || kind == "dirt")) {
             road.kind = kind, road.width = v[0];
         } else {
-            return fail("estrada: road_new, road_add, road_move, road_handle, road_erase, road_delete, road_set (numeros ou ponto errados)");
+            return fail("estrada: road_new, road_add [start], road_move, road_handle, road_erase, road_delete, road_set, road_close on|off (numeros ou ponto errados)");
         }
     }
     r.roads = true;
