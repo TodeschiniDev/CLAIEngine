@@ -35,7 +35,7 @@ Uma linha por decisão, com o custo de voltar atrás; detalhes em `docs/decisoes
 - glTF 2.0 (cgltf); shaders GLSL→SPIR-V (glslang); recarga de modelo e shaders com o jogo aberto. Baixo.
 
 ## Visualizador — `decisoes/visualizador.md`
-- Janela com a fase na física de verdade; o dono joga (WASD/Espaço pela fila de entradas); fase recarrega ao editar; `photo` pela conversa. Baixo.
+- Janela com a fase na física de verdade; o dono joga pela fila de entradas; fase recarrega ao editar. Baixo.
 - Ajustes do dono: `tuning.lua` do jogo (`tuning{}`, `game.tuning`), recarrega ao salvar; entra na impressão da fase. Baixo.
 - Menus da janela (início pelo `start_menu{}`, pausa, fim por `game.finish`); escolha vira comando do jogador 0. Médio.
 
@@ -52,7 +52,7 @@ Uma linha por decisão, com o custo de voltar atrás; detalhes em `docs/decisoes
 - Mão de apoio por IK: ponto e giro da pegada ficam no jogo, ângulo natural vem do clipe. Baixo.
 
 ## Navegação — `decisoes/navegacao.md`
-- Recast/Detour 1.6.0; mapa feito ao carregar a fase (objetos parados), ordenação estável; consultas no passo; mapa comparado Windows × Linux. Baixo.
+- Recast/Detour 1.6.0; mapa feito ao carregar a fase, ordenação estável; mapa comparado Windows × Linux. Baixo.
 
 ## Primeiro jogo — `decisoes/primeiro-jogo.md`
 - Faroleiros (escolha do dono): melancólico, formas simples + luz, dois na mesma tela primeiro, uma noite de ~10 min.
@@ -67,7 +67,7 @@ Uma linha por decisão, com o custo de voltar atrás; detalhes em `docs/decisoes
 ## Editor — `decisoes/editor.md`
 - Dentro da janela do jogo (Tab), só no PC de desenvolvimento; escreve `game/placed.lua`; tudo é comando de texto, com desfazer. Baixo.
 - Relevo: regras + pincel; estradas (`estradas.md`, `estradas-encontros.md`); água (`agua.md`). Médio.
-- Modelos de precisão: pedidos REQ a um chat modelador (`pedidos-de-modelos.md`). Baixo.
+- Modelos de precisão: pedidos REQ a um chat modelador; cidade moderna realista, texturas CC0 (`pedidos-de-modelos.md`). Baixo.
 - Interface (`editor-interface.md`): layout livre salvo por pessoa; atalhos do Unity. Baixo.
 
 ## Fatia jogável 1 — `decisoes/fatia-1.md`

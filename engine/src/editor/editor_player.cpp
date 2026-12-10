@@ -1,7 +1,10 @@
 // "Jogador aqui" (pedido do dono, para testar rapido): o botao arma, o proximo clique no chao leva o jogador
-// para la. Vale ate fechar o jogo: recomecar a fase (R, ou um arquivo dela mudado) o devolve para la.
+// para la. Fica guardado em player_start.txt na pasta do jogo: recomecar a fase (R, ou um arquivo dela mudado)
+// e abrir o jogo de novo comecam la, ate "Inicio normal" (player_reset) apagar o arquivo.
 #include "editor.h"
 #include <cstdio>
+#include <filesystem>
+#include <fstream>
 #include <sstream>
 
 namespace {
@@ -32,6 +35,12 @@ bool Editor::player_input(const World& w, const Controls& c, const float from[3]
 
 EditResult Editor::player_command(const std::string& command, World& w) {
     EditResult t;
+    if (command == "player_reset") {
+        std::error_code e;
+        if (!folder.empty()) std::filesystem::remove(folder + "/player_start.txt", e);
+        player_moved = false, t.ok = true;
+        return message = t.message = "inicio normal: R (ou abrir o jogo) comeca onde a fase manda", t;
+    }
     float at[3] = {center[0], center[1], center[2]};
     bool ground = center_hit;  // player_here: the middle of the screen (the conversation's way)
     if (command != "player_here") {
@@ -41,13 +50,19 @@ EditResult Editor::player_command(const std::string& command, World& w) {
     const Object* o = player(w);
     t.ok = o && ground;
     if (t.ok) player_at = {at[0], at[1], at[2]}, player_moved = true, player_start(w);
+    if (t.ok && !folder.empty())
+        std::ofstream(folder + "/player_start.txt") << fixed(at[0]) << " " << fixed(at[1]) << " " << fixed(at[2]) << "\n";
     t.message = !o ? "nao ha jogador (camera{} sem follow)"
               : !ground ? "olhe para o chao: o jogador vai para o meio da tela"
-                        : "jogador em x " + fixed(at[0]) + " z " + fixed(at[2]) + "; Tab joga daqui, R tambem volta para ca ate fechar o jogo";
+                        : "jogador em x " + fixed(at[0]) + " z " + fixed(at[2]) + "; Tab joga daqui. Fica guardado (R e ao abrir o jogo) ate 'Inicio normal'";
     return message = t.message, t;
 }
 
-void Editor::player_start(World& w) const {
+void Editor::player_start(World& w) {
+    if (!player_moved && !folder.empty()) {  // kept from an earlier opening
+        std::ifstream in(folder + "/player_start.txt");
+        player_moved = bool(in >> player_at[0] >> player_at[1] >> player_at[2]);
+    }
     if (const Object* o = player(w); o && player_moved)
         w.physics.place(o->body, {player_at[0], player_at[1] + o->half_height + 0.1, player_at[2]});
 }

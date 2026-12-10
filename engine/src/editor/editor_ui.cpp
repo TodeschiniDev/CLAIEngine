@@ -127,7 +127,12 @@ void toolbar(Editor& e, const World& w, std::vector<std::string>& commands) {
     if (ImGui::Button(ICON_PLUS " Jogador aqui"))
         e.player_pick = !armed, e.message = armed ? "" : "clique no chao onde o jogador deve ficar";
     if (armed) ImGui::PopStyleColor();
-    ImGui::SetItemTooltip("Aperte e clique no chão: o jogador vai para lá (para testar; o início da fase não muda). Tab volta ao jogo.");
+    ImGui::SetItemTooltip("Aperte e clique no chão: o jogador vai para lá. Fica guardado: R e abrir o jogo começam lá. Tab volta ao jogo.");
+    if (e.player_moved) {
+        next_if_fits(button_width("Início normal") + 30);
+        if (ImGui::Button("Início normal")) commands.push_back("player_reset");
+        ImGui::SetItemTooltip("Esquece o \"Jogador aqui\": R e abrir o jogo voltam a começar onde a fase manda.");
+    }
     next_if_fits(radio_width(ICON_GRID " Grade"));
     ImGui::Checkbox(ICON_GRID " Grade", &e.grid);
     ImGui::SetItemTooltip("G liga/desliga. Peças e pontos caem na grade; giro de 90 graus.");

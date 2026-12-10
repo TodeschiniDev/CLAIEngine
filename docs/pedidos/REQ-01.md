@@ -1,5 +1,5 @@
 # REQ-01: superfícies das ruas (asfalto, terra, calçada, meio-fio, faixas)
-Estado: aberto
+Estado: aceito
 
 Para quê: as ruas do jogo estão lisas e de uma cor só, e parecem irreais. Este pedido traz o material delas. Os objetos de rua (postes, placas, bueiros) vêm num pedido seguinte, depois de decidido o estilo da cidade.
 
@@ -31,5 +31,28 @@ Cidade contemporânea comum, sem país definido ainda. Estilizado e não fotogr�
 ## Perguntas
 
 ## Entrega
+10/12/2026, versão 2 (a primeira, toda feita por código, o dono achou fraca e pediu fotos). Em `inbox/REQ-01/`: os 7 PNG pedidos, com os nomes e tamanhos do pedido (`T_Curb` 1024 × 512, os demais 1024 × 1024; `T_Road_Lines` em RGBA), mais os mapas `_N` de relevo dos 6 primeiros.
+
+**De onde vêm (licença CC0, ambientCG.com, baixados em 2K-JPG com aprovação do dono em 10/12/2026):**
+| Textura | Origem |
+|---|---|
+| T_Road_Asphalt_A | Road013A (a imagem inteira = 4 × 4 m) |
+| T_Road_Asphalt_B | Road013C (mesmo asfalto do A, com remendos; mesmo ajuste de cor, então se misturam) |
+| T_Road_Dirt | Ground103 (cobre ~2 m; 2 × 2 cópias = 4 × 4 m), musgo verde atenuado, + duas marcas de pneu leves na vertical |
+| T_Sidewalk_Concrete | Concrete032 (= 2 × 2 m), + juntas desenhadas a cada 1 m (a 0,5 m e 1,5 m da borda) e tom diferente por placa |
+| T_Sidewalk_Blocks | PavingStones099 (bloquinho intertravado tipo "ossinho"; a foto tem ~2,2 m, usada como 2 × 2 m: blocos de ~18 cm) |
+| T_Curb | Concrete032: faixa de topo em cima, faixa da face embaixo, emendada para repetir a cada 1 m; junta em x = 0,5 m, aresta gasta clara, sujeira subindo pela face |
+| T_Road_Lines | feita por código (não existe pronta com transparência); o desgaste da tinta segue o grão do asfalto Road013A |
+
+**Ajustes:** cor média igual à de hoje no jogo (asfalto 77/77/82, terra 115/92/64, calçadas 153/153/145; meio-fio 160/159/152, um pouco mais claro). Granulado mais fino suavizado e manchas grandes da foto atenuadas, para não piscar de longe nem marcar a repetição. Conferido repetido 3 × 3: sem costura. O asfalto B sozinho mostra a repetição dos remendos a cada 4 m; some na mistura com o A.
+
+**Faixas, em colunas de 1 m:** amarela dupla centrada em 0,5 m; tracejada branca em 1,5 m (pintada de y = 1 a 3 m); borda branca em 2,5 m; barra da faixa de pedestre 40 cm × 3 m centrada em 3,5 m (y de 0,5 a 3,5 m). A cor está preenchida onde é transparente (sem contorno escuro ao filtrar).
+
+**Mapas `_N`:** verde para cima (padrão OpenGL). Sem `_R`.
+
+**Estilo:** ficou mais realista que o "estilizado, não fotográfico" do pedido, por escolha do dono. Se valer para os próximos pedidos, convém atualizar o LEIAME.
+
+Os programas que geram tudo e os arquivos originais baixados ficaram na pasta temporária do modelador; se quiserem guardar para refazer variações, digam onde.
 
 ## Conferência
+10/12/2026, Claude: **aceito.** Os 7 PNG e os 6 `_N` têm os nomes e tamanhos pedidos; `T_Road_Lines` tem transparência. Repetidas lado a lado, nenhuma mostra costura; as faixas estão nas colunas descritas. O realista vale para os próximos pedidos (LEIAME atualizado). Guarde os originais e os programas em `inbox/REQ-01/fonte/`. Falta ver no jogo a 5 m e a 50 m: depende de a engine aplicar as texturas nas ruas (trabalho do Claude). Se piscar de longe, abro um REQ de ajuste.

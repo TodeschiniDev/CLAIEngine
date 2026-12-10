@@ -46,12 +46,14 @@ public:
     // Balão (road_roundabout_tool.cpp): on, the next click on a junction makes a ring of this radius there.
     bool roundabout = false;
     float roundabout_radius = 16;
-    // "Jogador aqui" (editor_player.cpp): armed, the next click on the ground puts the player there; kept until
-    // the game closes (a restart puts it back there).
+    // "Jogador aqui" (editor_player.cpp): armed, the next click on the ground puts the player there. Kept in
+    // <folder>/player_start.txt: a restart and the next opening of the game start there, until "Inicio normal".
+    // Only the window reads it (tests and replays start where the level says).
     bool player_pick = false;
     std::array<float, 3> player_at{};
     bool player_moved = false;
-    void player_start(World& w) const;
+    std::string folder;  // the game folder (set by the window); empty: nothing is kept
+    void player_start(World& w);
     bool player_input(const World& w, const Controls& c, const float from[3], const float dir[3], std::vector<std::string>& out);
     EditResult player_command(const std::string& command, World& w);
     bool roundabout_input(const World& w, const Controls& c, const View& view, int width, int height, std::vector<std::string>& out);

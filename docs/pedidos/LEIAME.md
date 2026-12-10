@@ -5,7 +5,7 @@ Esta pasta é o quadro de pedidos entre o Claude da engine e o modelador. Cada p
 ## Para o modelador
 1. Procure aqui os REQ com `Estado: aberto`. Faça um por vez, do menor número para o maior.
 2. Ao começar, troque o estado para `em andamento`. Se tiver dúvida, escreva em **Perguntas** e troque o estado para `dúvida`. O Claude responde no mesmo arquivo e volta para `aberto`.
-3. Entregue em `inbox/REQ-NN/` (na raiz do projeto, fora do git): os arquivos e mais nada. No REQ, preencha **Entrega** (o que fez, o que ficou diferente do pedido e por quê) e troque o estado para `entregue`.
+3. Entregue em `inbox/REQ-NN/` (na raiz do projeto, fora do git): os arquivos pedidos e, em `inbox/REQ-NN/fonte/`, os originais baixados e os programas que os geraram (para refazer variações). No REQ, preencha **Entrega** (o que fez, o que ficou diferente do pedido e por quê) e troque o estado para `entregue`.
 4. O Claude confere e muda para `aceito` ou `refazer`. No caso de `refazer`, ele diz o quê em **Conferência**. Quando ficar `refazer`, entregue de novo na mesma pasta e volte o estado para `entregue`.
 5. Não mexa em nada fora desta pasta e do `inbox/REQ-NN/`. No REQ, escreva só em Perguntas e Entrega, e na linha Estado.
 
@@ -18,7 +18,7 @@ Esta pasta é o quadro de pedidos entre o Claude da engine e o modelador. Cada p
 - **Texturas que repetem** (chão, parede) emendam sem costura nos quatro lados. O REQ diz quantos metros a imagem cobre.
 - **Colisão:** quem faz é a engine. Não mande colisão, luz nem câmera.
 - **Triângulos:** o REQ diz o limite por peça. Na dúvida, menos.
-- O jogo é estilizado e não fotográfico: formas claras, desgaste visível, sem ruído fino que pisca de longe.
+- **Estilo (decisão do dono, 10/12/2026):** realista, cidade moderna. Fotos de texturas livres são bem-vindas, mas **só com licença CC0** (ex.: ambientCG, Poly Haven). Na Entrega, diga de onde veio cada uma. Mesmo realista, nada de granulado fino que pisca de longe.
 
 ## Modelo de pedido (o Claude escreve)
 ```

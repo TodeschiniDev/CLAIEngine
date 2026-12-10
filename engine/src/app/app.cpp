@@ -27,10 +27,7 @@ void prepare(Video& v) {
     v.load_skinned_shaders(CLAI_SHADERS_BIN "/skinned.vert.spv", CLAI_SHADERS_BIN "/skinned.frag.spv");
 }
 
-void notify(const std::string& text) {
-    std::printf("%s\n", text.c_str());
-    std::fflush(stdout);
-}
+void notify(const std::string& text) { std::printf("%s\n", text.c_str()), std::fflush(stdout); }
 
 // --photo out.png [steps] [width] [height] [yaw]: yaw = where the camera stands around what it follows (radians).
 int test_photo(const GameConfig& cfg, const std::string& out, long steps, int width, int height, float yaw) {
@@ -124,7 +121,8 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
     std::unique_ptr<FrameLayer> panels;
     Thumbnails thumbs(cfg.folder);
     std::vector<std::string> panel_commands;
-    editor.assets = assets_folder(cfg.folder);
+    editor.assets = assets_folder(cfg.folder), editor.folder = cfg.folder;
+    editor.player_start(j->world);  // a "Jogador aqui" kept from an earlier opening
     editor.measure = [&](const std::string& archetype, float half[3]) {
         return ensure_archetype(j->world, archetype) && drawer.models.half_size(v, j->world, archetype, half);
     };

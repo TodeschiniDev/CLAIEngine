@@ -166,7 +166,7 @@ EditResult Editor::run(const std::string& command, World& w) {
         t.ok = true, t.message = road_tool ? "ferramenta: estrada" : "ferramenta: escolher";
         return message = t.message, t;
     }
-    if (command == "player_here" || command.rfind("player_at ", 0) == 0) return player_command(command, w);
+    if (command == "player_here" || command == "player_reset" || command.rfind("player_at ", 0) == 0) return player_command(command, w);
     EditResult r = edits.run(command);
     message = r.message;
     if (r.ok && !r.archetype.empty()) {
