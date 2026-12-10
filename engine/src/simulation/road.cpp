@@ -92,6 +92,9 @@ double one_junction(const RoadJunction& j, double x, double z, double ground) {
 
 }  // namespace
 
+size_t road_pieces(const Road& r) { return r.points.size() < 2 ? 0 : pieces(r); }
+void road_piece_point(const Road& r, size_t piece, double t, double& x, double& z) { piece_point(r, piece, t, x, z); }
+
 void road_middle(const Road& r, std::vector<double>& xs, std::vector<double>& zs) {
     xs.clear(), zs.clear();
     if (r.points.size() >= 2) middle_line(r, xs, zs);

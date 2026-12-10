@@ -66,7 +66,7 @@ Uma linha por decisão, com o custo de voltar atrás; detalhes em `docs/decisoes
 
 ## Editor — `decisoes/editor.md`
 - Dentro da janela do jogo (Tab), só no PC de desenvolvimento; escreve `game/placed.lua`; tudo é comando de texto, com desfazer. Baixo.
-- Relevo: regras + pincel; estradas (`estradas.md`); prédio como marca a fazer. Médio.
+- Relevo: regras + pincel; estradas (`estradas.md`, `estradas-encontros.md`); prédio como marca a fazer. Médio.
 - Interface (`editor-interface.md`): layout livre salvo por pessoa; atalhos do Unity. Baixo.
 
 ## Fatia jogável 1 — `decisoes/fatia-1.md`

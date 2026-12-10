@@ -33,7 +33,7 @@ public:
     // "sculpt+" joins the previous one (a whole stroke is one undo).
     // road_new <street|highway|dirt> <width> <x> <z> | road_add <road> <x> <z> | road_move <road> <i> <x> <z> |
     // road_handle <road> <i> <hx> <hz> | road_handle <road> <i> auto | road_erase <road> <i> | road_delete <road> |
-    // road_set <road> <kind> <width>
+    // road_set <road> <kind> <width> | road_roundabout <x> <z> <radius>
     EditResult run(const std::string& command);
     std::string to_lua() const;  // the whole placed.lua
     // The sculpting as the terrain should use it now (null = none).

@@ -41,7 +41,7 @@ void selected_panel(Editor& e, std::vector<std::string>& commands) {
     if (ImGui::IsItemDeactivatedAfterEdit())
         commands.push_back("resize " + p->name + " " + fixed(v[4]) + " " + fixed(v[5]) + " " + fixed(v[6]));
     if (ImGui::Button(ICON_COPY " Duplicar")) commands.push_back("copy " + p->name);
-    ImGui::SameLine();
+    next_if_fits(button_width(ICON_TRASH " Apagar"));
     if (ImGui::Button(ICON_TRASH " Apagar")) commands.push_back("delete " + p->name);
     if (p->archetype.find('/') != std::string::npos && ImGui::Button(ICON_RELOAD " Refazer colisão"))  // kit pieces
         commands.push_back("recollide " + p->archetype);
@@ -85,7 +85,7 @@ const char* const TOOL_TIPS[] = {
     "Clique numa peça: escolhe. Setas: movem (vermelha x, verde altura, azul z); anel: gira. Arrastar a peça: move no chão. Q/E: gira. PageUp/PageDown: andar. F: vai até ela. Ctrl+D: copia ao lado. Delete: apaga.",
     "Clique no chão: põe a peça escolhida em Peças. Clique numa peça: escolhe ela (como em Escolher).",
     "Segure o botão esquerdo no chão: pinta o terreno. Tipo, raio e força em Propriedades. Ctrl+Z desfaz a pincelada.",
-    "Clique no chão: põe ponto no fim da estrada escolhida (no começo, se o primeiro ponto estiver escolhido; no meio, se clicar sobre ela). Esc: nenhuma escolhida, o clique começa outra. O ponto gruda em pontos, no meio de outra estrada e em ângulos de 15°; Alt: sem encaixe. Arrastar ponto: move. Bolinhas rosa: curva (a prévia azul mostra antes de soltar). Quase num ponto, o clique não faz nada. Delete: tira o ponto."};
+    "Clique no chão: põe ponto no fim da estrada escolhida (no começo, se o primeiro ponto estiver escolhido; no meio, se clicar sobre ela). Esc: nenhuma escolhida, o clique começa outra. O ponto gruda em pontos, no meio de outra estrada e em ângulos de 15°; Alt: sem encaixe. Arrastar ponto: move. Bolinhas rosa: curva (a prévia azul mostra antes de soltar). Quase num ponto, o clique não faz nada. Delete: tira o ponto; Shift+Delete: apaga a estrada. Balão: no painel, escolha o tamanho e clique num cruzamento."};
 
 Tool tool_of(const Editor& e) {
     return e.road_tool ? Tool::road : e.brush != Editor::none ? Tool::brush : e.click_places ? Tool::place : Tool::pick;
@@ -103,15 +103,15 @@ void toolbar(Editor& e, const World& w, std::vector<std::string>& commands) {
     const Tool now = tool_of(e);
     for (int i = 0; i < count; i++) {  // keys 1..4 too
         if (!ImGui::GetIO().WantTextInput && ImGui::IsKeyPressed(ImGuiKey(ImGuiKey_1 + i), false)) set_tool(e, Tool(i));
-        if (i) ImGui::SameLine();
         const bool on = now == Tool(i);
-        if (on) ImGui::PushStyleColor(ImGuiCol_Button, ImVec4{0.85f, 0.62f, 0.1f, 1});  // yellow = the tool in use
         const std::string label = std::string(TOOL_ICONS[i]) + " " + TOOL_NAMES[i];
+        if (i) next_if_fits(button_width(label.c_str()));
+        if (on) ImGui::PushStyleColor(ImGuiCol_Button, ImVec4{0.85f, 0.62f, 0.1f, 1});  // yellow = the tool in use
         if (ImGui::Button(label.c_str())) set_tool(e, Tool(i));
         if (on) ImGui::PopStyleColor();
         ImGui::SetItemTooltip("Tecla %d. %s", i + 1, TOOL_TIPS[i]);
     }
-    ImGui::SameLine(0, 30);
+    next_if_fits(button_width(ICON_UNDO) * 2 + 40);
     ImGui::BeginDisabled(!e.edits.can_undo());
     if (ImGui::Button(ICON_UNDO)) commands.push_back("undo");
     ImGui::SetItemTooltip("Desfazer (Ctrl+Z)");
@@ -121,15 +121,15 @@ void toolbar(Editor& e, const World& w, std::vector<std::string>& commands) {
     if (ImGui::Button(ICON_REDO)) commands.push_back("redo");
     ImGui::SetItemTooltip("Refazer (Ctrl+Y)");
     ImGui::EndDisabled();
-    ImGui::SameLine(0, 30);
+    next_if_fits(radio_width(ICON_GRID " Grade"));
     ImGui::Checkbox(ICON_GRID " Grade", &e.grid);
     ImGui::SetItemTooltip("G liga/desliga. Peças e pontos caem na grade; giro de 90 graus.");
     if (e.grid) {
-        ImGui::SameLine();
+        next_if_fits(70 * ImGui::GetStyle().FontScaleMain);
         ImGui::SetNextItemWidth(70 * ImGui::GetStyle().FontScaleMain);
         ImGui::DragFloat("##passo", &e.grid_step, 0.05f, 0.25f, 8, "%.2f m");
         ImGui::SetItemTooltip("Tamanho da grade");
-        ImGui::SameLine();
+        next_if_fits(70 * ImGui::GetStyle().FontScaleMain);
         ImGui::SetNextItemWidth(70 * ImGui::GetStyle().FontScaleMain);
         ImGui::DragFloat("##andar", &e.floor_step, 0.05f, 0.5f, 10, "andar %.2f m");
         ImGui::SetItemTooltip("Altura de um andar (PageUp / PageDown)");

@@ -42,6 +42,10 @@ public:
     int road_point = -1;       // its chosen point
     std::string road_kind = "street";
     float road_width = 8;
+    // Balão (road_roundabout_tool.cpp): on, the next click on a junction makes a ring of this radius there.
+    bool roundabout = false;
+    float roundabout_radius = 16;
+    bool roundabout_input(const World& w, const Controls& c, const View& view, int width, int height, std::vector<std::string>& out);
     // Half sides of the archetype's model (its scale included), for the collision box; false = not known
     // (no model file): a cube. Set by the window (the models are in the drawing side).
     std::function<bool(const std::string& archetype, float half[3])> measure;

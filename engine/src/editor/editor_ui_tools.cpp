@@ -3,11 +3,31 @@
 #include "editor_icons.h"
 #include "imgui.h"
 #include <cstdio>
+#include <string>
+
+void next_if_fits(float width) {
+    const float right = ImGui::GetItemRectMax().x + ImGui::GetStyle().ItemSpacing.x + width;
+    if (right <= ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x) ImGui::SameLine();
+}
+float button_width(const char* label) { return ImGui::CalcTextSize(label, nullptr, true).x + ImGui::GetStyle().FramePadding.x * 2; }
+float radio_width(const char* label) {
+    return ImGui::GetFrameHeight() + ImGui::GetStyle().ItemInnerSpacing.x + ImGui::CalcTextSize(label, nullptr, true).x;
+}
+
+namespace {
+
+// A button that goes next to the last item if it fits there (else below it).
+bool button_next(const char* label) {
+    next_if_fits(button_width(label));
+    return ImGui::Button(label);
+}
+
+}  // namespace
 
 void terrain_panel(Editor& e) {
     static const char* const NAMES[] = {"Desligado", "Levantar", "Abaixar", "Suavizar", "Aplainar"};
     for (int i = 1; i < 5; i++) {
-        if (i > 1) ImGui::SameLine();
+        if (i > 1) next_if_fits(radio_width(NAMES[i]));
         if (ImGui::RadioButton(NAMES[i], e.brush == i)) e.brush = Editor::Brush(i);
     }
     ImGui::SliderFloat("raio (m)", &e.brush_radius, 1, 30, "%.1f");
@@ -21,7 +41,7 @@ void road_panel(Editor& e, std::vector<std::string>& commands) {
     static const char* const KINDS[] = {"street", "highway", "dirt"}, *const NAMES[] = {"Rua", "Rodovia", "Terra"};
     static const float WIDTHS[] = {8, 10, 5};
     for (int i = 0; i < 3; i++) {
-        if (i) ImGui::SameLine();
+        if (i) next_if_fits(radio_width(NAMES[i]));
         if (ImGui::RadioButton(NAMES[i], e.road_kind == KINDS[i])) e.road_kind = KINDS[i], e.road_width = WIDTHS[i];
     }
     ImGui::SliderFloat("largura (m)", &e.road_width, 3, 20, "%.1f");
@@ -31,15 +51,25 @@ void road_panel(Editor& e, std::vector<std::string>& commands) {
         char b[64];
         std::snprintf(b, sizeof b, " %.2f", e.road_width);
         if (ImGui::Button("Aplicar tipo e largura")) commands.push_back("road_set " + r->name + " " + e.road_kind + b);
-        ImGui::SameLine();
-        if (ImGui::Button(ICON_CURVE " Curva automática no ponto") && e.road_point >= 0)
+        if (button_next(ICON_CURVE " Curva automática no ponto") && e.road_point >= 0)
             commands.push_back("road_handle " + r->name + " " + std::to_string(e.road_point) + " auto");
-        if (r->closed ? ImGui::Button(ICON_CURVE " Abrir estrada") : ImGui::Button(ICON_CURVE " Fechar estrada (fim no começo)"))
+        if (button_next(r->closed ? ICON_CURVE " Abrir estrada" : ICON_CURVE " Fechar estrada (fim no começo)"))
             commands.push_back("road_close " + r->name + (r->closed ? " off" : " on"));
-        if (ImGui::Button(ICON_PLUS " Nenhuma: próximo clique começa outra (Esc)")) e.road.clear(), e.road_point = -1;
-        ImGui::SameLine();
-        if (ImGui::Button(ICON_TRASH " Apagar estrada")) commands.push_back("road_delete " + r->name);
+        if (button_next(ICON_PLUS " Nenhuma: próximo clique começa outra (Esc)")) e.road.clear(), e.road_point = -1;
+        if (button_next(ICON_TRASH " Apagar estrada (Shift+Delete)")) commands.push_back("road_delete " + r->name);
     }
+    ImGui::SeparatorText("Balão");
+    static const char* const SIZES[] = {"Pequeno", "Médio", "Grande"};
+    static const float RADII[] = {12, 16, 22};
+    for (int i = 0; i < 3; i++) {
+        if (i) next_if_fits(radio_width(SIZES[i]));
+        if (ImGui::RadioButton(SIZES[i], e.roundabout_radius == RADII[i])) e.roundabout_radius = RADII[i];
+    }
+    if (e.roundabout) ImGui::PushStyleColor(ImGuiCol_Button, ImVec4{0.85f, 0.62f, 0.1f, 1});
+    const bool was = e.roundabout;
+    if (button_next(e.roundabout ? ICON_PLUS " Clique num cruzamento (Esc cancela)" : ICON_PLUS " Pôr balão num cruzamento"))
+        e.roundabout = !e.roundabout;
+    if (was) ImGui::PopStyleColor();
     ImGui::TextDisabled("Cada estrada fica num arquivo em game/roads/.");
 }
 

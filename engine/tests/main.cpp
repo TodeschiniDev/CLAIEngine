@@ -28,6 +28,7 @@ void tests_sculpt();  // test_sculpt.cpp
 void tests_roads();  // test_roads.cpp
 void tests_gizmo();  // test_gizmo.cpp
 void tests_junctions();  // test_junctions.cpp
+void tests_roundabout();  // test_roundabout.cpp
 uint64_t fingerprint_terrain();  // test_terrain.cpp
 uint64_t fingerprint_navigation();  // test_navigation.cpp
 void tests_graphics();  // test_graphics.cpp
@@ -251,6 +252,7 @@ int main(int argc, char** argv) {
     tests_roads();
     tests_gizmo();
     tests_junctions();
+    tests_roundabout();
     tests_character();
     tests_graphics();
 

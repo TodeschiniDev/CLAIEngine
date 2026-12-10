@@ -88,13 +88,15 @@ void Editor::road_input(const World& w, const Controls& c, const View& view, int
     float from[3], dir[3];
     view.ray(c.mouse_x, c.mouse_y, width, height, from, dir);
     road_hit = ground_hit(w, from, dir, road_at);
+    if (roundabout_input(w, c, view, width, height, out)) return;
     const Road* r = edits.road(road);
     if (c.toggle_pause && r) {  // Esc: no road chosen (the next click starts a new one)
         road.clear(), road_point = -1, r = nullptr;
         message = "nenhuma estrada escolhida: o próximo clique começa uma nova";
     }
     if (r && (road_point < 0 || road_point >= int(r->points.size()))) road_point = int(r->points.size()) - 1;
-    if (c.erase && r && road_point >= 0) out.push_back("road_erase " + road + " " + std::to_string(road_point));
+    if (c.erase && r && c.fast) out.push_back("road_delete " + road);  // Shift+Delete: the whole road
+    else if (c.erase && r && road_point >= 0) out.push_back("road_erase " + road + " " + std::to_string(road_point));
     const RoadLines o{view, width, height, w.terrain, gizmo_lines};
     const bool away = c.mouse_away && !road_drag;  // over a panel: nothing lit, no preview
     if (away) road_hover = 0, road_near = false;

@@ -1,6 +1,7 @@
 // The road commands of the editor (road_new, road_add, ...) and writing the road files.
 #include "edits.h"
 #include "edits_text.h"
+#include "road_roundabout.h"
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
@@ -11,13 +12,18 @@ EditResult Edits::road_command(const std::string& verb, std::istringstream& in) 
     EditResult r;
     std::vector<double> v;
     std::string name, kind;
-    if (verb == "road_new") {
+    int top = 0;
+    for (const Road& o : doc.roads) top = std::max(top, std::atoi(o.name.c_str() + 5));
+    if (verb == "road_roundabout") {  // balão: a ring there, the roads that passed inside cut at it
+        if (!numbers(in, 3, v) || v[2] < 6) return fail("road_roundabout <x> <z> <raio, 6 ou mais>. Exemplo: road_roundabout 10 5 16");
+        int next = top + 1;
+        if (!make_roundabout(doc.roads, v[0], v[1], v[2], next, r.road)) return fail("nenhuma estrada passa ali: o balão vai num cruzamento");
+        r.road_point = 0;
+    } else if (verb == "road_new") {
         Road road;
         if (!(in >> road.kind) || !numbers(in, 3, v) || v[0] <= 0)
             return fail("road_new <street|highway|dirt> <largura> <x> <z>. Exemplo: road_new street 8 10 5");
         if (road.kind != "street" && road.kind != "highway" && road.kind != "dirt") return fail("tipo: street, highway ou dirt");
-        int top = 0;
-        for (const Road& o : doc.roads) top = std::max(top, std::atoi(o.name.c_str() + 5));
         char b[32];
         std::snprintf(b, sizeof b, "road_%03d", top + 1);  // in name order = the order they are built in
         road.name = b, road.width = v[0], road.points.push_back({v[1], v[2]});
@@ -57,7 +63,7 @@ EditResult Edits::road_command(const std::string& verb, std::istringstream& in) 
                    (kind == "street" || kind == "highway" || kind == "dirt")) {
             road.kind = kind, road.width = v[0];
         } else {
-            return fail("estrada: road_new, road_add [start], road_insert <antes de> x z, road_move, road_handle, road_erase, road_delete, road_set, road_close on|off (numeros ou ponto errados)");
+            return fail("estrada: road_new, road_add [start], road_insert <antes de> x z, road_move, road_handle, road_erase, road_delete, road_set, road_close on|off, road_roundabout x z raio (numeros ou ponto errados)");
         }
     }
     r.roads = true;

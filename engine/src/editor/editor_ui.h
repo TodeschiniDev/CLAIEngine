@@ -12,6 +12,12 @@ void pieces_panel(Editor& e, Thumbnails& thumbs, std::vector<std::string>& comma
 void objects_panel(Editor& e, std::vector<std::string>& commands);
 void gizmo_draw(const Editor& e, int width, int height);
 
+// Next to the last item only when one 'width' wide still fits in the panel; else on the line below (a narrow
+// panel never hides a button past its edge). The widths of a button and a radio button with this text.
+void next_if_fits(float width);
+float button_width(const char* label);
+float radio_width(const char* label);
+
 // The brush's and the road tool's settings (editor_ui_tools.cpp).
 void terrain_panel(Editor& e);
 void road_panel(Editor& e, std::vector<std::string>& commands);
