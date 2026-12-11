@@ -74,7 +74,7 @@ Uma linha por decisão, com o custo de voltar atrás; detalhes em `docs/decisoes
 - Interface (`editor-interface.md`): layout livre salvo por pessoa; atalhos do Unity. Baixo.
 
 ## Fatia jogável 1 — `decisoes/fatia-1.md`
-- Área urbana pequena; zumbis e inimigos armados; 8 etapas (nova ordem 09/12/2026), cada uma testada jogando. Baixo.
+- Infiltração (dono, 10/12/2026): cidade tomada pelo exército, recuperar informação; só soldados; alarme = fuga ou luta; abordagem livre. Ordem: soldados e percepção, jogador furtivo, missão, combate, depois noite e prédios. Médio.
 - Etapa 1 (v0.9.4): `kit{}`, texturas, sombras, colisão por caixas em arquivo no git. Etapa 2 até `v0.9.9`. Médio.
 
 ## Prédios, interiores e luz — `decisoes/predios.md`

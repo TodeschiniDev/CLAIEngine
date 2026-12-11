@@ -3,23 +3,28 @@
 Definida com o dono em 09/12/2026. Alvo concreto que guia as prioridades: cada fundação entra só na medida que esta fatia pede.
 
 ## O que é
-Uma área urbana pequena: terreno esculpido pelo dono e o level por cima, montado no editor com o kit urbano do Studio (`docs/assets.md`). Prédios com interiores, rodovia, portas que abrem, chaves, ponto de partida do jogador, itens para coletar, inventário e interface. Inimigos dos **dois tipos** (decisão do dono, 09/12/2026): **zumbis** (ouvem, perseguem, atacam de perto) e **inimigos armados** (patrulham por rotas, atiram, procuram cobertura). Rotas, stealth (ser visto ou ouvido), combate. Eventos por área (entrar numa área fecha uma porta, toca um som). Fluxo completo: começar, cumprir o objetivo, ganhar ou perder, voltar do último ponto salvo.
+Uma área urbana pequena: terreno esculpido pelo dono e o level por cima, montado no editor com o kit urbano do Studio (`docs/assets.md`). Rodovia, portas, chaves, itens, inventário, interface, eventos por área (entrar fecha uma porta, toca um som) e o fluxo completo (começar, cumprir, ganhar ou perder, voltar do ponto salvo). Os zumbis do plano de 09/12/2026 saíram (abaixo).
 
-## Etapas (cada uma termina com algo que o dono testa jogando)
-Nova ordem em 09/12/2026, depois do plano de prédios, interiores e luz (`predios.md`).
+## Nova direção: infiltração (dono, 10/12/2026)
+Jogo de infiltração em terceira pessoa (gênero de furtividade; nomes, personagens, história e visual nossos, nada copiado de outro jogo). Uma área pequena de cidade tomada pelo exército, com soldados patrulhando por toda parte; a missão é entrar, recuperar uma informação sigilosa e sair. A área pequena funciona como mundo aberto: vários caminhos até o objetivo.
+- **Só soldados:** os zumbis saem da fatia (adiados, para outro jogo).
+- **Ser visto:** o soldado dá o alarme; os outros caçam o jogador, que pode fugir, se esconder até o alarme baixar ou lutar. Perde só se morrer (volta ao último ponto salvo).
+- **Abordagem livre:** furtividade e combate valem o mesmo; o jogador escolhe. O combate precisa ser bom de verdade, não um castigo.
+- **Nova ordem** (substitui as etapas 3 a 8 abaixo; prédios, interiores e luz continuam, mais tarde e só no que a missão pedir):
+  - **A. Soldado e percepção:** rotas de patrulha desenhadas no editor; visão em cone (luz e cobertura contam), audição (passos, tiros, barulhos); estados patrulha → desconfiado → alerta → procura → volta à rota; o alarme chama os vizinhos. Soldado de protótipo: o boneco animado atual com outra cor.
+  - **B. Jogador furtivo:** agachar, andar sem barulho, encostar na cobertura, distrair (jogar objeto), derrubar por trás.
+  - **C. A missão:** o prédio com a informação (montado à mão com o kit `city`), pegar, sair pelo ponto de fuga; pontos salvos; vitória e derrota.
+  - **D. Combate:** mirar, atirar, dano, morte, recarregar; soldados atiram e procuram cobertura.
+  - **E. Depois:** noite e luz (o escuro atrapalha a visão), mais prédios, interiores.
+
+## Etapas antigas (1 e 2 feitas; 3 a 8 trocadas pela nova ordem acima)
 1. **Os assets entram bem** (feita): texturas por material, sombras, colisão por caixas.
 2. **O lugar** (feita, menos peças por área): pasta e repositório do jogo da fatia (o trabalho do dono no git); conteúdo em arquivos por área; grade de 2 m e giro de 90° no editor; pincel de terreno; rodovia.
-3. **Prédios:** ficha do kit novo para o Studio (curvas, recuos, varandas); gerador de prédios no editor; cor por prédio; decalques.
-4. **Interiores:** ficha dos assets de interior com etiquetas; gerador de interiores (quem mora, o que aconteceu); relatório de repetição; esconder o que não se vê; carregar perto da porta.
-5. **Luz e hora:** ciclo de dia e noite, luz em camadas pré-calculada, lâmpadas, lanterna; medir no Steam Deck.
-6. **O level vivo:** ponto de partida, áreas de gatilho com eventos, portas e chaves, itens, inventário, interface.
-7. **Inimigos:** rotas no editor, visão e audição, stealth (patrulha → desconfiado → alerta → procura), mirar e atirar, dano, morte; zumbi e armado sobre a mesma base de percepção.
-8. **Fluxo fechado:** objetivo, vitória e derrota, ponto salvo, sons de passos e tiros (o que os inimigos ouvem).
 
 ## Etapa 1: como ficou (v0.9.4, 09/12/2026)
 - `kit { name = "city", folder = "city" }` no `level.lua`: cada `.fbx` de `assets/city` vira o arquétipo `city/<nome>`, sem escrever um `archetype{}` por peça. O painel do editor lista as peças com busca por palavras.
 - Cada material do modelo vira uma parte com a sua imagem (procurada pelo nome ao lado do `.fbx`).
-- Colisão por **caixas** (dono, 09/12/2026: mais leves e estáveis; o formato exato só onde precisar, `kit{ exact = true }`). Ao colocar uma peça nova (ou ao ligar o editor, para peças sem arquivo), o editor monta as caixas a partir do modelo e grava `game/collision/<kit>/<peça>.col` (texto, < 1 KB, vai para o git). Montagem: modelo em cubos de 5 cm, frestas fechadas, cubos juntados em caixas, unidas só se se encostam (nunca por cima de um vão); fora pedaços < 20 cm, frisos de 6 cm e soleiras de 10 cm; até 16 caixas. Ex.: parede com porta 3, poste 2, táxi 2, caçamba aberta 8. A simulação lê só esse arquivo, nunca a arte: o mesmo resultado em qualquer máquina, e os testes rodam sem os assets. Sem o arquivo, a peça colide como a caixa do editor. O arquivo entra na impressão do replay. No editor, a peça escolhida mostra as suas caixas em linhas verdes e o botão "Refazer colisao". A primeira linha do arquivo guarda a impressão do modelo e a versão da regra (`BOX_RULE`): se um dos dois mudar, ligar o editor refaz as caixas sozinho; arquivo escrito à mão (sem "feita pelo editor") nunca é trocado.
+- Colisão por **caixas** (dono, 09/12/2026): o editor monta até 16 caixas a partir do modelo (cubos de 5 cm, frestas fechadas, vãos respeitados) e grava `game/collision/<kit>/<peça>.col` (texto, no git); a simulação lê só esse arquivo, então os testes rodam sem a arte. Refeito sozinho se o modelo ou a regra (`BOX_RULE`) mudar; arquivo escrito à mão nunca é trocado. Detalhe em `collision_mesh.h`.
 - Sombras do sol: mapa de 2048 pixels, 40 m em volta do alvo da câmera, borda suave; personagens também fazem sombra.
 - Ainda não: ajustar caixas à mão no editor (quando alguma peça sair errada).
 
