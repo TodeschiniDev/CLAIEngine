@@ -97,6 +97,7 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
         return ensure_archetype(j->world, archetype) && drawer.models.half_size(v, j->world, archetype, half);
     };
     Rewind history;  // the editor's time bar: the last seconds played (rewind.h)
+    Watch watch;  // "Ver o lance"
     auto edit = [&](const std::string& command) {
         char arch[200];
         bool made = false;
@@ -105,14 +106,14 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
             return made ? "colisao refeita: " + std::string(arch) : "colisao nao refeita " + note;
         }
         if (std::sscanf(command.c_str(), "switch %199s", arch) == 1) return toggle_switch(*j, arch);  // panel: Testes
-        if (unsigned long long at = 0; std::sscanf(command.c_str(), "rewind %llu", &at) == 1) return go_to(history, *j, at);
-        if (command == "redo") return play_again(history, *j);
+        if (std::string said = time_command(history, watch, *j, command); !said.empty()) return said;  // time bar
         std::string note;
         if (std::sscanf(command.c_str(), "place %199s", arch) == 1)  // a kit piece: its collision first
             note = drawer.models.refresh_collisions(j->world, {arch}, false, made);
         EditResult r = editor.run(command, j->world);
         if (!note.empty()) r.message += " (" + note + ")";
         if (!r.ok) return r.message;
+        if (command.rfind("tune", 0) == 0 && history.back) watch.redo = true;
         std::ofstream(cfg.folder + "/placed.lua", std::ios::binary) << editor.edits.to_lua();
         editor.edits.save_terrain(cfg.folder), editor.edits.save_roads(cfg.folder), editor.edits.save_patrols(cfg.folder);
         if (editor.tuning_changed) std::ofstream(cfg.folder + "/tuning.lua", std::ios::binary) << tuning_file(j->world), editor.tuning_changed = false;
@@ -131,7 +132,7 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
             if (const std::string notes = drawer.models.refresh_collisions(j->world, pieces, false, made); !notes.empty())
                 notify(notes);
         }
-        if (!editor.on) leave(history, *j);  // playing on from the frame shown
+        if (!editor.on) leave(history, *j), watch.on = false;  // playing on from the frame shown
         if (editor.on && !panels) panels = make_editor_layer(v, [&] { editor_ui(editor, j->world, thumbs, panel_commands); });
         v.set_layer(editor.on ? panels.get() : nullptr);
         return editor.on ? std::string("editor ligado (Tab desliga)") : "editor desligado" + editor.player_where(j->world);
@@ -161,6 +162,7 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
             todo.insert(todo.end(), panel_commands.begin(), panel_commands.end());
             panel_commands.clear();
             for (const std::string& command : todo) notify("editor: " + edit(command));
+            watch_frame(history, watch, *j, dt);
             c = Controls{.close = c.close};  // the game sees nothing while editing
         }
         const bool following = !j->world.camera.follow.empty() && !editor.on;  // third person: the rig moves the view
@@ -232,7 +234,7 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
             if (line == "camera") {  // where the view is and where the followed character's hips fall on screen
                 float hips[3];
                 const bool drawn = drawer.puppets.joint_at(j->world.camera.follow, "Hips", hips);
-                return describe_view(view, drawn ? hips : nullptr, jl, ja);
+                return describe_view(view, drawn ? hips : nullptr, jl, ja) + "; " + camera_room(view, j->world);
             }
             if (line.rfind("look ", 0) == 0) return look_command(look, j->world, line.substr(5));
             if (line.rfind("frames ", 0) == 0) return frames(*j, drawer, v, line.substr(7), photos_dir);
@@ -255,7 +257,7 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
             if (last_watch = now; !watcher.changed().empty()) restart("arquivo da fase mudou", false);
         }
         Overlay overlay = menus.is_open() ? menus.draw(j->world.strings, v.font(), jl, ja) : build_overlay(j->world, jl, ja);
-        editor.time = {history.first(), history.last(), j->world.state.step, history.back};
+        editor.time = {history.first(), history.last(), j->world.state.step, history.back, watch.on, watch.slow};
         if (following) {
             float hips[3];
             const bool drawn = drawer.puppets.joint_at(j->world.camera.follow, "Hips", hips);

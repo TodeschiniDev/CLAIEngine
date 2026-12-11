@@ -1,6 +1,7 @@
 // The editor's time bar (rewind.h).
 #include "rewind.h"
 #include <algorithm>
+#include <cstdio>
 
 void remember(Rewind& r, const Game& j) {
     const uint64_t step = j.world.state.step;
@@ -46,4 +47,63 @@ void leave(Rewind& r, Game& j) {
     j.recording.truncate(now);
     r.inputs.clear();
     r.back = false;
+}
+
+namespace {
+std::string pose_of(const State& s, const std::string& name) {
+    for (const Object& o : s.objects)
+        if (o.name == name)
+            if (auto v = o.values.find("pose"); v != o.values.end() && v->second.text) return v->second.str;
+    return "";
+}
+}  // namespace
+
+bool pose_span(const Rewind& r, uint64_t step, uint64_t& from, uint64_t& to) {
+    if (r.past.empty() || step < r.first() || step > r.last()) return false;
+    const State& here = r.past[size_t(step - r.first())].second.state;
+    for (const Object& o : here.objects) {
+        const std::string pose = pose_of(here, o.name);
+        if (pose.empty()) continue;
+        size_t a = size_t(step - r.first()), b = a;
+        while (a > 0 && pose_of(r.past[a - 1].second.state, o.name) == pose) a--;
+        while (b + 1 < r.past.size() && pose_of(r.past[b + 1].second.state, o.name) == pose) b++;
+        from = r.first() + (a > 0 ? a - 1 : 0), to = r.first() + std::min(b + 1, r.past.size() - 1);
+        return true;
+    }
+    return false;
+}
+
+std::string redo_from(Rewind& r, Game& j, uint64_t from) {
+    if (!r.back) return "";
+    const uint64_t shown = j.world.state.step;
+    go_to(r, j, from);
+    play_again(r, j);
+    go_to(r, j, shown);
+    return " (refeito do passo " + std::to_string(from) + ")";
+}
+
+std::string time_command(Rewind& r, Watch& w, Game& j, const std::string& command) {
+    if (unsigned long long at = 0; std::sscanf(command.c_str(), "rewind %llu", &at) == 1) return go_to(r, j, at);
+    if (command == "redo") return play_again(r, j);
+    if (command != "watch" && command != "watch_slow") return "";
+    if (command == "watch_slow") return (w.slow = !w.slow) ? "camera lenta" : "velocidade normal";
+    if (w.on) return w.on = false, "parado";
+    if (!r.back || !pose_span(r, j.world.state.step, w.from, w.to)) return "erro: pare a barra num quadro de uma animacao";
+    w.on = true, w.frames = 0;
+    return "vendo o lance: passos " + std::to_string(w.from) + " a " + std::to_string(w.to);
+}
+
+void watch_frame(Rewind& r, Watch& w, Game& j, double seconds) {
+    if (w.redo) {  // live: the pose shown played again with the new number
+        w.redo = false;
+        uint64_t from = 0, to = 0;
+        if (w.on) redo_from(r, j, w.from);
+        else if (pose_span(r, j.world.state.step, from, to)) redo_from(r, j, from);
+    }
+    if (w.on && r.back)  // through the kept frames, round and round
+        for (w.frames += seconds * 60 * (w.slow ? 0.25 : 1); w.frames >= 1; w.frames -= 1) {
+            const uint64_t at = j.world.state.step;
+            go_to(r, j, at >= w.to || at < w.from ? w.from : at + 1);
+        }
+    if (!r.back) w.on = false;
 }

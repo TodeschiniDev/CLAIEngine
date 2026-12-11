@@ -66,6 +66,12 @@ static void time_bar(const Editor::TimeBar& t, std::vector<std::string>& command
     ImGui::SameLine();
     if (ImGui::ArrowButton("##ahead", ImGuiDir_Right)) commands.push_back("rewind " + std::to_string(std::min(t.last, t.now + 1)));
     note((std::to_string(float(t.last - t.now) / 60).substr(0, 4) + " s antes do fim").c_str());
+    if (ImGui::Button(t.watching ? "Parar o lance" : "Ver o lance")) commands.push_back("watch");
+    ImGui::SetItemTooltip("Repete a animação deste quadro sem parar. Mude os números abaixo enquanto ela roda:\n"
+                          "o lance é refeito na hora com eles.");
+    ImGui::SameLine();
+    bool slow = t.slow;
+    if (ImGui::Checkbox("Câmera lenta", &slow)) commands.push_back("watch_slow");
     if (ImGui::Button("Refazer daqui")) commands.push_back("redo");
     ImGui::SetItemTooltip("Joga de novo deste quadro até o fim, com os mesmos comandos e os números de agora.\n"
                           "Mude um número abaixo e refaça para comparar.");

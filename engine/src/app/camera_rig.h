@@ -48,3 +48,5 @@ std::string frames(Game& j, Drawer& drawer, Video& v, const std::string& args, c
 // "camera": where the view is, how far, and where 'point' (e.g. the hips) falls on a width x height screen
 // (0..1 from the top left; outside = off screen). point nullptr = only the view.
 std::string describe_view(const View& view, const float* point, int width, int height);
+// How much room the eye has (conversation "camera"): nearest geometry along its 6 sides, within 1 m.
+std::string camera_room(const View& view, const World& w);

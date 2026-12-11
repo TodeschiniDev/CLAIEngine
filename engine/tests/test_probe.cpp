@@ -113,4 +113,21 @@ void tests_probe() {
         leave(r, *j);
         check(!r.back && r.last() == last - 10 && j->recording.finish == last - 10, "seguir dali corta o resto");
     });
+    test("voltar no tempo: o trecho de uma pose e refazer volta ao mesmo quadro", [] {
+        auto j = probe_match(false);
+        Rewind r;
+        for (int i = 0; i < 100; i++) {
+            Value& v = j->world.state.objects[0].values["pose"];
+            v.text = true, v.str = i >= 40 && i < 70 ? "pulo" : "";
+            step_once(*j);
+            remember(r, *j);
+        }
+        uint64_t from = 0, to = 0;
+        check(!pose_span(r, r.first() + 20, from, to), "sem pose ali");
+        go_to(r, *j, r.first() + 55);
+        check(pose_span(r, j->world.state.step, from, to) && to - from == 31, "o trecho da pose");
+        const uint64_t shown = j->world.state.step;
+        redo_from(r, *j, from);
+        check(j->world.state.step == shown && r.back, "volta ao quadro mostrado");
+    });
 }
