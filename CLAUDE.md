@@ -1,30 +1,32 @@
-# CLAIEngine — instruções para o Claude
+# CLAIEngine — Claude instructions
 
-Engine de jogos 3D feita para o Claude trabalhar com eficiência (economia de tokens, testes sem tela, tudo em texto). O dono (Rodrigo) NÃO é programador e delegou as decisões técnicas ao Claude; decisões dele: um jogador só (multijogador adiado, porta aberta); engine especializada em ação em terceira pessoa em mundo aberto, com ferramentas para ele criar o conteúdo e assets trazidos por ele. Estado (10/12/2026): engine em `engine/` (`v0.9.41`, código em inglês); Faroleiros entregue; fatia jogável em `Fatia1` (repositórios ao lado); fase 2 em planejamento, itens ABERTOS em `docs/COBERTURA.md`; protótipos em `prototipos/` (p5 = mundo aberto com o personagem animado e o editor); bibliotecas em `third_party/`, as grandes por `python tools/download.py`; assets do dono em `inbox/`, fora do git; pedidos ao chat modelador e dele à engine em `docs/pedidos/` (`LEIAME.md`).
+3D game engine built for Claude to work efficiently (few tokens, headless tests, all text). Owner (Rodrigo) is NOT a programmer; technical decisions delegated to Claude. Owner decisions: single player (multiplayer deferred, door open); 3rd-person open-world action (now: stealth with player bases, `docs/decisoes/visao-bases.md`); tools for him to make content; his own assets.
+State (11/12/2026): engine `engine/` (`v0.9.41`, English code); Faroleiros done; playable slice `Fatia1` (sibling repo); phase 2 planning, OPEN items in `docs/COBERTURA.md`; prototypes `prototipos/` (p5 = open world + animated character + editor); libs `third_party/`, big ones via `python tools/download.py`; owner assets `inbox/` (outside git); modeler requests `docs/pedidos/` (`LEIAME.md`).
 
-## Leia primeiro
-- `docs/DECISOES.md`: resumo das decisões, com o custo de voltar atrás. Não contrarie sem avisar o dono. Detalhes em `docs/decisoes/<assunto>.md`: leia só o do assunto em pauta.
-- `docs/COBERTURA.md`: lista de tudo que a arquitetura precisa cobrir. Cada item: decidido, adiado (com motivo) ou descartado. Nunca "não pensado".
-- Sob demanda: `docs/LICENCAS.md` (código de third_party), README de cada protótipo.
+## Read first
+- `docs/DECISOES.md`: decisions + cost to reverse. Don't contradict without telling the owner. Detail in `docs/decisoes/<topic>.md`: only the topic at hand.
+- `docs/COBERTURA.md`: everything the architecture must cover; each item decided, deferred (why) or dropped, never "not thought of".
+- On demand: `docs/LICENCAS.md`, prototype READMEs.
+- Direction docs are for Claude only (owner asks in chat, never reads them): terse English. Convert old Portuguese docs when touched.
 
-## Como conversar
-- Português do Brasil, linguagem simples, sem jargão desnecessário. Datas dd/mm/aaaa.
-- O dono testa jogando: diga exatamente o que testar e o que observar (você não vê a tela dele).
+## Talking to the owner
+- Brazilian Portuguese, simple words, no needless jargon. Dates dd/mm/aaaa.
+- He tests by playing: say exactly what to test and what to look for (you can't see his screen).
 
-## Fluxo de trabalho
-1. Antes de código, dê um parecer: "Sem ressalvas" (e faça) ou "Ressalvas" (problema, recomendação, o que muda) e espere a decisão.
-2. Toda entrega: testes passando, `python tools/metrics.py` sem alerta, registro no git, decisão nova com uma linha em `docs/DECISOES.md` e o detalhe em `docs/decisoes/`.
-3. Avise por conta própria: ao fim de cada tarefa, aponte riscos de arquitetura, organização ou custo que notou, mesmo fora do pedido. Só registre; não implemente sem decisão.
-4. Ao fim de cada etapa de planejamento, responda "o que o dono não perguntou e deveria ter perguntado?".
-5. Faxina por evento (fim de fase, aviso das métricas): roteiro em `docs/FAXINA.md`.
+## Workflow
+1. Before code, give an opinion: "Sem ressalvas" (then do it) or "Ressalvas" (problem, recommendation, what changes) and wait.
+2. Every delivery: tests pass, `python tools/metrics.py` with no alert, git commit, new decision = one line in `docs/DECISOES.md` + detail in `docs/decisoes/`.
+3. Unasked: at the end of each task, point out architecture, organization or cost risks noticed. Record only; no implementation without decision.
+4. End of each planning stage: answer "what didn't the owner ask that he should have?".
+5. Event-driven cleanup (phase end, metrics warning): `docs/FAXINA.md`.
 
-## Regras para economizar tokens (valem para todo o projeto)
-- Arquivos pequenos, um assunto por arquivo. Módulos só conversam por interfaces pequenas.
-- Este arquivo fica curto: o histórico vai para `docs/DECISOES.md` e para o git, nunca para cá.
-- Saída de testes e ferramentas: curta quando passa ("312 ok"), só o essencial quando falha.
-- Perguntar ao jogo em vez de despejar estado; imagens só quando necessário, pequenas ou recortadas.
+## Token rules (whole project)
+- Small files, one topic each. Modules talk through small interfaces.
+- This file stays short: history goes to `docs/DECISOES.md` and git, never here.
+- Tool/test output: short on pass ("312 ok"), essentials only on fail.
+- Ask the game instead of dumping state; images only when needed, small or cropped.
 
 ## Git
-- Autor: Rodrigo (o mesmo do repositório bússola). Mensagem do commit via arquivo (`git commit -F`).
-- GitHub: TodeschiniDev/CLAIEngine (público, sem licença: nada de segredo ou dado pessoal). Cada envio testa Windows e Linux e o determinismo.
-- Comandos para o dono: Prompt de Comando (cmd), testados antes.
+- Author: Rodrigo (same as the bussola repo). Commit message via file (`git commit -F`).
+- GitHub: TodeschiniDev/CLAIEngine (public, no license: no secrets or personal data). CI tests Windows, Linux and determinism on each push. Push without waiting; read the last run before the next push; tag only after success.
+- Commands for the owner: Command Prompt (cmd), tested first.

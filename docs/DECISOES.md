@@ -1,103 +1,100 @@
-# Decisões da CLAIEngine (resumo)
+# CLAIEngine decisions (summary)
 
-Uma linha por decisão, com o custo de voltar atrás; detalhes em `docs/decisoes/<assunto>.md` (ler só o do assunto em pauta).
+One line per decision + cost to reverse (Low/Med/High). Detail: `docs/decisoes/<topic>.md` (read only the topic at hand). Terse English for Claude; owner never reads docs (11/12/2026).
 
-## Fundação — `decisoes/fundacao.md`
-- Engine para o Claude criar jogos em texto; especializada em ação em terceira pessoa em mundo aberto, assets do dono; núcleo genérico e camada especializada; um repositório por jogo. Médio.
-- C++ no núcleo; Lua 5.4 trancado na lógica; sem linguagem própria; vocabulário de conteúdo dentro do Lua. Alto.
-- PC/Steam (Windows, Linux, Steam Deck; Proton como plano B no Deck); consoles descartados; Steam Deck é a máquina de referência. Médio.
-- Um jogador; multijogador adiado (09/12/2026); simulação separada da imagem, estado copiável. Alto.
-- Visão (11/12/2026): bases do jogador; invadir a de outro por arquivo de dados, sem rede no começo (`visao-bases.md`). Médio.
-- Determinismo total, mantido sem multijogador (robôs que jogam, reproduzir defeitos, voltar no tempo); objetos com componentes, dados no C++, Lua sem estado. Alto.
-- SDL3 (janela, controle, som, vídeo); Jolt (física); só licenças permissivas. Alto.
-- Saves e fases com versão e migração; cada jogo fixa a versão da engine. Alto.
-- Adiados: licença da engine; mods oficiais.
+## Foundation — `fundacao.md`
+- Engine for Claude to make games in text; 3rd-person open-world action, owner's assets; generic core + specialized layer; one repo per game. Med.
+- C++ core; Lua 5.4 locked for logic; no own language; content vocabulary inside Lua. High.
+- PC/Steam (Win, Linux, Steam Deck; Proton = plan B); no consoles; Steam Deck = reference machine. Med.
+- Single player; multiplayer deferred (09/12/2026); sim separate from picture, copyable state. High.
+- Vision (11/12/2026): player bases; invade another's base from a data file, no network at first (`visao-bases.md`). Med.
+- Full determinism, kept without multiplayer (bots, bug repro, rewind); components; data in C++, stateless Lua. High.
+- SDL3 (window, pad, sound, video); Jolt (physics); permissive licenses only. High.
+- Saves and levels versioned + migrated; each game pins engine version. High.
+- Deferred: engine license; official mods.
 
-## Lua — `decisoes/lua.md`
-- Compilado como C++, semente de hash fixa, sem os/io/require/load/corrotinas, globais trancadas. Médio.
-- Comportamento sem estado verificado ao carregar; erros que ensinam. Médio.
-- Fronteira: objeto como número, funções `game.*`, comportamentos por nome. Médio.
+## Lua — `lua.md`
+- Compiled as C++, fixed hash seed, no os/io/require/load/coroutines, locked globals. Med.
+- Stateless behaviors checked at load (upvalues: _ENV or functions only); errors that teach. Med.
+- Border: object = number, `game.*` functions, behaviors by name. Med.
 
-## Determinismo e física — `decisoes/determinismo.md`
-- Valores nos objetos (`game.value`/`game.set`, número ou texto): parte do estado; é onde o Lua guarda o que precisa lembrar. Médio.
-- Matemática própria (seno, exp, potência...) no C++ e no Lua; sem fusão de contas de ponto flutuante. Médio.
-- Jolt 5.6.0 determinístico, visto só por `physics.cpp`; foto = estado + estado do Jolt. Alto.
-- Criar/destruir em jogo: pedidos valem no fim do passo; corpos numerados pela engine; restaurar recria a física. Alto.
+## Determinism, physics — `determinismo.md`
+- Object values (`game.value`/`game.set`, number or text) are state; Lua memory lives there. Med.
+- Own math (sin, exp, pow...) in C++ and Lua; no FP contraction. Med.
+- Jolt 5.6.0 deterministic, only `physics.cpp` sees it; snapshot = state + Jolt state. High.
+- Create/destroy at end of step; engine numbers bodies; restore rebuilds physics. High.
 
-## Conversa, registros e replay — `decisoes/conversa-e-replay.md`
-- Perguntas ao jogo por TCP local, uma linha cada; impressão digital do mundo. Baixo.
-- Entradas por fila; partida sempre gravada; replay em texto aponta onde divergiu. Alto.
-- Registros em memória, consultados com `registros N`. Baixo.
+## Conversation, logs, replay — `conversa-e-replay.md`
+- Local TCP questions, one line each; world fingerprint. Low.
+- Input queue; match always recorded; text replay points to divergence. High.
+- In-memory logs (`log N`). Low.
 
-## Imagem — `decisoes/imagem.md`
-- SDL3 + SDL_GPU, só Vulkan por enquanto; só a parte gráfica vê o SDL (lista nas métricas). Baixo.
-- Fotos de teste pela placa simulada (lavapipe): idênticas no PC do dono, Windows e Linux. Médio.
-- `attachment{}` (peça só de desenho, pode brilhar), `light{ edge }` (disco nítido), `game.in_beam` (feixe do farol na simulação). Baixo.
-- glTF 2.0 (cgltf); shaders GLSL→SPIR-V (glslang); recarga de modelo e shaders com o jogo aberto. Baixo.
+## Picture — `imagem.md`
+- SDL3 + SDL_GPU, Vulkan only for now; only graphics sees SDL (metrics list). Low.
+- Test photos via lavapipe: identical on owner PC, Win, Linux. Med.
+- `attachment{}` (draw-only, may glow), `light{ edge }`, `game.in_beam`. Low.
+- glTF 2.0 (cgltf); GLSL→SPIR-V (glslang); live reload of models and shaders. Low.
 
-## Visualizador — `decisoes/visualizador.md`
-- Janela com a fase na física de verdade; o dono joga pela fila de entradas; fase recarrega ao editar. Baixo.
-- Travessia (pular barreira, janela): esqueleto do Unreal; `game.ray`, `game.solid`; corpo no trajeto medido do clipe (`travessia.md`). Baixo.
-- Ajustes do dono: `tuning.lua` do jogo (`tuning{}`, `game.tuning`); `tunable{}` no painel e na janela do personagem (`ajustes-no-editor.md`). Baixo.
-- Menus da janela (início pelo `start_menu{}`, pausa, fim por `game.finish`); escolha vira comando do jogador 0. Médio.
+## Viewer — `visualizador.md`
+- Window runs the level on real physics; owner plays via input queue; reloads on edit. Low.
+- Traversal (barrier, window, glass break): Unreal skeleton; `game.ray`, `game.solid`, `game.swap`; body follows clip's measured path (`travessia.md`). Low.
+- Owner tuning: `tuning.lua` (`tuning{}`, `game.tuning`); `tunable{}` in panel + clicked-character window (`ajustes-no-editor.md`). Low.
+- Window menus (`start_menu{}`, pause, `game.finish`); choice = player-0 command. Med.
 
-## Apresentação — `decisoes/apresentacao.md`
-- Animação, som e interface só leem o mundo; ação do jogador vira entrada na fila; simulação nunca lê ossos. Alto.
-- Som: miniaudio (teste sem caixa de som, perguntas em texto). Médio.
-- Interface: vocabulário Lua + Clay (layout, no marco 4); texto por stb_truetype; `panel{}` já no código; tradução por chave. Médio.
-- Som no código: receitas geradas (`sound{}`), `game.sound`, teste por números. Médio.
+## Presentation — `apresentacao.md`
+- Animation, sound, UI only read the world; player action = queued input; sim never reads bones. High.
+- Sound: miniaudio (testable without speakers). Med. Code sounds: `sound{}` recipes, `game.sound`. Med.
+- UI: Lua vocabulary + Clay (later); stb_truetype; `panel{}`; translation by key. Med.
 
-## Animação — `decisoes/animacao.md`
-- ozz-animation + ufbx: FBX do dono lido direto ao carregar; pele na placa; só apresentação. Médio.
-- Clipe escolhido pelo movimento (ritmo medido no clipe), pulo em 3 partes, armado de corpo inteiro ou só tronco. Baixo.
-- Esqueleto diferente adaptado pelo papel dos ossos, como o Humanoid do Unity. Médio.
-- Mão de apoio por IK: ponto e giro da pegada ficam no jogo, ângulo natural vem do clipe. Baixo.
+## Animation — `animacao.md`
+- ozz-animation + ufbx: owner FBX read at load; GPU skin; presentation only. Med.
+- Clip chosen by motion (clip pace measured), 3-part jump, armed full body or upper body; poses (`pose`, `pose_rate`). Low.
+- Other skeletons mapped by bone role (Mixamo, Unity, Unreal), like Unity Humanoid. Med.
+- Support hand IK: grip point/turn in game, natural angle from clip. Low.
 
-## Navegação — `decisoes/navegacao.md`
-- Recast/Detour 1.6.0; mapa feito ao carregar a fase, ordenação estável; mapa comparado Windows × Linux. Baixo.
+## Navigation — `navegacao.md`
+- Recast/Detour 1.6.0; navmesh built at load, stable order; compared Win × Linux. Low.
 
-## Primeiro jogo — `decisoes/primeiro-jogo.md`
-- Faroleiros (escolha do dono): melancólico, formas simples + luz, dois na mesma tela primeiro, uma noite de ~10 min.
-- Repositório próprio, engine por submódulo em versão marcada; 4 marcos entregues em 12/11/2026 (`v0.5`). Médio.
+## First game — `primeiro-jogo.md`
+- Faroleiros (owner): melancholic, simple shapes + light, ~10 min night. Own repo, engine submodule at tag; done 12/11/2026 (`v0.5`). Med.
 
-## Mundo aberto (fase 2) — `decisoes/mundo-aberto.md`
-- Desempenho: buscar o máximo; nunca abaixo de 30 quadros por segundo no Steam Deck (33 ms por quadro). Alto.
-- Assets do dono fora do git, na máquina dele; sem o asset, o arquétipo cai na blocagem (testes e GitHub rodam assim). Médio.
-- 1 unidade = 1 metro, Y para cima; FBX (ufbx) com texturas, .glb só com cor; terreno em grade de alturas por pedaços; Dear ImGui nos editores. Médio.
-- p5: `terrain{}` em pedaços, desenho em lote, `character{}`, `camera{}`. Médio.
+## Open world (phase 2) — `mundo-aberto.md`
+- Perf: max possible; never < 30 fps on Steam Deck (33 ms). High.
+- Owner assets outside git; missing asset → blockout (tests/CI run so). Med.
+- 1 unit = 1 m, Y up; FBX (ufbx) with textures, .glb color only; chunked heightfield terrain; Dear ImGui in editors. Med.
+- p5: chunked `terrain{}`, batching, `character{}`, `camera{}`. Med.
 
-## Arte — `decisoes/pedidos-de-modelos.md`, `decisoes/materiais.md`
-- Realista como base (estilizada depois); pedidos REQ/ENG ao modelador, vitrine sem tela. Médio.
-- Materiais: relevo `_N` e brilho `_R` (ruas, FBX), achados pelo nome; luz do céu por direção, a de baixo com a cor do chão em volta. Baixo.
+## Art — `pedidos-de-modelos.md`, `materiais.md`
+- Realistic base; REQ/ENG requests to modeler chat (`docs/pedidos/`), headless vitrine. Med.
+- Materials: `_N` normal, `_R` roughness by name; sky light by direction, ground-colored from below. Low.
 
-## Editor — `decisoes/editor.md`
-- Dentro da janela do jogo (Tab), só no PC de desenvolvimento; escreve `game/placed.lua`; tudo é comando de texto, com desfazer. Baixo.
-- Relevo: regras + pincel; estradas (`estradas.md`, `estradas-encontros.md`); água (`agua.md`). Médio.
-- Interface (`editor-interface.md`): layout livre salvo por pessoa; atalhos do Unity. Baixo.
+## Editor — `editor.md`
+- Inside game window (Tab), dev PC only; writes `game/placed.lua`; every action is a text command, undoable. Low.
+- Terrain rules + brush; roads (`estradas.md`, `estradas-encontros.md`); water (`agua.md`). Med.
+- UI (`editor-interface.md`): free layout saved per person; Unity shortcuts. Low.
 
-## Fatia jogável 1 — `decisoes/fatia-1.md`
-- Infiltração (dono, 10/12/2026): cidade tomada, recuperar informação; só soldados; alarme = fuga ou luta; abordagem livre; ordem soldados, furtivo, missão, combate, noite e prédios. Médio.
-- Etapa 1 (v0.9.4): `kit{}`, texturas, sombras, colisão por caixas em arquivo no git. Etapa 2 até `v0.9.9`. Médio.
+## Slice 1 — `fatia-1.md`
+- Stealth (owner, 10/12/2026): occupied city, recover intel (keycard, exit by the edge alive = win); soldiers only; alarm = flee or fight; free approach; order: soldiers, stealth, mission, combat, night, buildings. Med.
+- Step 1 (v0.9.4): `kit{}`, textures, shadows, box collision files. Step 2 to `v0.9.9`. Med.
 
-## Soldados — `decisoes/soldados.md`
-- Rotas do editor viram soldados; engine diz quanto ele vê (raio da física); cérebro em Lua no jogo. Baixo.
-- Caminhos: mapa de um quadrado da cidade (chão e peças), refeito pelo editor. Baixo.
+## Soldiers — `soldados.md`
+- Editor routes become soldiers; engine says how much it sees (physics rays); brain in game Lua. Low.
+- Paths: navmesh of a city square (ground + pieces), rebuilt by editor. Low.
 
-## Jogador furtivo — `decisoes/furtividade.md`
-- Teclas viram comandos; postura e pose escolhem a animação; visão com alvo baixo; regras em Lua. Baixo.
+## Stealth player — `furtividade.md`
+- Keys → commands; stance/pose pick animation; low-target sight; rules in Lua. Low.
 
-## Prédios, interiores e luz — `decisoes/predios.md`
-- Gerador de prédios sobre kit modular com curvas; decalques; muitos interiores, pela história do morador; gera uma vez, o dono retoca. Alto.
-- Luz pré-calculada em camadas, com ciclo de dia e noite contínuo. Alto.
-- Engine para uma pessoa e para equipes: conteúdo por área, arquivos gerados fora do git. Médio.
+## Buildings, interiors, light — `predios.md`
+- Building generator over modular kit with curves; decals; many interiors by resident story; generate once, owner retouches. High.
+- Baked layered light with continuous day/night. High.
+- Engine for one person and teams: content per area, generated files outside git. Med.
 
-## Nomes em inglês — `decisoes/nomes-em-ingles.md`
-- Código, pastas, vocabulário Lua, conversa e nomes do jogo em inglês (dono, 07/12/2026); documentos, textos e scripts do dono em português. Médio.
+## Language — `nomes-em-ingles.md`
+- Code, folders, Lua vocabulary, game names: English (07/12/2026). Direction docs: terse English (11/12/2026). Conversation, owner-facing texts and scripts: Portuguese. Med.
 
-## Ferramentas — `decisoes/ferramentas.md`
-- CMake + MSVC/gcc; `compilar.bat` para o dono; bibliotecas em `third_party/`, as grandes por `tools/download.py`. Baixo.
-- GitHub privado: testes Windows × Linux a cada envio (cota: `ferramentas.md`). Baixo.
-- Métricas com limites; limite só sobe com justificativa escrita. Baixo.
-- Engine em `engine/` com versões marcadas (`v0.1`); jogos a usam por submódulo. Médio.
-- Protótipos ficam como prova executável (decisão do dono). Baixo.
-- Faxina por evento (`docs/FAXINA.md`). Baixo.
+## Tools — `ferramentas.md`
+- CMake + MSVC/gcc; `compilar.bat` for owner; libs in `third_party/`, big ones via `tools/download.py`. Low.
+- GitHub public (free CI: Win × Linux + determinism). Push and don't wait; read last run before next push; tag only after success (11/12/2026). Low.
+- Metrics with limits; raise a limit only with written reason. Low.
+- Engine in `engine/` with tags; games use it by submodule. Med.
+- Prototypes stay as executable proof. Low. Event-driven cleanup (`FAXINA.md`). Low.

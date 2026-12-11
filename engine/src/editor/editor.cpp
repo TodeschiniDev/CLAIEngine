@@ -65,21 +65,6 @@ bool Editor::ground_hit(const World& w, const float from[3], const float dir[3],
     return false;
 }
 
-std::string Editor::pick(const World& w, const float from[3], const float dir[3]) const {
-    std::string best;
-    float nearest = 1e9f;
-    for (const Placement& p : edits.placed()) {  // each as a ball around its box
-        const float c[3] = {float(p.x), float(p.y + p.box[1]), float(p.z)};
-        const float r = float(std::max({p.box[0], p.box[1], p.box[2]})) * 1.3f;
-        const float to[3] = {c[0] - from[0], c[1] - from[1], c[2] - from[2]};
-        const float along = to[0] * dir[0] + to[1] * dir[1] + to[2] * dir[2];
-        const float away2 = to[0] * to[0] + to[1] * to[1] + to[2] * to[2] - along * along;
-        if (along > 0 && away2 < r * r && along < nearest) nearest = along, best = p.name;
-    }
-    (void)w;
-    return best;
-}
-
 std::vector<std::string> Editor::input(const World& w, View& view, const Controls& c, float dt, int width, int height) {
     std::vector<std::string> out;
     if (width <= 0 || height <= 0) return out;

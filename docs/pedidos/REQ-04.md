@@ -1,5 +1,5 @@
 # REQ-04: janela quebrada (paredes externas)
-Estado: entregue
+Estado: aceito
 
 Para quê: no jogo de infiltração (Fatia1), o jogador quebra o vidro de uma janela (com o cotovelo ou mergulhando por ela). A engine troca a peça inteira pela versão quebrada na hora em que o vidro quebra. Hoje o vidro faz parte da mesma malha da parede, então ele continua aparecendo inteiro depois de quebrado.
 
@@ -37,3 +37,4 @@ Igual à peça original: o vidro quebrado em cacos irregulares, da mesma cor do 
 - **Programa:** `tools/models/req04_broken_windows.py` (comando na primeira linha). Ele faz qualquer janela do kit que tenha o vidro na paleta.
 
 ## Conferência
+11/12/2026, aceito. Tamanhos iguais aos das originais (asset_info); vitrine e jogo mostram a moldura sem vidro, com cacos. Tirar a cruz foi certo: sem ela a passagem cabe. Colisão feita pela engine: sem o vidro, só caixinhas nos cacos. No Fatia1, quebrar a janela troca a peça na hora.
