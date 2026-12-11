@@ -124,13 +124,13 @@ std::vector<std::string> Editor::input(const World& w, View& view, const Control
     const bool took = player_input(w, c, from, dir, out);  // "Jogador aqui" armed: this click is its
     if (brush == none && !road_tool && !patrol_tool && c.mouse_left_down && !on_gizmo && !took) {  // a brush or the road tool: the left button is theirs
         selected = pick(w, from, dir);
-        float near_character = 1e9f;
-        inspected = pick_character(w, from, dir, near_character), inspected_point = -1;
-        if (!inspected.empty()) selected.clear();  // characters first: a soldier stands in front of the pieces
+        float near_character = 1e9f;  // Ctrl+click on a character: its window (only when the designer asks)
+        const std::string character = c.ctrl ? pick_character(w, from, dir, near_character) : "";
+        if (!character.empty()) inspected = character, inspected_point = -1, selected.clear();
         dragging = !selected.empty(), drag_hit = false;
         press_x = c.mouse_x, press_y = c.mouse_y;
         float at[3];
-        if (selected.empty() && inspected.empty() && click_places && !place_archetype.empty() && ground_hit(w, from, dir, at))
+        if (selected.empty() && character.empty() && click_places && !place_archetype.empty() && ground_hit(w, from, dir, at))
             snap(at), out.push_back(place_command(at[0], at[1], at[2]));
     }
     if (dragging && c.mouse_left && (drag_hit = ground_hit(w, from, dir, drag_at))) snap(drag_at);

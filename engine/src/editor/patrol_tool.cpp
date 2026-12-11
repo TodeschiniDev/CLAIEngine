@@ -61,8 +61,10 @@ void Editor::patrol_input(const World& w, const Controls& c, const View& view, i
     }
     if (c.mouse_left_down && !away) {
         press_x = c.mouse_x, press_y = c.mouse_y;
-        if (patrol_hover >= 0)  // a point: chosen (to drag) and its soldier's window opens
-            patrol_drag = 1, patrol = hover_patrol, patrol_point = patrol_hover, inspected = hover_patrol, inspected_point = patrol_hover;
+        if (patrol_hover >= 0) {  // a point: chosen (to drag); Ctrl+click opens its window
+            patrol_drag = 1, patrol = hover_patrol, patrol_point = patrol_hover;
+            if (c.ctrl) inspected = hover_patrol, inspected_point = patrol_hover;
+        }
         else if (hit && r && patrol_point + 1 < int(r->points.size()))  // after the chosen point (not the last): in between
             out.push_back("patrol_insert " + patrol + " " + std::to_string(patrol_point + 1) + " " + two(hit_at[0], hit_at[2]));
         else if (hit && r) out.push_back("patrol_add " + patrol + " " + two(hit_at[0], hit_at[2]));

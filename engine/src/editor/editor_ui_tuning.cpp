@@ -46,7 +46,7 @@ void tuning_panel(const World& w, std::vector<std::string>& commands) {
         return;
     }
     note("Vale na hora, jogando (Tab). Fica em game/tuning.lua; o botão " ICON_UNDO " volta ao número do jogo. "
-         "Atalho: clique num soldado ou no jogador (ou num ponto de patrulha) para ver só os números dele.");
+         "Atalho: Ctrl+clique num soldado ou no jogador mostra só os números dele (e o que está fazendo).");
     if (ImGui::Button("Tudo como o jogo")) commands.push_back("tune_reset_all");
     ImGui::SetItemTooltip("Volta todos os números ao que o jogo traz.");
     sliders(w, "", commands);
@@ -58,31 +58,40 @@ void inspect_window(Editor& e, const World& w, std::vector<std::string>& command
         if (!e.inspected.empty() && k.name == e.inspected) o = &k;
     if (!o) return e.inspected.clear();
     bool open = true;
-    const std::string title = (o->behavior == "player" ? std::string("Jogador") : o->name) + "###inspect_" + o->name;
+    const bool point = e.inspected_point >= 0;
+    const std::string title = (o->behavior == "player" ? std::string("Jogador") : o->name) + (point ? ": patrulha" : "") +
+                              "###inspect_" + o->name + (point ? "_point" : "");
     // Next to the mouse, always inside the game's window (never a window of its own outside it).
     const ImGuiViewport* view = ImGui::GetMainViewport();
-    const float width = 360 * ImGui::GetStyle().FontScaleMain, tall = view->WorkSize.y * 0.6f;
+    const float width = 360 * ImGui::GetStyle().FontScaleMain, tall = view->WorkSize.y * (point ? 0.2f : 0.6f);
     const float x = std::clamp(ImGui::GetMousePos().x + 24, view->WorkPos.x, view->WorkPos.x + view->WorkSize.x - width);
     const float y = std::clamp(ImGui::GetMousePos().y - 40, view->WorkPos.y, view->WorkPos.y + view->WorkSize.y - tall);
     ImGui::SetNextWindowPos(ImVec2(x, y), ImGuiCond_Appearing);
     ImGui::SetNextWindowSize(ImVec2(width, tall), ImGuiCond_Appearing);
     if (ImGui::Begin(title.c_str(), &open, ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoCollapse)) {
         const Patrol* route = e.edits.patrol(o->name);
-        if (route && e.inspected_point >= 0 && e.inspected_point < int(route->points.size())) {
-            ImGui::SeparatorText(("Ponto " + std::to_string(e.inspected_point + 1) + " da patrulha").c_str());
+        if (route && e.inspected_point >= 0 && e.inspected_point < int(route->points.size())) {  // a point: the route only
+            ImGui::SeparatorText(("Ponto " + std::to_string(e.inspected_point + 1) + " de " + std::to_string(route->points.size())).c_str());
             static float wait = 0;  // seconds standing at the point, looking around
             if (!ImGui::IsAnyItemActive()) wait = float(route->points[size_t(e.inspected_point)].wait);
             ImGui::SliderFloat(fit_label("espera neste ponto (s)").c_str(), &wait, 0, 30, "%.0f");
             if (ImGui::IsItemDeactivatedAfterEdit())
                 commands.push_back("patrol_wait " + route->name + " " + std::to_string(e.inspected_point) + " " + std::to_string(wait));
-        }
-        bool any = false;
-        for (const Tunable& t : w.tunables) any = any || t.behavior == o->behavior;
-        if (any) {
-            note(o->behavior == "player" ? "Números do jogador." : "Vale para todos os soldados (os mesmos do painel Ajustes do jogo).");
-            sliders(w, o->behavior, commands);
+            note("O soldado para aqui olhando em volta. Ctrl+clique no soldado: os números dele.");
         } else {
-            note("Nada a ajustar neste personagem (tunable{} com behavior no jogo).");
+            auto status = o->values.find("status");  // what it is doing now (the game writes it; paused in the editor)
+            if (status != o->values.end() && status->second.text) {
+                ImGui::SeparatorText("Agora");
+                ImGui::TextWrapped("%s", status->second.str.c_str());
+            }
+            bool any = false;
+            for (const Tunable& t : w.tunables) any = any || t.behavior == o->behavior;
+            if (any) {
+                note(o->behavior == "player" ? "Números do jogador." : "Vale para todos os soldados (os mesmos do painel Ajustes do jogo).");
+                sliders(w, o->behavior, commands);
+            } else {
+                note("Nada a ajustar neste personagem (tunable{} com behavior no jogo).");
+            }
         }
     }
     ImGui::End();
