@@ -6,6 +6,7 @@ Estados: DECIDIDO, ADIADO (motivo), DESCARTADO, ABERTO. O planejamento só termi
 |---|---|---|
 | Fase 1, 23 áreas | DECIDIDO | Linguagens; plataformas; determinismo; cena; C++/Lua; vídeo, janela, som, controle; física; saves e migração; versão da engine por jogo; máquina de referência; conversa com o jogo; log e replay; fotos de teste iguais em toda placa; glTF e recarga; build Windows e Linux, testes no GitHub; métricas; interface, fontes, tradução; animação; navegação; som 3D; visualizador; licenças. Protótipos 1 a 4; detalhes em `DECISOES.md` |
 | Multijogador | ADIADO | dono (09/12/2026): cooperativo online possível depois; determinismo mantido |
+| Recursos e invasões | ABERTO | dono: ganho de recursos; ganho ou perda do invadido (`visao-bases.md`) |
 | Teste real no Steam Deck | ADIADO | dono pode pegar um emprestado no futuro; até lá, o Linux do GitHub é o mais próximo |
 | Empacotar a arte para o jogo final | ADIADO | decidir quando houver jogo para distribuir |
 | Licença da engine | ADIADO | só importa se for compartilhada |
@@ -13,7 +14,7 @@ Estados: DECIDIDO, ADIADO (motivo), DESCARTADO, ABERTO. O planejamento só termi
 | Consoles | DESCARTADO | cuidados baratos mantidos |
 
 ## Fase 2: ação em terceira pessoa em mundo aberto (reaberta em 07/12/2026)
-Direção do dono: lutar, atirar, dirigir, explorar num mundo aberto de porte médio; um jogador; assets do dono. Prioridade: o que a fatia jogável pede (`decisoes/fatia-1.md`). Detalhes: `decisoes/mundo-aberto.md`.
+Direção do dono: infiltração em mundo aberto, bases do jogador (`decisoes/visao-bases.md`); um jogador; assets do dono. Prioridade: a fatia jogável (`decisoes/fatia-1.md`).
 
 | Área | Estado | Resumo |
 |---|---|---|
@@ -38,4 +39,4 @@ Direção do dono: lutar, atirar, dirigir, explorar num mundo aberto de porte m�
 | Medir o experimento (engine para IA × Unity) | DECIDIDO | o dono compara pela experiência (desenvolve no Unity ao mesmo tempo) |
 
 ## Estado do planejamento
-Fase 1 concluída em 11/11/2026 (Faroleiros entregue em 12/11/2026). Fase 2 reaberta em 07/12/2026: termina quando nenhum item acima estiver ABERTO. Decisões no papel ganham prova quando entrarem no código.
+Fase 1 concluída em 11/11/2026. Fase 2 (desde 07/12/2026) termina sem nenhum ABERTO. Decisões no papel ganham prova no código.

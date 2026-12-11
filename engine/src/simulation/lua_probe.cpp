@@ -1,5 +1,6 @@
 // Feeling the world around a character, for actions that depend on what is there (climbing over a barrier,
-// through a window): game.ray() and game.solid() in behaviors.
+// through a window), and changing a piece (a window broken): game.ray(), game.solid() and game.swap() in behaviors.
+#include "editing.h"
 #include "lua_support.h"
 
 namespace {
@@ -26,11 +27,29 @@ int l_solid(lua_State* L) {
     return 0;
 }
 
+// game.swap(piece, "city/SM_Wall_Ext_Window_Concrete_Broken"): the piece becomes another archetype (its model and
+// collision), in the match only (placed.lua stays). false when that archetype is not known: not in the level and,
+// for a kit piece, no collision file yet (placed once in the editor, which makes it).
+int l_swap(lua_State* L) {
+    World& m = world(L);
+    Object& o = object_arg(L, 1);
+    const std::string archetype = luaL_checkstring(L, 2);
+    // Known to the level, or a kit piece whose collision the editor already made (its model exists).
+    Archetype kit;
+    const bool known = m.archetypes.count(archetype) || (kit_archetype(m, archetype, kit) && collision_for(m, archetype));
+    if (o.movable || !known || !ensure_archetype(m, archetype)) return lua_pushboolean(L, false), 1;
+    o.archetype = archetype;
+    m.physics.remove_body(o.body);
+    create_body(m, o, o.body);
+    return lua_pushboolean(L, true), 1;
+}
+
 }  // namespace
 
 void install_probe(lua_State* L) {
     lua_getglobal(L, "game");
     lua_pushcfunction(L, l_ray), lua_setfield(L, -2, "ray");
     lua_pushcfunction(L, l_solid), lua_setfield(L, -2, "solid");
+    lua_pushcfunction(L, l_swap), lua_setfield(L, -2, "swap");
     lua_pop(L, 1);
 }

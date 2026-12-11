@@ -10,6 +10,7 @@ namespace {
 const char* LEVEL = R"(
 ground {}
 archetype { name = "barrier" }
+archetype { name = "rubble" }
 character { name = "player", behavior = "walker", x = 0, y = 0.9, z = 0, height = 1.8, radius = 0.3 }
 box { name = "wall", archetype = "barrier", x = 0, y = 1, z = 3, size = 1, fixed = true }
 )";
@@ -20,6 +21,11 @@ behavior("walker", function(self)
   local f, name, kind = game.ray(self, x, 0.5, z, x, 0.5, z + 5)
   game.set(self, "ahead", f and f * 5 or -1)
   game.set(self, "what", kind or "")
+  if game.value(self, "swap", 0) == 1 then
+    game.set(self, "swapped", game.swap(game.find("wall"), "rubble") and 1 or 0)
+    game.set(self, "missing", game.swap(game.find("wall"), "nothing") and 1 or 0)
+    game.set(self, "swap", 0)
+  end
   if game.value(self, "ghost", 0) == 1 then
     game.solid(self, false)
     game.place(self, x, 0.9, z + 0.1)
@@ -58,5 +64,12 @@ void tests_probe() {
         for (int i = 0; i < 60; i++) step_once(*g);
         const Object* q = find_object(g->world, "player");
         check(j->world.physics.position(p->body).z < 2.0 && g->world.physics.position(q->body).z > 5.5, "fantasma: passou");
+        find_object(j->world, "player")->values["swap"] = Value{false, 1, ""};
+        step_once(*j);
+        const Snapshot after = snapshot(j->world);
+        restore(j->world, after);  // the swapped piece comes back swapped
+        p = find_object(j->world, "player");
+        check(find_object(j->world, "wall")->archetype == "rubble" && p->values.at("swapped").number == 1, "game.swap trocou");
+        check(p->values.at("missing").number == 0 && find_object(j->world, "wall")->archetype == "rubble", "sem o modelo: fica");
     });
 }

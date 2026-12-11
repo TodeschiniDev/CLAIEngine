@@ -7,6 +7,7 @@ Uma linha por decisão, com o custo de voltar atrás; detalhes em `docs/decisoes
 - C++ no núcleo; Lua 5.4 trancado na lógica; sem linguagem própria; vocabulário de conteúdo dentro do Lua. Alto.
 - PC/Steam (Windows, Linux, Steam Deck; Proton como plano B no Deck); consoles descartados; Steam Deck é a máquina de referência. Médio.
 - Um jogador; multijogador adiado (09/12/2026); simulação separada da imagem, estado copiável. Alto.
+- Visão (11/12/2026): bases do jogador; invadir a de outro por arquivo de dados, sem rede no começo (`visao-bases.md`). Médio.
 - Determinismo total, mantido sem multijogador (robôs que jogam, reproduzir defeitos, voltar no tempo); objetos com componentes, dados no C++, Lua sem estado. Alto.
 - SDL3 (janela, controle, som, vídeo); Jolt (física); só licenças permissivas. Alto.
 - Saves e fases com versão e migração; cada jogo fixa a versão da engine. Alto.
@@ -36,8 +37,8 @@ Uma linha por decisão, com o custo de voltar atrás; detalhes em `docs/decisoes
 
 ## Visualizador — `decisoes/visualizador.md`
 - Janela com a fase na física de verdade; o dono joga pela fila de entradas; fase recarrega ao editar. Baixo.
-- Travessia (pular barreira, janela): esqueleto do Unreal reconhecido; `game.ray`, `game.solid`; o jogo move o corpo pelo trajeto medido do clipe (`travessia.md`). Baixo.
-- Ajustes do dono: `tuning.lua` do jogo (`tuning{}`, `game.tuning`); `tunable{}` põe no painel Ajustes do jogo e na janela do personagem clicado (`ajustes-no-editor.md`). Baixo.
+- Travessia (pular barreira, janela): esqueleto do Unreal; `game.ray`, `game.solid`; corpo no trajeto medido do clipe (`travessia.md`). Baixo.
+- Ajustes do dono: `tuning.lua` do jogo (`tuning{}`, `game.tuning`); `tunable{}` no painel e na janela do personagem (`ajustes-no-editor.md`). Baixo.
 - Menus da janela (início pelo `start_menu{}`, pausa, fim por `game.finish`); escolha vira comando do jogador 0. Médio.
 
 ## Apresentação — `decisoes/apresentacao.md`
