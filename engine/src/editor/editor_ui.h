@@ -26,3 +26,4 @@ void note(const char* text);
 void terrain_panel(Editor& e);
 void road_panel(Editor& e, std::vector<std::string>& commands);
 void patrol_panel(Editor& e, std::vector<std::string>& commands);  // editor_ui_tools.cpp
+void tuning_panel(const World& w, std::vector<std::string>& commands);  // editor_ui_tuning.cpp

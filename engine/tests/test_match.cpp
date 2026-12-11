@@ -2,6 +2,7 @@
 #include "support.h"
 #include "scene.h"
 #include "menu.h"
+#include "editor.h"
 #include <filesystem>
 #include <cmath>
 #include <fstream>
@@ -33,6 +34,22 @@ void tests_match() {
         check(b.world.physics.velocity(find_object(b.world, "a")->body).x > a.world.physics.velocity(find_object(a.world, "a")->body).x,
                "ajuste nao chegou ao comportamento");
         check(a.recording.level != b.recording.level, "replay nao perceberia ajustes diferentes");
+    });
+    test("tunable{}: o dono ganha do jogo; o editor muda na hora e grava so o que difere; testes voltam ao jogo", [] {
+        Game j;
+        j.scripts.run_text("tuning { SPEED = 3, OTHER = 1 }", "tuning.lua", j.world);
+        j.scripts.run_text("tunable { group = 'Jogador', name = 'SPEED', value = 6, min = 1, max = 10, text = 'correndo' }\n"
+                           "tunable { group = 'Jogador', name = 'JUMP', value = 5, min = 1, max = 9, text = 'pulo' }", "level.lua", j.world);
+        check(j.world.tuning["SPEED"].number == 3 && j.world.tuning["JUMP"].number == 5, "o do dono vale; o resto, o do jogo");
+        Editor e;
+        check(e.run("tune JUMP 7", j.world).ok && j.world.tuning["JUMP"].number == 7 && e.tuning_changed, "tune");
+        check(!e.run("tune JUMP 20", j.world).ok && !e.run("tune NADA 1", j.world).ok, "fora da faixa / nome errado");
+        const std::string f = tuning_file(j.world);
+        check(f.find("SPEED = 3") != std::string::npos && f.find("JUMP = 7") != std::string::npos &&
+                  f.find("OTHER = 1") != std::string::npos, f);
+        check(e.run("tune_reset SPEED", j.world).ok && tuning_file(j.world).find("SPEED") == std::string::npos, "voltar um");
+        reset_tuning(j.world);
+        check(j.world.tuning["JUMP"].number == 5, "testes: numeros do jogo");
     });
     test("ajuste com nome errado explica", [] {
         Game j;

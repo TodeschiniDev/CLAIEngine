@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-const char* const PANEL_NAMES[PANEL_COUNT] = {"Ferramentas", "Peças", "Propriedades", "Arquétipos", "Ajuda", "Objetos"};
+const char* const PANEL_NAMES[PANEL_COUNT] = {"Ferramentas", "Peças", "Propriedades", "Arquétipos", "Ajuda", "Objetos", "Ajustes do jogo"};
 
 namespace {
 
@@ -57,6 +57,7 @@ void default_layout(ImGuiID space) {
     ImGui::DockBuilderDockWindow(PANEL_NAMES[5], objects);
     ImGui::DockBuilderDockWindow(PANEL_NAMES[2], right);
     ImGui::DockBuilderDockWindow(PANEL_NAMES[3], right);
+    ImGui::DockBuilderDockWindow(PANEL_NAMES[6], right);
     ImGui::DockBuilderDockWindow(PANEL_NAMES[4], bottom);
     for (ImGuiID n : {top, bottom})
         if (ImGuiDockNode* node = ImGui::DockBuilderGetNode(n)) node->LocalFlags |= ImGuiDockNodeFlags_AutoHideTabBar;

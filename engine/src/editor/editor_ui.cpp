@@ -161,7 +161,7 @@ void help(const Editor& e) {
 }  // namespace
 
 void editor_ui(Editor& e, World& w, Thumbnails& thumbs, std::vector<std::string>& commands) {
-    static bool shown[PANEL_COUNT] = {true, true, true, true, true, true}, hidden = false;
+    static bool shown[PANEL_COUNT] = {true, true, true, true, true, true, true}, hidden = false;
     if (!ImGui::GetIO().WantTextInput && ImGui::IsKeyPressed(ImGuiKey_F1, false)) hidden = !hidden;
     if (!ImGui::GetIO().WantTextInput && ImGui::IsKeyPressed(ImGuiKey_F, false)) e.frame_selected = true;
     gizmo_draw(e, e.picture_width, e.picture_height);
@@ -188,4 +188,6 @@ void editor_ui(Editor& e, World& w, Thumbnails& thumbs, std::vector<std::string>
     if (shown[4]) ImGui::End();
     if (shown[5] && ImGui::Begin(PANEL_NAMES[5], &shown[5])) objects_panel(e, commands);
     if (shown[5]) ImGui::End();
+    if (shown[6] && ImGui::Begin(PANEL_NAMES[6], &shown[6])) tuning_panel(w, commands);
+    if (shown[6]) ImGui::End();
 }

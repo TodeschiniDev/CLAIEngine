@@ -42,18 +42,31 @@ std::vector<DrawItem> build_scene(const World& m, const SceneMeshes& meshes) {
             if (v == o.values.end() || v->second.text) continue;
             auto c = ind.colors.find(int(v->second.number));
             if (c == ind.colors.end()) continue;
-            float size = 0.15f;  // 'fill': grows with that value (someone noticing, little by little)
-            if (auto f = o.values.find(ind.fill); !ind.fill.empty() && f != o.values.end() && !f->second.text)
-                size = f->second.number <= 0 ? 0 : 0.15f * float(0.3 + 0.7 * std::fmin(1.0, f->second.number));
-            if (size == 0) continue;
-            DrawItem d;
-            d.mesh = meshes.sphere;
+            constexpr float FULL = 0.15f;
+            float size = FULL;  // 'fill': a ball growing inside an empty one (someone noticing, little by little)
+            bool shell = false;
+            if (auto f = o.values.find(ind.fill); !ind.fill.empty() && f != o.values.end() && !f->second.text) {
+                if (f->second.number <= 0) continue;
+                size = FULL * float(0.15 + 0.85 * std::fmin(1.0, f->second.number)), shell = true;
+            }
             const Vector3 p = m.physics.position(o.body);
             const float pos[3] = {float(p.x), float(p.y + o.half_height + ind.height), float(p.z)}, upright[4] = {0, 0, 0, 1};
+            DrawItem d;
+            d.mesh = meshes.sphere;
             d.model = Mat4::object(pos, upright, size);
             for (int i = 0; i < 3; i++) d.color[i] = c->second[size_t(i)];
             d.glow = 1;
             scene.push_back(d);
+            if (shell)  // the empty ball: three rings of dots (a wire globe) the size of the full one
+                for (int ring = 0; ring < 3; ring++)
+                    for (int k = 0; k < 16; k++) {
+                        const float a = float(k) * 6.2831853f / 16, u = FULL * std::cos(a), v = FULL * std::sin(a);
+                        const float off[3][3] = {{u, v, 0}, {u, 0, v}, {0, u, v}};
+                        const float at[3] = {pos[0] + off[ring][0], pos[1] + off[ring][1], pos[2] + off[ring][2]};
+                        DrawItem dot = d;
+                        dot.model = Mat4::object(at, upright, 0.012f);
+                        scene.push_back(dot);
+                    }
         }
     return scene;
 }

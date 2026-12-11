@@ -46,6 +46,7 @@ public:
     // Patrol tool (patrol_tool.cpp): click on the ground adds a point to the chosen route (or starts one: a new
     // soldier), drag moves a point, right click (or Delete) takes the point out, Shift: the whole route.
     bool patrol_tool = false;
+    bool tuning_changed = false;  // "tune" changed a game number: the app writes game/tuning.lua
     std::string patrol;     // the chosen route ("" = the next click starts a new one)
     int patrol_point = -1;  // its chosen point
     // Balão (road_roundabout_tool.cpp): on, the next click on a junction makes a ring of this radius there.
@@ -62,6 +63,7 @@ public:
     std::string player_where(const World& w) const;  // "; jogador em x .. y .. z .." (for the messages)
     bool player_input(const World& w, const Controls& c, const float from[3], const float dir[3], std::vector<std::string>& out);
     EditResult player_command(const std::string& command, World& w);
+    EditResult tune_command(const std::string& command, World& w);  // editor_tuning.cpp
     bool roundabout_input(const World& w, const Controls& c, const View& view, int width, int height, std::vector<std::string>& out);
     // Half sides of the archetype's model (its scale included), for the collision box; false = not known
     // (no model file): a cube. Set by the window (the models are in the drawing side).

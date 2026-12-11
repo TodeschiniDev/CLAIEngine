@@ -39,7 +39,7 @@ REGRAS = [
     (re.compile(r'#include\s*"ufbx\.h"'), {"fbx_import.h", "asset_info.cpp"}, "so fbx_import.h (character_asset, retarget) e a ferramenta asset_info veem o ufbx"),
     (re.compile(r'#include\s*"ozz/'), {"character_asset.cpp", "character_asset.h", "animator.cpp", "animator_ik.cpp", "animator_internal.h", "fbx_import.h", "retarget.h", "retarget.cpp"}, "so character_asset, retarget e animator veem o ozz"),
     (re.compile(r'#include\s*<SDL3/'), {"video.cpp", "input.cpp", "video_internal.h", "overlay_gpu.cpp", "skinned_gpu.cpp", "editor_panel.cpp"}, "so video.cpp, video_internal.h, overlay_gpu.cpp, skinned_gpu.cpp, input.cpp e editor_panel.cpp veem o SDL"),
-    (re.compile(r'#include\s*"(imgui|backends/imgui)'), {"editor_panel.cpp", "editor_ui.cpp", "editor_ui_layout.cpp", "editor_ui_tools.cpp", "editor_ui_pieces.cpp", "editor_ui_objects.cpp"}, "so editor_panel.cpp e editor_ui*.cpp veem o Dear ImGui"),
+    (re.compile(r'#include\s*"(imgui|backends/imgui)'), {"editor_panel.cpp", "editor_ui.cpp", "editor_ui_layout.cpp", "editor_ui_tools.cpp", "editor_ui_pieces.cpp", "editor_ui_objects.cpp", "editor_ui_tuning.cpp"}, "so editor_panel.cpp e editor_ui*.cpp veem o Dear ImGui"),
 ]
 
 medidas = []  # dicionarios: nome, valor, unidade, limite, estado, detalhe

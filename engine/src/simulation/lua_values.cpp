@@ -50,6 +50,24 @@ int l_tuning_table(lua_State* L) {
     return 0;
 }
 
+// tunable { group = "Jogador", name = "RUN_SPEED", value = 6, min = 2, max = 12, text = "correndo (m/s)" }: a number
+// in the editor's Ajustes do jogo panel, in that group, in the order they come. The owner's tuning.lua wins.
+int l_tunable(lua_State* L) {
+    World& m = world(L);
+    if (!m.loading) luaL_error(L, "tunable{} so pode aparecer ao carregar");
+    luaL_checktype(L, 1, LUA_TTABLE);
+    Tunable t;
+    t.group = field_text(L, "group", "Geral"), t.name = field_text(L, "name"), t.text = field_text(L, "text");
+    t.value = field_num(L, "value", 0), t.min = field_num(L, "min", 0), t.max = field_num(L, "max", 1);
+    if (t.name.empty() || t.min >= t.max || t.value < t.min || t.value > t.max)
+        luaL_error(L, "tunable{} precisa de name e min <= value <= max. Exemplo: tunable { group = \"Jogador\", name = \"RUN_SPEED\", value = 6, min = 2, max = 12, text = \"correndo (m/s)\" }");
+    for (const Tunable& o : m.tunables)
+        if (o.name == t.name) luaL_error(L, "tunable{}: '%s' aparece duas vezes", t.name.c_str());
+    m.tunables.push_back(t);
+    if (!m.tuning.count(t.name)) m.tuning[t.name] = Value{false, t.value, ""};
+    return 0;
+}
+
 // game.tuning("NOME") -> o valor do tuning.lua. Nome que nao existe e erro (pega erro de digitacao).
 int l_tuning(lua_State* L) {
     World& m = world(L);
@@ -80,6 +98,7 @@ void read_values(lua_State* L, Object& o) {
 
 void install_values(lua_State* L) {
     lua_register(L, "tuning", l_tuning_table);
+    lua_register(L, "tunable", l_tunable);
     lua_getglobal(L, "game");
     lua_pushcfunction(L, l_value), lua_setfield(L, -2, "value");
     lua_pushcfunction(L, l_set), lua_setfield(L, -2, "set");

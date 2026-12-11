@@ -168,6 +168,7 @@ EditResult Editor::run(const std::string& command, World& w) {
         return message = t.message, t;
     }
     if (command == "player_here" || command == "player_reset" || command.rfind("player_at ", 0) == 0) return player_command(command, w);
+    if (command.rfind("tune", 0) == 0) return tune_command(command, w);  // editor_tuning.cpp
     EditResult r = edits.run(command);
     message = r.message;
     if (r.ok && !r.archetype.empty()) {

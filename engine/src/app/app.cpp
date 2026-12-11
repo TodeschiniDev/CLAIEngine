@@ -110,6 +110,7 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
         if (!r.ok) return r.message;
         std::ofstream(cfg.folder + "/placed.lua", std::ios::binary) << editor.edits.to_lua();
         editor.edits.save_terrain(cfg.folder), editor.edits.save_roads(cfg.folder), editor.edits.save_patrols(cfg.folder);
+        if (editor.tuning_changed) std::ofstream(cfg.folder + "/tuning.lua", std::ios::binary) << tuning_file(j->world), editor.tuning_changed = false;
         watcher.changed();  // written by us: not a reason to start again
         if (r.restart) restart(r.message.c_str(), false);
         return r.message;
@@ -183,7 +184,7 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
             for (int k = 0; k < 2; k++) {
                 if (commands[k].empty()) continue;
                 j->queue.push_back({0, k + 1, commands[k]});
-                if (c.player[k].jump || c.player[k].action) commands[k].clear();  // vale um passo so
+                if (c.player[k].jump || c.player[k].action || c.player[k].crouch || c.player[k].attack) commands[k].clear();  // vale um passo so
             }
             try {
                 step_once(*j);

@@ -18,6 +18,12 @@ struct Value {
     std::string str;
 };
 
+// A game number the owner tunes in the editor: tunable { group, name, value, min, max, text } in the level.
+struct Tunable {
+    std::string group, name, text;
+    double value = 0, min = 0, max = 1;  // value: the game's default
+};
+
 struct Object {
     std::string name;
     uint32_t body = 0;          // componente de fisica (numero do corpo no Jolt)
@@ -108,8 +114,10 @@ struct World {
     PatrolSoldier patrol_soldier;           // patrols{} of the level: what walks each route
     std::vector<Indicator> indicators;      // indicator{} of the level
     std::vector<Adjustment> adjustments;    // adjust{} (placed.lua)
-    // Numeros do jogo que o dono muda sem programar (tuning.lua). Fixos durante a partida.
+    // Numeros do jogo que o dono muda sem programar (tuning.lua; o editor muda na hora). tunable{} declara os
+    // que aparecem no painel Ajustes do jogo (tuning.cpp).
     std::map<std::string, Value> tuning;
+    std::vector<Tunable> tunables;
     Strings strings;
     StartMenu start_menu;
     std::vector<SoundRecipe> sound_recipes;
@@ -143,6 +151,11 @@ void add_object(World& m, Object o);
 uint32_t create_body(World& m, const Object& o, uint32_t index);
 // Faz o mapa de caminhos, se a fase pediu navigation{}. Erro vira excecao. Again after the editor moves pieces.
 void build_navigation(World& m);
+// tuning.cpp: every tunable back to the game's number (the game's tests: the owner's tuning.lua does not count);
+// one number changed ("" = done, else why not); the owner's tuning.lua text (only what differs from the game).
+void reset_tuning(World& m);
+std::string set_tuning(World& m, const std::string& name, double value);
+std::string tuning_file(const World& m);
 // The triangles the map is made from: the ground, sidewalks and still objects inside the map's square.
 void navigation_input(const World& m, std::vector<float>& v, std::vector<int>& t);
 // Aplica os pedidos do passo: primeiro destruir, depois criar, na ordem em que foram feitos.
