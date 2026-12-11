@@ -24,13 +24,16 @@
 
 namespace {
 
-// Duas camadas: parado (chao, paredes) e movel. Parado nao colide com parado.
-constexpr JPH::ObjectLayer NON_MOVING = 0, MOVING = 1;
+// Duas camadas: parado (chao, paredes) e movel. Parado nao colide com parado. GHOST: a mover body that
+// collides with nothing for a while (a character climbing over a barrier); rays still hit it.
+constexpr JPH::ObjectLayer NON_MOVING = 0, MOVING = 1, GHOST = 2;
 
 class BPLayers final : public JPH::BroadPhaseLayerInterface {
 public:
     JPH::uint GetNumBroadPhaseLayers() const override { return 2; }
-    JPH::BroadPhaseLayer GetBroadPhaseLayer(JPH::ObjectLayer c) const override { return JPH::BroadPhaseLayer(JPH::uint8(c)); }
+    JPH::BroadPhaseLayer GetBroadPhaseLayer(JPH::ObjectLayer c) const override {
+        return JPH::BroadPhaseLayer(JPH::uint8(c == GHOST ? MOVING : c));
+    }
 #if defined(JPH_EXTERNAL_PROFILE) || defined(JPH_PROFILE_ENABLED)
     const char* GetBroadPhaseLayerName(JPH::BroadPhaseLayer) const override { return "camada"; }
 #endif
@@ -39,13 +42,15 @@ public:
 class ObjectVsBP final : public JPH::ObjectVsBroadPhaseLayerFilter {
 public:
     bool ShouldCollide(JPH::ObjectLayer o, JPH::BroadPhaseLayer b) const override {
-        return o == MOVING || b.GetValue() == MOVING;
+        return o != GHOST && (o == MOVING || b.GetValue() == MOVING);
     }
 };
 
 class ObjectVsObject final : public JPH::ObjectLayerPairFilter {
 public:
-    bool ShouldCollide(JPH::ObjectLayer a, JPH::ObjectLayer b) const override { return a == MOVING || b == MOVING; }
+    bool ShouldCollide(JPH::ObjectLayer a, JPH::ObjectLayer b) const override {
+        return a != GHOST && b != GHOST && (a == MOVING || b == MOVING);
+    }
 };
 
 bool init_jolt() {
@@ -221,10 +226,19 @@ uint32_t PhysicsWorld::create_heightfield(double x0, double z0, int samples, dou
     return body->GetID().GetIndexAndSequenceNumber();
 }
 
-double PhysicsWorld::raycast(Vector3 from, Vector3 to) const {
+double PhysicsWorld::raycast(Vector3 from, Vector3 to, uint32_t* body, uint32_t ignore) const {
     JPH::RRayCast ray{JPH::RVec3(float(from.x), float(from.y), float(from.z)),
                       JPH::Vec3(float(to.x - from.x), float(to.y - from.y), float(to.z - from.z))};
     JPH::RayCastResult hit;
-    if (!d->reference_fn.GetNarrowPhaseQuery().CastRay(ray, hit)) return -1;
+    const JPH::IgnoreSingleBodyFilter skip(body_id(ignore));
+    const JPH::BodyFilter everything;
+    if (!d->reference_fn.GetNarrowPhaseQuery().CastRay(ray, hit, {}, {}, ignore == NO_BODY ? everything : skip)) return -1;
+    if (body) *body = hit.mBodyID.GetIndex();
     return hit.mFraction;
+}
+
+void PhysicsWorld::set_solid(uint32_t c, bool solid) {
+    JPH::BodyInterface& bi = d->reference_fn.GetBodyInterface();
+    if (bi.GetMotionType(body_id(c)) == JPH::EMotionType::Static) return;  // still things stay as they are
+    if (bi.GetObjectLayer(body_id(c)) != (solid ? MOVING : GHOST)) bi.SetObjectLayer(body_id(c), solid ? MOVING : GHOST);
 }

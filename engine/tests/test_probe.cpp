@@ -1,0 +1,62 @@
+// Feeling the world: game.ray tells what is ahead (name, archetype); game.solid(false) lets a character through.
+#include "scene.h"
+#include "support.h"
+#include <cmath>
+#include <filesystem>
+#include <fstream>
+
+namespace {
+
+const char* LEVEL = R"(
+ground {}
+archetype { name = "barrier" }
+character { name = "player", behavior = "walker", x = 0, y = 0.9, z = 0, height = 1.8, radius = 0.3 }
+box { name = "wall", archetype = "barrier", x = 0, y = 1, z = 3, size = 1, fixed = true }
+)";
+// Looks ahead at knee height; with "ghost" set, goes through everything, carried 0.1 m along +z each step.
+const char* BEHAVIORS = R"(
+behavior("walker", function(self)
+  local x, y, z = game.position(self)
+  local f, name, kind = game.ray(self, x, 0.5, z, x, 0.5, z + 5)
+  game.set(self, "ahead", f and f * 5 or -1)
+  game.set(self, "what", kind or "")
+  if game.value(self, "ghost", 0) == 1 then
+    game.solid(self, false)
+    game.place(self, x, 0.9, z + 0.1)
+  else
+    game.solid(self, true)
+    game.impulse(self, 0, 0, 3 - select(3, game.velocity(self)))
+  end
+end)
+)";
+
+std::unique_ptr<Game> probe_match(bool ghost) {
+    const std::string folder = (std::filesystem::temp_directory_path() / "claie_probe_test").string();
+    std::filesystem::remove_all(folder);
+    std::filesystem::create_directories(folder);
+    std::ofstream(folder + "/behaviors.lua") << BEHAVIORS;
+    std::ofstream(folder + "/level.lua") << LEVEL;
+    std::string error;
+    auto j = new_match(folder, error);
+    check(j != nullptr, error);
+    find_object(j->world, "player")->values["ghost"] = Value{false, ghost ? 1.0 : 0.0, ""};
+    return j;
+}
+
+}  // namespace
+
+void tests_probe() {
+    test("game.ray: ve a parede a frente com o arquetipo; fantasma atravessa, solido para nela", [] {
+        auto j = probe_match(false);
+        step_once(*j);
+        const Object* p = find_object(j->world, "player");
+        check(std::abs(p->values.at("ahead").number - 2) < 0.05, "parede a 2 m: " + std::to_string(p->values.at("ahead").number));
+        check(p->values.at("what").str == "barrier", "arquetipo: " + p->values.at("what").str);
+        for (int i = 0; i < 120; i++) step_once(*j);
+        check(j->world.physics.position(p->body).z < 2.0, "solido: parou na parede");
+        auto g = probe_match(true);
+        for (int i = 0; i < 60; i++) step_once(*g);
+        const Object* q = find_object(g->world, "player");
+        check(j->world.physics.position(p->body).z < 2.0 && g->world.physics.position(q->body).z > 5.5, "fantasma: passou");
+    });
+}

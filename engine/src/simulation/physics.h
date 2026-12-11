@@ -34,7 +34,11 @@ public:
     // Static ground from a grid of heights (samples x samples, row by row along z), corner at (x0, z0).
     uint32_t create_heightfield(double x0, double z0, int samples, double spacing, const float* heights, uint32_t index);
     // First hit of a ray from 'from' to 'to'. Returns the fraction of the way (0 to 1), or -1 if nothing.
-    double raycast(Vector3 from, Vector3 to) const;
+    // 'body': gets the body hit; 'ignore': a body the ray goes through (its own character).
+    static constexpr uint32_t NO_BODY = 0xFFFFFFFF;
+    double raycast(Vector3 from, Vector3 to, uint32_t* body = nullptr, uint32_t ignore = NO_BODY) const;
+    // false: a mover body collides with nothing (gravity still pulls it) until made solid again; rays still hit it.
+    void set_solid(uint32_t body, bool solid);
     void clear_all();  // apaga todos os corpos e recomeca a fisica do zero
     static constexpr uint32_t MAX_BODIES = 16384;
     void step(double seconds);

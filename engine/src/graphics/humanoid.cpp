@@ -4,7 +4,7 @@
 
 namespace {
 
-// Mixamo names (simplified) -> the Unity humanoid names used by Tripo and the Asset Store (simplified).
+// Mixamo and Unreal names (simplified) -> the Unity humanoid names used by Tripo and the Asset Store (simplified).
 const std::map<std::string, std::string>& mixamo_names() {
     static const std::map<std::string, std::string> m = [] {
         std::map<std::string, std::string> r = {{"spine1", "chest"}, {"spine2", "upperchest"}};
@@ -16,6 +16,18 @@ const std::map<std::string, std::string>& mixamo_names() {
                 r[side + "hand" + finger + "1"] = side + finger + "proximal";
                 r[side + "hand" + finger + "2"] = side + finger + "intermediate";
                 r[side + "hand" + finger + "3"] = side + finger + "distal";
+            }
+        }
+        // Unreal's mannequin (pelvis, spine_01, upperarm_l, thumb_01_l...), as in the Ultimate Traversal clips.
+        r["pelvis"] = "hips", r["spine01"] = "spine", r["spine02"] = "chest", r["spine03"] = "upperchest", r["neck01"] = "neck";
+        for (auto [s, side] : {std::pair<std::string, std::string>{"l", "left"}, {"r", "right"}}) {
+            r["clavicle" + s] = side + "shoulder", r["upperarm" + s] = side + "upperarm", r["lowerarm" + s] = side + "lowerarm";
+            r["hand" + s] = side + "hand", r["thigh" + s] = side + "upperleg", r["calf" + s] = side + "lowerleg";
+            r["foot" + s] = side + "foot", r["ball" + s] = side + "toes";
+            for (std::string finger : {"thumb", "index", "middle", "ring", "pinky"}) {
+                r[finger + "01" + s] = side + finger + "proximal";
+                r[finger + "02" + s] = side + finger + "intermediate";
+                r[finger + "03" + s] = side + finger + "distal";
             }
         }
         return r;

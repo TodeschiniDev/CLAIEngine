@@ -1,12 +1,13 @@
 // asset_info <file.fbx|.glb>: describes a model in a few lines of text (for Claude, who does not see it):
 // size in meters, meshes, skin, bones, materials and textures, animations. Units converted to meters, Y up.
+// --trajeto: where the hips go in each animation (10 samples: time, x, y, z), to move the body with a clip.
 #include "ufbx.h"
 #include <cstdio>
 #include <string>
 
 int main(int argc, char** argv) {
     if (argc < 2) {
-        std::printf("uso: asset_info arquivo.fbx [--ossos]\n");
+        std::printf("uso: asset_info arquivo.fbx [--ossos | --trajeto]\n");
         return 1;
     }
     ufbx_load_opts opts{};
@@ -61,6 +62,21 @@ int main(int argc, char** argv) {
         const ufbx_anim_stack* a = s->anim_stacks.data[i];
         std::printf("animacao '%s': %.2f s (%.0f quadros a %.0f/s)\n", a->name.data, a->time_end - a->time_begin,
                     (a->time_end - a->time_begin) * s->settings.frames_per_second, s->settings.frames_per_second);
+        const ufbx_node* hips = nullptr;  // the first bone called pelvis or hips
+        for (size_t n = 0; n < s->nodes.count && !hips; n++) {
+            std::string name = s->nodes.data[n]->name.data;
+            for (char& ch : name) ch = char(ch >= 'A' && ch <= 'Z' ? ch + 32 : ch);
+            if (name.find("pelvis") != std::string::npos || name.find("hips") != std::string::npos) hips = s->nodes.data[n];
+        }
+        if (!(argc > 2 && std::string(argv[2]) == "--trajeto") || !hips) continue;
+        std::printf("quadril (%s), tempo s: x y z em metros\n", hips->name.data);
+        for (int k = 0; k <= 10; k++) {
+            const double t = a->time_begin + (a->time_end - a->time_begin) * k / 10;
+            ufbx_scene* at = ufbx_evaluate_scene(s, a->anim, t, nullptr, nullptr);
+            const ufbx_vec3 p = at->nodes.data[hips->typed_id]->node_to_world.cols[3];
+            std::printf("  %.2f: %.2f %.2f %.2f\n", t - a->time_begin, p.x, p.y, p.z);
+            ufbx_free_scene(at);
+        }
     }
     ufbx_free_scene(s);
     return 0;
