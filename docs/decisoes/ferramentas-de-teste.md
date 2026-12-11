@@ -10,3 +10,11 @@ Owner asked before fail-on-alarm: freeze enemies, visible sight cone, hearing ra
 - Not yet: hearing of soldiers is the player's noise radius (soldier hears if inside it), so one circle on the player covers it. Line-of-sight occlusion not drawn (cone is range+angle only).
 - A win with any match switch on never counts as proof a base is beatable (`plano-bases.md`).
 - Cost to reverse: low.
+
+## Time bar (`v0.9.46`, owner idea: tune crossings himself frame by frame)
+- `simulation/rewind.h`: `Rewind` keeps 300 steps (snapshot after each + the recording's inputs, taken on first go back). App-owned; sim never reads it. Memory ~300 snapshots of state+physics (fine at slice size; watch on big maps).
+- Commands (editor; by conversation `edit rewind <step>`, `edit redo`): `rewind` restores that step's snapshot, clears queue; `redo` truncates recording at the shown step and steps to the newest kept one with the same inputs, so changed tunables show their effect. Test: same inputs = same fingerprint.
+- Tab out of the editor = `leave`: play continues from the shown frame; later past + recording dropped.
+- Animation sync: puppets run on real time, so a restored state showed the wrong frame. Value `pose_time` (clip seconds since pose start, written by the game) makes the puppet `hold` that frame (fade-in weight t/0.25). Games without it unchanged.
+- Fatia1: crossing middle/release/glass/wall height are tunables (groups "Travessia: ..."). Measured: CLIMB_HEIGHT 3.45 -> 3.2 + redo raised hands exactly 0.25.
+- Not done (in the proposal): hand/foot contact marks on screen; automatic hand/foot pull to contact (IK). Later if the owner wants.
