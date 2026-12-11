@@ -13,10 +13,18 @@
 class CameraRig {
 public:
     // Updates the view for this frame. Returns false when the level has no camera{} (free camera).
-    bool update(View& view, const World& w, const Controls& c, float dt, const Smoothing* smooth = nullptr);
+    // hips: where the followed character's hips were drawn (nullptr = no puppet). While it plays a pose (climbing a
+    // wall...) the camera rises with them, smoothly, so it keeps the character in view and looks over the wall;
+    // the value "camera_over" (a piece's name, set by the game) keeps it over that piece while it hides the character.
+    bool update(View& view, const World& w, const Controls& c, float dt, const Smoothing* smooth = nullptr,
+                const float* hips = nullptr);
 
 private:
     float zoom = -1;  // wanted distance (set from camera{} on the first frame)
+    float lift = 0;   // meters the target is raised now (follows the drawn hips during a pose)
+    float tilt = -9;  // the player's own tilt (mouse, stick); the view may be raised over it (below)
+    float over = 0;   // extra tilt now: during a pose and just after, the eye goes over a wall instead of into it
+
 };
 
 
@@ -37,3 +45,6 @@ bool aim(const Look& look, const World& w, View& view);
 // steps, all in one picture (a row per moment, a column per side) at <dir>/<file>.png. Default sides: side, front.
 // A side may say its distance and height: "side:6:1.8".
 std::string frames(Game& j, Drawer& drawer, Video& v, const std::string& args, const std::string& dir);  // look.cpp
+// "camera": where the view is, how far, and where 'point' (e.g. the hips) falls on a width x height screen
+// (0..1 from the top left; outside = off screen). point nullptr = only the view.
+std::string describe_view(const View& view, const float* point, int width, int height);

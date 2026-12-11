@@ -220,6 +220,13 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
                 const std::string r = drawer.puppets.limbs(line.substr(6));
                 return r.empty() ? std::string("erro: nao e um personagem animado") : r;
             }
+            if (line.rfind("camera giro ", 0) == 0)  // camera giro <graus>: turns the player's camera (0 = eye at +z)
+                return view.yaw = float(std::atof(line.c_str() + 12)) * 0.0174533f, std::string("camera virada");
+            if (line == "camera") {  // where the view is and where the followed character's hips fall on screen
+                float hips[3];
+                const bool drawn = drawer.puppets.joint_at(j->world.camera.follow, "Hips", hips);
+                return describe_view(view, drawn ? hips : nullptr, jl, ja);
+            }
             if (line.rfind("look ", 0) == 0) return look_command(look, j->world, line.substr(5));
             if (line.rfind("frames ", 0) == 0) return frames(*j, drawer, v, line.substr(7), photos_dir);
             if (line == "edit focus") return editor.frame_selected = true, std::string("camera vai ao objeto escolhido (F)");
@@ -241,7 +248,11 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
             if (last_watch = now; !watcher.changed().empty()) restart("arquivo da fase mudou", false);
         }
         Overlay overlay = menus.is_open() ? menus.draw(j->world.strings, v.font(), jl, ja) : build_overlay(j->world, jl, ja);
-        if (following) rig.update(view, j->world, c, float(dt), &smooth);
+        if (following) {
+            float hips[3];
+            const bool drawn = drawer.puppets.joint_at(j->world.camera.follow, "Hips", hips);
+            rig.update(view, j->world, c, float(dt), &smooth, drawn ? hips : nullptr);
+        }
         if (look && !aim(*look, j->world, view)) look.reset();
         drawer.terrain.around = editor.on, drawer.terrain.around_x = view.target[0], drawer.terrain.around_z = view.target[2];
         const auto scene_began = Clock::now();

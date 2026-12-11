@@ -125,6 +125,17 @@ Puppets::~Puppets() = default;
 
 void Puppets::reset() { d->bodies.clear(), d->last_time = -1; }
 
+bool Puppets::joint_at(const std::string& object, const std::string& joint, float out[3]) const {
+    auto it = d->bodies.find(object);
+    if (it == d->bodies.end() || !it->second.anim) return false;
+    const int j = it->second.anim->find_joint(joint);
+    if (j < 0) return false;
+    const std::array<float, 16> c = it->second.anim->joint(j);
+    const double at[3] = {c[12], c[13], c[14]};
+    apply(it->second.model, at, out);
+    return true;
+}
+
 std::string Puppets::limbs(const std::string& object) const {
     auto it = d->bodies.find(object);
     if (it == d->bodies.end() || !it->second.anim) return "";

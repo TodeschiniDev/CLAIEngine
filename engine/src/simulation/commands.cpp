@@ -12,7 +12,7 @@ namespace {
 const char* HELP_TEXT =
     "comandos: where <nome> | objects | path <nome> <x> <y> <z> | step [n] | input <jogador> <comando> | log [n] | sounds | "
     "pause | resume | save | restore | fingerprint | record_replay <nome> | replay <nome> | screen | menu <n> | "
-    "photo <nome> | limbs <nome> | look <nome> [lado] [dist] [altura] | frames <nome> <passos> <n> <arquivo> [lados] | switch <chave de teste> | quit";
+    "photo <nome> | limbs <nome> | camera [giro <graus>] | look <nome> [lado] [dist] [altura] | frames <nome> <passos> <n> <arquivo> [lados] | switch <chave de teste> | quit";
 
 std::string hex(uint64_t v) {
     char buf[20];

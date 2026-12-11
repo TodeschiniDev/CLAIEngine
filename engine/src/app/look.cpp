@@ -1,5 +1,6 @@
 // Claude's eyes: a held camera on a character, and a strip of photos of a movement (look.h).
 #include "camera_rig.h"
+#include <algorithm>
 #include "scene.h"
 #include <cmath>
 #include <cstdio>
@@ -107,4 +108,33 @@ std::string frames(Game& j, Drawer& drawer, Video& v, const std::string& args, c
     if (!save_png(path, all)) return "erro: nao consegui gravar " + path;
     return "fotos salvas: " + path + " (passos " + std::to_string(first) + " a " + std::to_string(j.world.state.step) +
            "; linha = momento, coluna = lado)";
+}
+
+std::string describe_view(const View& view, const float* point, int width, int height) {
+    float eye[3];
+    view.eye(eye);
+    char line[200];
+    std::snprintf(line, sizeof line, "olho %.2f %.2f %.2f; alvo %.2f %.2f %.2f; distancia %.2f", eye[0], eye[1], eye[2],
+                  view.target[0], view.target[1], view.target[2], view.distance);
+    std::string r = line;
+    if (!point) return r;
+    // Camera axes (as View::ray): forward f, side s, up u; the point's angles against the field of view.
+    float f[3] = {view.target[0] - eye[0], view.target[1] - eye[1], view.target[2] - eye[2]};
+    auto unit = [](float v[3]) {
+        const float n = std::sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
+        for (int i = 0; i < 3; i++) v[i] /= n;
+    };
+    unit(f);
+    float s[3] = {-f[2], 0, f[0]};
+    unit(s);
+    const float u[3] = {s[1] * f[2] - s[2] * f[1], s[2] * f[0] - s[0] * f[2], s[0] * f[1] - s[1] * f[0]};
+    const float d[3] = {point[0] - eye[0], point[1] - eye[1], point[2] - eye[2]};
+    const float depth = d[0] * f[0] + d[1] * f[1] + d[2] * f[2];
+    if (depth <= 0.01f) return r + "; ponto atras da camera";
+    const float half = std::tan(FIELD_OF_VIEW / 2), aspect = float(width) / float(height);
+    const float x = (d[0] * s[0] + d[1] * s[1] + d[2] * s[2]) / depth / (half * aspect);
+    const float y = (d[0] * u[0] + d[1] * u[1] + d[2] * u[2]) / depth / half;
+    std::snprintf(line, sizeof line, "; ponto na tela %.2f %.2f (%s), a %.2f m", 0.5f + x / 2, 0.5f - y / 2,
+                  std::fabs(x) <= 1 && std::fabs(y) <= 1 ? "dentro" : "FORA", depth);
+    return r + line;
 }

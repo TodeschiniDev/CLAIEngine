@@ -25,6 +25,8 @@ public:
     std::string playing(const std::string& object) const;
     // Where its hips, hands, feet and head are in the world as last drawn ("" = no puppet). For Claude ("limbs").
     std::string limbs(const std::string& object) const;
+    // Where a joint ("Hips", "LeftHand"...) was drawn last, in the world. False: no puppet or no such joint.
+    bool joint_at(const std::string& object, const std::string& joint, float out[3]) const;
 
 private:
     struct Impl;
