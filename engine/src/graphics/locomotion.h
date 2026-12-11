@@ -9,6 +9,7 @@ struct ClipInfo {
     float length = 0;  // seconds
     float speed = 0;   // m/s at which its feet do not slide (0 = unknown: the archetype's walk/run speed)
     bool loop = true;
+    float from = 0;  // starts that far in (seconds)
 };
 using ClipTable = std::map<std::string, ClipInfo>;  // clips the character has, by state name
 
@@ -28,6 +29,7 @@ struct ClipChoice {
     std::string clip;
     float rate = 1;
     bool loop = true;
+    float from = 0;
 };
 
 class Locomotion {

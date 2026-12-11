@@ -44,12 +44,12 @@ float Animator::length(const std::string& clip) const {
     return it == d->c.clips.end() ? 0 : it->second->duration();
 }
 
-void Animator::play(const std::string& clip, bool loop, float fade_seconds) {
+void Animator::play(const std::string& clip, bool loop, float fade_seconds, float from) {
     if (clip == d->now.clip) return;
     auto it = d->c.clips.find(clip);
     if (it == d->c.clips.end()) return;
     std::swap(d->before, d->now);
-    d->now.clip = clip, d->now.anim = it->second.get(), d->now.time = 0, d->now.loop = loop;
+    d->now.clip = clip, d->now.anim = it->second.get(), d->now.time = std::min(from, it->second->duration()), d->now.loop = loop;
     d->now.weight = d->before.anim ? 0 : 1;
     d->fade = std::max(0.01f, fade_seconds);
 }

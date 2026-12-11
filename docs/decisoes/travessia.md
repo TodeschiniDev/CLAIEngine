@@ -1,13 +1,12 @@
-# Travessia: pular barreira, passar pela janela (11/12/2026, `v0.9.39`)
+# Traversal: over barriers, through windows, over walls (11/12/2026, `v0.9.39`+)
 
-Pedido do dono: usar as animações do pacote Ultimate Traversal (inbox) que servem à infiltração; escolheu começar por barreira e janela.
-
-- **Esqueleto do Unreal** (pelvis, spine_01, upperarm_l...): a engine o reconhece como os da Mixamo e da Unity (`humanoid.cpp`); as animações passam para o boneco do jogo como as outras (sem deslocamento: o corpo é movido pelo jogo).
-- **A engine dá duas peças pequenas**, o resto é do jogo (Lua):
-  - `game.ray(self, x1, y1, z1, x2, y2, z2)`: a primeira coisa no caminho (fora o próprio), com o nome e o arquétipo.
-  - `game.solid(self, false)`: o corpo atravessa tudo (camada fantasma da física; raios ainda o acham, então os soldados continuam vendo); `true` volta.
-- **Fatia1** (`behaviors.lua`): pular de frente para uma peça com "Barrier" no nome passa por cima; com "Window", passa pela janela; outra coisa, pulo normal. Precisa haver chão e espaço do outro lado. O corpo segue o caminho do quadril medido no clipe (`asset_info --trajeto`), esticado para o meio do pulo cair no meio da peça; fuzil guardado durante; faz barulho de andar. Alcance no painel (`CROSS_REACH`).
-- **Controle volta cedo** (dono, `v0.9.40`: a barreira demorava): o controle volta quando os pés tocam o chão (o fim do clipe é só ficar de pé), e tudo anda `CROSS_SPEED` vezes mais rápido (1,3; painel). A engine toca a pose na rapidez do valor `pose_rate`.
-- **Janela quebrada** (dono, `v0.9.41`): janela inteira = clique quebra o vidro com o cotovelo (Window_BreakGlass; fica deste lado) e pulo mergulha por ela (Window_BustThrough_FeetFirst); quebrada (valor `broken` na peça) = pulo passa (ClimbThrough). Vidro quebrando: barulho `NOISE_GLASS` (15 m, painel) por meio segundo. A peça vira `<arquétipo>_Broken` por `game.swap` (engine: troca modelo e colisão só na partida; aceita só arquétipo da fase ou peça de kit com colisão já feita, senão nada muda). O modelo quebrado foi pedido (REQ-04); até chegar, o vidro continua aparecendo e bloqueando a visão.
-- **Clipes** em `assets/player/traversal/` (`vault.fbx` = Fence_91cm_JumpOver, `window.fbx` = Window_ClimbThrough), `poses{}` do herói.
-- Custo de voltar: baixo. Outras travessias (muro alto, escada, porta) reaproveitam o mesmo jeito: um clipe, o trajeto medido e a regra de qual peça.
+Owner: barrier + window first; tall wall next (11/12/2026). Clips: Ultimate Traversal (Unreal skeleton), `assets/player/traversal/`, hero `poses{}`.
+- **Engine:** humanoid maps Unreal bone names. `game.ray(self, ...)` -> fraction, name, archetype (ignores self). `game.solid(self, bool)`: GHOST layer (collides with nothing, rays still hit). Pose clip speed = value `pose_rate`. `poses = { x = { file, from = s } }` starts the clip `from` seconds in (skip a run-up; `v0.9.43`). `asset_info --trajeto`: hips + feet y z, 20 samples.
+- **Game (Fatia1 `behaviors.lua`):** jump in front of a piece (ray at feet+0.5, reach `CROSS_REACH`). Kind by archetype: `Barrier` vault; `Window` attack = break glass, jump = dive (whole) / climb through (broken); plain `SM_Wall_Ext*` (no Window/Door/Storefront/Dock/Corner) = climb, refused when something is over it at feet+3.3 (roof = building). Landing + room checks. Body ghost, follows the clip's measured hips path (time, ahead), control back at `release` (feet down), all × `CROSS_SPEED`.
+- **Alignment:** path never stretched (stretching moved feet into the wall, owner `v0.9.42`): body slides `shift = near + depth/2 - middle` during the first 0.25 s, then follows the clip exactly. `middle` = where the piece's middle falls in the clip, from feet data (feet below sill must stay off the piece).
+- **Square to the face** (owner): two rays 0.4 m apart give the face's line; crossing goes along its normal, not the aim (aiming sideways went through the wall beside the window).
+- **Crouched** (owner): jump while crouched at a piece crosses it and ends crouched; elsewhere jump stands up.
+- **Clips:** vault = Fence_91cm_JumpOver (middle 1.3, release 1.4); window = Window_ClimbThrough (0.6, 0.96); dive = Window_BustThrough_FeetFirst (0.45, 1.2, glass 0.6); break = Window_BreakGlass (stays this side, glass 0.75, release 2.2); climb = Fence_345cm_ClimbOver from 0.45 s (middle 0.8, release 1.75).
+- **Broken window** (`v0.9.41`): value `broken` on the piece; `game.swap` to `<archetype>_Broken` (match only; only known archetype or kit piece with collision file). Glass noise `NOISE_GLASS` 0.5 s.
+- Not yet: no dedicated base-wall piece (any plain exterior wall counts); camera does not follow the clip's height (body capsule stays low). Next: climb onto container (hang + pull up clips), drop down.
+- Cost to reverse: low.

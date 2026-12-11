@@ -25,7 +25,7 @@ ClipChoice Locomotion::choose(const Archetype& a, const ClipTable& clips, const 
     auto info = [&](const std::string& clip) { return clips.at(clip); };
     auto done = [&](const std::string& clip, float rate, bool loop) {
         last = clip;
-        return ClipChoice{clip, rate, loop};
+        return ClipChoice{clip, rate, loop, clips.at(clip).from};
     };
 
     if (const std::string pose = m.pose.empty() ? "" : plain(m.pose); !pose.empty()) return done(pose, m.pose_rate, false);

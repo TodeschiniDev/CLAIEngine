@@ -133,6 +133,7 @@ struct HeldItem {
 struct ClipFile {
     std::string file;
     bool loop = true;
+    double from = 0;  // seconds into the clip where it starts (skips a run-up made for another game)
 };
 
 // Archetype: a kind of thing in the game (tree, crate, enemy). Its rules and collision stay the same;

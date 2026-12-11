@@ -13,7 +13,7 @@ public:
     explicit Animator(const CharacterAsset& c);
     ~Animator();
     // Switches to 'clip' (no effect if it is already playing). Non-looping clips stop on their last pose.
-    void play(const std::string& clip, bool loop, float fade_seconds = 0.2f);
+    void play(const std::string& clip, bool loop, float fade_seconds = 0.2f, float from = 0);  // from: seconds in
     // Upper body (from the 'from' bone up, by name or humanoid role, e.g. "Spine") plays 'clip' over whatever the
     // legs play: holding a rifle while walking or running. Empty clip = off. Fades in and out.
     void upper_body(const std::string& clip, const std::string& from, bool loop, float fade_seconds = 0.25f);

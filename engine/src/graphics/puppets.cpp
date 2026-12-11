@@ -152,7 +152,7 @@ void Puppets::update(Video& video, const World& w, const Smoothing* smooth, std:
             for (const auto& [state, file] : a->second.animations) {
                 auto measured = k.asset->clip_speed.find(state);
                 const float speed = measured == k.asset->clip_speed.end() ? 0 : measured->second;
-                b.clips[state] = ClipInfo{b.anim->length(state), speed * fit * float(a->second.scale), file.loop};
+                b.clips[state] = ClipInfo{b.anim->length(state), speed * fit * float(a->second.scale), file.loop, float(file.from)};
             }
         const Vector3 v = w.physics.velocity(o.body);
         const float speed = float(std::sqrt(v.x * v.x + v.z * v.z));
@@ -178,7 +178,7 @@ void Puppets::update(Video& video, const World& w, const Smoothing* smooth, std:
         auto pose_rate = o.values.find("pose_rate");
         const float rate = pose_rate != o.values.end() && !pose_rate->second.text ? float(pose_rate->second.number) : 1.0f;
         const ClipChoice choice = b.locomotion.choose(a->second, b.clips, Motion{speed, float(v.y), b.air, b.air > 0 ? float(w.physics.ground_gap(o.body, o.half_height, 2)) : 0.0f, dt, armed, text("stance"), text("pose"), rate});
-        b.anim->play(choice.clip, choice.loop);
+        b.anim->play(choice.clip, choice.loop, 0.2f, choice.from);
         if (armed && choice.clip.rfind("armed_", 0) != 0 && b.clips.count("armed"))
             b.anim->upper_body("armed", a->second.armed_from, b.clips["armed"].loop);
         else b.anim->upper_body("", "", false);
