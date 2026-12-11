@@ -35,4 +35,4 @@ struct World;
 void sync_patrol_soldiers(World& w);
 // How much of 'target' the eye of 'self' sees (0 to 1: head and chest, half each): inside 'range' meters and
 // 'angle' degrees each side of the direction (dir_x, dir_z), nothing in between (walls, ground, pieces).
-double sight(const World& w, size_t self, size_t target, double range, double angle, double dir_x, double dir_z);
+double sight(const World& w, size_t self, size_t target, double range, double angle, double dir_x, double dir_z, double stature = 1);

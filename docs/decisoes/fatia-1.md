@@ -14,7 +14,7 @@ Jogo de infiltração em terceira pessoa (gênero de furtividade; nomes, persona
 - **Nova ordem** (substitui as etapas 3 a 8 abaixo; prédios, interiores e luz continuam, mais tarde e só no que a missão pedir):
   - **A. Soldado e percepção** (A1 `v0.9.32` e A2 `v0.9.33` feitos, `soldados.md`): rotas de patrulha desenhadas no editor; visão em cone (luz e cobertura contam), audição (passos, tiros, barulhos); estados patrulha → desconfiado → alerta → procura → volta à rota; o alarme chama os vizinhos. Soldado de protótipo: o boneco animado atual com outra cor.
   - **Trecho de teste** (10/12/2026, montado pelo editor; `placed.lua` e `patrols/` do dono): quartel murado (x -20..20, z 16..46) com portão ao sul, fresta ao norte e porta a oeste; prédio-alvo no meio (porta, janelas, telhado, cartão sobre a caixa); barreiras, caçambas e caixas de cobertura; 6 soldados (portão, fora do portão, volta por fora, volta no prédio, pátio, dentro). Cada passo novo se testa nele.
-  - **B. Jogador furtivo:** agachar, andar sem barulho, encostar na cobertura, distrair (jogar objeto), derrubar por trás.
+  - **B. Jogador furtivo** (andar devagar, agachar e derrubar por trás feitos, `v0.9.34`, `furtividade.md`; distrair e encostar depois): agachar, andar sem barulho, encostar na cobertura, distrair (jogar objeto), derrubar por trás.
   - **C. A missão:** o prédio com a informação (montado à mão com o kit `city`), pegar, sair pelo ponto de fuga; pontos salvos; vitória e derrota.
   - **D. Combate:** mirar, atirar, dano, morte, recarregar; soldados atiram e procuram cobertura.
   - **E. Depois:** noite e luz (o escuro atrapalha a visão), mais prédios, interiores.

@@ -14,9 +14,13 @@ const float GRAVITY = 9.81f;
 
 ClipChoice Locomotion::choose(const Archetype& a, const ClipTable& clips, const Motion& m) {
     // The armed version of a state when it has one and holds its weapon; otherwise the plain one ("" = none).
-    auto pick = [&](const std::string& state) -> std::string {
+    auto plain = [&](const std::string& state) -> std::string {
         if (m.armed && clips.count("armed_" + state)) return "armed_" + state;
         return clips.count(state) ? state : "";
+    };
+    auto pick = [&](const std::string& state) -> std::string {  // in the stance when it has that clip
+        const std::string s = m.stance.empty() ? "" : plain(m.stance + "_" + state);
+        return s.empty() ? plain(state) : s;
     };
     auto info = [&](const std::string& clip) { return clips.at(clip); };
     auto done = [&](const std::string& clip, float rate, bool loop) {
@@ -24,6 +28,7 @@ ClipChoice Locomotion::choose(const Archetype& a, const ClipTable& clips, const 
         return ClipChoice{clip, rate, loop};
     };
 
+    if (const std::string pose = m.pose.empty() ? "" : plain(m.pose); !pose.empty()) return done(pose, 1, false);
     const bool in_air = m.gap > AIR_GAP && (m.air > FALL_TIME || (m.air > JUMP_TIME && m.up > 1));
     if (in_air) {
         const std::string rise = pick("jump_up"), fall = pick("jump_loop"), whole = pick("jump");

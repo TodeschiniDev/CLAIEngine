@@ -65,6 +65,8 @@ Controls Video::controls() {
             menu_stick = now;
         }
         if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && e.gbutton.button == SDL_GAMEPAD_BUTTON_WEST) c.player[1].action = true;
+        if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && e.gbutton.button == SDL_GAMEPAD_BUTTON_EAST) c.player[1].crouch = true;
+        if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && e.gbutton.button == SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER) c.player[1].attack = true;
         if (tab && e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat) c.edit_toggle = drop = true;  // even while typing
         if (e.type != SDL_EVENT_KEY_DOWN || e.key.repeat || (ui_keys && !flying)) continue;
         const bool ctrl = (e.key.mod & SDL_KMOD_CTRL) != 0;
@@ -85,6 +87,7 @@ Controls Video::controls() {
             case SDLK_UP: case SDLK_W: c.menu_up = true; break;
             case SDLK_DOWN: case SDLK_S: c.menu_down = true; break;
             case SDLK_F: c.player[0].action = true; break;
+            case SDLK_C: c.player[0].crouch = true; break;
             case SDLK_RSHIFT: c.player[1].action = true; break;
             case SDLK_P: c.toggle_pause = true; break;
             case SDLK_R: c.restart = true; break;
@@ -107,6 +110,7 @@ Controls Video::controls() {
     const bool* t = SDL_GetKeyboardState(nullptr);
     PlayerInput& j1 = c.player[0];
     j1.forward = t[SDL_SCANCODE_W], j1.backward = t[SDL_SCANCODE_S], j1.left = t[SDL_SCANCODE_A], j1.right = t[SDL_SCANCODE_D];
+    j1.slow = t[SDL_SCANCODE_LSHIFT], j1.attack = c.mouse_left_down;
     PlayerInput& j2 = c.player[1];
     c.gamepad_connected = gamepad != nullptr;
     if (gamepad) {

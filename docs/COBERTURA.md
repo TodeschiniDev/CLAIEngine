@@ -4,7 +4,7 @@ Estados: DECIDIDO, ADIADO (motivo), DESCARTADO, ABERTO. O planejamento só termi
 
 | Área | Estado | Resumo |
 |---|---|---|
-| Fase 1, 23 áreas | DECIDIDO | Linguagens (C++, Lua, mini-linguagens); Plataformas; Determinismo; Modelo de cena; Fronteira C++/Lua; Vídeo, janela, som, controle; Física; Saves, fases e migração; Versão da engine por jogo; Máquina de referência; Conversa do Claude com o jogo rodando (perguntas, comandos); Registros do jogo (log) e replay de partidas; Fotos de teste iguais em qualquer placa (vídeo simulado no processador); Formatos de arte (glTF) e recarregar sem fechar; Build no Windows (CMake, compilador); Build no Linux e testes automáticos no GitHub; Métricas automáticas e limites; Interface (menus, HUD), fontes, tradução; Animação de personagens; Caminhos dos inimigos (navegação); Som 3D; Visualizador de fases para o dono; Controle de licenças das bibliotecas. Protótipos 1 a 4; detalhes em `DECISOES.md` |
+| Fase 1, 23 áreas | DECIDIDO | Linguagens; plataformas; determinismo; cena; C++/Lua; vídeo, janela, som, controle; física; saves e migração; versão da engine por jogo; máquina de referência; conversa com o jogo; log e replay; fotos de teste iguais em toda placa; glTF e recarga; build Windows e Linux, testes no GitHub; métricas; interface, fontes, tradução; animação; navegação; som 3D; visualizador; licenças. Protótipos 1 a 4; detalhes em `DECISOES.md` |
 | Multijogador | ADIADO | dono (09/12/2026): cooperativo online possível depois; determinismo mantido |
 | Teste real no Steam Deck | ADIADO | dono pode pegar um emprestado no futuro; até lá, o Linux do GitHub é o mais próximo |
 | Empacotar a arte para o jogo final | ADIADO | decidir quando houver jogo para distribuir |
@@ -31,7 +31,7 @@ Direção do dono: lutar, atirar, dirigir, explorar num mundo aberto de porte m�
 | Motion matching | ADIADO | precisa de horas de captura com licença comercial (`decisoes/animacao.md`) |
 | Veículos | ABERTO | Jolt já tem carro determinístico |
 | Combate e tiro | ABERTO | passo D da fatia de infiltração (`fatia-1.md`): abordagem livre, tem que ser bom |
-| Inimigos: percepção, comportamento, caminhos em mundo grande | ABERTO | A1 e A2 feitos (`soldados.md`: rotas, visão, audição, estados, alarme, caminhos num quadrado da cidade); mundo todo em ladrilhos adiado (só quando a cidade crescer) |
+| Inimigos: percepção, comportamento, caminhos em mundo grande | ABERTO | A1, A2 feitos (`soldados.md`); mundo todo em ladrilhos adiado (cidade maior) |
 | Salvar o jogo num mundo aberto | ABERTO | base decidida (versão e migração); falta o que se salva |
 | Interface: HUD, mapa, menus | ABERTO | Clay quando os menus crescerem |
 | Som 3D e música | ABERTO | miniaudio já tem som 3D |

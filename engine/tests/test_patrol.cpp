@@ -20,6 +20,7 @@ behavior("soldier", function(self)
   game.set(self, "ahead", game.sight(self, p, 30, 60, 0, 1))
   game.set(self, "behind", game.sight(self, p, 30, 60, 0, -1))
   game.set(self, "short", game.sight(self, p, 5, 60, 0, 1))
+  game.set(self, "crouched", game.sight(self, p, 30, 60, 0, 1, 0.5))
   game.set(self, "points", #game.patrol(self))
 end)
 )";
@@ -66,6 +67,7 @@ void tests_patrol() {
         check(value(*k, "ahead") == 0, "atras da parede " + std::to_string(value(*k, "ahead")));
         auto low = patrol_match("box { name = \"low\", x = 0, y = 0.55, z = 8.9, size = 0.55, fixed = true }\n");
         check(value(*low, "ahead") == 0.5, "mureta: so a cabeca " + std::to_string(value(*low, "ahead")));
+        check(value(*low, "crouched") == 0 && value(*j, "crouched") == 1, "agachado: a mureta esconde tudo; sem ela, ve");
     });
     test("patrulha: rota apagada leva o soldado; rota nova traz outro, sem recomecar", [] {
         auto j = patrol_match();

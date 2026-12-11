@@ -1,5 +1,5 @@
 // Which clip an animated character plays, from what its body does: still, walk, run, sprint, in the air,
-// landing, with or without its weapon ("armed_" clips). Pure logic, no files: tested without assets.
+// landing, with or without its weapon ("armed_" clips), in a stance ("crouch_" clips) or a pose the game sets. Pure logic, no files: tested without assets.
 #pragma once
 #include "presentation.h"
 #include <map>
@@ -19,6 +19,8 @@ struct Motion {
     float gap = 0;    // meters from the feet to the ground below (a step or a curb leaves it small)
     float dt = 0;
     bool armed = false;
+    std::string stance;  // value "stance" (text): "<stance>_<state>" clips first (crouch_walk...)
+    std::string pose;    // value "pose" (text): plays that clip once and holds its end (knocked down...)
 };
 
 struct ClipChoice {

@@ -63,7 +63,7 @@ void sync_patrol_soldiers(World& w) {
     }
 }
 
-double sight(const World& w, size_t self, size_t target, double range, double angle, double dir_x, double dir_z) {
+double sight(const World& w, size_t self, size_t target, double range, double angle, double dir_x, double dir_z, double stature) {
     const Object& a = w.state.objects[self];
     const Object& b = w.state.objects[target];
     const Vector3 pa = w.physics.position(a.body), pb = w.physics.position(b.body);
@@ -75,7 +75,8 @@ double sight(const World& w, size_t self, size_t target, double range, double an
     const double out = flat > 0 ? (a.radius + 0.05) / flat : 0;
     const Vector3 eye{pa.x + dx * out, pa.y + a.half_height * 0.8, pa.z + dz * out};
     double seen = 0;
-    const double heights[2] = {b.half_height * 0.75, 0};  // head, chest
+    // Head and chest, measured from its feet; 'stature' < 1 = lower (crouching), as if that much shorter.
+    const double heights[2] = {-b.half_height + stature * b.half_height * 1.75, -b.half_height + stature * b.half_height};
     for (double h : heights) {
         const Vector3 to{pb.x, pb.y + h, pb.z};
         const double ex = to.x - eye.x, ey = to.y - eye.y, ez = to.z - eye.z;

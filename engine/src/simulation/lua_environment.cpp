@@ -78,18 +78,24 @@ std::string text_in(lua_State* L, const char* name, const std::string& fallback)
 }
 
 // animations = { idle = "idle.fbx", walk = ..., run = ..., jump = ..., armed = { file = "raise.fbx", loop = false } }
-void read_animations(lua_State* L, Archetype& a) {
-    if (lua_getfield(L, 1, "animations") == LUA_TTABLE) {
+// poses = { down = "die.fbx" }: any name, played once and held while the value "pose" says it (field "poses").
+void read_animations(lua_State* L, Archetype& a, const char* field) {
+    const bool poses = std::string(field) == "poses";
+    if (lua_getfield(L, 1, field) == LUA_TTABLE) {
         lua_pushnil(L);
         while (lua_next(L, -2)) {
             const std::string state = lua_type(L, -2) == LUA_TSTRING ? lua_tostring(L, -2) : "";
-            const std::string base = state.rfind("armed_", 0) == 0 ? state.substr(6) : state;
+            std::string base = state.rfind("armed_", 0) == 0 ? state.substr(6) : state;
             static const char* known[] = {"idle", "walk", "run", "sprint", "jump", "jump_up", "jump_loop", "jump_land"};
-            if (state != "armed" && std::find(std::begin(known), std::end(known), base) == std::end(known))
+            auto is_known = [&](const std::string& b) { return std::find(std::begin(known), std::end(known), b) != std::end(known); };
+            const size_t cut = base.find('_');  // a stance in front: crouch_walk (value stance = "crouch")
+            if (!is_known(base) && cut != std::string::npos && is_known(base.substr(cut + 1))) base = base.substr(cut + 1);
+            if (state != "armed" && !poses && !is_known(base))
                 luaL_error(L, "archetype{}: animations aceita idle, walk, run, sprint, jump, jump_up, jump_loop, jump_land "
-                              "(e as mesmas com armed_ na frente) e armed (veio '%s')", state.c_str());
+                              "(e as mesmas com armed_ ou uma postura como crouch_ na frente) e armed; outras vao em poses "
+                              "(veio '%s')", state.c_str());
             ClipFile clip;
-            clip.loop = base != "jump" && base != "jump_up" && base != "jump_land";
+            clip.loop = !poses && base != "jump" && base != "jump_up" && base != "jump_land";
             if (lua_istable(L, -1)) {
                 clip.file = text_in(L, "file", "");
                 lua_getfield(L, -1, "loop");
@@ -156,7 +162,8 @@ int l_archetype(lua_State* L) {
     a.walk_speed = field_num(L, "walk_speed", a.walk_speed);
     a.run_speed = field_num(L, "run_speed", a.run_speed);
     a.armed_from = field_text(L, "armed_from", a.armed_from);
-    read_animations(L, a);
+    read_animations(L, a, "animations");
+    read_animations(L, a, "poses");
     read_hold(L, a);
     if (a.name.empty()) luaL_error(L, "archetype{} precisa de name. Exemplo: archetype { name = \"tree\", visual = \"tree.glb\" }");
     world(L).archetypes[a.name] = a;

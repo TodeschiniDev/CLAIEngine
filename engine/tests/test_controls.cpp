@@ -24,6 +24,18 @@ void tests_controls() {
         c.forward = true, c.stick[1] = 0.25f;
         check(player_command(c, v, walking) == "move 0.000 -0.250", player_command(c, v, walking));
     });
+    test("Shift anda devagar; agachar e atacar viram comandos", [] {
+        View v;
+        v.yaw = 0;
+        bool walking = false;
+        PlayerInput c;
+        c.forward = c.slow = true;
+        check(player_command(c, v, walking) == "move 0.000 -0.350", player_command(c, v, walking));
+        c.crouch = true;
+        check(player_command(c, v, walking) == "crouch", "agachar");
+        c.crouch = false, c.attack = true;
+        check(player_command(c, v, walking) == "attack", "atacar");
+    });
     test("botao de acao vira comando", [] {
         View v;
         bool walking = false;

@@ -157,6 +157,8 @@ std::unique_ptr<Game> new_match(const std::string& folder, std::string& error) {
 std::string player_command(const PlayerInput& c, const View& v, bool& walking) {
     if (c.jump) return "jump";
     if (c.action) return "action";
+    if (c.crouch) return "crouch";
+    if (c.attack) return "attack";
     float forward = float(c.forward) - float(c.backward), side = float(c.right) - float(c.left);
     const bool analog = c.stick[0] != 0 || c.stick[1] != 0;
     if (analog) side = c.stick[0], forward = c.stick[1];
@@ -170,7 +172,8 @@ std::string player_command(const PlayerInput& c, const View& v, bool& walking) {
     float fx = -std::sin(v.yaw), fz = -std::cos(v.yaw), dx = std::cos(v.yaw), dz = -std::sin(v.yaw);
     float x = fx * forward + dx * side, z = fz * forward + dz * side;
     float n = std::sqrt(x * x + z * z);
-    if (analog) n = std::fmax(n, 1.0f);  // keeps how far the stick goes (speed); keys: always full
+    if (analog) n = std::fmax(n, 1.0f);  // keeps how far the stick goes (speed); keys: full, or slow with Shift
+    else if (c.slow) n /= 0.35f;
     char buf[64];
     std::snprintf(buf, sizeof buf, "move %.3f %.3f", x / n + 0.0f, z / n + 0.0f);  // + 0 tira o "-0"
     return buf;

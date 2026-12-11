@@ -20,4 +20,4 @@ std::unique_ptr<Game> new_match(const std::string& folder, std::string& error);
 
 // Comando do jogador 1 a partir das teclas, relativo a camera (W = para longe da camera).
 // Vazio = nenhum. 'andando' lembra se o heroi estava andando (para mandar "move 0 0" ao soltar).
-std::string player_command(const PlayerInput& c, const View& v, bool& walking);
+std::string player_command(const PlayerInput& c, const View& v, bool& walking);  // "move x z", jump, action, crouch, attack

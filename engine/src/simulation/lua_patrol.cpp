@@ -65,14 +65,15 @@ int l_patrol(lua_State* L) {
     return 0;
 }
 
-// game.sight(self, target, range, angle, dir_x, dir_z) -> 0 to 1: how much of 'target' self sees (head and chest),
+// game.sight(self, target, range, angle, dir_x, dir_z[, stature]) -> 0 to 1 (stature: the target's height counted, 1 = whole; crouching ~0.5): how much of 'target' self sees (head and chest),
 // inside 'range' meters and 'angle' degrees each side of (dir_x, dir_z), with nothing in between.
 int l_sight(lua_State* L) {
     World& m = world(L);
     const Object& a = object_arg(L, 1);
     const Object& b = object_arg(L, 2);
     const size_t ia = size_t(&a - m.state.objects.data()), ib = size_t(&b - m.state.objects.data());
-    lua_pushnumber(L, sight(m, ia, ib, luaL_checknumber(L, 3), luaL_checknumber(L, 4), luaL_checknumber(L, 5), luaL_checknumber(L, 6)));
+    lua_pushnumber(L, sight(m, ia, ib, luaL_checknumber(L, 3), luaL_checknumber(L, 4), luaL_checknumber(L, 5), luaL_checknumber(L, 6),
+                             luaL_optnumber(L, 7, 1)));
     return 1;
 }
 
