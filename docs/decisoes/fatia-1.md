@@ -29,13 +29,8 @@ Jogo de infiltração em terceira pessoa (gênero de furtividade; nomes, persona
 - Sombras do sol: mapa de 2048 pixels, 40 m em volta do alvo da câmera, borda suave; personagens também fazem sombra.
 - Ainda não: ajustar caixas à mão no editor (quando alguma peça sair errada).
 
-## Etapa 2: andamento
-- 09/12/2026: repositório próprio `Fatia1` (privado, ao lado do Faroleiros), engine `v0.9.5` por submódulo; começa com o mundo do p5 e o que o dono montou (`placed.lua`, colisões). O dono passa a montar lá; o p5 volta a ser só protótipo. Conferência Windows × Linux com impressão digital (chave só de leitura da engine, como no Faroleiros).
-- Grade no editor (`v0.9.6`): 2 m, giro de 90°, andar de 3 m, Ctrl+D continua a parede; altura arredondada para baixo (no morro a peça entra no chão, nunca flutua).
-- Terreno calmo e pincel (`v0.9.7`, `editor.md`): a Fatia1 tem o meio plano (150 m) na altura de antes, morros suaves depois.
-- Estradas (`v0.9.8`, `estradas.md`): pista por curva Bézier; calçada e meio-fio depois.
-- Interface do editor (`v0.9.9`–`v0.9.11`, `editor-interface.md`).
-- Peças por área: adiado (só pesa com equipe); terreno e estradas já são por área/arquivo. Volta com o gerador de prédios (um arquivo por prédio).
+## Etapa 2: como ficou
+Repositório `Fatia1` (engine por submódulo, conferência Windows × Linux), grade de 2 m e giro de 90° no editor (`v0.9.6`), terreno calmo e pincel (`v0.9.7`, `editor.md`), estradas (`v0.9.8`, `estradas.md`), interface do editor (`v0.9.9`–`v0.9.11`). Peças por área: adiado (só pesa com equipe).
 
 ## Fora da fatia (e por quê)
 - Carros dirigíveis: a rodovia é cenário; os carros do kit são de cenário.
