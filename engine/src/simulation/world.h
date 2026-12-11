@@ -22,6 +22,7 @@ struct Value {
 struct Tunable {
     std::string group, name, text;
     std::string behavior;                // whose number it is (the editor shows it on a click on that character)
+    std::string pose;                    // a pose's number: shown only with the time bar on a frame of that pose
     double value = 0, min = 0, max = 1;  // value: the game's default
 };
 

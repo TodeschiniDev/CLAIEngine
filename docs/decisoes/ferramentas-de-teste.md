@@ -17,4 +17,5 @@ Owner asked before fail-on-alarm: freeze enemies, visible sight cone, hearing ra
 - Tab out of the editor = `leave`: play continues from the shown frame; later past + recording dropped.
 - Animation sync: puppets run on real time, so a restored state showed the wrong frame. Value `pose_time` (clip seconds since pose start, written by the game) makes the puppet `hold` that frame (fade-in weight t/0.25). Games without it unchanged.
 - Fatia1: crossing middle/release/glass/wall height are tunables (groups "Travessia: ..."). Measured: CLIMB_HEIGHT 3.45 -> 3.2 + redo raised hands exactly 0.25.
+- Pose numbers (`v0.9.47`, owner changed the wrong animation by mistake): `tunable{pose=}`; panel shows them only under "Animação deste quadro" while the time bar is back on a frame where an object has that value `pose`; hidden everywhere else (also in the click-on-character window).
 - Not done (in the proposal): hand/foot contact marks on screen; automatic hand/foot pull to contact (IK). Later if the owner wants.

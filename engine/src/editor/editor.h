@@ -16,7 +16,7 @@ public:
     Edits edits;
     std::string selected;         // name of the selected placed object ("" = none)
     // A click on a character (or on a patrol point: its soldier) opens a window with its game numbers.
-    struct TimeBar { uint64_t first = 0, last = 0, now = 0; };  // the time bar (app's rewind): steps kept, shown
+    struct TimeBar { uint64_t first = 0, last = 0, now = 0; bool back = false; };  // the time bar (app's rewind): steps kept, shown
     TimeBar time;
     std::string inspected;
     int inspected_point = -1;     // the patrol point clicked (-1 = the character itself)

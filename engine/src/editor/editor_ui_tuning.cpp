@@ -10,11 +10,23 @@
 
 namespace {
 
+// The poses playing now (objects' value "pose"): their numbers are the ones shown (tunable pose=).
+std::vector<std::string> poses_now(const World& w) {
+    std::vector<std::string> out;
+    for (const Object& o : w.state.objects)
+        if (auto v = o.values.find("pose"); v != o.values.end() && v->second.text && !v->second.str.empty()) out.push_back(v->second.str);
+    return out;
+}
+
 // The sliders of the tunables of one behavior ("" = all), by group. Each change: "tune NAME value".
-void sliders(const World& w, const std::string& behavior, std::vector<std::string>& commands) {
+// A pose's numbers only in a frame of that pose shown by the time bar ('poses'), never mixed with the rest.
+void sliders(const World& w, const std::string& behavior, std::vector<std::string>& commands,
+             const std::vector<std::string>* poses = nullptr) {
     std::string group;
     for (const Tunable& t : w.tunables) {
         if (!behavior.empty() && t.behavior != behavior) continue;
+        const bool in_pose = poses && std::find(poses->begin(), poses->end(), t.pose) != poses->end();
+        if (poses ? !in_pose : !t.pose.empty()) continue;
         if (t.group != group) ImGui::SeparatorText((group = t.group).c_str());
         auto it = w.tuning.find(t.name);
         float v = it == w.tuning.end() || it->second.text ? float(t.value) : float(it->second.number);
@@ -77,6 +89,16 @@ void tuning_panel(const Editor& e, const World& w, std::vector<std::string>& com
          "Atalho: Ctrl+clique num soldado ou no jogador mostra só os números dele (e o que está fazendo).");
     if (ImGui::Button("Tudo como o jogo")) commands.push_back("tune_reset_all");
     ImGui::SetItemTooltip("Volta todos os números ao que o jogo traz.");
+    const bool any_pose = std::any_of(w.tunables.begin(), w.tunables.end(), [](const Tunable& t) { return !t.pose.empty(); });
+    if (any_pose) {  // the animation of the frame shown, alone at the top: no changing another one by mistake
+        const std::vector<std::string> poses = e.time.back ? poses_now(w) : std::vector<std::string>{};
+        const bool here = std::any_of(w.tunables.begin(), w.tunables.end(), [&](const Tunable& t) {
+            return !t.pose.empty() && std::find(poses.begin(), poses.end(), t.pose) != poses.end(); });
+        ImGui::SeparatorText("Animação deste quadro");
+        if (here) sliders(w, "", commands, &poses);
+        else note("Os números de uma animação aparecem aqui com a barra acima parada num quadro dela.");
+        ImGui::SeparatorText("Resto do jogo");
+    }
     sliders(w, "", commands);
 }
 

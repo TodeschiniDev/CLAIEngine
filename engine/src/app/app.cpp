@@ -255,7 +255,7 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
             if (last_watch = now; !watcher.changed().empty()) restart("arquivo da fase mudou", false);
         }
         Overlay overlay = menus.is_open() ? menus.draw(j->world.strings, v.font(), jl, ja) : build_overlay(j->world, jl, ja);
-        editor.time = {history.first(), history.last(), j->world.state.step};
+        editor.time = {history.first(), history.last(), j->world.state.step, history.back};
         if (following) {
             float hips[3];
             const bool drawn = drawer.puppets.joint_at(j->world.camera.follow, "Hips", hips);
