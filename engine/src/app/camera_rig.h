@@ -1,6 +1,10 @@
 #pragma once
 #include "drawer.h"
 #include "video.h"
+#include "commands.h"
+#include "drawer.h"
+#include <optional>
+#include <string>
 #include "world.h"
 
 // Third person camera (camera{} of the level): behind the shoulder of the followed object, turned by the
@@ -14,3 +18,22 @@ public:
 private:
     float zoom = -1;  // wanted distance (set from camera{} on the first frame)
 };
+
+
+// Claude's eyes (conversation): a camera held on a character from a chosen side, and a strip of photos of a
+// movement from several sides at once. The owner's camera is untouched until "look off".
+struct Look {
+    std::string target;
+    float yaw = 0;          // where the eye stands around the target (world, radians; fixed when chosen)
+    float distance = 3.5f, height = 1.0f, tilt = 0.12f;
+};
+
+// "look <name> [front|back|side|side2|top|<degrees>] [distance] [height]" (side: from its left; degrees from
+// its front) or "look off". Sets 'look'; the answer says what changed.
+std::string look_command(std::optional<Look>& look, const World& w, const std::string& args);
+// The view for 'look' now. False when the target is gone.
+bool aim(const Look& look, const World& w, View& view);
+// "frames <name> <every steps> <count> <file> [sides...]": steps the match, one photo per side every 'every'
+// steps, all in one picture (a row per moment, a column per side) at <dir>/<file>.png. Default sides: side, front.
+// A side may say its distance and height: "side:6:1.8".
+std::string frames(Game& j, Drawer& drawer, Video& v, const std::string& args, const std::string& dir);  // look.cpp

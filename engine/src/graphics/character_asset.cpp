@@ -162,6 +162,7 @@ void load_clip(CharacterAsset& c, const std::string& clip, const std::string& pa
         const ufbx_node* n = ufbx_find_node(s.get(), names[j]);
         auto& track = raw.tracks[j];
         const bool root = j == 0;
+        float first_x = 0, first_z = 0;  // where the root began (for how far it walked)
         for (int f = 0; f < frames; f++) {
             const double t = std::min(duration, f / fps);
             ozz::math::Transform x;
@@ -172,10 +173,14 @@ void load_clip(CharacterAsset& c, const std::string& clip, const std::string& pa
                 x = ozz::animation::GetJointRestPoseLocalSpace(*c.skeleton, int(j));
             }
             if (root && f == frames - 1) {  // how far it walked, before taking it out
-                const float dx = x.translation.x - track.translations[0].value.x, dz = x.translation.z - track.translations[0].value.z;
+                const float dx = x.translation.x - first_x, dz = x.translation.z - first_z;
                 c.clip_speed[clip] = std::sqrt(dx * dx + dz * dz) / float(duration);
             }
-            if (root && f > 0) x.translation.x = track.translations[0].value.x, x.translation.z = track.translations[0].value.z;  // in place
+            if (root) {  // in place, over the body (the rest pose's spot; see retarget.cpp)
+                const ozz::math::Transform rest = ozz::animation::GetJointRestPoseLocalSpace(*c.skeleton, int(j));
+                if (f == 0) first_x = x.translation.x, first_z = x.translation.z;
+                x.translation.x = rest.translation.x, x.translation.z = rest.translation.z;
+            }
             track.translations.push_back({float(t), x.translation});
             track.rotations.push_back({float(t), x.rotation});
             track.scales.push_back({float(t), x.scale});

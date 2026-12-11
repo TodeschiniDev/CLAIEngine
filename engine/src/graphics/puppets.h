@@ -23,6 +23,8 @@ public:
     std::string notes;
     // What the object's puppet plays now ("" = no puppet). For the tests.
     std::string playing(const std::string& object) const;
+    // Where its hips, hands, feet and head are in the world as last drawn ("" = no puppet). For Claude ("limbs").
+    std::string limbs(const std::string& object) const;
 
 private:
     struct Impl;

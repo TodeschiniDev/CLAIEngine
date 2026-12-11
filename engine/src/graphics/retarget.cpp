@@ -105,7 +105,9 @@ bool retarget(const ufbx_scene* source, const ufbx_anim* anim, double begin, dou
                 Float3 at = (s.p - source_rest[size_t(j)].p) * height + target_rest[size_t(j)].p;
                 if (f == 0) start = at;
                 if (f == frames - 1) travel = std::sqrt((at.x - start.x) * (at.x - start.x) + (at.z - start.z) * (at.z - start.z));
-                at.x = start.x, at.z = start.z;  // in place: the physics moves the body
+                // In place over the body (the rest pose's spot), not where the clip began: a clip that starts
+                // with the hips 1.4 m back (a run-up) would be drawn 1.4 m off the body. The physics moves the body.
+                at.x = target_rest[size_t(j)].p.x, at.z = target_rest[size_t(j)].p.z;
                 local.translation = TransformVector(Conjugate(up.r), at - up.p);
             }
             now[size_t(j)] = up * local;

@@ -133,6 +133,7 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
     };
 
     CameraRig rig;
+    std::optional<Look> look;  // Claude's held camera (look.h), over the rig until "look off"
     Smoothing smooth;
     double last_scene_ms = 0;  // time to put the scene together (terrain uploads included), for the measurements
     FrameMeter meter;
@@ -215,6 +216,12 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
                 return "foto salva: " + take_photo(name);
             }
             if (line == "screen") return menus.describe(j->world.strings);
+            if (line.rfind("limbs ", 0) == 0) {  // limbs <name>: where its hands and feet are drawn (world)
+                const std::string r = drawer.puppets.limbs(line.substr(6));
+                return r.empty() ? std::string("erro: nao e um personagem animado") : r;
+            }
+            if (line.rfind("look ", 0) == 0) return look_command(look, j->world, line.substr(5));
+            if (line.rfind("frames ", 0) == 0) return frames(*j, drawer, v, line.substr(7), photos_dir);
             if (line == "edit focus") return editor.frame_selected = true, std::string("camera vai ao objeto escolhido (F)");
             if (line.rfind("edit look ", 0) == 0)  // edit look <graus>: tilts the editor's camera (90 = from above)
                 return view.tilt = std::clamp(float(std::atof(line.c_str() + 10)) * 0.0174533f, -1.45f, 1.45f), std::string("camera inclinada");
@@ -235,6 +242,7 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
         }
         Overlay overlay = menus.is_open() ? menus.draw(j->world.strings, v.font(), jl, ja) : build_overlay(j->world, jl, ja);
         if (following) rig.update(view, j->world, c, float(dt), &smooth);
+        if (look && !aim(*look, j->world, view)) look.reset();
         drawer.terrain.around = editor.on, drawer.terrain.around_x = view.target[0], drawer.terrain.around_z = view.target[2];
         const auto scene_began = Clock::now();
         std::vector<DrawItem> scene = drawer.scene(v, j->world, &smooth);

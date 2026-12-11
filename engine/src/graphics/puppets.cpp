@@ -2,6 +2,7 @@
 // Animator per object, choosing the clip from the body's motion. Time comes from the simulation steps (plus
 // the smoothing fraction), so photos at the same step look the same.
 #include "puppets.h"
+#include <cstdio>
 #include "animator.h"
 #include "character_asset.h"
 #include "drawer.h"
@@ -78,6 +79,7 @@ struct Body {
     int hand = -1, support = -1;
     float yaw = 0, air = 0;
     bool seen = false;
+    Mat4 model;  // where it was drawn last (for limbs())
 };
 
 // Point p (item space) through matrix m.
@@ -122,6 +124,26 @@ Puppets::Puppets(std::string assets_folder) : d(std::make_unique<Impl>()) { d->f
 Puppets::~Puppets() = default;
 
 void Puppets::reset() { d->bodies.clear(), d->last_time = -1; }
+
+std::string Puppets::limbs(const std::string& object) const {
+    auto it = d->bodies.find(object);
+    if (it == d->bodies.end() || !it->second.anim) return "";
+    const Body& b = it->second;
+    char line[96];
+    std::snprintf(line, sizeof line, "giro do modelo %.0f graus;", b.yaw * 57.2958f);
+    std::string r = line;
+    for (const char* name : {"Hips", "LeftHand", "RightHand", "LeftFoot", "RightFoot", "Head"}) {
+        const int j = b.anim->find_joint(name);
+        if (j < 0) continue;
+        const std::array<float, 16> c = b.anim->joint(j);
+        const double at[3] = {c[12], c[13], c[14]};
+        float out[3];
+        apply(b.model, at, out);
+        std::snprintf(line, sizeof line, " %s %.2f %.2f %.2f;", name, out[0], out[1], out[2]);
+        r += line;
+    }
+    return r;
+}
 
 std::string Puppets::playing(const std::string& object) const {
     auto it = d->bodies.find(object);
@@ -210,7 +232,7 @@ void Puppets::update(Video& video, const World& w, const Smoothing* smooth, std:
         const float q[4] = {0, std::sin(b.yaw / 2), 0, std::cos(b.yaw / 2)};
         SkinnedItem it;
         it.mesh = k.mesh, it.texture = k.texture, it.bones = b.anim->skin();
-        it.model = Mat4::object(base, q, fit * float(a->second.scale));
+        it.model = b.model = Mat4::object(base, q, fit * float(a->second.scale));
         characters.push_back(std::move(it));
         scene[i].mesh = -1;  // hide the blockout
         if (armed && k.held_mesh >= 0 && b.hand >= 0) {

@@ -28,6 +28,7 @@ One line per decision + cost to reverse (Low/Med/High). Detail: `docs/decisoes/<
 - Local TCP questions, one line each; world fingerprint. Low.
 - Input queue; match always recorded; text replay points to divergence. High.
 - In-memory logs (`log N`). Low.
+- Claude's eyes: `look`, `frames`, `limbs` by conversation (`olhos-do-claude.md`). Low.
 
 ## Picture — `imagem.md`
 - SDL3 + SDL_GPU, Vulkan only for now; only graphics sees SDL (metrics list). Low.
@@ -37,7 +38,7 @@ One line per decision + cost to reverse (Low/Med/High). Detail: `docs/decisoes/<
 
 ## Viewer — `visualizador.md`
 - Window runs the level on real physics; owner plays via input queue; reloads on edit. Low.
-- Traversal (barrier, window, glass break, plain wall climb): Unreal skeleton; `game.ray`, `game.solid`, `game.swap`; body follows clip's measured path unstretched, square to the face; pose `from` (`travessia.md`). Low.
+- Traversal (barrier, window, glass break, plain wall climb): Unreal skeleton; `game.ray`, `game.solid`, `game.swap`; body follows clip's measured path unstretched, square to the face; pose `from`; in-place hips over the body; depth ray counts only the piece (`travessia.md`). Low.
 - Owner tuning: `tuning.lua` (`tuning{}`, `game.tuning`); `tunable{}` in panel + clicked-character window (`ajustes-no-editor.md`). Low.
 - Test tools: `test_switch{}` (F5-F8, panel boxes, `switch NAME`; match switches go through the input queue = replayable) + `gizmo{}` cone/circle dots from object values (`ferramentas-de-teste.md`, `v0.9.42`). Low.
 - Window menus (`start_menu{}`, pause, `game.finish`); choice = player-0 command. Med.
