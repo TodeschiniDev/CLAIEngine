@@ -112,6 +112,9 @@ struct StartMenu {
 struct FollowCamera {
     std::string follow;   // empty = free camera (as before)
     double distance = 4.5, height = 0.7, shoulder = 0.6;  // meters
+    double top = 100;                    // the eye never higher than this over the target (m): no seeing over walls
+    double tilt_up = 72, tilt_down = 20;  // how far the player may tilt it (degrees)
+    std::map<std::string, std::string> tuned;  // field -> tunable whose value it takes (camera { top = "CAMERA_TOP" })
 };
 
 // Something an animated character carries on a bone (a weapon in the hand). Offset in meters, turn in

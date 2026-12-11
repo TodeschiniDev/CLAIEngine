@@ -18,9 +18,11 @@ public:
     // the value "camera_over" (a piece's name, set by the game) keeps it over that piece while it hides the character.
     bool update(View& view, const World& w, const Controls& c, float dt, const Smoothing* smooth = nullptr,
                 const float* hips = nullptr);
+    // Conversation: "camera giro <deg>" (0 = eye at +z), "camera inclina <deg>" (the player's tilt, up > 0).
+    std::string turn(View& view, const std::string& line);
 
 private:
-    float zoom = -1;  // wanted distance (set from camera{} on the first frame)
+    float zoom = -1;  // the mouse wheel: a part of the game's distance (1 = as the game says)
     float lift = 0;   // meters the target is raised now (follows the drawn hips during a pose)
     float tilt = -9;  // the player's own tilt (mouse, stick); the view may be raised over it (below)
     float over = 0;   // extra tilt now: during a pose and just after, the eye goes over a wall instead of into it

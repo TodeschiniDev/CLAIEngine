@@ -186,14 +186,20 @@ int l_controls(lua_State* L) {
     return 0;
 }
 
-// camera { follow = "player", distance = 4.5, height = 0.7, shoulder = 0.6 }
+// camera { follow = "player", distance = 4.5, height = 0.7, shoulder = 0.6, top = 0.5, tilt_up = 72, tilt_down = 20 }
+// Each number may instead name a tunable{} (distance = "CAMERA_DISTANCE"): the owner changes it in the panel.
 int l_camera(lua_State* L) {
     require_loading(L, "camera");
     FollowCamera& c = world(L).camera;
     c.follow = field_text(L, "follow");
-    c.distance = field_num(L, "distance", c.distance);
-    c.height = field_num(L, "height", c.height);
-    c.shoulder = field_num(L, "shoulder", c.shoulder);
+    const std::pair<const char*, double*> fields[] = {{"distance", &c.distance}, {"height", &c.height}, {"shoulder", &c.shoulder},
+                                                     {"top", &c.top}, {"tilt_up", &c.tilt_up}, {"tilt_down", &c.tilt_down}};
+    for (auto [name, value] : fields) {
+        lua_getfield(L, 1, name);
+        if (lua_type(L, -1) == LUA_TSTRING) c.tuned[name] = lua_tostring(L, -1);
+        else if (!lua_isnil(L, -1)) *value = luaL_checknumber(L, -1);
+        lua_pop(L, 1);
+    }
     if (c.follow.empty()) luaL_error(L, "camera{} precisa de follow. Exemplo: camera { follow = \"player\" }");
     return 0;
 }

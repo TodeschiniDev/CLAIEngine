@@ -43,6 +43,7 @@ One line per decision + cost to reverse (Low/Med/High). Detail: `docs/decisoes/<
 - Test tools: `test_switch{}` (F5-F8, panel boxes, `switch NAME`; match switches go through the input queue = replayable) + `gizmo{}` cone/circle dots from object values (`ferramentas-de-teste.md`, `v0.9.42`). Low.
 - Time bar (editor, panel Ajustes): last 5 s kept (snapshot per step + inputs, app only); scrub frame by frame, "Refazer daqui" replays same inputs with current tunables; leaving the editor plays on from the frame shown (recording cut). Poses follow value `pose_time` (exact frame when going back). Crossing numbers = tunables (`ferramentas-de-teste.md`, `v0.9.46`). Live: a number changed on a pose frame replays that pose at once; "Ver o lance" loops it (slow option) (`v0.9.48`). Low.
 - Follow camera keeps 0.3 m off walls: safe shoulder, 5-ray pull-in, side push, rises when cramped (`camera.md`, `v0.9.48`). Low.
+- Camera like MGS (owner's main reference): eye height capped over the player (`top`), tilting up brings it closer; camera{} numbers may name tunables (panel); peeking later as an action (`camera.md`, `v0.9.49`). Low.
 - Window menus (`start_menu{}`, pause, `game.finish`); choice = player-0 command. Med.
 
 ## Presentation — `apresentacao.md`

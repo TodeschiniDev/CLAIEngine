@@ -229,8 +229,7 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
                 const std::string r = drawer.puppets.limbs(line.substr(6));
                 return r.empty() ? std::string("erro: nao e um personagem animado") : r;
             }
-            if (line.rfind("camera giro ", 0) == 0)  // camera giro <graus>: turns the player's camera (0 = eye at +z)
-                return view.yaw = float(std::atof(line.c_str() + 12)) * 0.0174533f, std::string("camera virada");
+            if (line.rfind("camera ", 0) == 0) return rig.turn(view, line);  // camera giro / inclina <graus>
             if (line == "camera") {  // where the view is and where the followed character's hips fall on screen
                 float hips[3];
                 const bool drawn = drawer.puppets.joint_at(j->world.camera.follow, "Hips", hips);
