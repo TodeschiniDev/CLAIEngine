@@ -9,6 +9,7 @@ Vision: `visao-bases.md`. Lives in the Fatia1 repo (it is the game). Slice-1 ste
 - **Dev bases:** the game ships bases made by the owner (themed, events). Event bases later need a server.
 - **Grades:** C/B/A multiply soldier stats: speed, sight range, notice time, hearing. Defaults C ×1, B ×1.15, A ×1.3 (speed C 2.5 → A ~3.3); knobs in the panel.
 - **Beatable rule:** a base is valid only if a path exists from the lot edge to the keycard (navmesh + crossings). Without it, a wall ring makes an unbeatable base.
+- **Proof of win** (owner, 11/12/2026): a base counts as beatable only after a real win with every match test switch off (`state.switches` all false for the whole recording). Builder must beat own base to publish; the winning recording is saved as proof (replay checks it).
 
 ## Steps (each shippable, owner tests by playing)
 0. **Test tools** (owner): freeze all enemies (toggle); show each soldier's sight cone and hearing radius (toggle, any time, game and editor). Engine: debug drawing of game-declared shapes; game says which values are cone/radius.

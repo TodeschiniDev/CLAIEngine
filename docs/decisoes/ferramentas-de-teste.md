@@ -8,4 +8,5 @@ Owner asked before fail-on-alarm: freeze enemies, visible sight cone, hearing ra
 - `gizmo { switch, shape = cone|circle, behavior, range, angle, facing, color }`: glowing dots on the ground per object of that behavior, sizes from its values (game writes them). `graphics/gizmos.cpp`.
 - Fatia1: FREEZE F5 (soldier stands, notices nothing, status "Congelado"), SHOW_SIGHT F6 (cone from `sight_range`/`sight_angle`, written each step), SHOW_NOISE F7 (player `noise` circle; 0 when silent = nothing drawn).
 - Not yet: hearing of soldiers is the player's noise radius (soldier hears if inside it), so one circle on the player covers it. Line-of-sight occlusion not drawn (cone is range+angle only).
+- A win with any match switch on never counts as proof a base is beatable (`plano-bases.md`).
 - Cost to reverse: low.
