@@ -175,7 +175,9 @@ void Puppets::update(Video& video, const World& w, const Smoothing* smooth, std:
             auto it = o.values.find(name);
             return it != o.values.end() && it->second.text ? it->second.str : std::string();
         };
-        const ClipChoice choice = b.locomotion.choose(a->second, b.clips, Motion{speed, float(v.y), b.air, b.air > 0 ? float(w.physics.ground_gap(o.body, o.half_height, 2)) : 0.0f, dt, armed, text("stance"), text("pose")});
+        auto pose_rate = o.values.find("pose_rate");
+        const float rate = pose_rate != o.values.end() && !pose_rate->second.text ? float(pose_rate->second.number) : 1.0f;
+        const ClipChoice choice = b.locomotion.choose(a->second, b.clips, Motion{speed, float(v.y), b.air, b.air > 0 ? float(w.physics.ground_gap(o.body, o.half_height, 2)) : 0.0f, dt, armed, text("stance"), text("pose"), rate});
         b.anim->play(choice.clip, choice.loop);
         if (armed && choice.clip.rfind("armed_", 0) != 0 && b.clips.count("armed"))
             b.anim->upper_body("armed", a->second.armed_from, b.clips["armed"].loop);

@@ -28,7 +28,7 @@ ClipChoice Locomotion::choose(const Archetype& a, const ClipTable& clips, const 
         return ClipChoice{clip, rate, loop};
     };
 
-    if (const std::string pose = m.pose.empty() ? "" : plain(m.pose); !pose.empty()) return done(pose, 1, false);
+    if (const std::string pose = m.pose.empty() ? "" : plain(m.pose); !pose.empty()) return done(pose, m.pose_rate, false);
     const bool in_air = m.gap > AIR_GAP && (m.air > FALL_TIME || (m.air > JUMP_TIME && m.up > 1));
     if (in_air) {
         const std::string rise = pick("jump_up"), fall = pick("jump_loop"), whole = pick("jump");
