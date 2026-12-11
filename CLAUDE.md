@@ -26,5 +26,5 @@ Engine de jogos 3D feita para o Claude trabalhar com eficiência (economia de to
 
 ## Git
 - Autor: Rodrigo (o mesmo do repositório bússola). Mensagem do commit via arquivo (`git commit -F`).
-- GitHub: TodeschiniDev/CLAIEngine (privado). Cada envio roda os testes em Windows e Linux e compara o determinismo.
+- GitHub: TodeschiniDev/CLAIEngine (público desde 10/12/2026, sem licença; nunca registrar senha, chave ou dado pessoal; e-mail dos registros: o privado do GitHub). Cada envio roda os testes em Windows e Linux e compara o determinismo.
 - Comandos para o dono: Prompt de Comando (cmd), testados antes.
