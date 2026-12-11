@@ -68,12 +68,12 @@ struct PlayerInput {
     bool jump = false;
     bool action = false;  // pegar, soltar, usar (vale um passo, como o pulo)
     bool crouch = false, attack = false;  // pressed this frame: C / B (circle); left click / RB
-    bool slow = false;    // held (Left Shift): the keys walk slowly (the stick already does, pushed a little)
+    bool run = false;     // held (Left Shift): the keys at full speed (else the level's controls{ walk })
     float stick[2] = {0, 0};  // analog stick (side, forward), length 0 to 1; 0 = use the directions above
 };
 
 // Teclado, mouse e controle desde o ultimo quadro.
-// Jogador 1: WASD + Espaco, F age, Shift esquerdo devagar, C agacha, clique ataca. Jogador 2: controle (alavanca esquerda + A,
+// Jogador 1: WASD + Espaco, F age, Shift esquerdo corre, C agacha, clique ataca. Jogador 2: controle (alavanca esquerda + A,
 // X/quadrado age, B/bola agacha, RB ataca) ou setas + Enter, Shift direito age.
 struct Controls {
     PlayerInput player[2];

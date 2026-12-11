@@ -110,7 +110,7 @@ Controls Video::controls() {
     const bool* t = SDL_GetKeyboardState(nullptr);
     PlayerInput& j1 = c.player[0];
     j1.forward = t[SDL_SCANCODE_W], j1.backward = t[SDL_SCANCODE_S], j1.left = t[SDL_SCANCODE_A], j1.right = t[SDL_SCANCODE_D];
-    j1.slow = t[SDL_SCANCODE_LSHIFT], j1.attack = c.mouse_left_down;
+    j1.run = t[SDL_SCANCODE_LSHIFT], j1.attack = c.mouse_left_down;
     PlayerInput& j2 = c.player[1];
     c.gamepad_connected = gamepad != nullptr;
     if (gamepad) {

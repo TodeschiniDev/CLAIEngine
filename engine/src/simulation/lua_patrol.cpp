@@ -19,7 +19,8 @@ int l_patrols(lua_State* L) {
     return 0;
 }
 
-// indicator { value = "alert", height = 0.5, colors = { [1] = { 1, 1, 0 }, [2] = { 1, 0, 0 } } }
+// indicator { value = "alert", height = 0.5, colors = { [1] = { 1, 1, 0 }, [2] = { 1, 0, 0 } }, fill = "noticing" }
+// fill (optional): a value 0 to 1 that sets the ball size (0 = none); an object without it shows the full ball.
 int l_indicator(lua_State* L) {
     World& m = world(L);
     if (!m.loading) luaL_error(L, "indicator{} so pode aparecer na fase");
@@ -27,6 +28,7 @@ int l_indicator(lua_State* L) {
     Indicator d;
     d.value = field_text(L, "value");
     d.height = field_num(L, "height", d.height);
+    d.fill = field_text(L, "fill");
     if (d.value.empty()) luaL_error(L, "indicator{} precisa de value. Exemplo: indicator { value = \"alert\", colors = { [1] = { 1, 0, 0 } } }");
     if (lua_getfield(L, 1, "colors") != LUA_TTABLE) luaL_error(L, "indicator{} precisa de colors = { [1] = { r, g, b }, ... }");
     lua_pushnil(L);

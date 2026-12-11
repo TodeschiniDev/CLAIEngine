@@ -49,6 +49,7 @@ struct Indicator {
     std::string value;
     double height = 0.5;  // meters over the top of the object
     std::map<int, std::array<float, 3>> colors;
+    std::string fill;  // a value 0 to 1 that sets the ball's size (0 = hidden); without that value, full size
 };
 
 struct SoundRecipe {

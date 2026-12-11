@@ -42,11 +42,15 @@ std::vector<DrawItem> build_scene(const World& m, const SceneMeshes& meshes) {
             if (v == o.values.end() || v->second.text) continue;
             auto c = ind.colors.find(int(v->second.number));
             if (c == ind.colors.end()) continue;
+            float size = 0.15f;  // 'fill': grows with that value (someone noticing, little by little)
+            if (auto f = o.values.find(ind.fill); !ind.fill.empty() && f != o.values.end() && !f->second.text)
+                size = f->second.number <= 0 ? 0 : 0.15f * float(0.3 + 0.7 * std::fmin(1.0, f->second.number));
+            if (size == 0) continue;
             DrawItem d;
             d.mesh = meshes.sphere;
             const Vector3 p = m.physics.position(o.body);
             const float pos[3] = {float(p.x), float(p.y + o.half_height + ind.height), float(p.z)}, upright[4] = {0, 0, 0, 1};
-            d.model = Mat4::object(pos, upright, 0.15f);
+            d.model = Mat4::object(pos, upright, size);
             for (int i = 0; i < 3; i++) d.color[i] = c->second[size_t(i)];
             d.glow = 1;
             scene.push_back(d);
@@ -154,7 +158,7 @@ std::unique_ptr<Game> new_match(const std::string& folder, std::string& error) {
     return j;
 }
 
-std::string player_command(const PlayerInput& c, const View& v, bool& walking) {
+std::string player_command(const PlayerInput& c, const View& v, bool& walking, double key_walk) {
     if (c.jump) return "jump";
     if (c.action) return "action";
     if (c.crouch) return "crouch";
@@ -172,8 +176,8 @@ std::string player_command(const PlayerInput& c, const View& v, bool& walking) {
     float fx = -std::sin(v.yaw), fz = -std::cos(v.yaw), dx = std::cos(v.yaw), dz = -std::sin(v.yaw);
     float x = fx * forward + dx * side, z = fz * forward + dz * side;
     float n = std::sqrt(x * x + z * z);
-    if (analog) n = std::fmax(n, 1.0f);  // keeps how far the stick goes (speed); keys: full, or slow with Shift
-    else if (c.slow) n /= 0.35f;
+    if (analog) n = std::fmax(n, 1.0f);  // keeps how far the stick goes (speed); keys: walking, or full with Shift
+    else if (!c.run) n /= float(key_walk);
     char buf[64];
     std::snprintf(buf, sizeof buf, "move %.3f %.3f", x / n + 0.0f, z / n + 0.0f);  // + 0 tira o "-0"
     return buf;

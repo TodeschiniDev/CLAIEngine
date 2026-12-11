@@ -169,8 +169,8 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
         }
         if (c.photo) notify("foto salva: " + take_photo("foto_" + std::to_string(++photos)));
 
-        std::string commands[2] = {player_command(c.player[0], view, walking[0]),
-                                   player_command(c.player[1], view, walking[1])};
+        std::string commands[2] = {player_command(c.player[0], view, walking[0], j->world.key_walk),
+                                   player_command(c.player[1], view, walking[1], j->world.key_walk)};
         accumulator = std::fmin(accumulator + dt, 0.25);  // nao tenta recuperar travadas longas
         const auto sim_began = Clock::now();
         while (accumulator >= STEP_SECONDS) {

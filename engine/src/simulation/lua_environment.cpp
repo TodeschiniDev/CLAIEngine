@@ -170,6 +170,17 @@ int l_archetype(lua_State* L) {
     return 0;
 }
 
+// controls { walk = 0.45 }: the movement keys alone send "move" this long (walking); Shift held, the full 1 (running).
+// Without controls{}, the keys always send 1. The stick is not touched (pushed a little = walking).
+int l_controls(lua_State* L) {
+    require_loading(L, "controls");
+    luaL_checktype(L, 1, LUA_TTABLE);
+    const double w = field_num(L, "walk", 1);
+    if (w <= 0 || w > 1) luaL_error(L, "controls{}: walk vai de 0 (fora) a 1");
+    world(L).key_walk = w;
+    return 0;
+}
+
 // camera { follow = "player", distance = 4.5, height = 0.7, shoulder = 0.6 }
 int l_camera(lua_State* L) {
     require_loading(L, "camera");
@@ -227,5 +238,6 @@ void install_environment(lua_State* L) {
     lua_register(L, "panel", l_panel);
     lua_register(L, "attachment", l_attachment);
     lua_register(L, "camera", l_camera);
+    lua_register(L, "controls", l_controls);
     lua_register(L, "archetype", l_archetype);
 }
