@@ -36,7 +36,7 @@ Uma linha por decisão, com o custo de voltar atrás; detalhes em `docs/decisoes
 
 ## Visualizador — `decisoes/visualizador.md`
 - Janela com a fase na física de verdade; o dono joga pela fila de entradas; fase recarrega ao editar. Baixo.
-- Ajustes do dono: `tuning.lua` do jogo (`tuning{}`, `game.tuning`); `tunable{}` põe no painel Ajustes do jogo do editor (`ajustes-no-editor.md`). Baixo.
+- Ajustes do dono: `tuning.lua` do jogo (`tuning{}`, `game.tuning`); `tunable{}` põe no painel Ajustes do jogo e na janela do personagem clicado (`ajustes-no-editor.md`). Baixo.
 - Menus da janela (início pelo `start_menu{}`, pausa, fim por `game.finish`); escolha vira comando do jogador 0. Médio.
 
 ## Apresentação — `decisoes/apresentacao.md`

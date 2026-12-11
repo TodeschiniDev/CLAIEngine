@@ -15,6 +15,9 @@ public:
     bool on = false;
     Edits edits;
     std::string selected;         // name of the selected placed object ("" = none)
+    // A click on a character (or on a patrol point: its soldier) opens a window with its game numbers.
+    std::string inspected;
+    int inspected_point = -1;     // the patrol point clicked (-1 = the character itself)
     std::string place_archetype;  // what "place" puts down (chosen in the panel)
     std::string message;          // last thing that happened, for the panel
     bool center_hit = false;      // the ground under the middle of the screen
@@ -64,6 +67,8 @@ public:
     bool player_input(const World& w, const Controls& c, const float from[3], const float dir[3], std::vector<std::string>& out);
     EditResult player_command(const std::string& command, World& w);
     EditResult tune_command(const std::string& command, World& w);  // editor_tuning.cpp
+    // The character under the mouse ray (a ball around its body): name and how far, or "" (editor_tuning.cpp).
+    std::string pick_character(const World& w, const float from[3], const float dir[3], float& along) const;
     bool roundabout_input(const World& w, const Controls& c, const View& view, int width, int height, std::vector<std::string>& out);
     // Half sides of the archetype's model (its scale included), for the collision box; false = not known
     // (no model file): a cube. Set by the window (the models are in the drawing side).

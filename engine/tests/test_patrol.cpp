@@ -119,4 +119,14 @@ navigation { size = 20, x = 2, z = 0, radius = 0.3, height = 1.8, step_height = 
         check(e.run("move wall 0 " + std::to_string(y) + " 15", j.world).ok, e.message);
         check(length() > 9.5 && length() < 10.5, "parede fora do caminho: " + std::to_string(length()));
     });
+    test("editor: clique no soldado o escolhe para a janela de ajustes; longe dele, nada", [] {
+        auto j = patrol_match();
+        Editor e;
+        float along = 1e9f;
+        const float from[3] = {0, 20, 0}, down[3] = {0, -1, 0}, beside[3] = {0, 20, 5};
+        check(e.pick_character(j->world, from, down, along) == "patrol_001", "de cima do soldado");
+        along = 1e9f;
+        check(e.pick_character(j->world, beside, down, along) != "patrol_001", "ao lado");
+        check(e.run("inspect patrol_001 1", j->world).ok && e.inspected == "patrol_001" && e.inspected_point == 1, "pela conversa");
+    });
 }

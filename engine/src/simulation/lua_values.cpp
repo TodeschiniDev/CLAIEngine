@@ -50,14 +50,16 @@ int l_tuning_table(lua_State* L) {
     return 0;
 }
 
-// tunable { group = "Jogador", name = "RUN_SPEED", value = 6, min = 2, max = 12, text = "correndo (m/s)" }: a number
-// in the editor's Ajustes do jogo panel, in that group, in the order they come. The owner's tuning.lua wins.
+// tunable { group = "Jogador", name = "RUN_SPEED", value = 6, min = 2, max = 12, text = "correndo (m/s)", behavior = "player" }:
+// a number in the editor's Ajustes do jogo panel, in that group, in the order they come; with behavior, also in the
+// window a click on such a character opens. The owner's tuning.lua wins.
 int l_tunable(lua_State* L) {
     World& m = world(L);
     if (!m.loading) luaL_error(L, "tunable{} so pode aparecer ao carregar");
     luaL_checktype(L, 1, LUA_TTABLE);
     Tunable t;
     t.group = field_text(L, "group", "Geral"), t.name = field_text(L, "name"), t.text = field_text(L, "text");
+    t.behavior = field_text(L, "behavior");
     t.value = field_num(L, "value", 0), t.min = field_num(L, "min", 0), t.max = field_num(L, "max", 1);
     if (t.name.empty() || t.min >= t.max || t.value < t.min || t.value > t.max)
         luaL_error(L, "tunable{} precisa de name e min <= value <= max. Exemplo: tunable { group = \"Jogador\", name = \"RUN_SPEED\", value = 6, min = 2, max = 12, text = \"correndo (m/s)\" }");

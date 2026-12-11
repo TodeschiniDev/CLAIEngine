@@ -21,6 +21,7 @@ struct Value {
 // A game number the owner tunes in the editor: tunable { group, name, value, min, max, text } in the level.
 struct Tunable {
     std::string group, name, text;
+    std::string behavior;                // whose number it is (the editor shows it on a click on that character)
     double value = 0, min = 0, max = 1;  // value: the game's default
 };
 
