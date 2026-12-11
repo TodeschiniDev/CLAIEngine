@@ -2,6 +2,7 @@
 #include "editor.h"
 #include "scene.h"
 #include "support.h"
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 
@@ -90,5 +91,30 @@ void tests_patrol() {
         e.edits.save_patrols(folder);
         check(!std::filesystem::exists(folder + "/patrols/patrol_002.patrol"), "arquivo apagado");
         check(!e.run("patrol_wait patrol_001 9 2", j->world).ok, "ponto que nao existe vira erro");
+    });
+    test("caminhos na cidade: chao do terreno, parede girada contornada; o editor muda a parede, o mapa acompanha", [] {
+        Game j;
+        j.scripts.run_text(R"(
+terrain { seed = 3, size = 512, chunk = 64, height = 20, load_radius = 100, flat_radius = 200 }
+archetype { name = "block", visual = "block.glb" }
+navigation { size = 20, x = 2, z = 0, radius = 0.3, height = 1.8, step_height = 0.4, cell = 0.25 }
+)", "level.lua", j.world);
+        const double y = terrain_height(j.world.terrain, 0, 0);
+        j.scripts.run_text("place { name = \"wall\", archetype = \"block\", x = 0, y = " + std::to_string(y) +
+                               ", z = 0, yaw = 90, box = { 6, 1.5, 0.2 } }", "placed.lua", j.world);
+        j.world.loading = false;
+        update_terrain(j.world, true);
+        build_navigation(j.world);
+        auto length = [&] {
+            const auto pts = j.world.navigation.path({-5, y + 1, 0}, {5, y + 1, 0});
+            double l = 0;
+            for (size_t i = 1; i < pts.size(); i++) l += std::hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z);
+            return pts.empty() ? -1.0 : l;
+        };
+        check(length() > 14, "contorna a parede: " + std::to_string(length()));
+        Editor e;
+        e.toggle(j.world);
+        check(e.run("move wall 0 " + std::to_string(y) + " 15", j.world).ok, e.message);
+        check(length() > 9.5 && length() < 10.5, "parede fora do caminho: " + std::to_string(length()));
     });
 }

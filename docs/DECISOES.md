@@ -79,6 +79,7 @@ Uma linha por decisão, com o custo de voltar atrás; detalhes em `docs/decisoes
 
 ## Soldados — `decisoes/soldados.md`
 - Rotas do editor viram soldados; engine diz quanto ele vê (raio da física); cérebro em Lua no jogo. Baixo.
+- Caminhos: mapa num quadrado da cidade feito do chão e das peças, refeito pelo editor; ladrilhos só quando crescer. Baixo.
 
 ## Prédios, interiores e luz — `decisoes/predios.md`
 - Gerador de prédios sobre kit modular com curvas; decalques; muitos interiores, pela história do morador; gera uma vez, o dono retoca. Alto.

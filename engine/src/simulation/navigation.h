@@ -13,14 +13,9 @@ struct NavConfig {
     double radius = 0.4;     // largura de quem anda (distancia minima das paredes)
     double height = 1.0;   // altura minima livre
     double step_height = 0.5;   // maior degrau que sobe
-    double size = 30;   // o mapa cobre de -tamanho a +tamanho em x e z
+    double size = 30;   // the map covers x - size to x + size and z - size to z + size
+    double x = 0, z = 0;  // the middle of the map
     double cell = 0.2;   // detalhe do mapa (menor = mais preciso e mais lento para fazer)
-};
-
-// Caixa parada (meia = metade da aresta). Esfera parada entra como a caixa em volta dela.
-struct StaticBox {
-    Vector3 center;
-    double half = 0.5;
 };
 
 class Navigation {
@@ -30,8 +25,8 @@ public:
     Navigation(const Navigation&) = delete;
     Navigation& operator=(const Navigation&) = delete;
 
-    // Faz o mapa. Devolve vazio se deu certo, ou o motivo do erro.
-    std::string build(const std::vector<StaticBox>& boxes, const NavConfig& cfg);
+    // Makes the map from triangles (x, y, z per point; 3 point numbers per triangle). "" = done, else why not.
+    std::string build(const std::vector<float>& v, const std::vector<int>& t, const NavConfig& cfg);
     bool ready() const;
     // Pontos de virada do caminho de 'de' ate 'para' (o primeiro e o proprio 'de'). Vazio: nao ha caminho.
     std::vector<Vector3> path(Vector3 from, Vector3 to) const;

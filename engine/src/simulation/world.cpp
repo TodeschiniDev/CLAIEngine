@@ -187,10 +187,10 @@ Object* find_object(World& m, const std::string& name) {
 
 void build_navigation(World& m) {
     if (!m.nav_config.enabled) return;
-    std::vector<StaticBox> boxes;
-    for (const Object& o : m.state.objects)
-        if (!o.movable) boxes.push_back({o.origin, o.half_height});
-    std::string error = m.navigation.build(boxes, m.nav_config);
+    std::vector<float> v;
+    std::vector<int> t;
+    navigation_input(m, v, t);  // nav_input.cpp
+    std::string error = m.navigation.build(v, t, m.nav_config);
     if (!error.empty()) throw std::runtime_error("navigation{}: " + error);
     m.events.add(0, "mapa de caminhos: " + std::to_string(m.navigation.polygons()) + " poligonos");
 }

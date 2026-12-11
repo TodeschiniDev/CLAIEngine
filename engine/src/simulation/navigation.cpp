@@ -14,24 +14,6 @@ constexpr int MAX_PATH_POLYS = 256;
 constexpr int MAX_POINTS = 64;
 
 // Uma caixa vira 8 cantos e 12 triangulos (virados para fora: o de cima conta como chao).
-void triangles(const StaticBox& c, std::vector<float>& v, std::vector<int>& t) {
-    const int base = int(v.size() / 3);
-    for (int i = 0; i < 8; i++) {
-        v.push_back(float(c.center.x + ((i & 1) ? c.half : -c.half)));
-        v.push_back(float(c.center.y + ((i & 2) ? c.half : -c.half)));
-        v.push_back(float(c.center.z + ((i & 4) ? c.half : -c.half)));
-    }
-    // cantos: bit 1 = x+, bit 2 = y+, bit 4 = z+
-    static const int faces[12][3] = {{2, 6, 7}, {2, 7, 3},   // cima
-                                     {0, 1, 5}, {0, 5, 4},   // baixo
-                                     {0, 2, 3}, {0, 3, 1},   // z-
-                                     {4, 5, 7}, {4, 7, 6},   // z+
-                                     {0, 4, 6}, {0, 6, 2},   // x-
-                                     {1, 3, 7}, {1, 7, 5}};  // x+
-    for (const auto& f : faces)
-        for (int k : f) t.push_back(base + k);
-}
-
 uint64_t fnv(const unsigned char* p, int n) {
     uint64_t h = 1469598103934665603ull;
     for (int i = 0; i < n; i++) h = (h ^ p[i]) * 1099511628211ull;
@@ -58,13 +40,11 @@ bool Navigation::ready() const { return d->query != nullptr; }
 uint64_t Navigation::fingerprint() const { return d->fingerprint; }
 int Navigation::polygons() const { return d->polygons; }
 
-std::string Navigation::build(const std::vector<StaticBox>& boxes, const NavConfig& cfg) {
+std::string Navigation::build(const std::vector<float>& v, const std::vector<int>& t, const NavConfig& cfg) {
     d = std::make_unique<Impl>();
-    std::vector<float> v;
-    std::vector<int> t;
-    double top = 0;
-    for (const StaticBox& c : boxes) triangles(c, v, t), top = std::fmax(top, c.center.y + c.half);
-    if (t.empty()) return "a fase nao tem objetos parados para andar em cima";
+    if (t.empty()) return "a fase nao tem chao nem objetos parados para andar em cima";
+    double low = v[1], top = v[1];
+    for (size_t i = 1; i < v.size(); i += 3) low = std::fmin(low, v[i]), top = std::fmax(top, v[i]);
     const int nv = int(v.size() / 3), nt = int(t.size() / 3);
 
     rcConfig rc{};
@@ -78,8 +58,8 @@ std::string Navigation::build(const std::vector<StaticBox>& boxes, const NavConf
     rc.minRegionArea = 8 * 8, rc.mergeRegionArea = 20 * 20;
     rc.maxVertsPerPoly = 6;
     rc.detailSampleDist = rc.cs * 6, rc.detailSampleMaxError = rc.ch;
-    rc.bmin[0] = rc.bmin[2] = float(-cfg.size), rc.bmin[1] = -1;
-    rc.bmax[0] = rc.bmax[2] = float(cfg.size), rc.bmax[1] = float(top + cfg.height + 1);
+    rc.bmin[0] = float(cfg.x - cfg.size), rc.bmin[2] = float(cfg.z - cfg.size), rc.bmin[1] = float(low - 1);
+    rc.bmax[0] = float(cfg.x + cfg.size), rc.bmax[2] = float(cfg.z + cfg.size), rc.bmax[1] = float(top + cfg.height + 1);
     rcCalcGridSize(rc.bmin, rc.bmax, rc.cs, &rc.width, &rc.height);
 
     rcContext ctx(false);

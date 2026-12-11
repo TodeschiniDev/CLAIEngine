@@ -10,8 +10,9 @@ Jogo de infiltração em terceira pessoa (gênero de furtividade; nomes, persona
 - **Só soldados:** os zumbis saem da fatia (adiados, para outro jogo).
 - **Ser visto:** o soldado dá o alarme; os outros caçam o jogador, que pode fugir, se esconder até o alarme baixar ou lutar. Perde só se morrer (volta ao último ponto salvo).
 - **Abordagem livre:** furtividade e combate valem o mesmo; o jogador escolhe. O combate precisa ser bom de verdade, não um castigo.
+- **Vitória** (dono, 10/12/2026): pegar o cartão e sair pela borda do trecho sem morrer.
 - **Nova ordem** (substitui as etapas 3 a 8 abaixo; prédios, interiores e luz continuam, mais tarde e só no que a missão pedir):
-  - **A. Soldado e percepção** (A1 feito, `v0.9.32`, `soldados.md`): rotas de patrulha desenhadas no editor; visão em cone (luz e cobertura contam), audição (passos, tiros, barulhos); estados patrulha → desconfiado → alerta → procura → volta à rota; o alarme chama os vizinhos. Soldado de protótipo: o boneco animado atual com outra cor.
+  - **A. Soldado e percepção** (A1 `v0.9.32` e A2 `v0.9.33` feitos, `soldados.md`): rotas de patrulha desenhadas no editor; visão em cone (luz e cobertura contam), audição (passos, tiros, barulhos); estados patrulha → desconfiado → alerta → procura → volta à rota; o alarme chama os vizinhos. Soldado de protótipo: o boneco animado atual com outra cor.
   - **Trecho de teste** (10/12/2026, montado pelo editor; `placed.lua` e `patrols/` do dono): quartel murado (x -20..20, z 16..46) com portão ao sul, fresta ao norte e porta a oeste; prédio-alvo no meio (porta, janelas, telhado, cartão sobre a caixa); barreiras, caçambas e caixas de cobertura; 6 soldados (portão, fora do portão, volta por fora, volta no prédio, pátio, dentro). Cada passo novo se testa nele.
   - **B. Jogador furtivo:** agachar, andar sem barulho, encostar na cobertura, distrair (jogar objeto), derrubar por trás.
   - **C. A missão:** o prédio com a informação (montado à mão com o kit `city`), pegar, sair pelo ponto de fuga; pontos salvos; vitória e derrota.

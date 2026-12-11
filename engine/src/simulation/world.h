@@ -140,8 +140,10 @@ Object* find_object(World& m, const std::string& name);
 void add_object(World& m, Object o);
 // The physics body of an object (number 'index'): its shape, or its model's triangles (ShapeKind::mesh).
 uint32_t create_body(World& m, const Object& o, uint32_t index);
-// Faz o mapa de caminhos, se a fase pediu navigation{}. Erro vira excecao.
+// Faz o mapa de caminhos, se a fase pediu navigation{}. Erro vira excecao. Again after the editor moves pieces.
 void build_navigation(World& m);
+// The triangles the map is made from: the ground, sidewalks and still objects inside the map's square.
+void navigation_input(const World& m, std::vector<float>& v, std::vector<int>& t);
 // Aplica os pedidos do passo: primeiro destruir, depois criar, na ordem em que foram feitos.
 void apply_requests(World& m);
 

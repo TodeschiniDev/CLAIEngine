@@ -13,6 +13,12 @@ Decidido em 10/12/2026 (dono: "começar o passo A", jogabilidade antes do visual
   - Desconfiança de 0 a 1: sobe vendo (perto quase na hora, a 20 m uns 2 s), desce em 6 s sem ver. Ouve o jogador dentro do valor `noise` dele (correndo 8 m, devagar 2 m).
 - Custo de voltar: baixo (arquivos novos; o resto da engine não depende deles).
 
+## Caminhos na cidade (A2, `v0.9.33`)
+- O mapa de caminhos (`navigation{}`, Recast/Detour) agora sai do mundo como a física o tem: chão do terreno (mesma grade), calçadas e as peças paradas (caixas de colisão giradas, ou os triângulos exatos). Ganhou centro (`x`, `z`) além do tamanho: cobre um quadrado, não o mundo todo.
+- O editor refaz o mapa quando peça, rua ou terreno muda (cerca de 0,2 s no quadrado de 220 m da Fatia1). Soldados não entram (são móveis).
+- O soldado anda por `game.heading` (direção do próximo trecho do caminho); fora do mapa, linha reta. Se ficar 2 s sem sair do lugar, desiste daquele ponto.
+- Fatia1: `navigation { x = 20, z = 0, size = 110, radius = 0.35, height = 1.8, step_height = 0.4, cell = 0.3 }`.
+- Custo de voltar: baixo. Mundo maior que um quadrado (mapa em ladrilhos, carregados como os pedaços do terreno): só quando a cidade crescer.
+
 ## Ainda não (próximos)
-- **A2:** mapa de caminhos na cidade (hoje o soldado anda em linha reta: perseguindo, pode travar numa parede).
 - Atirar (passo D), luz e escuro na visão (passo E), agachar e andar devagar (passo B).
