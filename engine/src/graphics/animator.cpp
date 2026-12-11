@@ -54,6 +54,12 @@ void Animator::play(const std::string& clip, bool loop, float fade_seconds, floa
     d->fade = std::max(0.01f, fade_seconds);
 }
 
+void Animator::hold(float time, float weight) {
+    if (!d->now.anim) return;
+    d->now.time = std::clamp(time, 0.0f, d->now.anim->duration());
+    d->now.weight = std::clamp(weight, 0.0f, 1.0f);
+}
+
 void Animator::update(float dt, float rate) {
     for (Layer* l : {&d->now, &d->before, &d->upper}) {
         if (!l->anim) continue;

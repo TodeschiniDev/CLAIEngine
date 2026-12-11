@@ -2,6 +2,7 @@
 #include "scene.h"
 #include "drawer.h"
 #include "camera_rig.h"
+#include "rewind.h"
 #include "conversation.h"
 #include "frame_meter.h"
 #include "menu.h"
@@ -95,6 +96,7 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
     editor.measure = [&](const std::string& archetype, float half[3]) {
         return ensure_archetype(j->world, archetype) && drawer.models.half_size(v, j->world, archetype, half);
     };
+    Rewind history;  // the editor's time bar: the last seconds played (rewind.h)
     auto edit = [&](const std::string& command) {
         char arch[200];
         bool made = false;
@@ -103,6 +105,8 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
             return made ? "colisao refeita: " + std::string(arch) : "colisao nao refeita " + note;
         }
         if (std::sscanf(command.c_str(), "switch %199s", arch) == 1) return toggle_switch(*j, arch);  // panel: Testes
+        if (unsigned long long at = 0; std::sscanf(command.c_str(), "rewind %llu", &at) == 1) return go_to(history, *j, at);
+        if (command == "redo") return play_again(history, *j);
         std::string note;
         if (std::sscanf(command.c_str(), "place %199s", arch) == 1)  // a kit piece: its collision first
             note = drawer.models.refresh_collisions(j->world, {arch}, false, made);
@@ -127,13 +131,15 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
             if (const std::string notes = drawer.models.refresh_collisions(j->world, pieces, false, made); !notes.empty())
                 notify(notes);
         }
+        if (!editor.on) leave(history, *j);  // playing on from the frame shown
         if (editor.on && !panels) panels = make_editor_layer(v, [&] { editor_ui(editor, j->world, thumbs, panel_commands); });
         v.set_layer(editor.on ? panels.get() : nullptr);
         return editor.on ? std::string("editor ligado (Tab desliga)") : "editor desligado" + editor.player_where(j->world);
     };
 
     CameraRig rig;
-    std::optional<Look> look;  // Claude's held camera (look.h), over the rig until "look off"
+    std::optional<Look> look;
+    Rewind rewind;  // the editor's time bar: the last seconds played  // Claude's held camera (look.h), over the rig until "look off"
     Smoothing smooth;
     double last_scene_ms = 0;  // time to put the scene together (terrain uploads included), for the measurements
     FrameMeter meter;
@@ -192,6 +198,7 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
             }
             try {
                 step_once(*j);
+                remember(history, *j);
             } catch (const std::exception& e) {
                 j->paused = true;
                 notify(std::string("erro no script, jogo pausado: ") + e.what());
@@ -248,6 +255,7 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
             if (last_watch = now; !watcher.changed().empty()) restart("arquivo da fase mudou", false);
         }
         Overlay overlay = menus.is_open() ? menus.draw(j->world.strings, v.font(), jl, ja) : build_overlay(j->world, jl, ja);
+        editor.time = {history.first(), history.last(), j->world.state.step};
         if (following) {
             float hips[3];
             const bool drawn = drawer.puppets.joint_at(j->world.camera.follow, "Hips", hips);

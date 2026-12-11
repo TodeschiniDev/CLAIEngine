@@ -26,6 +26,6 @@ void note(const char* text);
 void terrain_panel(Editor& e);
 void road_panel(Editor& e, std::vector<std::string>& commands);
 void patrol_panel(Editor& e, std::vector<std::string>& commands);  // editor_ui_tools.cpp
-void tuning_panel(const World& w, std::vector<std::string>& commands);  // editor_ui_tuning.cpp
+void tuning_panel(const Editor& e, const World& w, std::vector<std::string>& commands);  // editor_ui_tuning.cpp
 // The floating window of the clicked character (its game numbers; a patrol point: its wait too).
 void inspect_window(Editor& e, const World& w, std::vector<std::string>& commands);

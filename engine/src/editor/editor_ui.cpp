@@ -188,7 +188,7 @@ void editor_ui(Editor& e, World& w, Thumbnails& thumbs, std::vector<std::string>
     if (shown[4]) ImGui::End();
     if (shown[5] && ImGui::Begin(PANEL_NAMES[5], &shown[5])) objects_panel(e, commands);
     if (shown[5]) ImGui::End();
-    if (shown[6] && ImGui::Begin(PANEL_NAMES[6], &shown[6])) tuning_panel(w, commands);
+    if (shown[6] && ImGui::Begin(PANEL_NAMES[6], &shown[6])) tuning_panel(e, w, commands);
     if (shown[6]) ImGui::End();
     inspect_window(e, w, commands);
 }

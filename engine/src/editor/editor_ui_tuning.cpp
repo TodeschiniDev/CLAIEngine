@@ -40,7 +40,27 @@ void sliders(const World& w, const std::string& behavior, std::vector<std::strin
 
 }  // namespace
 
-void tuning_panel(const World& w, std::vector<std::string>& commands) {
+// Back in time: the last seconds played, frame by frame, and the same moves again with the numbers changed.
+static void time_bar(const Editor::TimeBar& t, std::vector<std::string>& commands) {
+    ImGui::SeparatorText("Voltar no tempo");
+    if (t.last <= t.first) return note("Jogue um pouco (Tab): os últimos 5 segundos ficam guardados aqui.");
+    int frame = int(t.now - t.first);
+    const int frames = int(t.last - t.first);
+    ImGui::SetNextItemWidth(-90 * ImGui::GetStyle().FontScaleMain);
+    if (ImGui::SliderInt("##time", &frame, 0, frames, "quadro %d")) commands.push_back("rewind " + std::to_string(t.first + frame));
+    ImGui::SetItemTooltip("Arraste para ver os últimos segundos, quadro a quadro (60 por segundo).");
+    ImGui::SameLine();
+    if (ImGui::ArrowButton("##back", ImGuiDir_Left)) commands.push_back("rewind " + std::to_string(t.now > t.first ? t.now - 1 : t.first));
+    ImGui::SameLine();
+    if (ImGui::ArrowButton("##ahead", ImGuiDir_Right)) commands.push_back("rewind " + std::to_string(std::min(t.last, t.now + 1)));
+    note((std::to_string(float(t.last - t.now) / 60).substr(0, 4) + " s antes do fim").c_str());
+    if (ImGui::Button("Refazer daqui")) commands.push_back("redo");
+    ImGui::SetItemTooltip("Joga de novo deste quadro até o fim, com os mesmos comandos e os números de agora.\n"
+                          "Mude um número abaixo e refaça para comparar.");
+}
+
+void tuning_panel(const Editor& e, const World& w, std::vector<std::string>& commands) {
+    time_bar(e.time, commands);
     if (!w.test_switches.empty()) {  // the game's test tools (test_switch{}): a box each, its key in the hint
         ImGui::SeparatorText("Testes");
         for (const TestSwitch& t : w.test_switches) {

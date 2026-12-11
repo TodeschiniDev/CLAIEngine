@@ -1,5 +1,6 @@
 // Feeling the world: game.ray tells what is ahead (name, archetype); game.solid(false) lets a character through.
 #include "commands.h"
+#include "rewind.h"
 #include "scene.h"
 #include "support.h"
 #include <cmath>
@@ -89,5 +90,27 @@ void tests_probe() {
         check(toggle_switch(*j, "SHOW") == "Ver: ligado" && switch_is_on(j->world, "SHOW"), "desenho na hora");
         check(build_scene(j->world, SceneMeshes{}).size() > plain + 20, "circulo de pontos");
         check(toggle_switch(*j, "NADA").rfind("erro", 0) == 0, "chave que nao existe");
+    });
+    test("voltar no tempo: mostra o passo pedido; refazer com os mesmos comandos chega ao mesmo mundo", [] {
+        auto j = probe_match(false);
+        Rewind r;
+        r.keep = 100;
+        for (int i = 0; i < 150; i++) {
+            if (i % 20 == 0) j->queue.push_back({0, 1, i % 40 ? "jump" : "attack"});
+            step_once(*j);
+            remember(r, *j);
+        }
+        check(r.past.size() == 100 && r.last() == j->world.state.step, "guardou os ultimos 100");
+        const uint64_t end = fingerprint(j->world), last = r.last();
+        go_to(r, *j, last - 60);
+        check(j->world.state.step == last - 60 && r.back, "voltou 60 passos");
+        go_to(r, *j, last - 61);
+        check(j->world.state.step == last - 61, "voltou mais um");
+        play_again(r, *j);
+        check(j->world.state.step == last && fingerprint(j->world) == end, "refeito igual");
+        check(r.past.size() == 100, "o passado segue inteiro");
+        go_to(r, *j, last - 10);
+        leave(r, *j);
+        check(!r.back && r.last() == last - 10 && j->recording.finish == last - 10, "seguir dali corta o resto");
     });
 }

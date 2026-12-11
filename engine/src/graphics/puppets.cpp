@@ -215,7 +215,14 @@ void Puppets::update(Video& video, const World& w, const Smoothing* smooth, std:
         if (armed && choice.clip.rfind("armed_", 0) != 0 && b.clips.count("armed"))
             b.anim->upper_body("armed", a->second.armed_from, b.clips["armed"].loop);
         else b.anim->upper_body("", "", false);
-        b.anim->update(dt, choice.rate);
+        if (auto at = o.values.find("pose_time"); !text("pose").empty() && at != o.values.end() && !at->second.text) {
+            // The game says how far into its pose it is (clip seconds): exact frame, also when going back in time.
+            const float p = float(at->second.number);
+            b.anim->hold(choice.from + p, p / 0.25f);
+            b.anim->update(0, choice.rate);
+        } else {
+            b.anim->update(dt, choice.rate);
+        }
 
         // The item's frame from the hands, and the support hand pulled onto its place on the item.
         const HeldItem& hold = a->second.hold;
