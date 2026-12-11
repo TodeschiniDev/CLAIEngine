@@ -1,6 +1,7 @@
 // Apresentacao definida na fase: luzes, ceu, paineis, sons, textos. Nao muda a partida (fica fora do estado).
 #pragma once
 #include "physics.h"
+#include <array>
 #include <map>
 #include <string>
 #include <vector>
@@ -42,6 +43,14 @@ struct Panel {
     float color[3] = {1, 0.8f, 0.4f};
 };
 // Receita de som, definida na fase com sound{} (o som e gerado, nao gravado). Apresentacao: nao muda a partida.
+// indicator { value = "alert", height = 0.5, colors = { [1] = {1, 1, 0}, [2] = {1, 0, 0} } }: a ball over the
+// head of any object whose value 'value' is a number with a color in the list (e.g. a soldier's state).
+struct Indicator {
+    std::string value;
+    double height = 0.5;  // meters over the top of the object
+    std::map<int, std::array<float, 3>> colors;
+};
+
 struct SoundRecipe {
     std::string name;
     std::string kind = "tone";  // "tom" (nota que se apaga) ou "ruido" (mar, vento, sopro)

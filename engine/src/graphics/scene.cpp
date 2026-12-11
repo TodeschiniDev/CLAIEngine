@@ -36,6 +36,21 @@ std::vector<DrawItem> build_scene(const World& m, const SceneMeshes& meshes) {
             scene.push_back(d);
         }
     }
+    for (const Indicator& ind : m.indicators)  // a ball over the head: the object's value picks its color
+        for (const Object& o : m.state.objects) {
+            auto v = o.values.find(ind.value);
+            if (v == o.values.end() || v->second.text) continue;
+            auto c = ind.colors.find(int(v->second.number));
+            if (c == ind.colors.end()) continue;
+            DrawItem d;
+            d.mesh = meshes.sphere;
+            const Vector3 p = m.physics.position(o.body);
+            const float pos[3] = {float(p.x), float(p.y + o.half_height + ind.height), float(p.z)}, upright[4] = {0, 0, 0, 1};
+            d.model = Mat4::object(pos, upright, 0.15f);
+            for (int i = 0; i < 3; i++) d.color[i] = c->second[size_t(i)];
+            d.glow = 1;
+            scene.push_back(d);
+        }
     return scene;
 }
 

@@ -167,12 +167,27 @@ void load(Game& j, const std::string& folder) {
         }
         set_roads(j.world, roads);
     }
+    if (std::filesystem::is_directory(folder + "/patrols")) {  // soldiers' routes drawn in the editor
+        std::vector<std::filesystem::path> files;
+        for (const auto& f : std::filesystem::directory_iterator(folder + "/patrols"))
+            if (f.path().extension() == ".patrol") files.push_back(f.path());
+        std::sort(files.begin(), files.end());  // the soldiers are made in name order
+        for (const auto& path : files) {
+            const std::string text = read_text_file(path.string());
+            Patrol p;
+            p.name = path.stem().string();
+            if (const std::string problem = read_patrol(text, p); !problem.empty()) throw std::runtime_error(path.string() + ": " + problem);
+            j.world.patrols.push_back(p);
+            j.recording.level = fingerprint_text(j.recording.level, text);
+        }
+    }
     if (!placed.empty()) {
         j.recording.level = fingerprint_text(j.recording.level, placed);
         j.scripts.run_text(placed, "placed.lua", j.world);
         for (const auto& [name, c] : j.world.collisions)  // the replay knows if a collision file changed
             j.recording.level = fingerprint_text(j.recording.level, write_collision(*c, name));
     }
+    sync_patrol_soldiers(j.world);  // one soldier per route (patrols{} of the level)
     j.world.loading = false;
     update_terrain(j.world, true);
     build_navigation(j.world);

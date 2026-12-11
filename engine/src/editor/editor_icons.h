@@ -24,3 +24,4 @@
 #define ICON_CURVE "\xee\x8e\x8b"  // spline
 #define ICON_LIST "\xee\x84\x86"  // list
 #define ICON_GALLERY "\xee\x83\xbf"  // layout-grid
+#define ICON_PATROL "\xee\x8e\xb9"  // footprints

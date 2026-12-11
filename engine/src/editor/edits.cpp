@@ -13,6 +13,7 @@ void Edits::load(const World& w) {
     rules = w.terrain, rules.layer = nullptr;
     doc.terrain = saved = w.terrain.layer ? w.terrain.layer->tiles : TerrainTiles{};
     doc.roads = saved_roads = w.roads;
+    doc.patrols = saved_patrols = w.patrols;
     past.clear(), future.clear();
 }
 
@@ -51,6 +52,7 @@ EditResult Edits::run(const std::string& command) {
         r.restart = doc.adjustments != to.back().adjustments;  // an archetype number goes back: read the level again
         r.terrain = changed_chunks(doc.terrain, to.back().terrain);
         r.roads = doc.roads != to.back().roads;
+        r.patrols = doc.patrols != to.back().patrols;
         r.message = verb == "undo" ? "desfeito" : "refeito";
         return r;
     }
@@ -67,6 +69,9 @@ EditResult Edits::run(const std::string& command) {
     };
     if (verb.rfind("road_", 0) == 0) {
         r = road_command(verb, in);
+        if (!r.ok) return r;
+    } else if (verb.rfind("patrol_", 0) == 0) {
+        r = patrol_command(verb, in);
         if (!r.ok) return r;
     } else if (verb == "sculpt" || verb == "sculpt+") {
         std::string mode;
@@ -132,7 +137,7 @@ EditResult Edits::run(const std::string& command) {
         r.archetype = a.archetype, r.field = a.field, r.values = a.values;
         r.message = a.archetype + "." + a.field + " ajustado";
     } else {
-        return fail("comando '" + verb + "' nao existe (place, move, turn, resize, copy, delete, adjust, sculpt, road_..., undo, redo)");
+        return fail("comando '" + verb + "' nao existe (place, move, turn, resize, copy, delete, adjust, sculpt, road_..., patrol_..., undo, redo)");
     }
     past.push_back(before);
     future.clear();

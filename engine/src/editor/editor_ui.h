@@ -25,3 +25,4 @@ void note(const char* text);
 // The brush's and the road tool's settings (editor_ui_tools.cpp).
 void terrain_panel(Editor& e);
 void road_panel(Editor& e, std::vector<std::string>& commands);
+void patrol_panel(Editor& e, std::vector<std::string>& commands);  // editor_ui_tools.cpp

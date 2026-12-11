@@ -43,6 +43,11 @@ public:
     int road_point = -1;       // its chosen point
     std::string road_kind = "street";
     float road_width = 8;
+    // Patrol tool (patrol_tool.cpp): click on the ground adds a point to the chosen route (or starts one: a new
+    // soldier), drag moves a point, right click (or Delete) takes the point out, Shift: the whole route.
+    bool patrol_tool = false;
+    std::string patrol;     // the chosen route ("" = the next click starts a new one)
+    int patrol_point = -1;  // its chosen point
     // Balão (road_roundabout_tool.cpp): on, the next click on a junction makes a ring of this radius there.
     bool roundabout = false;
     float roundabout_radius = 16;
@@ -111,6 +116,9 @@ private:
     bool right_click(const Controls& c);
     void road_input(const World& w, const Controls& c, const View& view, int width, int height, std::vector<std::string>& out);
     bool at_start(const Road* r) const;
+    void patrol_input(const World& w, const Controls& c, const View& view, int width, int height, std::vector<std::string>& out);
+    int patrol_drag = 0, patrol_hover = -1;  // patrol_drag: 1 while a point is dragged; patrol_hover: the point under the mouse
+    std::string hover_patrol;
     // Where a new or dragged point lands (road_snap.cpp): 'anchor' is the point it joins (-1 none), 'back' the
     // one before the anchor (-1 none), 'self' the point being dragged (-1 none). Draws guides and the numbers.
     void road_snap(const World& w, const View& view, int width, int height, const Controls& c, int anchor, int back, int self, float at[3]);

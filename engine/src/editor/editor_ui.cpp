@@ -78,28 +78,30 @@ void archetype_panel(World& w, std::vector<std::string>& commands) {
     }
 }
 
-enum class Tool { pick, place, brush, road };
-const char* const TOOL_NAMES[] = {"Escolher", "Colocar", "Pincel", "Estrada"};
-const char* const TOOL_ICONS[] = {ICON_PICK, ICON_PLACE, ICON_BRUSH, ICON_ROAD};
+enum class Tool { pick, place, brush, road, patrol };
+const char* const TOOL_NAMES[] = {"Escolher", "Colocar", "Pincel", "Estrada", "Patrulha"};
+const char* const TOOL_ICONS[] = {ICON_PICK, ICON_PLACE, ICON_BRUSH, ICON_ROAD, ICON_PATROL};
 const char* const TOOL_TIPS[] = {
     "Clique numa peça: escolhe. Setas: movem (vermelha x, verde altura, azul z); anel: gira. Arrastar a peça: move no chão. Q/E: gira. PageUp/PageDown: andar. F: vai até ela. Ctrl+D: copia ao lado. Delete: apaga.",
     "Clique no chão: põe a peça escolhida em Peças. Clique numa peça: escolhe ela (como em Escolher).",
     "Segure o botão esquerdo no chão: pinta o terreno. Tipo, raio e força em Propriedades. Ctrl+Z desfaz a pincelada.",
-    "Clique no chão: põe ponto no fim da estrada escolhida (no começo, se o primeiro ponto estiver escolhido; no meio, se clicar sobre ela). Esc: nenhuma escolhida, o clique começa outra. O ponto gruda em pontos, no meio de outra estrada e em ângulos de 15°; Alt: sem encaixe. Arrastar ponto: move. Bolinhas rosa: curva (a prévia azul mostra antes de soltar). Quase num ponto, o clique não faz nada. Delete ou clique direito: tira o ponto; Shift+Delete ou Shift+clique direito: apaga a estrada. Balão: no painel, escolha o tamanho e clique num cruzamento."};
+    "Clique no chão: põe ponto no fim da estrada escolhida (no começo, se o primeiro ponto estiver escolhido; no meio, se clicar sobre ela). Esc: nenhuma escolhida, o clique começa outra. O ponto gruda em pontos, no meio de outra estrada e em ângulos de 15°; Alt: sem encaixe. Arrastar ponto: move. Bolinhas rosa: curva (a prévia azul mostra antes de soltar). Quase num ponto, o clique não faz nada. Delete ou clique direito: tira o ponto; Shift+Delete ou Shift+clique direito: apaga a estrada. Balão: no painel, escolha o tamanho e clique num cruzamento.",
+    "Cada patrulha é um soldado: clique no chão começa uma (o soldado nasce no primeiro ponto, com círculo) e os próximos cliques põem pontos depois do escolhido. Ele anda em volta, do último ponto de volta ao primeiro. Arrastar ponto: move. Clique direito ou Delete: tira o ponto; com Shift, a patrulha. Esc: nenhuma escolhida. Espera em cada ponto: no painel."};
 
 Tool tool_of(const Editor& e) {
-    return e.road_tool ? Tool::road : e.brush != Editor::none ? Tool::brush : e.click_places ? Tool::place : Tool::pick;
+    return e.patrol_tool ? Tool::patrol : e.road_tool ? Tool::road : e.brush != Editor::none ? Tool::brush : e.click_places ? Tool::place : Tool::pick;
 }
 
 void set_tool(Editor& e, Tool t) {
     e.road_tool = t == Tool::road;
+    e.patrol_tool = t == Tool::patrol;
     e.click_places = t == Tool::place;
     if (t != Tool::brush) e.brush = Editor::none;
     else if (e.brush == Editor::none) e.brush = Editor::raise;
 }
 
 void toolbar(Editor& e, const World& w, std::vector<std::string>& commands) {
-    const int count = w.terrain.enabled ? 4 : 2;
+    const int count = w.terrain.enabled ? 5 : 2;
     const Tool now = tool_of(e);
     for (int i = 0; i < count; i++) {  // keys 1..4 too
         if (!ImGui::GetIO().WantTextInput && ImGui::IsKeyPressed(ImGuiKey(ImGuiKey_1 + i), false)) set_tool(e, Tool(i));
@@ -173,6 +175,7 @@ void editor_ui(Editor& e, World& w, Thumbnails& thumbs, std::vector<std::string>
         const Tool t = tool_of(e);
         if (t == Tool::brush) terrain_panel(e);
         else if (t == Tool::road) road_panel(e, commands);
+        else if (t == Tool::patrol) patrol_panel(e, commands);
         else selected_panel(e, commands);
     }
     if (shown[2]) ImGui::End();

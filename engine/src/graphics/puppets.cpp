@@ -157,8 +157,11 @@ void Puppets::update(Video& video, const World& w, const Smoothing* smooth, std:
         const Vector3 v = w.physics.velocity(o.body);
         const float speed = float(std::sqrt(v.x * v.x + v.z * v.z));
         b.air = w.physics.grounded(o.body, o.half_height) ? 0 : b.air + dt;
-        if (speed > STILL) {  // face where it moves, turning smoothly
-            float diff = std::atan2(float(v.x), float(v.z)) - b.yaw;
+        auto facing = o.values.find("facing");  // standing still, the game may say where it looks (radians, 0 = +z)
+        const bool told = speed <= STILL && facing != o.values.end() && !facing->second.text;
+        if (speed > STILL || told) {  // face where it moves (or where the game says), turning smoothly
+            const float aim = told ? float(facing->second.number) : std::atan2(float(v.x), float(v.z));
+            float diff = aim - b.yaw;
             while (diff > PI) diff -= 2 * PI;
             while (diff < -PI) diff += 2 * PI;
             b.yaw += diff * std::min(1.0f, dt * TURN);

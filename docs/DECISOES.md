@@ -77,6 +77,9 @@ Uma linha por decisão, com o custo de voltar atrás; detalhes em `docs/decisoes
 - Infiltração (dono, 10/12/2026): cidade tomada pelo exército, recuperar informação; só soldados; alarme = fuga ou luta; abordagem livre. Ordem: soldados e percepção, jogador furtivo, missão, combate, depois noite e prédios. Médio.
 - Etapa 1 (v0.9.4): `kit{}`, texturas, sombras, colisão por caixas em arquivo no git. Etapa 2 até `v0.9.9`. Médio.
 
+## Soldados — `decisoes/soldados.md`
+- Rotas do editor viram soldados; engine diz quanto ele vê (raio da física); cérebro em Lua no jogo. Baixo.
+
 ## Prédios, interiores e luz — `decisoes/predios.md`
 - Gerador de prédios sobre kit modular com curvas; decalques; muitos interiores, pela história do morador; gera uma vez, o dono retoca. Alto.
 - Luz pré-calculada em camadas, com ciclo de dia e noite contínuo. Alto.

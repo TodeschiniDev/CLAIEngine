@@ -31,7 +31,7 @@ Direção do dono: lutar, atirar, dirigir, explorar num mundo aberto de porte m�
 | Motion matching | ADIADO | precisa de horas de captura com licença comercial (`decisoes/animacao.md`) |
 | Veículos | ABERTO | Jolt já tem carro determinístico |
 | Combate e tiro | ABERTO | passo D da fatia de infiltração (`fatia-1.md`): abordagem livre, tem que ser bom |
-| Inimigos: percepção, comportamento, caminhos em mundo grande | ABERTO | passo A da fatia de infiltração (`fatia-1.md`): soldados, visão, audição, alarme |
+| Inimigos: percepção, comportamento, caminhos em mundo grande | ABERTO | A1 feito (`soldados.md`: rotas, visão, audição, estados, alarme); falta caminhos na cidade (A2) |
 | Salvar o jogo num mundo aberto | ABERTO | base decidida (versão e migração); falta o que se salva |
 | Interface: HUD, mapa, menus | ABERTO | Clay quando os menus crescerem |
 | Som 3D e música | ABERTO | miniaudio já tem som 3D |

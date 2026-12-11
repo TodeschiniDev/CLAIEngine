@@ -18,6 +18,9 @@ struct EditResult {
     bool roads = false;                        // the roads changed: build them again
     std::string road;                          // the road a command made or changed (to select it), and its point
     int road_point = -1;
+    bool patrols = false;                      // the soldiers' routes changed: update them (and the soldiers)
+    std::string patrol;                        // the route a command made or changed (to select it), and its point
+    int patrol_point = -1;
     // An archetype number changed: apply it to the running world now (only the picture changes).
     std::string archetype, field;
     std::vector<double> values;
@@ -35,6 +38,8 @@ public:
     // road_handle <road> <i> <hx> <hz> | road_handle <road> <i> auto | road_erase <road> <i> | road_delete <road> |
     // road_set <road> <kind> <width> | road_roundabout <x> <z> <radius> |
     // road_ring <ring> <radius> | road_sidewalk <road> <width 0..2.5>
+    // patrol_new <x> <z> | patrol_add <route> <x> <z> | patrol_insert <route> <before> <x> <z> |
+    // patrol_move <route> <i> <x> <z> | patrol_wait <route> <i> <seconds> | patrol_erase <route> <i> | patrol_delete <route>
     EditResult run(const std::string& command);
     std::string to_lua() const;  // the whole placed.lua
     // The sculpting as the terrain should use it now (null = none).
@@ -45,6 +50,10 @@ public:
     const Road* road(const std::string& name) const;
     // Writes the road files changed since the last call into <folder>/roads/ (a deleted road: its file goes).
     void save_roads(const std::string& folder);
+    const std::vector<Patrol>& patrols() const { return doc.patrols; }
+    const Patrol* patrol(const std::string& name) const;
+    // Writes the route files changed since the last call into <folder>/patrols/ (a deleted route: its file goes).
+    void save_patrols(const std::string& folder);
     const std::vector<Placement>& placed() const { return doc.placed; }
     const std::vector<Adjustment>& adjustments() const { return doc.adjustments; }
     const Placement* find(const std::string& name) const;
@@ -57,9 +66,12 @@ private:
         std::vector<Adjustment> adjustments;
         TerrainTiles terrain;
         std::vector<Road> roads;
+        std::vector<Patrol> patrols;
     };
     std::vector<Road> saved_roads;  // the roads as the files have them
+    std::vector<Patrol> saved_patrols;
     EditResult road_command(const std::string& verb, std::istringstream& in);
+    EditResult patrol_command(const std::string& verb, std::istringstream& in);  // edits_patrols.cpp
     TerrainConfig rules;            // the level's terrain without the sculpting (for smooth and flatten)
     uint32_t version = 1000000;     // above the numbers the tiles got when read from the files
     TerrainTiles saved;             // the tiles as the files have them

@@ -101,3 +101,24 @@ void road_panel(Editor& e, std::vector<std::string>& commands) {
     note("Cada estrada fica num arquivo em game/roads/. Clique direito num ponto: apaga; com Shift, apaga a estrada.");
 }
 
+
+void patrol_panel(Editor& e, std::vector<std::string>& commands) {
+    const Patrol* p = e.edits.patrol(e.patrol);
+    if (!p) {
+        ImGui::TextWrapped("Clique no chão para começar uma patrulha: ali nasce um soldado.");
+    } else {
+        ImGui::SeparatorText("Patrulha escolhida");
+        ImGui::TextWrapped("%s: %zu pontos, ponto escolhido %d", p->name.c_str(), p->points.size(), e.patrol_point + 1);
+        if (e.patrol_point >= 0 && e.patrol_point < int(p->points.size())) {
+            static float wait = 0;  // seconds standing at the chosen point, looking around
+            if (!ImGui::IsAnyItemActive()) wait = float(p->points[size_t(e.patrol_point)].wait);
+            ImGui::SliderFloat(fit_label("espera neste ponto (s)").c_str(), &wait, 0, 30, "%.0f");
+            if (ImGui::IsItemDeactivatedAfterEdit())
+                commands.push_back("patrol_wait " + p->name + " " + std::to_string(e.patrol_point) + " " + std::to_string(wait));
+        }
+        if (button_next(ICON_PLUS " Nenhuma: próximo clique começa outra (Esc)")) e.patrol.clear(), e.patrol_point = -1;
+        if (button_next(ICON_TRASH " Apagar patrulha e soldado (Shift+Delete)")) commands.push_back("patrol_delete " + p->name);
+    }
+    note("Cada patrulha fica num arquivo em game/patrols/. O soldado anda em volta: do último ponto volta ao primeiro. "
+         "Bolinha em cima dele: amarela desconfiado, vermelha alerta, laranja procurando.");
+}

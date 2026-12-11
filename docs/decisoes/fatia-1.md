@@ -11,7 +11,7 @@ Jogo de infiltração em terceira pessoa (gênero de furtividade; nomes, persona
 - **Ser visto:** o soldado dá o alarme; os outros caçam o jogador, que pode fugir, se esconder até o alarme baixar ou lutar. Perde só se morrer (volta ao último ponto salvo).
 - **Abordagem livre:** furtividade e combate valem o mesmo; o jogador escolhe. O combate precisa ser bom de verdade, não um castigo.
 - **Nova ordem** (substitui as etapas 3 a 8 abaixo; prédios, interiores e luz continuam, mais tarde e só no que a missão pedir):
-  - **A. Soldado e percepção:** rotas de patrulha desenhadas no editor; visão em cone (luz e cobertura contam), audição (passos, tiros, barulhos); estados patrulha → desconfiado → alerta → procura → volta à rota; o alarme chama os vizinhos. Soldado de protótipo: o boneco animado atual com outra cor.
+  - **A. Soldado e percepção** (A1 feito, `v0.9.32`, `soldados.md`): rotas de patrulha desenhadas no editor; visão em cone (luz e cobertura contam), audição (passos, tiros, barulhos); estados patrulha → desconfiado → alerta → procura → volta à rota; o alarme chama os vizinhos. Soldado de protótipo: o boneco animado atual com outra cor.
   - **B. Jogador furtivo:** agachar, andar sem barulho, encostar na cobertura, distrair (jogar objeto), derrubar por trás.
   - **C. A missão:** o prédio com a informação (montado à mão com o kit `city`), pegar, sair pelo ponto de fuga; pontos salvos; vitória e derrota.
   - **D. Combate:** mirar, atirar, dano, morte, recarregar; soldados atiram e procuram cobertura.
