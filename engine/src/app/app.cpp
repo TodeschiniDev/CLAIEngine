@@ -102,6 +102,7 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
             const std::string note = drawer.models.refresh_collisions(j->world, {arch}, true, made);
             return made ? "colisao refeita: " + std::string(arch) : "colisao nao refeita " + note;
         }
+        if (std::sscanf(command.c_str(), "switch %199s", arch) == 1) return toggle_switch(*j, arch);  // panel: Testes
         std::string note;
         if (std::sscanf(command.c_str(), "place %199s", arch) == 1)  // a kit piece: its collision first
             note = drawer.models.refresh_collisions(j->world, {arch}, false, made);
@@ -169,6 +170,8 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
             restart("R", false);
         }
         if (c.photo) notify("foto salva: " + take_photo("foto_" + std::to_string(++photos)));
+        for (const TestSwitch& s : j->world.test_switches)  // F5..F8: the game's test switches
+            if (c.test_key && s.key == "F" + std::to_string(c.test_key)) notify(toggle_switch(*j, s.name));
 
         std::string commands[2] = {player_command(c.player[0], view, walking[0], j->world.key_walk),
                                    player_command(c.player[1], view, walking[1], j->world.key_walk)};

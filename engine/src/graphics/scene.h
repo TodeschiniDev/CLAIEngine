@@ -10,6 +10,8 @@ struct SceneMeshes {
     int cube = 0, sphere = 0, capsule = 0;
 };
 std::vector<DrawItem> build_scene(const World& m, const SceneMeshes& meshes);
+// The test shapes (gizmo{}) whose switch is on, added to the scene (gizmos.cpp).
+void add_gizmos(const World& m, const SceneMeshes& meshes, std::vector<DrawItem>& scene);
 // Luzes da fase nas posicoes de agora; o feixe do farol gira conforme o passo.
 Lighting build_lighting(const World& m);
 // Paineis da fase (texto e barra) para uma tela deste tamanho.

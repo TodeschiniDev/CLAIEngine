@@ -41,6 +41,14 @@ void sliders(const World& w, const std::string& behavior, std::vector<std::strin
 }  // namespace
 
 void tuning_panel(const World& w, std::vector<std::string>& commands) {
+    if (!w.test_switches.empty()) {  // the game's test tools (test_switch{}): a box each, its key in the hint
+        ImGui::SeparatorText("Testes");
+        for (const TestSwitch& t : w.test_switches) {
+            bool on = switch_is_on(w, t.name);
+            const std::string label = t.text + (t.key.empty() ? "" : " (" + t.key + ")") + "##" + t.name;
+            if (ImGui::Checkbox(label.c_str(), &on)) commands.push_back("switch " + t.name);
+        }
+    }
     if (w.tunables.empty()) {
         note("Este jogo não tem ajustes (tunable{} no jogo).");
         return;

@@ -88,6 +88,7 @@ struct Controls {
     float wheel = 0;                                           // roda do mouse
     float mouse_dx = 0, mouse_dy = 0;                          // mouse movement (pixels) while captured
     bool stats = false;                                        // F3 (pressed): on-screen measurements
+    int test_key = 0;                                          // F5..F8 (pressed): 5..8, the game's test switches
     // Mouse in window pixels and the editor's keys (Tab, Ctrl+Z, Ctrl+Y, Delete, Q/E pressed).
     float mouse_x = 0, mouse_y = 0;
     bool mouse_left = false, mouse_left_down = false, mouse_left_up = false, mouse_right = false;

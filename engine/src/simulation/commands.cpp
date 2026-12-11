@@ -12,7 +12,7 @@ namespace {
 const char* HELP_TEXT =
     "comandos: where <nome> | objects | path <nome> <x> <y> <z> | step [n] | input <jogador> <comando> | log [n] | sounds | "
     "pause | resume | save | restore | fingerprint | record_replay <nome> | replay <nome> | screen | menu <n> | "
-    "photo <nome> | quit";
+    "photo <nome> | switch <chave de teste> | quit";
 
 std::string hex(uint64_t v) {
     char buf[20];
@@ -259,6 +259,7 @@ std::string respond(Game& j, const std::string& line) {
             return j.world.events.recent(size_t(n > 50 ? 50 : n));
         }
         if (cmd == "pause") { j.paused = true; return "pausado no passo " + current_step; }
+        if (cmd == "switch") { std::string name; in >> name; return toggle_switch(j, name); }
         if (cmd == "resume") { j.paused = false; return "rodando"; }
         if (cmd == "save") { j.saved = snapshot(j.world); return "salvo no passo " + current_step; }
         if (cmd == "restore") {

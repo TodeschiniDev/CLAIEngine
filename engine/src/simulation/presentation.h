@@ -52,6 +52,22 @@ struct Indicator {
     std::string fill;  // a value 0 to 1 that sets the ball's size (0 = hidden); without that value, full size
 };
 
+// test_switch { name = "FREEZE", text = "Congelar soldados", key = "F5", view = false }: a test tool the owner turns
+// on and off (its key in the game, a box in the editor's Ajustes panel, "switch NAME" by conversation).
+// view = true: only the picture (gizmos), at once; otherwise the match reads it (game.switch), via the input queue.
+struct TestSwitch {
+    std::string name, text, key;
+    bool view = false;
+};
+
+// gizmo { switch = "SHOW_SIGHT", shape = "cone", behavior = "soldier", range = "sight_range", angle = "sight_angle",
+//         facing = "facing", color = { 1, 1, 0 } }: dots on the ground around each object with that behavior while the
+// switch is on. cone: values range (m), angle (degrees to each side), facing (radians, 0 = +z). circle: range = radius.
+struct Gizmo {
+    std::string on, shape, behavior, range, angle, facing;
+    std::array<float, 3> color = {1, 1, 0};
+};
+
 struct SoundRecipe {
     std::string name;
     std::string kind = "tone";  // "tom" (nota que se apaga) ou "ruido" (mar, vento, sopro)

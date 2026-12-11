@@ -23,6 +23,7 @@ void install_terrain(lua_State* L);
 void install_editing(lua_State* L);
 void install_patrol(lua_State* L);
 void install_probe(lua_State* L);
+void install_testing(lua_State* L);
 
 namespace {
 
@@ -160,6 +161,7 @@ Scripts::Scripts() : L(luaL_newstate()) {
     install_editing(L);  // lua_editing.cpp
     install_patrol(L);   // lua_patrol.cpp
     install_probe(L);    // lua_probe.cpp
+    install_testing(L);  // lua_testing.cpp
     lua_register(L, "behavior", l_behavior);
     lua_newtable(L);
     lua_setfield(L, LUA_REGISTRYINDEX, BEHAVIORS_KEY);
@@ -216,6 +218,8 @@ void Scripts::run(World& m) {
 }
 
 void step(Scripts& s, World& m) {
+    for (const InputEntry& e : m.state.inputs)  // the engine's own inputs (player -1): test switches
+        if (e.player == -1 && e.command.rfind("switch ", 0) == 0) { bool& on = m.state.switches[e.command.substr(7)]; on = !on; }
     s.run(m);
     apply_requests(m);
     update_terrain(m, false);

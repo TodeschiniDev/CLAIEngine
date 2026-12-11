@@ -93,6 +93,7 @@ Controls Video::controls() {
             case SDLK_R: c.restart = true; break;
             case SDLK_F12: c.photo = true; break;
             case SDLK_F3: c.stats = true; break;
+            case SDLK_F5: case SDLK_F6: case SDLK_F7: case SDLK_F8: c.test_key = 5 + int(e.key.key - SDLK_F5); break;
             default: break;
         }
     }

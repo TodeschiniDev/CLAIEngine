@@ -1,4 +1,5 @@
 // Feeling the world: game.ray tells what is ahead (name, archetype); game.solid(false) lets a character through.
+#include "commands.h"
 #include "scene.h"
 #include "support.h"
 #include <cmath>
@@ -11,6 +12,9 @@ const char* LEVEL = R"(
 ground {}
 archetype { name = "barrier" }
 archetype { name = "rubble" }
+test_switch { name = "FREEZE", text = "Congelar", key = "F5" }
+test_switch { name = "SHOW", text = "Ver", view = true }
+gizmo { switch = "SHOW", shape = "circle", behavior = "walker", range = "hear" }
 character { name = "player", behavior = "walker", x = 0, y = 0.9, z = 0, height = 1.8, radius = 0.3 }
 box { name = "wall", archetype = "barrier", x = 0, y = 1, z = 3, size = 1, fixed = true }
 )";
@@ -21,6 +25,8 @@ behavior("walker", function(self)
   local f, name, kind = game.ray(self, x, 0.5, z, x, 0.5, z + 5)
   game.set(self, "ahead", f and f * 5 or -1)
   game.set(self, "what", kind or "")
+  game.set(self, "frozen", game.switch("FREEZE") and 1 or 0)
+  game.set(self, "hear", 3)
   if game.value(self, "swap", 0) == 1 then
     game.set(self, "swapped", game.swap(game.find("wall"), "rubble") and 1 or 0)
     game.set(self, "missing", game.swap(game.find("wall"), "nothing") and 1 or 0)
@@ -71,5 +77,17 @@ void tests_probe() {
         p = find_object(j->world, "player");
         check(find_object(j->world, "wall")->archetype == "rubble" && p->values.at("swapped").number == 1, "game.swap trocou");
         check(p->values.at("missing").number == 0 && find_object(j->world, "wall")->archetype == "rubble", "sem o modelo: fica");
+    });
+    test("chaves de teste: a da partida passa pela fila (replay repete); a de desenho vale na hora e mostra o circulo", [] {
+        auto j = probe_match(false);
+        step_once(*j);
+        const size_t plain = build_scene(j->world, SceneMeshes{}).size();
+        check(toggle_switch(*j, "FREEZE") == "Congelar: ligado", "mensagem");
+        check(find_object(j->world, "player")->values.at("frozen").number == 0, "antes do passo");
+        step_once(*j);
+        check(find_object(j->world, "player")->values.at("frozen").number == 1, "depois do passo");
+        check(toggle_switch(*j, "SHOW") == "Ver: ligado" && switch_is_on(j->world, "SHOW"), "desenho na hora");
+        check(build_scene(j->world, SceneMeshes{}).size() > plain + 20, "circulo de pontos");
+        check(toggle_switch(*j, "NADA").rfind("erro", 0) == 0, "chave que nao existe");
     });
 }

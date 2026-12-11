@@ -61,6 +61,7 @@ struct State {
     std::vector<LoadedChunk> chunks;
     RobotState robot;  // robot that plays (not in the fingerprint: a replay of its commands must match)  // terrain chunks that exist now (and their bodies), in load order
     std::string finish;       // game.finish(chave): a partida acabou (ex.: "amanheceu"); vazio = em andamento
+    std::map<std::string, bool> switches;  // test switches that change the match (game.switch), toggled via the queue
 };
 
 // kit { name = "city", folder = "city", scale = 1, exact = false }: every .fbx in the assets folder 'folder' is an archetype
@@ -119,6 +120,9 @@ struct World {
     // que aparecem no painel Ajustes do jogo (tuning.cpp).
     std::map<std::string, Value> tuning;
     std::vector<Tunable> tunables;
+    std::vector<TestSwitch> test_switches;  // test_switch{}: the owner's test tools (test_switches.h)
+    std::vector<Gizmo> gizmos;              // gizmo{}: shapes drawn while a switch is on
+    std::map<std::string, bool> views;      // view switches that are on (picture only, not the match)
     Strings strings;
     StartMenu start_menu;
     std::vector<SoundRecipe> sound_recipes;
@@ -150,6 +154,8 @@ Object* find_object(World& m, const std::string& name);
 void add_object(World& m, Object o);
 // The physics body of an object (number 'index'): its shape, or its model's triangles (ShapeKind::mesh).
 uint32_t create_body(World& m, const Object& o, uint32_t index);
+// Is that test switch (test_switch{}) on? View switches in 'views', the others in the state (test_switches.cpp).
+bool switch_is_on(const World& w, const std::string& name);
 // Faz o mapa de caminhos, se a fase pediu navigation{}. Erro vira excecao. Again after the editor moves pieces.
 void build_navigation(World& m);
 // tuning.cpp: every tunable back to the game's number (the game's tests: the owner's tuning.lua does not count);

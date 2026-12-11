@@ -28,3 +28,5 @@ std::string verify(const Recording& g, const std::string& folder);
 
 // Responde a uma linha de comando com uma resposta curta (uma linha).
 std::string respond(Game& j, const std::string& line);
+// A test switch on or off (test_switches.cpp); the message says which and how it is now.
+std::string toggle_switch(Game& j, const std::string& name);

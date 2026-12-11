@@ -12,4 +12,4 @@ Stealth game like MGSV forward bases (FOB), no PvP at first (door open).
 - **Cheating:** encryption only delays (key ships in the game). Real: validate on load (now); server validates and signs (later). No crypto effort until then.
 - **Soldier grades** (owner, 11/12/2026): grades C/B/A with better stats (e.g. top speed C 2.5, A 3.5 m/s). Today's tuning knobs are the base for the stats.
 - **OPEN (owner):** how resources are earned; what the invaded owner gains/loses. Ideas: Mario Maker style (a good base is the goal), or gain when the invader fails instead of losing when invaded.
-- Plan: `plano-bases.md`.
+- Lots, objectives, dev bases, test tools: `plano-bases.md`.

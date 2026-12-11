@@ -68,6 +68,7 @@ std::vector<DrawItem> build_scene(const World& m, const SceneMeshes& meshes) {
                         scene.push_back(dot);
                     }
         }
+    add_gizmos(m, meshes, scene);
     return scene;
 }
 

@@ -1,6 +1,6 @@
 // asset_info <file.fbx|.glb>: describes a model in a few lines of text (for Claude, who does not see it):
 // size in meters, meshes, skin, bones, materials and textures, animations. Units converted to meters, Y up.
-// --trajeto: where the hips go in each animation (10 samples: time, x, y, z), to move the body with a clip.
+// --trajeto: where the hips and feet go in each animation (20 samples), to move the body with a clip.
 #include "ufbx.h"
 #include <cstdio>
 #include <string>
@@ -69,12 +69,26 @@ int main(int argc, char** argv) {
             if (name.find("pelvis") != std::string::npos || name.find("hips") != std::string::npos) hips = s->nodes.data[n];
         }
         if (!(argc > 2 && std::string(argv[2]) == "--trajeto") || !hips) continue;
-        std::printf("quadril (%s), tempo s: x y z em metros\n", hips->name.data);
-        for (int k = 0; k <= 10; k++) {
-            const double t = a->time_begin + (a->time_end - a->time_begin) * k / 10;
+        const ufbx_node* feet[2] = {nullptr, nullptr};  // foot_l / LeftFoot, foot_r / RightFoot
+        for (size_t n = 0; n < s->nodes.count; n++) {
+            std::string name = s->nodes.data[n]->name.data;
+            for (char& ch : name) ch = char(ch >= 'A' && ch <= 'Z' ? ch + 32 : ch);
+            if (name.find("foot") == std::string::npos || name.find("ik") != std::string::npos) continue;
+            const bool left = name.find("_l") != std::string::npos || name.find("left") != std::string::npos;
+            if (!feet[left ? 0 : 1]) feet[left ? 0 : 1] = s->nodes.data[n];
+        }
+        std::printf("quadril (%s) x y z; pes (esquerdo, direito) y z; tempo s, metros\n", hips->name.data);
+        for (int k = 0; k <= 20; k++) {
+            const double t = a->time_begin + (a->time_end - a->time_begin) * k / 20;
             ufbx_scene* at = ufbx_evaluate_scene(s, a->anim, t, nullptr, nullptr);
             const ufbx_vec3 p = at->nodes.data[hips->typed_id]->node_to_world.cols[3];
-            std::printf("  %.2f: %.2f %.2f %.2f\n", t - a->time_begin, p.x, p.y, p.z);
+            std::printf("  %.2f: %.2f %.2f %.2f", t - a->time_begin, p.x, p.y, p.z);
+            for (const ufbx_node* f : feet)
+                if (f) {
+                    const ufbx_vec3 q = at->nodes.data[f->typed_id]->node_to_world.cols[3];
+                    std::printf(" | %.2f %.2f", q.y, q.z);
+                }
+            std::printf("\n");
             ufbx_free_scene(at);
         }
     }
