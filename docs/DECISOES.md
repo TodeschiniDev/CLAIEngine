@@ -39,7 +39,7 @@ One line per decision + cost to reverse (Low/Med/High). Detail: `docs/decisoes/<
 
 ## Viewer — `visualizador.md`
 - Window runs the level on real physics; owner plays via input queue; reloads on edit. Low.
-- Traversal (barrier, window, glass break, plain wall climb): Unreal skeleton; `game.ray`, `game.solid`, `game.swap`; body follows clip's measured path unstretched, square to the face; pose `from`; in-place hips over the body; depth ray counts only the piece (`travessia.md`). Low.
+- Traversal (barrier, window, glass break, plain wall climb): Unreal skeleton; `game.ray`, `game.solid`, `game.swap`; body follows the clip's path (read by `tools/clip_paths.py`) unstretched, square to the face; pose `from`; in-place hips over the body; depth ray counts only the piece (`travessia.md`). Low.
 - Owner tuning: `tuning.lua` (`tuning{}`, `game.tuning`); `tunable{}` in panel + clicked-character window (`ajustes-no-editor.md`). Low.
 - Test tools: `test_switch{}` (F5-F8, panel boxes, `switch NAME`; match switches go through the input queue = replayable) + `gizmo{}` cone/circle dots from object values (`ferramentas-de-teste.md`, `v0.9.42`). Low.
 - Time bar (editor, panel Ajustes): last 5 s kept (snapshot per step + inputs, app only); scrub frame by frame, "Refazer daqui" replays same inputs with current tunables; leaving the editor plays on from the frame shown (recording cut). Poses follow value `pose_time` (exact frame when going back). Crossing numbers = tunables (`ferramentas-de-teste.md`, `v0.9.46`). Live: a number changed on a pose frame replays that pose at once; "Ver o lance" loops it (slow option) (`v0.9.48`). Low.

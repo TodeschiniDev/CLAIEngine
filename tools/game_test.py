@@ -126,6 +126,10 @@ class Cycle:
             sys.exit(f"recusado, jogo aberto: {games} ({whose})")
         copy = backup(self.game, self.copies)
         copied = sync_engine(ROOT, os.path.join(self.game, "claiengine")) if with_engine else 0
+        clips = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "clip_paths.py"), "--game", self.game, "--check"],
+                               capture_output=True, text=True, errors="replace")
+        if clips.returncode:
+            sys.exit(clips.stderr.strip()[-400:])
         log = os.path.join(self.game, "build.log")
         if run([CMAKE, "--build", "build", "--config", "Release", "--parallel"], log, self.game):
             with open(log, encoding="utf-8", errors="replace") as f:

@@ -1,13 +1,65 @@
 // asset_info <file.fbx|.glb>: describes a model in a few lines of text (for Claude, who does not see it):
 // size in meters, meshes, skin, bones, materials and textures, animations. Units converted to meters, Y up.
+// --caminho [from s]: only how far ahead the hips go from there, "time, meters, ..." (tools/clip_paths.py).
 // --trajeto: where the hips and feet go in each animation (20 samples), to move the body with a clip.
 #include "ufbx.h"
+#include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <string>
+#include <vector>
+
+namespace {
+
+struct Sample { double t, ahead; };
+
+// The few samples that keep the line within 1 cm of all of them (Douglas-Peucker).
+void keep(const std::vector<Sample>& all, size_t a, size_t b, std::vector<Sample>& out) {
+    size_t far = a;
+    double most = 0.01;
+    for (size_t i = a + 1; i < b; i++) {
+        const double k = (all[i].t - all[a].t) / (all[b].t - all[a].t);
+        const double off = std::fabs(all[i].ahead - (all[a].ahead + (all[b].ahead - all[a].ahead) * k));
+        if (off > most) most = off, far = i;
+    }
+    if (far != a) return keep(all, a, far, out), keep(all, far, b, out);
+    out.push_back(all[b]);
+}
+
+int hips_path(ufbx_scene* s, double from) {
+    const ufbx_node* hips = nullptr;
+    for (size_t n = 0; n < s->nodes.count && !hips; n++) {
+        std::string name = s->nodes.data[n]->name.data;
+        for (char& ch : name) ch = char(ch >= 'A' && ch <= 'Z' ? ch + 32 : ch);
+        if (name.find("pelvis") != std::string::npos || name.find("hips") != std::string::npos) hips = s->nodes.data[n];
+    }
+    if (!hips || !s->anim_stacks.count) return std::printf("erro: sem quadril ou sem animacao\n"), 1;
+    const ufbx_anim_stack* a = s->anim_stacks.data[0];
+    const double length = a->time_end - a->time_begin - from;
+    if (length <= 0) return std::printf("erro: a animacao acaba antes de %.2f s\n", from), 1;
+    std::vector<Sample> all, few;
+    const int count = int(std::ceil(length * 30));
+    for (int k = 0; k <= count; k++) {
+        const double t = length * k / count;
+        ufbx_scene* at = ufbx_evaluate_scene(s, a->anim, a->time_begin + from + t, nullptr, nullptr);
+        const double z = at->nodes.data[hips->typed_id]->node_to_world.cols[3].z;
+        all.push_back({t, k ? z - all[0].ahead : z});
+        ufbx_free_scene(at);
+    }
+    all[0].ahead = 0;
+    few.push_back(all[0]);
+    keep(all, 0, all.size() - 1, few);
+    for (size_t i = 0; i < few.size(); i++)
+        std::printf("%s%.2f, %.2f", i ? ", " : "", few[i].t, std::fabs(few[i].ahead) < 0.005 ? 0.0 : few[i].ahead);
+    std::printf("\n");
+    return 0;
+}
+
+}  // namespace
 
 int main(int argc, char** argv) {
     if (argc < 2) {
-        std::printf("uso: asset_info arquivo.fbx [--ossos | --trajeto]\n");
+        std::printf("uso: asset_info arquivo.fbx [--ossos | --trajeto | --caminho [inicio]]\n");
         return 1;
     }
     ufbx_load_opts opts{};
@@ -20,6 +72,7 @@ int main(int argc, char** argv) {
         std::printf("erro: %s\n", error.description.data);
         return 1;
     }
+    if (argc > 2 && std::string(argv[2]) == "--caminho") return hips_path(s, argc > 3 ? std::atof(argv[3]) : 0);
     const bool bones = argc > 2 && std::string(argv[2]) == "--ossos";
     float lo[3] = {1e9f, 1e9f, 1e9f}, hi[3] = {-1e9f, -1e9f, -1e9f};
     size_t vertices = 0, triangles = 0;

@@ -2,6 +2,7 @@
 import os
 import tempfile
 
+import clip_paths
 import game_test as g
 
 
@@ -50,4 +51,13 @@ with tempfile.TemporaryDirectory() as t:
     assert "do dono" in refused(lambda: c.up(True)) and len(os.listdir(c.copies)) == before
     assert "recusado" in refused(lambda: c.ask(["where player"]))  # his game is never asked
     assert "recusado" in refused(lambda: c.pin("abc"))
+    # the crossings' paths: only lines whose animation exists, only inside the block
+    write(os.path.join(t, "assets", "a.fbx"), "")
+    row = '  if kind == "%s" then return { 0, 0 } end  -- %s from 0.45\n'
+    lua = row % ("out", "a.fbx") + "-- <clips>\n" + row % ("a", "a.fbx") + row % ("b", "b.fbx") + "-- </clips>\n"
+    read = lambda model, begin: f"0, 0, 1, {begin}"
+    new, changed = clip_paths.update(lua, os.path.join(t, "assets"), read)
+    assert changed == ["a"] and new == lua.replace(row % ("b", "b.fbx"), "@").replace(
+        "-- <clips>\n" + row % ("a", "a.fbx"), "-- <clips>\n" + (row % ("a", "a.fbx")).replace("0, 0", "0, 0, 1, 0.45")).replace("@", row % ("b", "b.fbx"))
+    assert clip_paths.update(new, os.path.join(t, "assets"), read) == (new, [])
 print("game_test ok")
