@@ -17,3 +17,6 @@ Owner 11/12/2026: high tilt let the camera see over a 3 m wall (stealth exploit)
 - Fatia1 defaults: distance 3.5 (was 4.5), height 0.7, shoulder 0.6, top 1.0, tilt up 72, down 20 (group "Câmera").
 - top 0.5 tested: too close already at 30 deg.
 - Open: crouching does not lower the cap (target from body middle); eye can see over cover lower than ~2.6 m (accepted, as MGS/TLOU).
+
+## Open: camera on the wall climb (owner 13/12/2026: erratic, dizzy; lands under a top-down view)
+Traced: follows calmly at 3.5 m until the body goes down the far side (0.9 s); then the wall comes between: eye cuts in at 35 m/s, tilt 11 -> 71 deg at up to 275 deg/s, stays 71 deg at 1.3 m until the player walks, ~2 s more to get back. Proposed (waiting for the owner): while the crossed piece (`camera_over`) is the only thing between, the eye ignores it, keeps angle and distance, and the piece is drawn see-through near the character; vertical ride softened.
