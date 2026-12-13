@@ -87,6 +87,7 @@ void read_animations(lua_State* L, Archetype& a, const char* field) {
         while (lua_next(L, -2)) {
             const std::string state = lua_type(L, -2) == LUA_TSTRING ? lua_tostring(L, -2) : "";
             std::string base = state.rfind("armed_", 0) == 0 ? state.substr(6) : state;
+            base = base.substr(0, std::min(base.find("_forward_"), std::min(base.find("_backward"), std::min(base.find("_left"), base.find("_right")))));  // walk_left: sideways
             static const char* known[] = {"idle", "walk", "run", "sprint", "jump", "jump_up", "jump_loop", "jump_land"};
             auto is_known = [&](const std::string& b) { return std::find(std::begin(known), std::end(known), b) != std::end(known); };
             const size_t cut = base.find('_');  // a stance in front: crouch_walk (value stance = "crouch")
@@ -176,6 +177,7 @@ int l_archetype(lua_State* L) {
 }
 
 // controls { walk = 0.45 }: the movement keys alone send "move" this long (walking); Shift held, the full 1 (running).
+// aim = true: the right button (LT) held aims, the left one (RT) shoots (game.aim); R (X) sends "reload".
 // Without controls{}, the keys always send 1. The stick is not touched (pushed a little = walking).
 int l_controls(lua_State* L) {
     require_loading(L, "controls");
@@ -183,6 +185,9 @@ int l_controls(lua_State* L) {
     const double w = field_num(L, "walk", 1);
     if (w <= 0 || w > 1) luaL_error(L, "controls{}: walk vai de 0 (fora) a 1");
     world(L).key_walk = w;
+    lua_getfield(L, 1, "aim");
+    world(L).aim_controls = lua_toboolean(L, -1);
+    lua_pop(L, 1);
     return 0;
 }
 
@@ -193,7 +198,8 @@ int l_camera(lua_State* L) {
     FollowCamera& c = world(L).camera;
     c.follow = field_text(L, "follow");
     const std::pair<const char*, double*> fields[] = {{"distance", &c.distance}, {"height", &c.height}, {"shoulder", &c.shoulder},
-                                                     {"top", &c.top}, {"tilt_up", &c.tilt_up}, {"tilt_down", &c.tilt_down}};
+                                                     {"top", &c.top}, {"tilt_up", &c.tilt_up}, {"tilt_down", &c.tilt_down},
+                                                     {"aim_distance", &c.aim_distance}, {"aim_turn", &c.aim_turn}};
     for (auto [name, value] : fields) {
         lua_getfield(L, 1, name);
         if (lua_type(L, -1) == LUA_TSTRING) c.tuned[name] = lua_tostring(L, -1);
@@ -235,8 +241,18 @@ int l_panel(lua_State* L) {
     p.y = field_num(L, "y", p.y);
     p.width = field_num(L, "width", p.width);
     read_color(L, p.color);
+    lua_getfield(L, 1, "text");
+    p.text = lua_toboolean(L, -1);
+    lua_pop(L, 1);
     if (p.max_value <= 0) luaL_error(L, "panel{}: maximo precisa ser maior que zero");
     world(L).panels.push_back(p);
+    return 0;
+}
+
+// crosshair { object = "player", value = "aiming", spread = "spread", hit = "hit" }
+int l_crosshair(lua_State* L) {
+    require_loading(L, "crosshair");
+    world(L).crosshair = {field_text(L, "object"), field_text(L, "value"), field_text(L, "spread"), field_text(L, "hit")};
     return 0;
 }
 
@@ -247,6 +263,7 @@ void install_environment(lua_State* L) {
     lua_register(L, "light", l_light);
     lua_register(L, "beacon", l_beacon);
     lua_register(L, "panel", l_panel);
+    lua_register(L, "crosshair", l_crosshair);
     lua_register(L, "attachment", l_attachment);
     lua_register(L, "camera", l_camera);
     lua_register(L, "controls", l_controls);

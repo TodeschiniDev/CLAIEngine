@@ -1,6 +1,7 @@
 // Where a puppet's limbs are, in numbers (conversation: "limbs", "inside").
 #include "puppets_internal.h"
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 
 using namespace puppets_detail;
@@ -31,6 +32,12 @@ std::string Puppets::limbs(const std::string& object) const {
         float out[3];
         apply(b.model, at, out);
         std::snprintf(line, sizeof line, " %s %.2f %.2f %.2f;", name, out[0], out[1], out[2]);
+        r += line;
+    }
+    if (b.hand >= 0 && b.support >= 0) {  // held with both hands: where the item points
+        const Mat4 m = b.model * from_columns(b.anim->joint(b.hand)) * b.in_hand;
+        std::snprintf(line, sizeof line, " item aponta %.1f graus, sobe %.1f, mira %.2f;", std::atan2(m.m[8], m.m[10]) * 57.2958f,
+                      std::atan2(m.m[9], std::hypot(m.m[8], m.m[10])) * 57.2958f, b.aim);
         r += line;
     }
     return r;

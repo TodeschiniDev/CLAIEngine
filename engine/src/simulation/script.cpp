@@ -23,13 +23,14 @@ void install_terrain(lua_State* L);
 void install_editing(lua_State* L);
 void install_patrol(lua_State* L);
 void install_probe(lua_State* L);
+void install_use(lua_State* L);  // lua_use.cpp
 void install_testing(lua_State* L);
 
 namespace {
 
 const char* BEHAVIORS_KEY = "clai.comportamentos";
 
-// Comportamento sem estado: so pode usar de fora _ENV e outras funcoes que tambem obedecem.
+// Comportamento sem estado: so pode usar de fora _ENV, outras funcoes que tambem obedecem e o que use() devolve.
 void check_stateless(lua_State* L, int idx, const char* name, int ensure_depth) {
     if (ensure_depth > 20) return;
     for (int i = 1;; i++) {
@@ -38,6 +39,13 @@ void check_stateless(lua_State* L, int idx, const char* name, int ensure_depth) 
         bool ok = std::string(var) == "_ENV";
         if (!ok && lua_isfunction(L, -1)) {
             check_stateless(L, lua_gettop(L), name, ensure_depth + 1);
+            ok = true;
+        }
+        if (!ok && luaL_getmetafield(L, -1, "used") == LUA_TTABLE) {  // what use() gave: only functions and constants inside
+            const int top = lua_gettop(L);
+            for (lua_pushnil(L); lua_next(L, top); lua_pop(L, 1))
+                if (lua_isfunction(L, -1)) check_stateless(L, lua_gettop(L), name, ensure_depth + 1);
+            lua_pop(L, 1);
             ok = true;
         }
         lua_pop(L, 1);
@@ -85,7 +93,7 @@ int l_name(lua_State* L) {
 int l_command(lua_State* L) {
     lua_Integer player = luaL_checkinteger(L, 1);
     for (const InputEntry& e : world(L).state.inputs)
-        if (e.player == player) {
+        if (e.player == player && e.command.rfind("aim ", 0) != 0) {  // aiming comes beside the others: game.aim
             lua_pushstring(L, e.command.c_str());
             return 1;
         }
@@ -161,6 +169,7 @@ Scripts::Scripts() : L(luaL_newstate()) {
     install_editing(L);  // lua_editing.cpp
     install_patrol(L);   // lua_patrol.cpp
     install_probe(L);    // lua_probe.cpp
+    install_use(L);      // lua_use.cpp
     install_testing(L);  // lua_testing.cpp
     lua_register(L, "behavior", l_behavior);
     lua_newtable(L);

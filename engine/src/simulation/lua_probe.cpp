@@ -2,6 +2,8 @@
 // through a window), and changing a piece (a window broken): game.ray(), game.solid() and game.swap() in behaviors.
 #include "editing.h"
 #include "lua_support.h"
+#include <algorithm>
+#include <cstdio>
 
 namespace {
 
@@ -44,11 +46,41 @@ int l_swap(lua_State* L) {
     return lua_pushboolean(L, true), 1;
 }
 
+// game.aim(player): while that player aims (controls{ aim = true }), the line through the middle of the screen: the
+// eye x, y, z, the direction x, y, z (length 1), and whether the trigger is held. nil when not aiming.
+int l_aim(lua_State* L) {
+    const lua_Integer player = luaL_checkinteger(L, 1);
+    for (const InputEntry& e : world(L).state.inputs) {
+        double v[6];
+        int trigger = 0;
+        if (e.player != player || std::sscanf(e.command.c_str(), "aim %lf %lf %lf %lf %lf %lf %d", v, v + 1, v + 2, v + 3, v + 4, v + 5, &trigger) != 7) continue;
+        for (double x : v) lua_pushnumber(L, x);
+        return lua_pushboolean(L, trigger), 7;
+    }
+    return lua_pushnil(L), 1;
+}
+
+// game.trace(x1, y1, z1, x2, y2, z2, seconds, thickness, r, g, b): a shot's streak, a spark. Picture only.
+int l_trace(lua_State* L) {
+    World& m = world(L);
+    std::erase_if(m.traces, [&](const Trace& t) { return t.until <= m.state.step || t.born > m.state.step; });
+    Trace t;
+    t.from = {luaL_checknumber(L, 1), luaL_checknumber(L, 2), luaL_checknumber(L, 3)};
+    t.to = {luaL_checknumber(L, 4), luaL_checknumber(L, 5), luaL_checknumber(L, 6)};
+    t.born = m.state.step, t.until = t.born + uint64_t(std::max(1.0, luaL_checknumber(L, 7) / STEP_SECONDS)) + 1;
+    t.size = float(luaL_checknumber(L, 8));
+    for (int i = 0; i < 3; i++) t.color[i] = float(luaL_checknumber(L, 9 + i));
+    if (m.traces.size() < 200) m.traces.push_back(t);
+    return 0;
+}
+
 }  // namespace
 
 void install_probe(lua_State* L) {
     lua_getglobal(L, "game");
     lua_pushcfunction(L, l_ray), lua_setfield(L, -2, "ray");
+    lua_pushcfunction(L, l_aim), lua_setfield(L, -2, "aim");
+    lua_pushcfunction(L, l_trace), lua_setfield(L, -2, "trace");
     lua_pushcfunction(L, l_solid), lua_setfield(L, -2, "solid");
     lua_pushcfunction(L, l_swap), lua_setfield(L, -2, "swap");
     lua_pop(L, 1);

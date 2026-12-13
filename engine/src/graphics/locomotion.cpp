@@ -61,6 +61,8 @@ ClipChoice Locomotion::choose(const Archetype& a, const ClipTable& clips, const 
         landing = 0;  // moving on: straight to walking or running
     }
 
+    static const char* ways[] = {"", "_forward_right", "_right", "_backward_right", "_backward", "_backward_left", "_left", "_forward_left"};
+    const std::string way = m.strafing ? ways[(int(std::lround(m.way / 0.7853982f)) + 8) % 8] : "";
     const std::string idle = pick("idle");
     if (m.speed < STILL) return done(idle, 1, true);
     // The gait whose own speed is closest to the body's: its feet slide the least.
@@ -71,7 +73,8 @@ ClipChoice Locomotion::choose(const Archetype& a, const ClipTable& clips, const 
         double fallback;
     } gaits[] = {{"walk", a.walk_speed}, {"run", a.run_speed}, {"sprint", a.run_speed * 1.5}};
     for (const auto& g : gaits) {
-        const std::string clip = pick(g.state);
+        std::string clip = pick(g.state + way);
+        if (clip.empty()) clip = pick(g.state);
         if (clip.empty()) continue;
         const float s = info(clip).speed > 0.1f ? info(clip).speed : float(g.fallback);
         const float gap = std::fabs(std::log(m.speed / s));

@@ -64,7 +64,8 @@ Controls Video::controls() {
             if (now != menu_stick) c.menu_up = c.menu_up || now < 0, c.menu_down = c.menu_down || now > 0;
             menu_stick = now;
         }
-        if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && e.gbutton.button == SDL_GAMEPAD_BUTTON_WEST) c.player[1].action = true;
+        if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && e.gbutton.button == SDL_GAMEPAD_BUTTON_WEST) c.player[1].reload = true;
+        if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && e.gbutton.button == SDL_GAMEPAD_BUTTON_DPAD_RIGHT) c.player[1].action = true;
         if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && e.gbutton.button == SDL_GAMEPAD_BUTTON_EAST) c.player[1].crouch = true;
         if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && e.gbutton.button == SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER) c.player[1].attack = true;
         if (tab && e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat) c.edit_toggle = drop = true;  // even while typing
@@ -90,7 +91,7 @@ Controls Video::controls() {
             case SDLK_C: c.player[0].crouch = true; break;
             case SDLK_RSHIFT: c.player[1].action = true; break;
             case SDLK_P: c.toggle_pause = true; break;
-            case SDLK_R: c.restart = true; break;
+            case SDLK_R: c.restart = c.player[0].reload = true; break;
             case SDLK_F12: c.photo = true; break;
             case SDLK_F3: c.stats = true; break;
             case SDLK_F5: case SDLK_F6: case SDLK_F7: case SDLK_F8: c.test_key = 5 + int(e.key.key - SDLK_F5); break;
@@ -113,6 +114,7 @@ Controls Video::controls() {
     PlayerInput& j1 = c.player[0];
     j1.forward = t[SDL_SCANCODE_W], j1.backward = t[SDL_SCANCODE_S], j1.left = t[SDL_SCANCODE_A], j1.right = t[SDL_SCANCODE_D];
     j1.run = t[SDL_SCANCODE_LSHIFT], j1.attack = c.mouse_left_down;
+    j1.aim = c.mouse_right, j1.fire = c.mouse_left || c.mouse_left_down;
     PlayerInput& j2 = c.player[1];
     c.gamepad_connected = gamepad != nullptr;
     if (gamepad) {
@@ -125,6 +127,8 @@ Controls Video::controls() {
         j2.stick[0] = len > dz ? sx / len * amount : 0, j2.stick[1] = len > dz ? -sy / len * amount : 0;
         Sint16 rx = SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_RIGHTX);  // camera
         if (rx > deadzone || rx < -deadzone) c.turn = float(rx) / 32767.0f;
+        j2.aim = SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > 8000;
+        j2.fire = SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > 8000;
         const Sint16 ry = SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_RIGHTY);  // look up / down
         if (ry > deadzone || ry < -deadzone) c.look = float(ry) / 32767.0f;
     } else {

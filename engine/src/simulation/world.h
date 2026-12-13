@@ -106,9 +106,13 @@ struct World {
     std::vector<Panel> panels;
     std::vector<Attachment> attachments;
     FollowCamera camera;
+    bool aim_controls = false;  // controls { aim = true }: hold to aim and shoot (game.aim), R reloads
+    Crosshair crosshair;
+    std::vector<Trace> traces;  // game.trace(): picture only
     double key_walk = 1;  // controls { walk = ... }: the keys without Shift move at this part of full speed
     std::map<std::string, Archetype> archetypes;  // archetype{} of the level (and kit pieces in use)
     std::map<std::string, Kit> kits;               // kit{} of the level, by name
+    std::map<std::string, std::string> used;       // use(): the game's other Lua files, name -> text
     std::string folder;                            // the game folder (collision files are in folder/collision)
     std::map<std::string, std::shared_ptr<const CollisionMesh>> collisions;  // archetype -> its model's triangles (read when first used)
     std::vector<Placement> placed;          // place{} (placed.lua, written by the editor), in order

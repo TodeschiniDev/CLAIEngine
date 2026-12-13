@@ -132,6 +132,7 @@ void load(Game& j, const std::string& folder) {
     }
     j.scripts.run_text(behaviors, "behaviors.lua", j.world);
     j.scripts.run_text(level, "level.lua", j.world);
+    for (const auto& [name, text] : j.world.used) j.recording.level = fingerprint_text(j.recording.level, text);
     if (j.world.terrain.enabled && std::filesystem::is_directory(folder + "/terrain")) {  // the owner's sculpting
         auto layer = std::make_shared<TerrainLayer>();
         layer->points = j.world.terrain.samples - 1;

@@ -2,6 +2,7 @@
 #include "scene.h"
 #include "drawer.h"
 #include "camera_rig.h"
+#include "player_keys.h"
 #include "rewind.h"
 #include "conversation.h"
 #include "frame_meter.h"
@@ -44,8 +45,10 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
     const std::string photos_dir = cfg.folder + "/../screenshots";
     FileWatcher watcher;
     for (const char* a : {"/level.lua", "/behaviors.lua", "/tuning.lua", "/placed.lua"}) watcher.watch(cfg.folder + a);
+    for (const auto& [name, text] : j->world.used) watcher.watch(cfg.folder + "/" + name + ".lua");
     View view;
     bool walking[2] = {false, false};
+    PlayerKeys keys;
     int photos = 0;
     using Clock = std::chrono::steady_clock;
     auto last = Clock::now(), last_watch = last;
@@ -177,28 +180,31 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
             if (!act(menus.handle(c))) return 0;
         } else if (c.toggle_pause) {
             menus.show_pause();
-        } else if (c.restart) {
+        } else if (c.restart && !j->world.aim_controls) {
             restart("R", false);
         }
         if (c.photo) notify("foto salva: " + take_photo("foto_" + std::to_string(++photos)));
         for (const TestSwitch& s : j->world.test_switches)  // F5..F8: the game's test switches
             if (c.test_key && s.key == "F" + std::to_string(c.test_key)) notify(toggle_switch(*j, s.name));
 
+        const std::array<std::string, 2> aims = keys.gather(c, j->world.aim_controls);
         std::string commands[2] = {player_command(c.player[0], view, walking[0], j->world.key_walk),
                                    player_command(c.player[1], view, walking[1], j->world.key_walk)};
         accumulator = std::fmin(accumulator + dt, 0.25);  // nao tenta recuperar travadas longas
         const auto sim_began = Clock::now();
         while (accumulator >= STEP_SECONDS) {
             accumulator -= STEP_SECONDS;
+            keys.stepped();
             if (j->paused || menus.is_open() || editor.on) {
                 smooth.before.clear();  // standing still: draw where things are
                 continue;
             }
             smooth.remember(j->world);
             for (int k = 0; k < 2; k++) {
+                if (!aims[k].empty()) j->queue.push_back({0, k + 1, aims[k]});
                 if (commands[k].empty()) continue;
                 j->queue.push_back({0, k + 1, commands[k]});
-                if (c.player[k].jump || c.player[k].action || c.player[k].crouch || c.player[k].attack) commands[k].clear();  // vale um passo so
+                if (c.player[k].jump || c.player[k].action || c.player[k].crouch || c.player[k].attack || c.player[k].reload) commands[k].clear();  // vale um passo so
             }
             try {
                 step_once(*j);
@@ -234,6 +240,7 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
             if (char who[100], piece[100]; std::sscanf(line.c_str(), "inside %99s %99s", who, piece) == 2)
                 return drawer.puppets.inside(j->world, who, piece);
             if (line.rfind("camera ", 0) == 0) return rig.turn(view, line);  // camera giro / inclina <graus>
+            if (line.rfind("hold ", 0) == 0) return keys.hold(line);  // hold aim|fire on|off
             if (line == "camera") {  // where the view is and where the followed character's hips fall on screen
                 float hips[3];
                 const bool drawn = drawer.puppets.joint_at(j->world.camera.follow, "Hips", hips);
@@ -268,6 +275,7 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
             rig.update(view, j->world, c, float(dt), &smooth, drawn ? hips : nullptr);
             drawer.cut = rig.through();
         }
+        if (!look) keys.seen = view;  // the player keeps aiming through its own camera
         if (look && !aim(*look, j->world, view)) look.reset();
         drawer.terrain.around = editor.on, drawer.terrain.around_x = view.target[0], drawer.terrain.around_z = view.target[2];
         const auto scene_began = Clock::now();

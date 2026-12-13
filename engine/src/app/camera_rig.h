@@ -29,6 +29,8 @@ private:
     void add_corners(const World& w, const Object& o, const float head[3], const float dir[3], float most);
     void open(View& view, const World& w, const Object& o, const float body[3], float dt);
 
+    float lower = 0;  // meters down, from the value "camera_lower" (crouched)
+    float aimed = 0;  // 0 to 1: how far in for aiming (value "aiming", camera{ aim_distance })
     float zoom = 1;   // the mouse wheel: a part of the game's distance (1 = as the game says)
     float lift = 0;   // meters the target is raised now (follows the drawn hips during a pose)
     float tilt = -9;  // the player's own tilt (mouse, stick); the view may be raised over it (below)

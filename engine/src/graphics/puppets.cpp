@@ -17,12 +17,6 @@ const float STILL = 0.4f;    // m/s: slower than this counts as standing
 const float TURN = 12;        // how fast the model turns to face where it moves (per second)
 const float PI = 3.14159265f;
 
-Mat4 from_columns(const std::array<float, 16>& a) {
-    Mat4 m;
-    std::copy(a.begin(), a.end(), m.m);
-    return m;
-}
-
 // Turn in degrees (x, then y, then z) and offset, as a matrix.
 Mat4 turn_matrix(const double degrees[3]) {
     auto axis = [](int i, double d) {
@@ -131,13 +125,15 @@ void Puppets::update(Video& video, const World& w, const Smoothing* smooth, std:
         const float speed = float(std::sqrt(v.x * v.x + v.z * v.z));
         b.air = w.physics.grounded(o.body, o.half_height) ? 0 : b.air + dt;
         auto facing = o.values.find("facing");  // standing still, the game may say where it looks (radians, 0 = +z)
-        const bool told = speed <= STILL && facing != o.values.end() && !facing->second.text;
+        auto pitch = o.values.find("aim_pitch");  // aiming (radians up): faces "facing" also while it walks
+        const bool aiming = pitch != o.values.end() && !pitch->second.text;
+        const bool told = (speed <= STILL || aiming) && facing != o.values.end() && !facing->second.text;
         if (speed > STILL || told) {  // face where it moves (or where the game says), turning smoothly
             const float aim = told ? float(facing->second.number) : std::atan2(float(v.x), float(v.z));
             float diff = aim - b.yaw;
             while (diff > PI) diff -= 2 * PI;
             while (diff < -PI) diff += 2 * PI;
-            b.yaw += diff * std::min(1.0f, dt * TURN);
+            b.yaw += diff * std::min(1.0f, dt * (aiming ? 2 * TURN : TURN));
         }
         // Holding its item (unless the game set "armed" to 0): its armed clips, or else the upper body holds it
         // over the legs' clip.
@@ -150,9 +146,13 @@ void Puppets::update(Video& video, const World& w, const Smoothing* smooth, std:
         };
         auto pose_rate = o.values.find("pose_rate");
         const float rate = pose_rate != o.values.end() && !pose_rate->second.text ? float(pose_rate->second.number) : 1.0f;
-        const ClipChoice choice = b.locomotion.choose(a->second, b.clips, Motion{speed, float(v.y), b.air, b.air > 0 ? float(w.physics.ground_gap(o.body, o.half_height, 2)) : 0.0f, dt, armed, text("stance"), text("pose"), rate});
+        const ClipChoice choice = b.locomotion.choose(a->second, b.clips, Motion{speed, float(v.y), b.air, b.air > 0 ? float(w.physics.ground_gap(o.body, o.half_height, 2)) : 0.0f, dt, armed, text("stance"), text("pose"), rate, aiming,
+                   std::atan2(float(v.z) * std::sin(b.yaw) - float(v.x) * std::cos(b.yaw), float(v.x) * std::sin(b.yaw) + float(v.z) * std::cos(b.yaw))});
         b.anim->play(choice.clip, choice.loop, 0.2f, choice.from);
-        if (armed && choice.clip.rfind("armed_", 0) != 0 && b.clips.count("armed"))
+        // "upper": a pose for the upper body over the legs' clip (aiming, reloading).
+        const std::string upper = text("pose").empty() ? text("upper") : "";
+        if (armed && b.clips.count(upper)) b.anim->upper_body(upper, a->second.armed_from, b.clips[upper].loop, 0.15f);
+        else if (armed && choice.clip.rfind("armed_", 0) != 0 && b.clips.count("armed"))
             b.anim->upper_body("armed", a->second.armed_from, b.clips["armed"].loop);
         else b.anim->upper_body("", "", false);
         if (auto at = o.values.find("pose_time"); !text("pose").empty() && at != o.values.end() && !at->second.text) {
@@ -169,11 +169,17 @@ void Puppets::update(Video& video, const World& w, const Smoothing* smooth, std:
         const float zero[3] = {0, 0, 0}, none[4] = {0, 0, 0, 1};
         const Mat4 unfit = Mat4::object(zero, none, 1 / fit);  // the item keeps its own size in meters
         Mat4 item;
+        auto one = o.values.find("one_hand");  // 1: the other hand is off the item (reloading)
+        const bool both = b.support >= 0 && (one == o.values.end() || one->second.number == 0);
+        b.aim = std::clamp(b.aim + (aiming && both && armed ? dt : -dt) * 7, 0.0f, 1.0f);
+        if (aiming && both) raise_gun(*b.anim, b.hand, b.support, float(pitch->second.number), b.aim);
         if (armed && b.hand >= 0) {
-            const Mat4 frame = b.support >= 0 ? two_handed(b.anim->joint(b.hand), b.anim->joint(b.support))
+            const Mat4 frame = b.support >= 0 && !both ? from_columns(b.anim->joint(b.hand)) * b.in_hand
+                               : b.support >= 0 ? two_handed(b.anim->joint(b.hand), b.anim->joint(b.support))
                                               : from_columns(b.anim->joint(b.hand));
             item = frame * unfit * offset_matrix(hold);
-            if (b.support >= 0 && hold.has_support_at) {
+            if (both) b.in_hand = inverse(from_columns(b.anim->joint(b.hand))) * frame;
+            if (both && hold.has_support_at) {
                 float target[3];
                 apply(item, hold.support_at, target);
                 // The hand keeps the clip's angle, turned by support_turn about the item's own axes.

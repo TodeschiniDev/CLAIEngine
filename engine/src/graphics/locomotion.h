@@ -23,6 +23,8 @@ struct Motion {
     std::string stance;  // value "stance" (text): "<stance>_<state>" clips first (crouch_walk...)
     std::string pose;    // value "pose" (text): plays that clip once and holds its end (knocked down...)
     float pose_rate = 1;  // value "pose_rate": how fast the pose clip plays (1 = as made)
+    bool strafing = false;  // faces where it aims whatever way it walks: walk_left, walk_backward_right...
+    float way = 0;          // then: which way it walks, radians from where it faces (right > 0)
 };
 
 struct ClipChoice {

@@ -41,6 +41,18 @@ struct Panel {
     std::string object, value, label;
     double max_value = 100, x = 0.03, y = 0.04, width = 0.22;
     float color[3] = {1, 0.8f, 0.4f};
+    bool text = false;  // the value is a text, written after the label (no bar)
+};
+// crosshair { object = "player", value = "aiming", spread = "spread", hit = "hit" }: four small bars in the middle of
+// the screen while 'value' is not 0. spread: degrees between bars and center; hit: 1 = orange, 2 = red (it fell).
+struct Crosshair {
+    std::string object, value, spread, hit;
+};
+// game.trace(x1, y1, z1, x2, y2, z2, seconds, thickness, r, g, b): a glowing line (a ball when both ends are the same).
+struct Trace {
+    Vector3 from, to;
+    uint64_t born = 0, until = 0;  // steps
+    float size = 0.01f, color[3] = {1, 1, 1};
 };
 // Receita de som, definida na fase com sound{} (o som e gerado, nao gravado). Apresentacao: nao muda a partida.
 // indicator { value = "alert", height = 0.5, colors = { [1] = {1, 1, 0}, [2] = {1, 0, 0} } }: a ball over the
@@ -114,6 +126,7 @@ struct FollowCamera {
     double distance = 4.5, height = 0.7, shoulder = 0.6;  // meters
     double top = 100;                    // the eye never higher than this over the target (m): no seeing over walls
     double tilt_up = 72, tilt_down = 20;  // how far the player may tilt it (degrees)
+    double aim_distance = 0, aim_turn = 0.5;  // while its value "aiming" is not 0: closer (0 = the same), slower to turn
     std::map<std::string, std::string> tuned;  // field -> tunable whose value it takes (camera { top = "CAMERA_TOP" })
 };
 

@@ -59,6 +59,8 @@ One line per decision + cost to reverse (Low/Med/High). Detail: `docs/decisoes/<
 - Other skeletons mapped by bone role (Mixamo, Unity, Unreal), like Unity Humanoid. Med.
 - Limbs kept out of a crossed wall: body shift + IK each frame, no new clips (`contato.md`, `v0.9.54`, trial: climb only). Low.
 - Camera goes through the climbed wall, which opens around the character (`camera.md`, `v0.9.55`). Low.
+- Combat: aim = eye line sent as an input command, bullets = instant rays in Lua, rules in the game (`combate.md`, `v0.9.56`). Low.
+- `use("file")`: a game's Lua rules split in locked files, still no hidden state (`combate.md`). Low.
 - Support hand IK: grip point/turn in game, natural angle from clip. Low.
 
 ## Navigation — `navegacao.md`

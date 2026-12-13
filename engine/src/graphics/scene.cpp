@@ -69,6 +69,7 @@ std::vector<DrawItem> build_scene(const World& m, const SceneMeshes& meshes) {
                     }
         }
     add_gizmos(m, meshes, scene);
+    add_traces(m, meshes, scene);
     return scene;
 }
 
@@ -142,22 +143,25 @@ Overlay build_overlay(const World& m, int width, int height) {
     const float L = float(width), A = float(height), text_size = A * 0.035f;
     for (const Panel& p : m.panels) {
         double v = 0;
+        std::string said;
         for (const Object& o : m.state.objects) {
             auto it = o.values.find(p.value);
-            if (o.name == p.object && it != o.values.end() && !it->second.text) v = it->second.number;
+            if (o.name == p.object && it != o.values.end() && it->second.text == p.text) v = it->second.number, said = it->second.str;
         }
         const float x = float(p.x) * L, y = float(p.y) * A, w = float(p.width) * L, h = text_size * 0.45f;
         const float frac = float(std::fmax(0.0, std::fmin(1.0, v / p.max_value)));
         Overlay::Text tx;
-        tx.x = x, tx.y = y, tx.size = text_size, tx.text = m.strings(p.label);
+        tx.x = x, tx.y = y, tx.size = text_size, tx.text = m.strings(p.label) + (p.text ? " " + said : "");
         for (int i = 0; i < 3; i++) tx.color[i] = p.color[i];
         tx.color[3] = 0.9f;
-        t.texts.push_back(tx);
+        if (!p.text || !said.empty()) t.texts.push_back(tx);
+        if (p.text) continue;
         Overlay::Rect background{x, y + text_size * 1.25f, w, h, {0, 0, 0, 0.55f}};
         Overlay::Rect full{x, y + text_size * 1.25f, w * frac, h, {p.color[0], p.color[1], p.color[2], 0.85f}};
         t.rects.push_back(background);
         t.rects.push_back(full);
     }
+    add_crosshair(m, width, height, t);
     return t;
 }
 
@@ -176,6 +180,7 @@ std::string player_command(const PlayerInput& c, const View& v, bool& walking, d
     if (c.jump) return "jump";
     if (c.action) return "action";
     if (c.crouch) return "crouch";
+    if (c.reload) return "reload";
     if (c.attack) return "attack";
     float forward = float(c.forward) - float(c.backward), side = float(c.right) - float(c.left);
     const bool analog = c.stick[0] != 0 || c.stick[1] != 0;

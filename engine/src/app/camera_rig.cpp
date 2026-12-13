@@ -124,16 +124,23 @@ bool CameraRig::update(View& view, const World& w, const Controls& c, float dt, 
     const Object* o = find(w, cfg.follow);
     if (!o) return true;  // followed object gone: keep the last view
     zoom = std::clamp(zoom * std::pow(0.9f, c.wheel), 0.35f, 1.5f);
-    const float far = number(w, "distance", cfg.distance) * zoom, top = number(w, "top", cfg.top);
-    const float up_most = number(w, "tilt_up", cfg.tilt_up) * 0.0174533f, height = number(w, "height", cfg.height);
+    auto aiming = o->values.find("aiming");
+    const bool aim = aiming != o->values.end() && !aiming->second.text && aiming->second.number != 0;
+    auto low = o->values.find("camera_lower");
+    lower += ((low != o->values.end() && !low->second.text ? float(low->second.number) : 0) - lower) * std::min(1.0f, dt * 8);
+    aimed += ((aim ? 1.0f : 0.0f) - aimed) * std::min(1.0f, dt * 12);
+    const float usual = number(w, "distance", cfg.distance) * zoom, close = number(w, "aim_distance", cfg.aim_distance);
+    const float far = close > 0 ? usual + (std::min(close, usual) - usual) * aimed : usual, slow = 1 + (number(w, "aim_turn", cfg.aim_turn) - 1) * aimed;
+    const float top = number(w, "top", cfg.top);
+    const float up_most = number(w, "tilt_up", cfg.tilt_up) * 0.0174533f, height = number(w, "height", cfg.height) - lower;
     const float shoulder = number(w, "shoulder", cfg.shoulder);
     // Never higher than 'top' over the head: tilting up brings it closer instead (no view over a wall).
     auto reach = [&](float t) { return t > 0.01f ? std::max(0.4f, std::min(far, top / std::sin(t))) : far; };
 
     // 1. Right (stick, E, mouse) turns the view clockwise, as seen from above.
-    view.yaw -= c.mouse_dx * 0.004f + dt * 1.8f * (float(c.turn_right) - float(c.turn_left) + c.turn);
+    view.yaw -= slow * c.mouse_dx * 0.004f + slow * dt * 1.8f * (float(c.turn_right) - float(c.turn_left) + c.turn);
     if (tilt < -5) tilt = view.tilt;
-    tilt = std::clamp(tilt + c.mouse_dy * 0.003f + dt * 1.2f * c.look, -number(w, "tilt_down", cfg.tilt_down) * 0.0174533f, up_most);
+    tilt = std::clamp(tilt + slow * c.mouse_dy * 0.003f + slow * dt * 1.2f * c.look, -number(w, "tilt_down", cfg.tilt_down) * 0.0174533f, up_most);
 
     // 2. The head: on the body's axis, so the ball starts free of the walls the character leans on.
     const Vector3 p = smooth ? smooth->position(w, *o) : w.physics.position(o->body);

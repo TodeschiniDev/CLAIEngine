@@ -42,6 +42,15 @@ void tests_locomotion() {
         check(d.clip == "armed_down" && !d.loop, "caido: " + d.clip);
         check(pick(0, "", "missing").clip == "armed_idle", "pose sem clipe: o normal");
     });
+    test("mirando: o clipe segue para que lado anda (direita, tras...); sem o clipe, o de frente", [] {
+        Archetype a;
+        ClipTable t = rifle_clips();
+        t["armed_walk_right"] = {1, 1.4f, true}, t["armed_walk_backward"] = {1, 1.4f, true};
+        Locomotion l;
+        auto pick = [&](float way, bool strafing) { return l.choose(a, t, Motion{1.5f, 0, 0, 0, 1.0f / 60, true, "", "", 1, strafing, way}).clip; };
+        check(pick(1.5f, true) == "armed_walk_right" && pick(-3.1f, true) == "armed_walk_backward", pick(1.5f, true));
+        check(pick(0, true) == "armed_walk" && pick(-1.5f, true) == "armed_walk" && pick(1.5f, false) == "armed_walk", pick(-1.5f, true));
+    });
     test("pulo em tres partes: subindo, no ar, aterrissando (e correndo corta a aterrissagem)", [] {
         Archetype a;
         const ClipTable t = rifle_clips();
