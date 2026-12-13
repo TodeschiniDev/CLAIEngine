@@ -14,6 +14,7 @@ struct LightUniforms {
     float sun_vp[16];  // where each point falls in the shadow map
     float shadow[4];   // map pixel (0 to 1), on, push along the normal (m)
     float ground[4];   // color of the ground around
+    float cut_at[4], cut_size[4];  // the opening (View::cut): place, how open; half sizes
 };
 
 inline LightUniforms prepare_lighting(const Lighting& l, const float eye[3]) {

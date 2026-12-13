@@ -103,15 +103,31 @@ bool slab_of(const World& w, const std::string& piece, float yaw, Slab& out) {
     const float middle = dot(at, out.ahead);
     out.near = middle - half[thin], out.far = middle + half[thin];
     out.top = at[1] + half[1], out.bottom = at[1] - half[1];
-    out.spans.clear();
+    out.spans.clear(), out.bodies.clear();
     for (const Object& o : w.state.objects) {  // the pieces in line with it are the same wall
         float c[3], h[3];
         if (std::fabs(o.yaw - wall->yaw) > 0.01 || !one_box(w, o, c, h)) continue;
         if (std::fabs(dot(c, out.ahead) - middle) > 0.02f || std::fabs(h[thin] - half[thin]) > 0.02f || std::fabs(c[1] + h[1] - out.top) > 0.05f) continue;
         const float z = dot(c, out.side);
         out.spans.push_back({z - h[2 - thin], z + h[2 - thin]});
+        out.bodies.push_back(o.body);
     }
     return true;
+}
+
+bool corner(const Slab& a, const Slab& b) {
+    constexpr float NEAR = 0.3f;
+    if (std::fabs(a.top - b.top) > 0.05f) return false;
+    for (const auto& [from, to] : b.spans)
+        for (float end : {from, to}) {
+            float p[3];
+            for (int i = 0; i < 3; i++) p[i] = b.side[i] * end + b.ahead[i] * (b.near + b.far) / 2;
+            const float across = dot(p, a.ahead), along = dot(p, a.side);
+            if (across < a.near - NEAR || across > a.far + NEAR) continue;
+            for (const auto& [u, v] : a.spans)
+                if (along > u - NEAR && along < v + NEAR) return true;
+        }
+    return false;
 }
 
 void find_parts(const CharacterAsset& c, const Animator& a, BodyParts& out) {

@@ -78,6 +78,9 @@ struct View {
     float distance = 16;
     float yaw = 0.6f;
     float tilt = 0.45f;
+    // An opening in the pieces marked 'cut' (DrawItem) where they hide what is at 'cut_at': 0 = none, 1 = open;
+    // half sizes in meters there, soft border (camera_rig.h).
+    float cut = 0, cut_at[3] = {0, 0, 0}, cut_wide = 1, cut_tall = 1;
 
     void eye(float r[3]) const {
         r[0] = target[0] + distance * std::cos(tilt) * std::sin(yaw);

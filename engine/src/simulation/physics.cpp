@@ -228,26 +228,37 @@ uint32_t PhysicsWorld::create_heightfield(double x0, double z0, int samples, dou
     return body->GetID().GetIndexAndSequenceNumber();
 }
 
-double PhysicsWorld::raycast(Vector3 from, Vector3 to, uint32_t* body, uint32_t ignore) const {
+namespace {
+struct Skip : JPH::BodyFilter {  // the bodies a ray goes through
+    uint32_t one;
+    const std::vector<uint32_t>& more;
+    Skip(uint32_t one, const std::vector<uint32_t>& more) : one(one), more(more) {}
+    bool ShouldCollide(const JPH::BodyID& id) const override {
+        return id.GetIndex() != one && std::find(more.begin(), more.end(), id.GetIndex()) == more.end();
+    }
+};
+}  // namespace
+
+double PhysicsWorld::raycast(Vector3 from, Vector3 to, uint32_t* body, uint32_t ignore,
+                             const std::vector<uint32_t>& also) const {
     JPH::RRayCast ray{JPH::RVec3(float(from.x), float(from.y), float(from.z)),
                       JPH::Vec3(float(to.x - from.x), float(to.y - from.y), float(to.z - from.z))};
     JPH::RayCastResult hit;
-    const JPH::IgnoreSingleBodyFilter skip(body_id(ignore));
-    const JPH::BodyFilter everything;
-    if (!d->reference_fn.GetNarrowPhaseQuery().CastRay(ray, hit, {}, {}, ignore == NO_BODY ? everything : skip)) return -1;
+    const Skip skip(ignore, also);
+    if (!d->reference_fn.GetNarrowPhaseQuery().CastRay(ray, hit, {}, {}, skip)) return -1;
     if (body) *body = hit.mBodyID.GetIndex();
     return hit.mFraction;
 }
 
-double PhysicsWorld::spherecast(Vector3 from, Vector3 to, float radius, uint32_t* body, uint32_t ignore) const {
+double PhysicsWorld::spherecast(Vector3 from, Vector3 to, float radius, uint32_t* body, uint32_t ignore,
+                             const std::vector<uint32_t>& also) const {
     JPH::SphereShape ball(radius);
     ball.SetEmbedded();
     const JPH::RShapeCast cast(&ball, JPH::Vec3::sReplicate(1), JPH::RMat44::sTranslation(JPH::RVec3(float(from.x), float(from.y), float(from.z))),
                                JPH::Vec3(float(to.x - from.x), float(to.y - from.y), float(to.z - from.z)));
     JPH::ClosestHitCollisionCollector<JPH::CastShapeCollector> hit;
-    const JPH::IgnoreSingleBodyFilter skip(body_id(ignore));
-    const JPH::BodyFilter everything;
-    d->reference_fn.GetNarrowPhaseQuery().CastShape(cast, {}, JPH::RVec3::sZero(), hit, {}, {}, ignore == NO_BODY ? everything : skip);
+    const Skip skip(ignore, also);
+    d->reference_fn.GetNarrowPhaseQuery().CastShape(cast, {}, JPH::RVec3::sZero(), hit, {}, {}, skip);
     if (!hit.HadHit()) return -1;
     if (body) *body = hit.mHit.mBodyID2.GetIndex();
     return hit.mHit.mFraction;

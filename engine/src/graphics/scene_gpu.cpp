@@ -9,7 +9,7 @@ namespace {
 
 struct Instance {
     float model[16];
-    float color[4];  // a = glow
+    float color[4];  // a = glow, +2 when cut
 };
 
 // Planes of the camera view (left, right, bottom, top, far) from the view-projection matrix (columns).
@@ -74,7 +74,7 @@ SceneBatch prepare_scene(SDL_GPUDevice* dev, SDL_GPUCommandBuffer* cmd, SceneGpu
     for (size_t k = 0; k < keep.size(); k++) {
         const DrawItem& d = scene[keep[k]];
         std::memcpy(out[k].model, d.model.m, sizeof out[k].model);
-        out[k].color[0] = d.color[0], out[k].color[1] = d.color[1], out[k].color[2] = d.color[2], out[k].color[3] = d.glow;
+        out[k].color[0] = d.color[0], out[k].color[1] = d.color[1], out[k].color[2] = d.color[2], out[k].color[3] = d.glow + (d.cut ? 2.0f : 0.0f);
         if (b.groups.empty() || b.groups.back().first != d.mesh) b.groups.push_back({d.mesh, 0});
         b.groups.back().second++;
     }

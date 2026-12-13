@@ -1,4 +1,5 @@
 #include "drawer.h"
+#include <algorithm>
 
 void load_engine_shaders(Video& v) {
     v.load_shaders(CLAI_SHADERS_BIN "/scene.vert.spv", CLAI_SHADERS_BIN "/scene.frag.spv");
@@ -40,6 +41,8 @@ std::vector<DrawItem> Drawer::scene(Video& video, const World& w, const Smoothin
     // build_scene puts one item per object first, in the same order: swap the blockout for the model (its first
     // part there, the other parts at the end).
     std::vector<DrawItem> more;
+    for (size_t i = 0; i < w.state.objects.size() && i < s.size() && !cut.empty(); i++)
+        s[i].cut = std::find(cut.begin(), cut.end(), w.state.objects[i].body) != cut.end();
     for (size_t i = 0; i < w.state.objects.size() && i < s.size(); i++) {
         const Object& o = w.state.objects[i];
         if (o.archetype.empty()) continue;

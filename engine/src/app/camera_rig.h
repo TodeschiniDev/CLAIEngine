@@ -16,17 +16,29 @@ public:
     // hips: where the followed character's hips were drawn (nullptr = no puppet). While it plays a pose (climbing a
     // wall...) the camera rises with them, smoothly, so it keeps the character in view and looks over the wall;
     // the value "camera_over" (a piece's name, set by the game) keeps it over that piece while it hides the character.
+    // A plain wall named in "camera_through" instead: from the pose until it is no longer in the way the eye goes
+    // through it, at the same angle and distance, and it opens around the character (View::cut).
     bool update(View& view, const World& w, const Controls& c, float dt, const Smoothing* smooth = nullptr,
                 const float* hips = nullptr);
+    const std::vector<uint32_t>& through() const { return wall; }  // the pieces the eye ignores now
     // Conversation: "camera giro <deg>" (0 = eye at +z), "camera inclina <deg>" (the player's tilt, up > 0).
     std::string turn(View& view, const std::string& line);
 
 private:
+    bool ignore_wall(const World& w, const Object& o, const float head[3], const float eye[3]);
+    void add_corners(const World& w, const Object& o, const float head[3], const float dir[3], float most);
+    void open(View& view, const World& w, const Object& o, const float body[3], float dt);
+
     float zoom = 1;   // the mouse wheel: a part of the game's distance (1 = as the game says)
     float lift = 0;   // meters the target is raised now (follows the drawn hips during a pose)
     float tilt = -9;  // the player's own tilt (mouse, stick); the view may be raised over it (below)
     float over = 0;   // extra tilt now: during a pose and just after, the eye goes over a wall instead of into it
     float side = 0, back = -1;  // meters over the right shoulder (< 0: the left) and behind it now (-1 = not placed yet)
+    std::vector<uint32_t> wall;   // camera_through: the wall and the pieces in line with it, while it lasts
+    std::vector<uint32_t> corners;  // walls that meet it, once one comes between too (the camera turned past a corner)
+    float wall_top = 0;
+    float ride = 0, speed = 0;    // meanwhile: the head's height (world) the eye follows, softly, and its speed
+    float opening = 0;            // how open the wall is
 };
 
 // Claude's eyes (conversation): a camera held on a character from a chosen side, and a strip of photos of a

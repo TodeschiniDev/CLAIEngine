@@ -1,4 +1,5 @@
 #include "camera_rig.h"
+#include "contact.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -16,6 +17,7 @@ constexpr float ROOM = 0.27f;  // the eye is a ball: the picture starts 0.25 m a
 constexpr float SKIN = 0.02f;  // over the shoulder, stop this short of touching: the way back starts there
 constexpr float SIDEWAYS = 0.14f;  // radians: how far ahead of a turn the room is looked at
 constexpr float TIGHT = 1.2f;  // less room than this behind the character: the eye goes up
+constexpr float RIDE = 9.0f, FALL = 12.0f;  // 1/s: how tightly the eye follows the body up and down a wall it goes through
 constexpr float CLOSE = 2.0f;  // closer than this: less over the shoulder, and aiming lower, to keep the body in view
 
 // The eye's own right and up (unit), from where it looks.
@@ -43,16 +45,75 @@ std::string text(const Object& o, const char* name) {
 
 // How far the eye's ball goes from 'from' along 'dir' (unit), up to 'most' meters. Starting against something
 // (crossing a window, its frame touches the ball): a thin ray instead, stopping ROOM before what it finds.
-float clear(const World& w, const float from[3], const float dir[3], float most, uint32_t own, uint32_t* body = nullptr) {
+float clear(const World& w, const float from[3], const float dir[3], float most, uint32_t own, uint32_t* body = nullptr,
+            const std::vector<uint32_t>& also = {}) {
     const Vector3 a{from[0], from[1], from[2]}, b{from[0] + dir[0] * most, from[1] + dir[1] * most, from[2] + dir[2] * most};
-    const double ball = w.physics.spherecast(a, b, ROOM, body, own);
+    const double ball = w.physics.spherecast(a, b, ROOM, body, own, also);
     if (ball < 0) return most;
     if (ball > 0) return most * float(ball);
-    const double ray = w.physics.raycast(a, b, body, own);
+    const double ray = w.physics.raycast(a, b, body, own, also);
     return ray < 0 ? most : std::max(0.0f, most * float(ray) - ROOM);
 }
 
+bool among(const std::vector<uint32_t>& bodies, uint32_t b) { return std::find(bodies.begin(), bodies.end(), b) != bodies.end(); }
+
 }  // namespace
+
+// Whether the eye still ignores the wall: yes during the pose, then while the wall is between it and the head
+// (it ends without a jump: with nothing between, the wall counts again and changes nothing).
+bool CameraRig::ignore_wall(const World& w, const Object& o, const float head[3], const float eye[3]) {
+    Slab slab;
+    if (!slab_of(w, text(o, "camera_through"), 0, slab)) return false;
+    const bool before = !wall.empty();
+    wall = slab.bodies, wall_top = slab.top;
+    wall.insert(wall.end(), corners.begin(), corners.end());
+    if (!text(o, "pose").empty()) return true;
+    if (!before) return false;
+    float dir[3] = {eye[0] - head[0], eye[1] - head[1], eye[2] - head[2]};
+    const float n = std::sqrt(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
+    for (float& d : dir) d /= n > 0 ? n : 1;
+    uint32_t hit = PhysicsWorld::NO_BODY;
+    clear(w, head, dir, n, o.body, &hit);
+    return hit != PhysicsWorld::NO_BODY;  // something else in front of the wall: not over yet
+}
+
+// Turning past a corner of the place just left or entered: that other wall is gone through as well.
+void CameraRig::add_corners(const World& w, const Object& o, const float head[3], const float dir[3], float most) {
+    uint32_t hit = PhysicsWorld::NO_BODY;
+    clear(w, head, dir, most, o.body, &hit, wall);
+    if (hit == PhysicsWorld::NO_BODY) return;
+    Slab crossed, other;
+    for (const Object& x : w.state.objects)
+        if (x.body == hit && slab_of(w, text(o, "camera_through"), 0, crossed) && slab_of(w, x.name, 0, other) && corner(crossed, other)) {
+            corners.insert(corners.end(), other.bodies.begin(), other.bodies.end());
+            wall.insert(wall.end(), other.bodies.begin(), other.bodies.end());
+            return;
+        }
+}
+
+// The opening in the wall: while it hides the body; the whole view when the eye is about to go through it.
+void CameraRig::open(View& view, const World& w, const Object& o, const float body[3], float dt) {
+    float eye[3], ahead[3], n = 0;
+    view.eye(eye);
+    bool hidden = false;
+    for (float h : {-0.5f, 0.1f, 0.7f}) {
+        uint32_t hit = PhysicsWorld::NO_BODY;
+        w.physics.raycast({body[0], body[1] + h, body[2]}, {eye[0], eye[1], eye[2]}, &hit, o.body);
+        hidden = hidden || among(wall, hit);
+    }
+    for (int i = 0; i < 3; i++) ahead[i] = body[i] - eye[i], n += ahead[i] * ahead[i];
+    n = std::sqrt(n);
+    float before = n;  // meters from the eye to the wall, toward the body
+    for (float& a : ahead) a /= n > 0 ? n : 1;
+    uint32_t hit = PhysicsWorld::NO_BODY;
+    const double f = w.physics.raycast({eye[0], eye[1], eye[2]}, {body[0], body[1], body[2]}, &hit, o.body);
+    if (f >= 0 && among(wall, hit)) before = n * float(f);
+    opening += std::clamp((hidden ? 1.0f : 0.0f) - opening, -dt * 5, dt * 5);
+    view.cut = opening;
+    const float wider = 1 + 8 * std::clamp((1.6f - before) / 1.2f, 0.0f, 1.0f);
+    view.cut_wide = 1.7f * wider, view.cut_tall = 1.6f * wider;
+    for (int i = 0; i < 3; i++) view.cut_at[i] = body[i];
+}
 
 // The order: 1 the player's turn and tilt; 2 the head (rises with a climb) and which shoulder; 3 over what is in the way, when the
 // game or the lack of room asks; 4 over the shoulder; 5 back from there; 6 aim. Only 'clear' says where the eye
@@ -78,22 +139,40 @@ bool CameraRig::update(View& view, const World& w, const Controls& c, float dt, 
     const Vector3 p = smooth ? smooth->position(w, *o) : w.physics.position(o->body);
     const bool posing = hips && !text(*o, "pose").empty();
     const float risen = posing ? std::max(0.0f, hips[1] - float(p.y)) : 0.0f;  // the hips stand at the body's middle
+    const float stand = float(p.y) + height;
+    float at[3], eye[3];
+    view.eye(eye);
+    at[0] = float(p.x), at[1] = stand + lift, at[2] = float(p.z);
+    const bool through = ignore_wall(w, *o, at, eye);
+    if (!through) wall.clear(), corners.clear(), ride = stand + lift, speed = 0;
     lift += (risen - lift) * std::min(1.0f, dt * (posing ? 9 : 2));            // after the pose: down slowly
+    if (through) {  // up and down with the body, rounded; not as high as it goes: less way down, it stays on screen
+        const float to = std::max(stand, std::min(stand + risen, wall_top + 0.2f));
+        const float k = to < ride ? FALL : RIDE;
+        speed += ((to - ride) * k * k - 2 * k * speed) * dt, ride += speed * dt;
+        lift = ride - stand;
+    }
     const float right[3] = {std::cos(view.yaw), 0, -std::sin(view.yaw)};
     auto beside = [&](float s, float up, float at[3]) {
         at[0] = float(p.x) + right[0] * s, at[1] = float(p.y) + height + up, at[2] = float(p.z) + right[2] * s;
     };
+    if (through && opening > 0) {
+        beside(0, lift, at);
+        for (float turned : {0.0f, SIDEWAYS, -SIDEWAYS}) {
+            const float yaw = view.yaw + turned, dir[3] = {std::cos(tilt) * std::sin(yaw), std::sin(tilt), std::cos(tilt) * std::cos(yaw)};
+            add_corners(w, *o, at, dir, reach(tilt));
+        }
+    }
     auto back_from = [&](const float at[3], float t, uint32_t* body = nullptr, float turned = 0) {
         const float yaw = view.yaw + turned;
         const float dir[3] = {std::cos(t) * std::sin(yaw), std::sin(t), std::cos(t) * std::cos(yaw)};
-        return clear(w, at, dir, reach(t), o->body, body);
+        return clear(w, at, dir, reach(t), o->body, body, wall);
     };
-    float at[3];
     // How far over that shoulder (1 right, -1 left) there is room.
     auto room_beside = [&](float way, float up) {
         beside(0, up, at);
         const float dir[3] = {right[0] * way, 0, right[2] * way};
-        return shoulder > 0 ? std::max(0.0f, clear(w, at, dir, shoulder + SKIN, o->body) - SKIN) : 0.0f;
+        return shoulder > 0 ? std::max(0.0f, clear(w, at, dir, shoulder + SKIN, o->body, nullptr, wall) - SKIN) : 0.0f;
     };
     // The place across the shoulders with room behind it, also a little to both sides (a wall about to come in):
     // the right one if it has; else the nearest to it that does (a wall on the right: over the left one).
@@ -113,11 +192,11 @@ bool CameraRig::update(View& view, const World& w, const Controls& c, float dt, 
     // is in the way, and with a wall right behind. Measured from the standing head, so it starts rising in time.
     beside(side, 0, at);
     uint32_t blocker = PhysicsWorld::NO_BODY;
-    const Object* wall = find(w, text(*o, "camera_over"));
+    const Object* over_it = find(w, text(*o, "camera_over"));
     const float room = back_from(at, tilt, &blocker);
     const bool cramped = room < std::min(TIGHT, reach(tilt) - 0.01f);
     float best = room, best_t = tilt;  // nothing clear (a tall wall right behind): the most room there is
-    if (room < reach(tilt) - 0.01f && (posing || (wall && blocker == wall->body) || cramped))
+    if (room < reach(tilt) - 0.01f && ((posing && !through) || (over_it && blocker == over_it->body) || cramped))
         for (float t = tilt + 0.05f; t <= up_most; t += 0.05f) {
             const float r = back_from(at, t);
             if (r > best + 0.05f) best = r, best_t = t;
@@ -143,6 +222,8 @@ bool CameraRig::update(View& view, const World& w, const Controls& c, float dt, 
     view.target[1] -= near * 0.6f * height;
     view.distance = std::max(0.05f, std::sqrt(across * across + above * above));
     view.tilt = std::atan2(above, across);
+    const float body[3] = {float(p.x), float(p.y) + risen, float(p.z)};
+    open(view, w, *o, body, dt);
     return true;
 }
 

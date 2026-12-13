@@ -34,11 +34,13 @@ public:
     // Static ground from a grid of heights (samples x samples, row by row along z), corner at (x0, z0).
     uint32_t create_heightfield(double x0, double z0, int samples, double spacing, const float* heights, uint32_t index);
     // First hit of a ray from 'from' to 'to'. Returns the fraction of the way (0 to 1), or -1 if nothing.
-    // 'body': gets the body hit; 'ignore': a body the ray goes through (its own character).
+    // 'body': gets the body hit; 'ignore': a body the ray goes through (its own character); 'also': more of them.
     static constexpr uint32_t NO_BODY = 0xFFFFFFFF;
-    double raycast(Vector3 from, Vector3 to, uint32_t* body = nullptr, uint32_t ignore = NO_BODY) const;
+    double raycast(Vector3 from, Vector3 to, uint32_t* body = nullptr, uint32_t ignore = NO_BODY,
+                   const std::vector<uint32_t>& also = {}) const;
     // The same with a ball of that radius: how far its middle goes before it touches something (0 = touching already).
-    double spherecast(Vector3 from, Vector3 to, float radius, uint32_t* body = nullptr, uint32_t ignore = NO_BODY) const;
+    double spherecast(Vector3 from, Vector3 to, float radius, uint32_t* body = nullptr, uint32_t ignore = NO_BODY,
+                      const std::vector<uint32_t>& also = {}) const;
     // false: a mover body collides with nothing (gravity still pulls it) until made solid again; rays still hit it.
     void set_solid(uint32_t body, bool solid);
     void clear_all();  // apaga todos os corpos e recomeca a fisica do zero

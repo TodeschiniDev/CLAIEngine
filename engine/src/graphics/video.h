@@ -13,6 +13,7 @@ struct DrawItem {
     int mesh = 0;
     Mat4 model;
     float color[3] = {1, 1, 1};
+    bool cut = false;  // opens where it hides the character (View::cut)
     float glow = 0;  // 0 = so reflete a luz; 1 = brilha sozinho (lampada, lanterna)
 };
 

@@ -58,6 +58,7 @@ One line per decision + cost to reverse (Low/Med/High). Detail: `docs/decisoes/<
 - Clip chosen by motion (clip pace measured), 3-part jump, armed full body or upper body; poses (`pose`, `pose_rate`). Low.
 - Other skeletons mapped by bone role (Mixamo, Unity, Unreal), like Unity Humanoid. Med.
 - Limbs kept out of a crossed wall: body shift + IK each frame, no new clips (`contato.md`, `v0.9.54`, trial: climb only). Low.
+- Camera goes through the climbed wall, which opens around the character (`camera.md`, `v0.9.55`). Low.
 - Support hand IK: grip point/turn in game, natural angle from clip. Low.
 
 ## Navigation — `navegacao.md`

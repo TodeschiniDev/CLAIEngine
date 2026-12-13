@@ -16,9 +16,12 @@ struct Slab {
     float ahead[3] = {0, 0, 1}, side[3] = {1, 0, 0};
     float near = 0, far = 0, top = 0, bottom = 0;  // along ahead; heights
     std::vector<std::pair<float, float>> spans;    // along side: this piece and the ones in line with it
+    std::vector<uint32_t> bodies;                  // theirs
 };
 // False when 'piece' is not a plain wall (one box, standing straight). yaw: where the character faces.
 bool slab_of(const World& w, const std::string& piece, float yaw, Slab& out);
+// Whether the wall 'b' meets the wall 'a' at a corner (one of its ends on it), as tall.
+bool corner(const Slab& a, const Slab& b);
 
 // Skin vertices of each part, by the bone that moves them most.
 enum Part { HEAD, LEFT_HAND, RIGHT_HAND, LEFT_FOOT, RIGHT_FOOT, LEFT_FOREARM, RIGHT_FOREARM, LEFT_SHIN, RIGHT_SHIN, TRUNK, PARTS };

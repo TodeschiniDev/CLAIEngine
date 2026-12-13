@@ -179,6 +179,8 @@ struct Video::Impl {
         SDL_GPURenderPass* rp = SDL_BeginGPURenderPass(cmd, &ct, 1, &pt);
         SDL_BindGPUGraphicsPipeline(rp, pipe);
         LightUniforms ul = prepare_lighting(light, eye);
+        for (int i = 0; i < 3; i++) ul.cut_at[i] = v.cut_at[i];
+        ul.cut_at[3] = v.cut, ul.cut_size[0] = v.cut_wide, ul.cut_size[1] = v.cut_tall;
         if (shadow.fs) {
             std::memcpy(ul.sun_vp, shadow.vp.m, sizeof ul.sun_vp);
             ul.shadow[0] = 1.0f / 2048, ul.shadow[1] = 1, ul.shadow[2] = 0.06f;

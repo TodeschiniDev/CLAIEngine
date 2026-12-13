@@ -29,9 +29,24 @@ vec3 bumped(vec3 n) {
   return normalize(mat3(t * k, b * k, n) * m);
 }
 
+// A piece between the eye and the character opens around it: an ellipse as seen from the eye, with a grainy border
+// (no blending: the order of drawing does not matter). True = this pixel is in the opening.
+bool opened() {
+  vec3 ahead = normalize(cut_at.xyz - eye.xyz), p = world_pos - eye.xyz;
+  float far = dot(cut_at.xyz - eye.xyz, ahead), here = dot(p, ahead);
+  if (here < 0.01) return true;  // beside the eye
+  vec3 off = p * (far / here) - ahead * far;  // where this pixel's line passes the character
+  vec3 side = normalize(vec3(-ahead.z, 0.0, ahead.x)), up = cross(side, ahead);
+  float d = length(vec2(dot(off, side) / cut_size.x, dot(off, up) / cut_size.y));
+  float open = cut_at.w * (1.0 - smoothstep(0.6, 1.0, d)) * smoothstep(0.0, 0.2, far - here);
+  return fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < open * 1.04 - 0.02;  // no stray dots at either end
+}
+
 void main() {
+  bool cut = color.a > 1.5;
+  if (cut && cut_at.w > 0.0 && opened()) discard;
   vec3 n = normalize(world_normal);
   if (material.x > 0.5) n = bumped(n);
   float rough = material.y > 0.5 ? texture(roughness, uv).r : -1.0;
-  frag_color = vec4(shade_rough(color.rgb * texture(tex, uv).rgb, color.a, n, world_pos, rough), 1.0);
+  frag_color = vec4(shade_rough(color.rgb * texture(tex, uv).rgb, cut ? color.a - 2.0 : color.a, n, world_pos, rough), 1.0);
 }

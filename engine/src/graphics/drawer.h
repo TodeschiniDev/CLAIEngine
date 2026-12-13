@@ -25,6 +25,7 @@ public:
     std::vector<DrawItem> scene(Video& video, const World& w, const Smoothing* smooth = nullptr);
     void reset(Video& video, const World& next);  // new match (keeps the terrain meshes if the terrain is the same)
     bool wait_for_terrain = false;  // photos and tests: whole terrain at once (the window builds it in parallel)
+    std::vector<uint32_t> cut;      // bodies drawn with the opening of View::cut
     TerrainMeshes terrain;
     ModelCache models;
     Puppets puppets;

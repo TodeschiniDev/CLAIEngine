@@ -12,6 +12,8 @@ layout(set = 3, binding = 0) uniform Light {
   mat4 sun_vp;     // where a point falls in the sun's shadow map
   vec4 shadow;     // map pixel (0 to 1), on, push along the normal (m)
   vec4 ground;     // rgb: color of the ground around (what it throws back up)
+  vec4 cut_at;     // the opening in the pieces that hide the character: its place, how open (0 to 1)
+  vec4 cut_size;   // half width, half height (m, at the character)
 };
 // The sun's shadow map (each fragment shader keeps binding 0 for its own texture).
 layout(set = 2, binding = 1) uniform sampler2DShadow sun_shadow;

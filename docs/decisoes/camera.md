@@ -18,5 +18,11 @@ Owner 11/12/2026: high tilt let the camera see over a 3 m wall (stealth exploit)
 - top 0.5 tested: too close already at 30 deg.
 - Open: crouching does not lower the cap (target from body middle); eye can see over cover lower than ~2.6 m (accepted, as MGS/TLOU).
 
-## Open: camera on the wall climb (owner 13/12/2026: erratic, dizzy; lands under a top-down view)
-Traced: follows calmly at 3.5 m until the body goes down the far side (0.9 s); then the wall comes between: eye cuts in at 35 m/s, tilt 11 -> 71 deg at up to 275 deg/s, stays 71 deg at 1.3 m until the player walks, ~2 s more to get back. Proposed (waiting for the owner): while the crossed piece (`camera_over`) is the only thing between, the eye ignores it, keeps angle and distance, and the piece is drawn see-through near the character; vertical ride softened.
+## Through the climbed wall (`v0.9.55`, 13/12/2026, owner approved)
+Owner: after the climb the camera went over the player (disorienting), whole ride erratic, dizzy. Cause: wall between on the way down -> eye cut in at 35 m/s, tilt 11 -> 71 deg at 275 deg/s, stuck there until walking.
+- Game value `camera_through` = wall piece (Fatia1: climb only; other crossings keep `camera_over`). From the pose until nothing is between head and eye, the rig ignores that wall, the pieces in line (`Slab::bodies`) and walls meeting it at a corner (`corner()`, only once they come between): same angle and distance. Plain walls only (`slab_of`).
+- `View::cut*` + `DrawItem::cut`: those pieces open in an ellipse around the character (1.7 x 1.6 m half sizes, grainy border, `discard` in scene.frag, shadow unchanged), only where they hide the body; widens to the whole view when the eye is < 1.6 m from the wall, so passing through it shows no wall.
+- Height: spring (RIDE/FALL), capped at wall top + 0.2 m: no jerk, less way down.
+- Measured same climb: eye 35 -> 6 m/s, tilt speed 275 -> 7 deg/s, distance always 3.5 m. Turning 360 deg at the wall after landing: no jump. Test "over a wall and away" in `test_camera.cpp`.
+- Known: for ~0.1 s of the fall only head and shoulders on screen; standing against the wall the opening stays; going back in time to just after the landing starts with the old cut-in (the rig does not rewind).
+- Dropped: land farther (needs 3.5 m), turn the camera sideways (loses direction).

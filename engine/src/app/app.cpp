@@ -261,10 +261,12 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
         }
         Overlay overlay = menus.is_open() ? menus.draw(j->world.strings, v.font(), jl, ja) : build_overlay(j->world, jl, ja);
         editor.time = {history.first(), history.last(), j->world.state.step, history.back, watch.on, watch.slow};
+        drawer.cut.clear();
         if (following) {
             float hips[3];
             const bool drawn = drawer.puppets.joint_at(j->world.camera.follow, "Hips", hips);
             rig.update(view, j->world, c, float(dt), &smooth, drawn ? hips : nullptr);
+            drawer.cut = rig.through();
         }
         if (look && !aim(*look, j->world, view)) look.reset();
         drawer.terrain.around = editor.on, drawer.terrain.around_x = view.target[0], drawer.terrain.around_z = view.target[2];
