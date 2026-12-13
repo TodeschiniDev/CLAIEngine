@@ -45,6 +45,7 @@ One line per decision + cost to reverse (Low/Med/High). Detail: `docs/decisoes/<
 - Time bar (editor, panel Ajustes): last 5 s kept (snapshot per step + inputs, app only); scrub frame by frame, "Refazer daqui" replays same inputs with current tunables; leaving the editor plays on from the frame shown (recording cut). Poses follow value `pose_time` (exact frame when going back). Crossing numbers = tunables (`ferramentas-de-teste.md`, `v0.9.46`). Live: a number changed on a pose frame replays that pose at once; "Ver o lance" loops it (slow option) (`v0.9.48`). Low.
 - Follow camera: the eye is a ball that never goes through anything, changes shoulder by a wall, rises when cramped; sweep tests (`camera.md`, `v0.9.51`). Low.
 - Camera like MGS (owner's main reference): eye height capped over the player (`top`), tilting up brings it closer; camera{} numbers may name tunables (panel); peeking later as an action (`camera.md`, `v0.9.49`). Low.
+- Games have no console window: `claie_no_console(target)`; errors that close the game show a box (not with `--port`/`--photo`) and go to `ultima_sessao.txt`; owner opens by desktop shortcut straight to the exe (`v0.9.53`). Low.
 - Window menus (`start_menu{}`, pause, `game.finish`); choice = player-0 command. Med.
 
 ## Presentation — `apresentacao.md`

@@ -19,6 +19,8 @@ int run(const GameConfig& config, int argc, char** argv);
 // what happened and in what order. Each opening starts the file over.
 void session_log_open(const std::string& path);
 void session_log(const std::string& text);  // prints it and adds it to the file (with the time)
+// A box with the error (Windows): a game built without a console would just not open. Waits for the OK.
+void error_box(const std::string& title, const std::string& text);
 
 // --photo out.png [steps] [width] [height] [yaw] (app_photo.cpp).
 int test_photo(const GameConfig& cfg, const std::string& out, long steps, int width, int height, float yaw);

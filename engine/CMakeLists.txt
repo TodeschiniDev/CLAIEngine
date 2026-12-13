@@ -127,6 +127,13 @@ target_compile_definitions(claie PUBLIC CLAI_SHADERS_BIN="${SHADERS_BIN}" CLAI_L
   CLAI_ICON_FONT="${DOWNLOADS}/lucide-font-1.89.0/lucide-font/lucide.ttf")
 add_dependencies(claie claie_shaders)
 
+# For the game: no black console window behind it (Windows). Messages go to ultima_sessao.txt, errors to a box.
+function(claie_no_console target)
+  if(MSVC)
+    target_link_options(${target} PRIVATE /SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup)
+  endif()
+endfunction()
+
 # Testes da engine (so quando compilada sozinha).
 if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR)
   # asset_info: describes a model file in text (for Claude, who does not see the screen).
