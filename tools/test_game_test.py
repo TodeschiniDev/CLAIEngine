@@ -1,0 +1,53 @@
+"""Tests of game_test.py (no game, no build): copies, engine sync, refusals."""
+import os
+import tempfile
+
+import game_test as g
+
+
+def write(path, text):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w") as f:
+        f.write(text)
+
+
+def refused(f):
+    try:
+        f()
+    except SystemExit as e:
+        return str(e)
+    raise AssertionError("devia recusar")
+
+
+with tempfile.TemporaryDirectory() as t:
+    game = os.path.join(t, "Jogo")
+    write(os.path.join(game, "game", "placed.lua"), "a")
+    write(os.path.join(game, "game", "roads", "r.txt"), "1")
+    c = g.Cycle(game)
+    for day in range(10, 10 + g.KEEP + 2):
+        os.makedirs(os.path.join(c.copies, f"202601{day}-000000"))
+    write(os.path.join(c.copies, "outra", "x"), "fica")
+    copy = g.backup(game, c.copies)
+    assert g.changes(copy, os.path.join(game, "game")) == []
+    left = os.listdir(c.copies)
+    assert len(left) == g.KEEP + 1 and "outra" in left and os.path.basename(copy) in left
+    write(os.path.join(game, "game", "placed.lua"), "b")
+    write(os.path.join(game, "game", "novo.lua"), "n")
+    os.remove(os.path.join(game, "game", "roads", "r.txt"))
+    assert g.changes(copy, os.path.join(game, "game")) == ["+ novo.lua", "* placed.lua", "- roads/r.txt"]
+
+    a, b = os.path.join(t, "motor"), os.path.join(t, "sub")
+    for part in g.SYNC:
+        for side in (a, b):
+            write(os.path.join(side, part) if part.endswith(".txt") else os.path.join(side, part, "same.x"), "s")
+    write(os.path.join(a, "engine/src/app/new.cpp"), "n")
+    write(os.path.join(b, "engine/src/old.cpp"), "o")
+    assert g.sync_engine(a, b) == 2 and g.sync_engine(a, b) == 0
+    assert not os.path.exists(os.path.join(b, "engine/src/old.cpp"))
+
+    g.open_games = lambda: {42: "fatia1.exe"}
+    before = len(os.listdir(c.copies))
+    assert "do dono" in refused(lambda: c.up(True)) and len(os.listdir(c.copies)) == before
+    assert "recusado" in refused(lambda: c.ask(["where player"]))  # his game is never asked
+    assert "recusado" in refused(lambda: c.pin("abc"))
+print("game_test ok")

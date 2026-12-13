@@ -2,7 +2,6 @@
 // --fingerprint: numeros que Windows e Linux precisam repetir.  --measure: custo por passo.
 #include "support.h"
 #include "detmath.h"
-#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -37,10 +36,12 @@ void tests_relief();     // test_relief.cpp
 void tests_patrol();     // test_patrol.cpp
 void tests_probe();      // test_probe.cpp
 void tests_controls();   // test_controls.cpp
+void tests_conversation();  // test_conversation.cpp
 uint64_t fingerprint_terrain();  // test_terrain.cpp
 uint64_t fingerprint_navigation();  // test_navigation.cpp
 void tests_graphics();  // test_graphics.cpp
 int reference_photos(const std::string& mode);  // test_graphics.cpp
+void measure();  // measure.cpp
 void record_example();  // test_replay.cpp
 
 namespace {
@@ -86,44 +87,6 @@ uint64_t simulate(long steps, uint64_t seed = 0) {
     if (seed) j.world.state.rng.s = seed;
     for (long i = 0; i < steps; i++) step(j.scripts, j.world);
     return fingerprint(j.world);
-}
-
-double ms_since(std::chrono::steady_clock::time_point t) {
-    return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t).count();
-}
-
-void measure() {
-    Game j;
-    j.scripts.run_text(
-        "behavior('empurrador', function(eu)\n"
-        "  local x, y, z = game.position(eu)\n"
-        "  if game.on_ground(eu) and game.random() < 0.01 then game.impulse(eu, -x * 0.1, 3, -z * 0.1) end\n"
-        "end)\n"
-        "ground {}\n"
-        "for i = 0, 24 do for k = 0, 19 do\n"
-        "  box { name = 'c'..i..'_'..k, x = i * 1.2 - 15, y = 0.5, z = k * 1.2 - 12, behavior = 'empurrador' }\n"
-        "end end\n",
-        "medir.lua", j.world);
-    const int N = 300;
-    double lua = 0, physics = 0;
-    for (int i = 0; i < N; i++) {
-        auto t = std::chrono::steady_clock::now();
-        j.scripts.run(j.world);
-        lua += ms_since(t);
-        t = std::chrono::steady_clock::now();
-        j.world.physics.step(STEP_SECONDS);
-        physics += ms_since(t);
-    }
-    auto t = std::chrono::steady_clock::now();
-    Snapshot f;
-    for (int i = 0; i < 100; i++) f = snapshot(j.world);
-    double photo = ms_since(t) / 100;
-    t = std::chrono::steady_clock::now();
-    for (int i = 0; i < 100; i++) restore(j.world, f);
-    double restore_ms = ms_since(t) / 100;
-    std::printf("500 objetos com comportamento, por passo: lua %.3f ms, fisica %.3f ms (orcamento 16,7 ms)\n", lua / N,
-                physics / N);
-    std::printf("foto: %zu KB, salvar %.3f ms, restaurar %.3f ms\n", f.physics.size() / 1024, photo, restore_ms);
 }
 
 }  // namespace
@@ -269,6 +232,7 @@ int main(int argc, char** argv) {
     tests_patrol();
     tests_probe();
     tests_controls();
+    tests_conversation();
     tests_character();
     tests_graphics();
 

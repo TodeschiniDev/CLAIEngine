@@ -10,7 +10,8 @@ struct GameConfig {
 };
 
 // Sem argumentos: janela (placa de verdade), fase rodando, conversa aberta, recarga ao editar.
-// --foto saida.png N: foto de teste (placa simulada) da fase no passo N, e sai.
+// --photo out.png N: foto de teste (placa simulada) da fase no passo N, e sai.
+// --robot: the level's robot{} plays. --port N: conversation there instead (Claude's tests, tools/game_test.py).
 int run(const GameConfig& config, int argc, char** argv);
 
 // What the window says (the same lines as the console), also kept in a file next to the game folder: the
@@ -21,3 +22,6 @@ void session_log(const std::string& text);  // prints it and adds it to the file
 
 // --photo out.png [steps] [width] [height] [yaw] (app_photo.cpp).
 int test_photo(const GameConfig& cfg, const std::string& out, long steps, int width, int height, float yaw);
+
+// The window, until it closes (app.cpp). own_port: the port was asked for, so it is an error when it is taken.
+int window(const GameConfig& cfg, bool robot, bool own_port);

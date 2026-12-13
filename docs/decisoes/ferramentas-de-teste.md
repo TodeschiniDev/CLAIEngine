@@ -20,3 +20,9 @@ Owner asked before fail-on-alarm: freeze enemies, visible sight cone, hearing ra
 - Pose numbers (`v0.9.47`, owner changed the wrong animation by mistake): `tunable{pose=}`; panel shows them only under "Animação deste quadro" while the time bar is back on a frame where an object has that value `pose`; hidden everywhere else (also in the click-on-character window).
 - Live (`v0.9.48`, owner: had to press R and redo): `tune` while back on a pose frame -> `redo_from` the step before the pose (`pose_span`), back on the frame shown; one per drawn frame; measured ~77 ms per redo (300 steps max). "Ver o lance" (`watch`): loops the pose span through kept snapshots (no stepping), slow = 1/4; numbers changed while looping replay at once. Code in `rewind.h` (`Watch`, `time_command`, `watch_frame`).
 - Not done (in the proposal): hand/foot contact marks on screen; automatic hand/foot pull to contact (IK). Later if the owner wants.
+
+## Test cycle and port (`v0.9.50`, 13/12/2026)
+- Cause of my commands reaching the owner's game: SO_REUSEADDR on Windows lets two processes share a port. Removed there (kept on Linux). Taken port: owner's game opens without conversation (says so in the session log); `--port N` (mine) = error. Conversation `who` -> pid.
+- `tools/game_test.py` (default game `../Fatia1`): `up` (refuse if any game is open; checked copy of game/ in `.copias_teste`, last 20; engine files -> submodule; build; tests; open on 7788 and confirm by pid), `ask "..."`, `down` (lists what changed in game/), `status`, `pin <commit>`. Always use it; never launch or ask by hand. Restores nothing (owner's rule).
+- My session log goes to `ultimo_teste.txt`, owner's `ultima_sessao.txt` untouched.
+- Rewind cost (300 steps, `tests --measure`): 135 pieces (Fatia1 today) 17 MB, 0.04 ms/step; 1000: 107 MB, 0.2 ms; 4000: 415 MB, 1 ms. Fine now; games without editor keep nothing. Over ~1500 pieces: keep only what changed between steps.

@@ -22,8 +22,10 @@ namespace {
 
 void notify(const std::string& text) { session_log(text); }
 
-int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the level plays
-    session_log_open(cfg.folder + "/../ultima_sessao.txt");
+}  // namespace
+
+int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the robot{} of the level plays
+    session_log_open(cfg.folder + (own_port ? "/../ultimo_teste.txt" : "/../ultima_sessao.txt"));  // a test keeps the owner's
     Video v(Video::Mode::window);
     load_engine_shaders(v);
     Drawer drawer(v, assets_folder(cfg.folder));
@@ -31,7 +33,8 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
     auto j = new_match(cfg.folder, error);
     if (!j) throw std::runtime_error(error);
     j->world.state.robot.active = robot;
-    Conversation conversation(cfg.port);
+    Conversation conversation(cfg.port, own_port);  // --port (a test of Claude's): an error when it is taken
+    if (!conversation.problem.empty()) notify("conversa desligada: " + conversation.problem);
     Audio sound;
     if (std::string e = sound.open(); !e.empty()) notify("som desligado: " + e);
     sound.recipes(j->world.sound_recipes);
@@ -139,8 +142,7 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
     };
 
     CameraRig rig;
-    std::optional<Look> look;
-    Rewind rewind;  // the editor's time bar: the last seconds played  // Claude's held camera (look.h), over the rig until "look off"
+    std::optional<Look> look;  // Claude's held camera (look.h), over the rig until "look off"
     Smoothing smooth;
     double last_scene_ms = 0;  // time to put the scene together (terrain uploads included), for the measurements
     FrameMeter meter;
@@ -200,7 +202,7 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
             }
             try {
                 step_once(*j);
-                remember(history, *j);
+                if (cfg.editor) remember(history, *j);  // only the editor goes back in time
             } catch (const std::exception& e) {
                 j->paused = true;
                 notify(std::string("erro no script, jogo pausado: ") + e.what());
@@ -277,23 +279,5 @@ int window(const GameConfig& cfg, bool robot) {  // robot: the robot{} of the le
         v.frame(view, scene, build_lighting(j->world), overlay, drawer.puppets.characters);
         if (!drawer.models.notes.empty()) notify(drawer.models.notes), drawer.models.notes.clear();
         if (!drawer.puppets.notes.empty()) notify(drawer.puppets.notes), drawer.puppets.notes.clear();
-    }
-}
-
-}  // namespace
-
-int run(const GameConfig& cfg, int argc, char** argv) {
-    try {
-        std::string mode = argc > 1 ? argv[1] : "";
-        if (mode == "--photo")
-            return test_photo(cfg, argc > 2 ? argv[2] : "photo.png", argc > 3 ? std::stol(argv[3]) : 0,
-                              argc > 4 ? std::stoi(argv[4]) : 320, argc > 5 ? std::stoi(argv[5]) : 200,
-                              argc > 6 ? std::stof(argv[6]) : View{}.yaw);
-        bool robot = false;
-        for (int a = 1; a < argc; a++) robot = robot || std::string(argv[a]) == "--robot";
-        return window(cfg, robot);
-    } catch (const std::exception& e) {
-        std::fprintf(stderr, "erro: %s\n", e.what());
-        return 1;
     }
 }
