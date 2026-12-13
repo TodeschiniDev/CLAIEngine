@@ -37,6 +37,8 @@ public:
     // 'body': gets the body hit; 'ignore': a body the ray goes through (its own character).
     static constexpr uint32_t NO_BODY = 0xFFFFFFFF;
     double raycast(Vector3 from, Vector3 to, uint32_t* body = nullptr, uint32_t ignore = NO_BODY) const;
+    // The same with a ball of that radius: how far its middle goes before it touches something (0 = touching already).
+    double spherecast(Vector3 from, Vector3 to, float radius, uint32_t* body = nullptr, uint32_t ignore = NO_BODY) const;
     // false: a mover body collides with nothing (gravity still pulls it) until made solid again; rays still hit it.
     void set_solid(uint32_t body, bool solid);
     void clear_all();  // apaga todos os corpos e recomeca a fisica do zero

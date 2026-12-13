@@ -1,0 +1,74 @@
+// Third person camera (camera_rig.h): every side and tilt beside walls, in a corridor, in a corner, in the open.
+// Rules: the eye keeps off the walls, nothing between it and the character, the character on screen, never higher
+// than the game allows, no jumps from one frame to the next.
+#include "camera_rig.h"
+#include "support.h"
+#include <cmath>
+#include <cstdlib>
+#include <vector>
+
+namespace {
+
+constexpr float DT = 1 / 60.0f, TOP = 1.0f, HEIGHT = 0.7f;
+
+struct Wall { double x, z, half_x, half_z; };  // 3 m tall
+
+// The player (1.8 m) stands at 0,0.
+void place(Game& j, const std::vector<Wall>& walls) {
+    j.scripts.run_text("ground {}\ncharacter { name = 'hero', x = 0, y = 0.9, z = 0 }\n"
+                       "camera { follow = 'hero', distance = 3.5, height = 0.7, shoulder = 0.6, top = 1, tilt_up = 72, tilt_down = 20 }\n",
+                       "camera.lua", j.world);
+    for (const Wall& w : walls) {
+        Object o;
+        o.name = "wall" + std::to_string(j.world.state.objects.size());
+        o.half_height = 1.5, o.half_x = w.half_x, o.half_z = w.half_z;
+        o.origin = {w.x, 1.5, w.z}, o.movable = false;
+        add_object(j.world, o);
+    }
+    for (int i = 0; i < 30; i++) step_once(j);
+}
+
+// Turns all the way round at several tilts, one degree per frame; checks the rules on the way.
+void sweep(const std::vector<Wall>& walls, const char* where) {
+    Game j;
+    place(j, walls);
+    const Object* hero = find_object(j.world, "hero");
+    const Vector3 p = j.world.physics.position(hero->body);
+    const float hips[3] = {float(p.x), float(p.y), float(p.z)}, belly[3] = {hips[0], hips[1] + 0.15f, hips[2]};
+    float least_room = 9, highest = -9, longest = 0;
+    int off = 0, frames = 0, between = 0;
+    for (int deg = -15; deg <= 70; deg += 17) {
+        CameraRig rig;
+        View view;
+        rig.turn(view, "camera giro 0"), rig.turn(view, "camera inclina " + std::to_string(deg));
+        for (int i = 0; i < 90; i++) rig.update(view, j.world, {}, DT, nullptr, hips);  // settles
+        float before[3], eye[3];
+        view.eye(before);
+        for (int yaw = 0; yaw < 360; yaw++, frames++) {
+            rig.turn(view, "camera giro " + std::to_string(yaw));
+            rig.update(view, j.world, {}, DT, nullptr, hips);
+            view.eye(eye);
+            const std::string room = camera_room(view, j.world);
+            least_room = std::fmin(least_room, std::strtof(room.c_str() + room.find("(sem tras) ") + 11, nullptr));
+            between += contains(room, "ALGO ENTRE");
+            off += !contains(describe_view(view, belly, 1280, 720), "(dentro)");
+            highest = std::fmax(highest, eye[1] - float(p.y) - HEIGHT);
+            longest = std::fmax(longest, std::hypot(eye[0] - before[0], eye[1] - before[1], eye[2] - before[2]));
+            for (int k = 0; k < 3; k++) before[k] = eye[k];
+        }
+    }
+    char b[200];
+    std::snprintf(b, sizeof b, "%s: folga %.2f, acima %.2f, maior salto %.2f, fora da tela %d, algo entre %d, de %d", where,
+                  least_room, highest, longest, off, between, frames);
+    if (std::getenv("CAMERA_NUMBERS")) std::printf("%s\n", b);
+    check(least_room >= 0.25f && highest <= TOP + 0.01f && longest <= 0.35f && off == 0 && between == 0, b);
+}
+
+}  // namespace
+
+void tests_camera() {
+    test("camera: open ground", [] { sweep({}, "aberto"); });
+    test("camera: beside a wall", [] { sweep({{0, 0.45, 6, 0.1}}, "parede"); });
+    test("camera: corridor", [] { sweep({{1, 0, 0.1, 8}, {-1, 0, 0.1, 8}}, "corredor"); });
+    test("camera: corner", [] { sweep({{0, 0.45, 6, 0.1}, {0.45, 0, 0.1, 6}}, "canto"); });
+}

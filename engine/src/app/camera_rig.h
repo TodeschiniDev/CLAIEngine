@@ -8,8 +8,8 @@
 #include "world.h"
 
 // Third person camera (camera{} of the level): behind the shoulder of the followed object, turned by the
-// mouse, the right stick or Q/E; the wheel brings it closer. It never goes inside a hill or a wall: a ray
-// from the head to the camera pulls it in front of whatever is in the way. Presentation only.
+// mouse, the right stick or Q/E; the wheel brings it closer. The eye is a ball that goes from the head to the
+// shoulder and back from there, and stops at what it touches: never inside a hill or a wall (test_camera.cpp). Presentation only.
 class CameraRig {
 public:
     // Updates the view for this frame. Returns false when the level has no camera{} (free camera).
@@ -22,13 +22,12 @@ public:
     std::string turn(View& view, const std::string& line);
 
 private:
-    float zoom = -1;  // the mouse wheel: a part of the game's distance (1 = as the game says)
+    float zoom = 1;   // the mouse wheel: a part of the game's distance (1 = as the game says)
     float lift = 0;   // meters the target is raised now (follows the drawn hips during a pose)
     float tilt = -9;  // the player's own tilt (mouse, stick); the view may be raised over it (below)
     float over = 0;   // extra tilt now: during a pose and just after, the eye goes over a wall instead of into it
-
+    float side = 0, back = -1;  // meters over the right shoulder (< 0: the left) and behind it now (-1 = not placed yet)
 };
-
 
 // Claude's eyes (conversation): a camera held on a character from a chosen side, and a strip of photos of a
 // movement from several sides at once. The owner's camera is untouched until "look off".

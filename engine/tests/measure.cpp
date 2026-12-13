@@ -15,7 +15,7 @@ double ms_since(std::chrono::steady_clock::time_point t) {
 void measure_rewind(int pieces) {
     Game j;
     j.scripts.run_text("ground {}\nfor i = 0, " + std::to_string(pieces - 1) + " do\n"
-                       "  box { name = 'placed_'..i, x = i % 70 * 3, y = 0.5, z = i // 70 * 3, movable = false }\nend\n"
+                       "  box { name = 'placed_'..i, x = i % 70 * 3, y = 0.5, z = i // 70 * 3, fixed = true }\nend\n"
                        "for i = 0, 29 do sphere { name = 's'..i, x = i * 3, y = 4, z = -5 } end\n",
                        "rewind.lua", j.world);
     Rewind r;

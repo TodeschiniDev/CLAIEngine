@@ -11,7 +11,9 @@
 #include <Jolt/Physics/Body/BodyCreationSettings.h>
 #include <Jolt/Physics/Body/BodyFilter.h>
 #include <Jolt/Physics/Collision/CastResult.h>
+#include <Jolt/Physics/Collision/CollisionCollectorImpl.h>
 #include <Jolt/Physics/Collision/RayCast.h>
+#include <Jolt/Physics/Collision/ShapeCast.h>
 #include <Jolt/Physics/Collision/Shape/BoxShape.h>
 #include <Jolt/Physics/Collision/Shape/CapsuleShape.h>
 #include <Jolt/Physics/Collision/Shape/HeightFieldShape.h>
@@ -235,6 +237,20 @@ double PhysicsWorld::raycast(Vector3 from, Vector3 to, uint32_t* body, uint32_t 
     if (!d->reference_fn.GetNarrowPhaseQuery().CastRay(ray, hit, {}, {}, ignore == NO_BODY ? everything : skip)) return -1;
     if (body) *body = hit.mBodyID.GetIndex();
     return hit.mFraction;
+}
+
+double PhysicsWorld::spherecast(Vector3 from, Vector3 to, float radius, uint32_t* body, uint32_t ignore) const {
+    JPH::SphereShape ball(radius);
+    ball.SetEmbedded();
+    const JPH::RShapeCast cast(&ball, JPH::Vec3::sReplicate(1), JPH::RMat44::sTranslation(JPH::RVec3(float(from.x), float(from.y), float(from.z))),
+                               JPH::Vec3(float(to.x - from.x), float(to.y - from.y), float(to.z - from.z)));
+    JPH::ClosestHitCollisionCollector<JPH::CastShapeCollector> hit;
+    const JPH::IgnoreSingleBodyFilter skip(body_id(ignore));
+    const JPH::BodyFilter everything;
+    d->reference_fn.GetNarrowPhaseQuery().CastShape(cast, {}, JPH::RVec3::sZero(), hit, {}, {}, ignore == NO_BODY ? everything : skip);
+    if (!hit.HadHit()) return -1;
+    if (body) *body = hit.mHit.mBodyID2.GetIndex();
+    return hit.mHit.mFraction;
 }
 
 void PhysicsWorld::set_solid(uint32_t c, bool solid) {

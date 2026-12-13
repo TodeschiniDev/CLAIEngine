@@ -12,8 +12,11 @@ const Object* find(const World& w, const std::string& name) {
     return nullptr;
 }
 
-constexpr float ROOM = 0.3f;
-constexpr float TIGHT = 1.2f;  // less room than this behind the character: the eye goes up  // the picture starts 0.25 m ahead of the eye and is about that wide: keep walls off it
+constexpr float ROOM = 0.27f;  // the eye is a ball: the picture starts 0.25 m ahead of it and is about that wide
+constexpr float SKIN = 0.02f;  // over the shoulder, stop this short of touching: the way back starts there
+constexpr float SIDEWAYS = 0.14f;  // radians: how far ahead of a turn the room is looked at
+constexpr float TIGHT = 1.2f;  // less room than this behind the character: the eye goes up
+constexpr float CLOSE = 2.0f;  // closer than this: less over the shoulder, and aiming lower, to keep the body in view
 
 // The eye's own right and up (unit), from where it looks.
 void axes(const View& view, const float eye[3], float side[3], float up[3]) {
@@ -38,98 +41,108 @@ std::string text(const Object& o, const char* name) {
     return it != o.values.end() && it->second.text ? it->second.str : std::string();
 }
 
+// How far the eye's ball goes from 'from' along 'dir' (unit), up to 'most' meters. Starting against something
+// (crossing a window, its frame touches the ball): a thin ray instead, stopping ROOM before what it finds.
+float clear(const World& w, const float from[3], const float dir[3], float most, uint32_t own, uint32_t* body = nullptr) {
+    const Vector3 a{from[0], from[1], from[2]}, b{from[0] + dir[0] * most, from[1] + dir[1] * most, from[2] + dir[2] * most};
+    const double ball = w.physics.spherecast(a, b, ROOM, body, own);
+    if (ball < 0) return most;
+    if (ball > 0) return most * float(ball);
+    const double ray = w.physics.raycast(a, b, body, own);
+    return ray < 0 ? most : std::max(0.0f, most * float(ray) - ROOM);
+}
+
 }  // namespace
 
+// The order: 1 the player's turn and tilt; 2 the head (rises with a climb) and which shoulder; 3 over what is in the way, when the
+// game or the lack of room asks; 4 over the shoulder; 5 back from there; 6 aim. Only 'clear' says where the eye
+// may be, so every place between the head and the eye is free by construction.
 bool CameraRig::update(View& view, const World& w, const Controls& c, float dt, const Smoothing* smooth, const float* hips) {
     const FollowCamera& cfg = w.camera;
     if (cfg.follow.empty()) return false;
     const Object* o = find(w, cfg.follow);
     if (!o) return true;  // followed object gone: keep the last view
-    if (zoom < 0) zoom = 1;  // the wheel: a part of the game's distance
     zoom = std::clamp(zoom * std::pow(0.9f, c.wheel), 0.35f, 1.5f);
     const float far = number(w, "distance", cfg.distance) * zoom, top = number(w, "top", cfg.top);
-    const float up_most = number(w, "tilt_up", cfg.tilt_up) * 0.0174533f;
-    // Never higher than 'top' over the target: tilting up brings it closer instead (no view over a wall).
+    const float up_most = number(w, "tilt_up", cfg.tilt_up) * 0.0174533f, height = number(w, "height", cfg.height);
+    const float shoulder = number(w, "shoulder", cfg.shoulder);
+    // Never higher than 'top' over the head: tilting up brings it closer instead (no view over a wall).
     auto reach = [&](float t) { return t > 0.01f ? std::max(0.4f, std::min(far, top / std::sin(t))) : far; };
-    // Right (stick, E, mouse) turns the view clockwise, as seen from above.
+
+    // 1. Right (stick, E, mouse) turns the view clockwise, as seen from above.
     view.yaw -= c.mouse_dx * 0.004f + dt * 1.8f * (float(c.turn_right) - float(c.turn_left) + c.turn);
     if (tilt < -5) tilt = view.tilt;
     tilt = std::clamp(tilt + c.mouse_dy * 0.003f + dt * 1.2f * c.look, -number(w, "tilt_down", cfg.tilt_down) * 0.0174533f, up_most);
 
+    // 2. The head: on the body's axis, so the ball starts free of the walls the character leans on.
     const Vector3 p = smooth ? smooth->position(w, *o) : w.physics.position(o->body);
     const bool posing = hips && !text(*o, "pose").empty();
-    const float want = posing ? std::max(0.0f, hips[1] - float(p.y)) : 0.0f;  // the hips stand at the body's middle
-    lift += (want - lift) * std::min(1.0f, dt * (posing ? 9 : 2));            // after the pose: down slowly
+    const float risen = posing ? std::max(0.0f, hips[1] - float(p.y)) : 0.0f;  // the hips stand at the body's middle
+    lift += (risen - lift) * std::min(1.0f, dt * (posing ? 9 : 2));            // after the pose: down slowly
     const float right[3] = {std::cos(view.yaw), 0, -std::sin(view.yaw)};
-    // Over the shoulder, but never inside a wall the character leans on (the eye's checks start there).
-    float shoulder = number(w, "shoulder", cfg.shoulder);
-    const Vector3 middle{p.x, p.y + number(w, "height", cfg.height), p.z};
-    if (shoulder > 0) {
-        const double h = w.physics.raycast(middle, {p.x + right[0] * (shoulder + ROOM), middle.y, p.z + right[2] * (shoulder + ROOM)}, nullptr, o->body);
-        if (h >= 0) shoulder = std::max(0.0f, float(h) * (shoulder + ROOM) - ROOM);
-    }
-    view.target[0] = float(p.x) + right[0] * shoulder;
-    view.target[1] = float(p.y) + number(w, "height", cfg.height);
-    view.target[2] = float(p.z) + right[2] * shoulder;
-
-    // Over a wall: during a pose (climbing it), and after while the piece the game names in the value
-    // "camera_over" stands between the eye and the character, the eye rises over it instead of coming in
-    // against it. Measured from the character's own height (where it will be), so it starts rising in time.
-    float eye[3];
-    auto hit_at = [&](float t, uint32_t* body = nullptr) {
-        view.tilt = t, view.distance = reach(t);
-        view.eye(eye);
-        return w.physics.raycast({view.target[0], view.target[1], view.target[2]}, {eye[0], eye[1], eye[2]}, body);
+    auto beside = [&](float s, float up, float at[3]) {
+        at[0] = float(p.x) + right[0] * s, at[1] = float(p.y) + height + up, at[2] = float(p.z) + right[2] * s;
     };
-    const Object* wall = find(w, text(*o, "camera_over"));
+    auto back_from = [&](const float at[3], float t, uint32_t* body = nullptr, float turned = 0) {
+        const float yaw = view.yaw + turned;
+        const float dir[3] = {std::cos(t) * std::sin(yaw), std::sin(t), std::cos(t) * std::cos(yaw)};
+        return clear(w, at, dir, reach(t), o->body, body);
+    };
+    float at[3];
+    // How far over that shoulder (1 right, -1 left) there is room.
+    auto room_beside = [&](float way, float up) {
+        beside(0, up, at);
+        const float dir[3] = {right[0] * way, 0, right[2] * way};
+        return shoulder > 0 ? std::max(0.0f, clear(w, at, dir, shoulder + SKIN, o->body) - SKIN) : 0.0f;
+    };
+    // The place across the shoulders with room behind it, also a little to both sides (a wall about to come in):
+    // the right one if it has; else the nearest to it that does (a wall on the right: over the left one).
+    const float room_right = room_beside(1, lift), room_left = room_beside(-1, lift);
+    float place = room_right, most = -1;
+    for (int k = 0; k < 5 && shoulder > 0; k++) {
+        const float s = room_right - (room_right + room_left) * float(k) / 4;
+        beside(s, lift, at);
+        const float r = std::min({back_from(at, tilt), back_from(at, tilt, nullptr, SIDEWAYS), back_from(at, tilt, nullptr, -SIDEWAYS)});
+        if (r > most + 0.1f) most = r, place = s;
+        if (r >= reach(tilt) * 0.8f) break;
+    }
+
+    if (back < 0) side = place, back = far;  // first frame: in place at once
+
+    // 3. Over a wall: during a pose (climbing it), after it while the piece the game names in the value "camera_over"
+    // is in the way, and with a wall right behind. Measured from the standing head, so it starts rising in time.
+    beside(side, 0, at);
     uint32_t blocker = PhysicsWorld::NO_BODY;
-    const bool in_the_way = hit_at(tilt, &blocker) >= 0;
-    float need = 0;
-    // Also with a wall right behind (no room for the eye between it and the character): from higher up.
-    auto room = [&](float t) { const double h = hit_at(t); return h < 0 ? reach(t) : reach(t) * float(h); };
-    const bool cramped = in_the_way && room(tilt) < TIGHT;
-    if (in_the_way && (posing || (wall && blocker == wall->body) || cramped)) {
-        float best = room(tilt), best_t = tilt;  // nothing clear (a tall wall right behind): the most room there is
-        for (float t = tilt + 0.1f; t <= up_most; t += 0.05f) {
-            const float r = room(t);
+    const Object* wall = find(w, text(*o, "camera_over"));
+    const float room = back_from(at, tilt, &blocker);
+    const bool cramped = room < std::min(TIGHT, reach(tilt) - 0.01f);
+    float best = room, best_t = tilt;  // nothing clear (a tall wall right behind): the most room there is
+    if (room < reach(tilt) - 0.01f && (posing || (wall && blocker == wall->body) || cramped))
+        for (float t = tilt + 0.05f; t <= up_most; t += 0.05f) {
+            const float r = back_from(at, t);
+            if (r > best + 0.05f) best = r, best_t = t;
             if (cramped && !posing ? r >= std::min(reach(t), TIGHT + 0.5f) : r >= reach(t)) {
                 best_t = t;
                 break;
             }
-            if (r > best + 0.05f) best = r, best_t = t;
         }
-        need = best_t - tilt;
-    }
-    over += (need - over) * std::min(1.0f, dt * (need > over ? 6 : 1.5f));  // up quickly, back down gently
-    view.target[1] += lift;
-    // The picture has a size: rays to the eye and to the four corners around it (ROOM), the closest wins.
-    view.tilt = std::min(up_most, tilt + over), view.distance = reach(view.tilt);
-    view.eye(eye);
-    float side[3], up[3];
-    axes(view, eye, side, up);
-    const Vector3 from{view.target[0], view.target[1], view.target[2]};
-    double hit = 1;
-    for (int k = 0; k < 5; k++) {
-        const float s = k == 0 ? 0.0f : ROOM * (k % 2 ? 1.0f : -1.0f);
-        const float* a = k < 3 ? side : up;
-        const double h = w.physics.raycast(from, {eye[0] + a[0] * s, eye[1] + a[1] * s, eye[2] + a[2] * s}, nullptr, o->body);
-        if (h >= 0) hit = std::min(hit, h);
-    }
-    if (hit < 1) view.distance = std::max(0.4f, view.distance * float(hit) - ROOM);  // in front of what is in the way
-    // Very close (a wall right behind): aim at the chest, not the head, so the body stays in the picture.
-    const float near = 1 - std::clamp((view.distance - 0.4f) / 1.6f, 0.0f, 1.0f);
-    view.target[1] -= near * 0.6f * number(w, "height", cfg.height);
-    // Still a wall against a side of the picture (sliding along it): move the view off it.
-    view.eye(eye);
-    for (int k = 0; k < 4; k++) {
-        const float* a = k < 2 ? side : up;
-        const float s = k % 2 ? -1.0f : 1.0f;
-        const double h = w.physics.raycast({eye[0], eye[1], eye[2]}, {eye[0] + a[0] * s * ROOM, eye[1] + a[1] * s * ROOM, eye[2] + a[2] * s * ROOM},
-                                                nullptr, o->body);
-        if (h < 0) continue;
-        const float push = (1 - float(h)) * ROOM * -s;
-        for (int i = 0; i < 3; i++) view.target[i] += a[i] * push, eye[i] += a[i] * push;
-    }
+    over += (best_t - tilt - over) * std::min(1.0f, dt * (best_t - tilt > over ? 6 : 1.5f));  // up quickly, down gently
+    const float t = std::min(up_most, tilt + over);
+
+    // 4 and 5. Coming in is at once (never behind a wall); going out again is gentle.
+    const float gently = std::min(1.0f, dt * 6);
+    side = std::clamp(side + (place * std::min(1.0f, back / CLOSE) - side) * gently, -room_left, room_right);
+    beside(side, lift, at);
+    const float free = back_from(at, t);
+    back = std::min(free, back + (free - back) * gently);
+
+    // 6. The eye stays where it is; very close it looks at the chest, not over the head.
+    const float near = 1 - std::clamp((back - 0.4f) / (CLOSE - 0.4f), 0.0f, 1.0f);
+    const float across = back * std::cos(t), above = back * std::sin(t) + near * 0.6f * height;
+    for (int k = 0; k < 3; k++) view.target[k] = at[k];
+    view.target[1] -= near * 0.6f * height;
+    view.distance = std::max(0.05f, std::sqrt(across * across + above * above));
+    view.tilt = std::atan2(above, across);
     return true;
 }
 
