@@ -36,6 +36,7 @@ void tests_relief();     // test_relief.cpp
 void tests_patrol();     // test_patrol.cpp
 void tests_probe();      // test_probe.cpp
 void tests_controls();   // test_controls.cpp
+void tests_contact();       // test_contact.cpp
 void tests_camera();        // test_camera.cpp
 void tests_conversation();  // test_conversation.cpp
 uint64_t fingerprint_terrain();  // test_terrain.cpp
@@ -235,6 +236,7 @@ int main(int argc, char** argv) {
     tests_controls();
     tests_conversation();
     tests_camera();
+    tests_contact();
     tests_character();
     tests_graphics();
 

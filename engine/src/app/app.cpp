@@ -231,6 +231,8 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
                 const std::string r = drawer.puppets.limbs(line.substr(6));
                 return r.empty() ? std::string("erro: nao e um personagem animado") : r;
             }
+            if (char who[100], piece[100]; std::sscanf(line.c_str(), "inside %99s %99s", who, piece) == 2)
+                return drawer.puppets.inside(j->world, who, piece);
             if (line.rfind("camera ", 0) == 0) return rig.turn(view, line);  // camera giro / inclina <graus>
             if (line == "camera") {  // where the view is and where the followed character's hips fall on screen
                 float hips[3];

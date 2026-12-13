@@ -1,16 +1,15 @@
 // Animated characters: loads each animated archetype once (mesh, texture, clips, held item) and keeps one
 // Animator per object, choosing the clip from the body's motion. Time comes from the simulation steps (plus
 // the smoothing fraction), so photos at the same step look the same.
-#include "puppets.h"
+#include "puppets_internal.h"
 #include <cstdio>
-#include "animator.h"
-#include "character_asset.h"
 #include "drawer.h"
-#include "locomotion.h"
 #include <algorithm>
 #include <cmath>
 #include <filesystem>
 #include <map>
+
+using namespace puppets_detail;
 
 namespace {
 
@@ -67,94 +66,35 @@ Mat4 two_handed(const std::array<float, 16>& hand, const std::array<float, 16>& 
     return m;
 }
 
-struct Kind {
-    std::unique_ptr<CharacterAsset> asset;
-    int mesh = -1, texture = -1, held_mesh = -1;
-};
-
-struct Body {
-    std::unique_ptr<Animator> anim;
-    Locomotion locomotion;
-    ClipTable clips;  // its clips, speeds already in m/s for its size
-    int hand = -1, support = -1;
-    float yaw = 0, air = 0;
-    bool seen = false;
-    Mat4 model;  // where it was drawn last (for limbs())
-};
-
-// Point p (item space) through matrix m.
-void apply(const Mat4& m, const double p[3], float out[3]) {
-    for (int i = 0; i < 3; i++)
-        out[i] = m.m[i] * float(p[0]) + m.m[4 + i] * float(p[1]) + m.m[8 + i] * float(p[2]) + m.m[12 + i];
-}
-
 }  // namespace
 
-struct Puppets::Impl {
-    std::string folder;
-    std::map<std::string, Kind> kinds;  // archetype -> loaded art (asset empty = not usable)
-    std::map<std::string, Body> bodies;  // object name -> its puppet
-    double last_time = -1;
-
-    Kind& kind(Video& video, const Archetype& a, std::string& notes) {
-        auto it = kinds.find(a.name);
-        if (it != kinds.end()) return it->second;
-        Kind& k = kinds[a.name];
-        const std::string model = folder + "/" + a.visual;
-        if (!std::filesystem::exists(model)) return k;
-        try {
-            auto c = std::make_unique<CharacterAsset>(load_character(model));
-            for (const auto& [state, clip] : a.animations) load_clip(*c, state, folder + "/" + clip.file);
-            k.mesh = video.upload_skinned(c->vertices, c->indices);
-            if (!a.texture.empty()) k.texture = video.upload_texture(read_png(folder + "/" + a.texture));
-            else if (!c->colors.rgba.empty()) k.texture = video.upload_texture(c->colors);  // the materials' colors
-            if (!a.hold.visual.empty()) {
-                const std::string palette = a.hold.texture.empty() ? "" : folder + "/" + a.hold.texture;
-                k.held_mesh = video.upload(load_fbx_static(folder + "/" + a.hold.visual, palette));
-            }
-            k.asset = std::move(c);
-        } catch (const std::exception& e) {
-            notes += std::string("personagem nao usado (fica a blocagem): ") + e.what() + "\n";
+Kind& Puppets::Impl::kind(Video& video, const Archetype& a, std::string& notes) {
+    auto it = kinds.find(a.name);
+    if (it != kinds.end()) return it->second;
+    Kind& k = kinds[a.name];
+    const std::string model = folder + "/" + a.visual;
+    if (!std::filesystem::exists(model)) return k;
+    try {
+        auto c = std::make_unique<CharacterAsset>(load_character(model));
+        for (const auto& [state, clip] : a.animations) load_clip(*c, state, folder + "/" + clip.file);
+        k.mesh = video.upload_skinned(c->vertices, c->indices);
+        if (!a.texture.empty()) k.texture = video.upload_texture(read_png(folder + "/" + a.texture));
+        else if (!c->colors.rgba.empty()) k.texture = video.upload_texture(c->colors);  // the materials' colors
+        if (!a.hold.visual.empty()) {
+            const std::string palette = a.hold.texture.empty() ? "" : folder + "/" + a.hold.texture;
+            k.held_mesh = video.upload(load_fbx_static(folder + "/" + a.hold.visual, palette));
         }
-        return k;
+        k.asset = std::move(c);
+    } catch (const std::exception& e) {
+        notes += std::string("personagem nao usado (fica a blocagem): ") + e.what() + "\n";
     }
-};
+    return k;
+}
 
 Puppets::Puppets(std::string assets_folder) : d(std::make_unique<Impl>()) { d->folder = std::move(assets_folder); }
 Puppets::~Puppets() = default;
 
 void Puppets::reset() { d->bodies.clear(), d->last_time = -1; }
-
-bool Puppets::joint_at(const std::string& object, const std::string& joint, float out[3]) const {
-    auto it = d->bodies.find(object);
-    if (it == d->bodies.end() || !it->second.anim) return false;
-    const int j = it->second.anim->find_joint(joint);
-    if (j < 0) return false;
-    const std::array<float, 16> c = it->second.anim->joint(j);
-    const double at[3] = {c[12], c[13], c[14]};
-    apply(it->second.model, at, out);
-    return true;
-}
-
-std::string Puppets::limbs(const std::string& object) const {
-    auto it = d->bodies.find(object);
-    if (it == d->bodies.end() || !it->second.anim) return "";
-    const Body& b = it->second;
-    char line[96];
-    std::snprintf(line, sizeof line, "giro do modelo %.0f graus;", b.yaw * 57.2958f);
-    std::string r = line;
-    for (const char* name : {"Hips", "LeftHand", "RightHand", "LeftFoot", "RightFoot", "Head"}) {
-        const int j = b.anim->find_joint(name);
-        if (j < 0) continue;
-        const std::array<float, 16> c = b.anim->joint(j);
-        const double at[3] = {c[12], c[13], c[14]};
-        float out[3];
-        apply(b.model, at, out);
-        std::snprintf(line, sizeof line, " %s %.2f %.2f %.2f;", name, out[0], out[1], out[2]);
-        r += line;
-    }
-    return r;
-}
 
 std::string Puppets::playing(const std::string& object) const {
     auto it = d->bodies.find(object);
@@ -248,9 +188,17 @@ void Puppets::update(Video& video, const World& w, const Smoothing* smooth, std:
         const Vector3 p = smooth ? smooth->position(w, o) : w.physics.position(o.body);
         const float base[3] = {float(p.x), float(p.y - o.half_height), float(p.z)};
         const float q[4] = {0, std::sin(b.yaw / 2), 0, std::cos(b.yaw / 2)};
+        b.model = Mat4::object(base, q, fit * float(a->second.scale));
+        // "keep_out": the piece this pose goes over; hands, feet and head are kept out of it (view RAW_POSES: as the clip).
+        Slab slab;
+        auto raw = w.views.find("RAW_POSES");
+        if (const std::string piece = text("keep_out"); !piece.empty() && (raw == w.views.end() || !raw->second) && slab_of(w, piece, b.yaw, slab)) {
+            if (!k.parts.ready) find_parts(*k.asset, *b.anim, k.parts);
+            keep_out(*k.asset, *b.anim, k.parts, b.model, slab);
+        }
         SkinnedItem it;
         it.mesh = k.mesh, it.texture = k.texture, it.bones = b.anim->skin();
-        it.model = b.model = Mat4::object(base, q, fit * float(a->second.scale));
+        it.model = b.model;
         characters.push_back(std::move(it));
         scene[i].mesh = -1;  // hide the blockout
         if (armed && k.held_mesh >= 0 && b.hand >= 0) {

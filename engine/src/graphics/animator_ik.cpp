@@ -105,6 +105,34 @@ void Animator::set_rotation(int joint, const float want[4]) {
     pose_changed();
 }
 
+void Animator::rotation(int joint, float out[4]) const {
+    ozz::math::SimdFloat4 position, rotation, scale;
+    out[0] = out[1] = out[2] = 0, out[3] = 1;
+    if (ozz::math::ToAffine(d->model[size_t(joint)], &position, &rotation, &scale)) ozz::math::StorePtrU(rotation, out);
+}
+
+void Animator::lean(int end, const float target[3], const float turn[4]) {
+    using namespace ozz::math;
+    const auto parents = d->c.skeleton->joint_parents();
+    const SimdFloat4 goal = simd_float4::Load(target[0], target[1], target[2], 1);
+    std::vector<int> chain;  // from the lowest to the neck
+    for (int j = parents[size_t(end)]; j >= 0 && chain.size() < 4; j = parents[size_t(j)]) chain.insert(chain.begin(), j);
+    for (int pass = 0; pass < 2; pass++)
+        for (size_t k = 0; k < chain.size(); k++) {
+            // Each joint does its share of what is left.
+            const SimdFloat4 at = d->model[size_t(chain[k])].cols[3], now = d->model[size_t(end)].cols[3];
+            const SimdFloat4 step = now + (goal - now) * simd_float4::Load1(1 / float(chain.size() - k));
+            const SimdFloat4 from = now - at, to = step - at;
+            if (GetX(Length3(from)) < 0.05f || GetX(Length3(to)) < 0.05f) continue;
+            const SimdQuaternion q = SimdQuaternion::FromVectors(from, to);
+            float was[4], want[4];
+            rotation(chain[k], was);
+            StorePtrU((q * SimdQuaternion{simd_float4::LoadPtrU(was)}).xyzw, want);
+            set_rotation(chain[k], want);
+        }
+    set_rotation(end, turn);
+}
+
 void Animator::grip(int hand, const float target[3], const std::array<float, 16>& turn) {
     using namespace ozz::math;
     const auto parents = d->c.skeleton->joint_parents();
