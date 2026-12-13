@@ -41,6 +41,7 @@ public:
     // humanoid rig ("mixamorig:RightHand" also finds "Right_Hand"). -1 = not found.
     int find_joint(const std::string& name) const;
     std::array<float, 16> joint(int j) const;
+    int parent(int j) const;  // -1 = the root
 
 private:
     void solve(int end, const float target[3], float weight);  // one two-bone pass

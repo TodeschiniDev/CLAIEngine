@@ -119,3 +119,5 @@ int Animator::find_joint(const std::string& name) const {
 }
 
 std::array<float, 16> Animator::joint(int j) const { return cols(d->model[size_t(j)]); }
+
+int Animator::parent(int j) const { return d->c.skeleton->joint_parents()[size_t(j)]; }

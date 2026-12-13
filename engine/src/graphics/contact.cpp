@@ -1,7 +1,6 @@
 #include "contact.h"
 #include "character_asset.h"
 #include "collision_mesh.h"
-#include "ozz/animation/runtime/skeleton.h"
 #include "world.h"
 #include <algorithm>
 #include <cmath>
@@ -118,12 +117,11 @@ bool slab_of(const World& w, const std::string& piece, float yaw, Slab& out) {
 void find_parts(const CharacterAsset& c, const Animator& a, BodyParts& out) {
     int bones[TRUNK];
     for (int p = 0; p < TRUNK; p++) bones[p] = a.find_joint(PART_BONES[p]);
-    const auto parents = c.skeleton->joint_parents();
     for (uint32_t v = 0; v < c.vertices.size(); v++) {
         const SkinnedVertex& x = c.vertices[v];
         const size_t most = size_t(std::max_element(x.weights, x.weights + 4) - x.weights);
         int part = TRUNK;
-        for (int j = c.skin_joint[x.joints[most]]; j >= 0 && part == TRUNK; j = parents[size_t(j)])
+        for (int j = c.skin_joint[x.joints[most]]; j >= 0 && part == TRUNK; j = a.parent(j))
             for (int p = 0; p < TRUNK; p++)
                 if (bones[p] == j) part = p;
         out.vertices[part].push_back(v);
