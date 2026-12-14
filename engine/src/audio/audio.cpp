@@ -95,7 +95,3 @@ void Audio::play(const std::string& name, float left, float right, float dull, f
     if (it != d->sounds.end() && d->voices.size() < 48) d->voices.push_back({&it->second, 0, left, right, dull, size_t(delay * SAMPLE_RATE)});
 }
 
-void Audio::master_volume(float v) {
-    std::lock_guard<std::mutex> t(d->mtx);
-    d->master = v;
-}

@@ -39,13 +39,12 @@ One line per decision + cost to reverse (Low/Med/High). Detail: `docs/decisoes/<
 
 ## Viewer — `visualizador.md`
 - Window runs the level on real physics; owner plays via input queue; reloads on edit. Low.
-- Traversal (barrier, window, glass break, plain wall climb): Unreal skeleton; `game.ray`, `game.solid`, `game.swap`; body follows the clip's path (read by `tools/clip_paths.py`) unstretched, square to the face; pose `from`; in-place hips over the body; depth ray counts only the piece (`travessia.md`). Where the piece falls is calculated from the skin (`crossing_fit`); limbs kept out of every piece (`contato.md`). Low.
-- Owner tuning: `tuning.lua` (`tuning{}`, `game.tuning`); `tunable{}` in panel + clicked-character window (`ajustes-no-editor.md`). Low.
-- Test tools: `test_switch{}` (F5-F8, panel boxes, `switch NAME`; match switches go through the input queue = replayable) + `gizmo{}` cone/circle dots from object values (`ferramentas-de-teste.md`, `v0.9.42`). Low.
-- Time bar (editor, panel Ajustes): last 5 s kept (snapshot per step + inputs, app only); scrub frame by frame, "Refazer daqui" replays same inputs with current tunables; leaving the editor plays on from the frame shown (recording cut). Poses follow value `pose_time` (exact frame when going back). Crossing numbers = tunables (`ferramentas-de-teste.md`, `v0.9.46`). Live: a number changed on a pose frame replays that pose at once; "Ver o lance" loops it (slow option) (`v0.9.48`). Low.
-- Follow camera: the eye is a ball that never goes through anything, changes shoulder by a wall, rises when cramped; sweep tests (`camera.md`, `v0.9.51`). Low.
-- Camera like MGS (owner's main reference): eye height capped over the player (`top`), tilting up brings it closer; camera{} numbers may name tunables (panel); peeking later as an action (`camera.md`, `v0.9.49`). Low.
-- Games have no console window: `claie_no_console(target)`; errors that close the game show a box (not with `--port`/`--photo`) and go to `ultima_sessao.txt`; owner opens by desktop shortcut straight to the exe (`v0.9.53`). Low.
+- Traversal (barrier, window, glass break, wall climb): body follows the clip's path (`clip_paths.py`); where the piece falls is calculated from the skin (`crossing_fit`); limbs kept out of every piece (`travessia.md`, `contato.md`). Low.
+- Owner tuning: `tuning.lua`; `tunable{}` in the panel + clicked-character window (`ajustes-no-editor.md`). Low.
+- Test tools: `test_switch{}` (F5-F8; match switches are queued commands = replayable), `gizmo{}` (`ferramentas-de-teste.md`). Low.
+- Time bar (editor): last 5 s kept, scrub, redo with the numbers of now, "Ver o lance" loop; poses follow value `pose_time` (`ferramentas-de-teste.md`). Low.
+- Follow camera like MGS (owner's main reference): a ball that goes through nothing, changes shoulder by a wall, rises when cramped, height capped (`top`); the climbed wall opens around the character (`camera.md`). Low.
+- Games have no console window (`claie_no_console`); fatal errors show a box and go to `ultima_sessao.txt`. Low.
 - Window menus (`start_menu{}`, pause, `game.finish`); choice = player-0 command. Med.
 
 ## Presentation — `apresentacao.md`
@@ -57,14 +56,14 @@ One line per decision + cost to reverse (Low/Med/High). Detail: `docs/decisoes/<
 - ozz-animation + ufbx: owner FBX read at load; GPU skin; presentation only. Med.
 - Clip chosen by motion (clip pace measured), 3-part jump, armed full body or upper body; poses (`pose`, `pose_rate`). Low.
 - Other skeletons mapped by bone role (Mixamo, Unity, Unreal), like Unity Humanoid. Med.
-- Limbs kept out of a crossed wall: body shift + IK each frame, no new clips (`contato.md`, `v0.9.54`, trial: climb only). Low.
-- Camera goes through the climbed wall, which opens around the character (`camera.md`, `v0.9.55`). Low.
-- Combat: aim = eye line sent as an input command, bullets = instant rays in Lua, rules in the game (`combate.md`, `v0.9.56`). Low.
-- Player health comes back by itself away from fire; death = restart the match; numbers are tunables (`combate.md`, `v0.9.58`). Low.
-- Soldiers take cover and flank (rules in the game, no cover points to place); path map remade on closing the editor (`combate.md`, `v0.9.60`). Low.
-- Mission: take the keycard (F), leave the circle around its place alive; rules in the game (`missao.md`, `v0.9.59`). Low.
-- `use("file")`: a game's Lua rules split in locked files, still no hidden state (`combate.md`). Low.
 - Support hand IK: grip point/turn in game, natural angle from clip. Low.
+
+## Combat, mission — `combate.md`, `combate-soldados.md`, `missao.md`
+- Rules in the game's Lua, split in locked files by `use("file")`. Low.
+- Aim = eye line sent as an input command; bullets = instant rays. Health comes back away from fire; death = restart. Low.
+- Soldiers find cover and flank by themselves, no cover points to place; path map remade on closing the editor. Low.
+- Picture and sound (flash, marks, recoil) never use the sim's random; recoil enters only through the aim command. Low.
+- Mission: take the keycard, leave the circle alive. Low.
 
 ## Navigation — `navegacao.md`
 - Recast/Detour 1.6.0; navmesh built at load, stable order; compared Win × Linux. Low.

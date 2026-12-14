@@ -197,14 +197,6 @@ void Scripts::run_text(const std::string& source, const std::string& name, World
     }
 }
 
-void Scripts::run_file(const std::string& path, World& m) {
-    std::ifstream f(path, std::ios::binary);
-    if (!f) throw std::runtime_error("arquivo nao encontrado: " + path);
-    std::stringstream ss;
-    ss << f.rdbuf();
-    run_text(ss.str(), path.substr(path.find_last_of("/\\") + 1), m);
-}
-
 void Scripts::run(World& m) {
     *static_cast<World**>(lua_getextraspace(L)) = &m;
     lua_getfield(L, LUA_REGISTRYINDEX, BEHAVIORS_KEY);

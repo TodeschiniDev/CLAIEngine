@@ -28,11 +28,11 @@ Owner direction: stealth, player bases (`visao-bases.md`); single player; owner 
 | 3rd-person rendering at scale | OPEN | batching, culling, textures, shadows, `_N`, `_R`, sky light (`materiais.md`); urban area not measured |
 | Buildings, interiors, day cycle light | OPEN | plan in `predios.md` (slice steps 3-5) |
 | Character: control, shoulder cam, animation | DECIDED | p5 (`animacao.md`); aim/shoot with combat; foot IK missing |
-| Traversal | DECIDED | barrier, window, glass break (`travessia.md`); more clips (wall, ladder, door) reuse the same way |
+| Traversal | DECIDED | barrier, window, glass, wall (`travessia.md`); ladder, door the same way |
 | Motion matching | DEFERRED | needs hours of licensed capture |
 | Vehicles | OPEN | Jolt has deterministic car |
-| Combat, shooting | OPEN | stages 1-2 done: both sides shoot, player health, death (`combate.md`); cover and flanking done, feel next; keycard mission done (`missao.md`) |
-| Enemies: perception, behavior, big-world paths | OPEN | A1, A2 done (`soldados.md`); tiled world nav deferred |
+| Combat, shooting | DECIDED | 4 stages done, keycard mission done (`combate.md`, `missao.md`); other weapons, grenades when asked |
+| Enemies: perception, behavior, big-world paths | OPEN | done for the slice (`soldados.md`, `combate-soldados.md`); tiled world nav deferred |
 | Open-world save | OPEN | versioning decided; what to save missing |
 | UI: HUD, map, menus | OPEN | Clay when menus grow |
 | Music, recorded sounds, walls muffling | OPEN | placed sounds done (`combate.md`, stage 4) |

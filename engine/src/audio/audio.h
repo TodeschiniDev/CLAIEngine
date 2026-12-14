@@ -18,7 +18,6 @@ public:
     void recipes(const std::vector<SoundRecipe>& r);
     // left, right: how loud in each ear; dull: 0 = as it is, near 1 = only the low notes pass (far away); delay: s.
     void play(const std::string& name, float left = 1, float right = 1, float dull = 0, float delay = 0);
-    void master_volume(float v);  // 0 a 1
 
 private:
     struct Impl;

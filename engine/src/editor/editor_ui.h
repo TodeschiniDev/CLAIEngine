@@ -26,7 +26,6 @@ void help_mark(const char* text);
 // Next to the last item only when one 'width' wide still fits in the panel; else on the line below (a narrow
 // panel never hides a button past its edge). The widths of a button and a radio button with this text.
 void next_if_fits(float width);
-float button_width(const char* label);
 float radio_width(const char* label);
 // A slider's label: to its right when both fit, else on its own line above (wrapping) with the slider full
 // width. Returns the label to give the slider. And grey text that wraps instead of running past the edge.

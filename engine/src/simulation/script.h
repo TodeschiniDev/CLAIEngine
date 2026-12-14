@@ -15,7 +15,6 @@ public:
     Scripts& operator=(const Scripts&) = delete;
 
     // Roda codigo Lua. Na fase: seed(n), ground{}, box{...}, sphere{...}.
-    void run_file(const std::string& path, World& m);
     void run_text(const std::string& source, const std::string& name, World& m);
 
     // Chama o comportamento de cada objeto, na ordem do estado.

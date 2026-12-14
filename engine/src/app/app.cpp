@@ -1,8 +1,7 @@
 #include "app.h"
 #include "scene.h"
 #include "drawer.h"
-#include "camera_rig.h"
-#include "player_keys.h"
+#include "eyes.h"
 #include "rewind.h"
 #include "conversation.h"
 #include "frame_meter.h"
@@ -234,20 +233,7 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
                 return "foto salva: " + take_photo(name);
             }
             if (line == "screen") return menus.describe(j->world.strings);
-            if (line.rfind("limbs ", 0) == 0) {  // limbs <name>: where its hands and feet are drawn (world)
-                const std::string r = drawer.puppets.limbs(line.substr(6));
-                return r.empty() ? std::string("erro: nao e um personagem animado") : r;
-            }
-            if (char who[100], piece[100]; std::sscanf(line.c_str(), "inside %99s %99s", who, piece) == 2)
-                return drawer.puppets.inside(j->world, who, piece);
-            if (line.rfind("camera ", 0) == 0) return rig.turn(view, line);  // camera giro / inclina <graus>
-            if (line.rfind("hold ", 0) == 0) return keys.hold(line);  // hold aim|fire on|off
-            if (line == "camera") {  // where the view is and where the followed character's hips fall on screen
-                float hips[3];
-                const bool drawn = drawer.puppets.joint_at(j->world.camera.follow, "Hips", hips);
-                return describe_view(view, drawn ? hips : nullptr, jl, ja) + "; " + camera_room(view, j->world);
-            }
-            if (line.rfind("look ", 0) == 0) return look_command(look, j->world, line.substr(5));
+            if (std::string said = eyes_answer(line, {*j, view, rig, drawer, keys, look}, jl, ja); !said.empty()) return said;
             if (line.rfind("frames ", 0) == 0) return frames(*j, drawer, v, line.substr(7), photos_dir);
             if (line == "edit focus") return editor.frame_selected = true, std::string("camera vai ao objeto escolhido (F)");
             if (line.rfind("edit look ", 0) == 0)  // edit look <graus>: tilts the editor's camera (90 = from above)
