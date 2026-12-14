@@ -1,7 +1,8 @@
 #include "menu.h"
+#include <sstream>
 
 void Menus::open(Mode m, std::string t, std::vector<std::pair<std::string, std::string>> o) {
-    state = m, title = std::move(t), options = std::move(o), selected = 0;
+    state = m, title = std::move(t), detail.clear(), options = std::move(o), selected = 0;
 }
 
 void Menus::show_start(const StartMenu& m) {
@@ -14,8 +15,9 @@ void Menus::show_start(const StartMenu& m) {
 
 void Menus::show_pause() { open(Mode::pause, "paused", {{"resume", "resume"}, {"restart", "restart"}, {"quit", "quit"}}); }
 
-void Menus::show_finish(const std::string& key) {
+void Menus::show_finish(const std::string& key, const std::string& lines) {
     open(Mode::finish, key, {{"play_again", "start_menu"}, {"quit", "quit"}});
+    detail = lines;
 }
 
 std::string Menus::handle(const Controls& c) {
@@ -42,9 +44,16 @@ Overlay Menus::draw(const Strings& t, const Font& f, int width, int height) cons
     };
     const float bright[4] = {0.95f, 0.88f, 0.7f, 1}, dim[4] = {0.6f, 0.62f, 0.7f, 0.9f}, lit[4] = {1, 0.8f, 0.4f, 1};
     if (!title.empty()) centered(t(title), A * 0.3f, large, bright);
+    float top = A * 0.5f;
+    std::istringstream lines(detail);
+    for (std::string line; std::getline(lines, line); top += text_size * 1.3f) {
+        const size_t gap = line.find(' ');
+        centered(t(line.substr(0, gap)) + (gap == std::string::npos ? "" : line.substr(gap)), top - text_size, text_size * 0.8f, dim);
+    }
+    if (!detail.empty()) top += text_size * 0.6f;
     for (size_t i = 0; i < options.size(); i++) {
         std::string s = t(options[i].first);
-        centered(i == selected ? "> " + s + " <" : s, A * 0.5f + float(i) * text_size * 1.6f, text_size,
+        centered(i == selected ? "> " + s + " <" : s, top + float(i) * text_size * 1.6f, text_size,
                      i == selected ? lit : dim);
     }
     return overlay;
@@ -53,6 +62,7 @@ Overlay Menus::draw(const Strings& t, const Font& f, int width, int height) cons
 std::string Menus::describe(const Strings& t) const {
     if (!is_open()) return "jogando (sem menu)";
     std::string r = t(title) + ":";
+    for (char c : detail.empty() ? detail : " " + detail + ";") r += c == '\n' ? ',' : c;
     for (size_t i = 0; i < options.size(); i++) r += i == selected ? " [" + t(options[i].first) + "]" : " " + t(options[i].first);
     return r;
 }

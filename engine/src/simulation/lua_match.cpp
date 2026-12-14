@@ -45,12 +45,14 @@ int l_change_environment(lua_State* L) {
     return 0;
 }
 
-// game.finish(chave): encerra a partida (vale a primeira vez). A chave vira texto na tela de fim.
+// game.finish(chave [, detalhe]): encerra a partida (vale a primeira vez). A chave vira texto na tela de fim; detalhe:
+// linhas embaixo dela, cada uma "chave valor" ("time 3:12"), a chave tambem de strings{}.
 int l_finish(lua_State* L) {
     World& m = world(L);
     const char* key = luaL_checkstring(L, 1);
     if (!m.state.finish.empty()) return 0;
     m.state.finish = key;
+    m.state.finish_detail = luaL_optstring(L, 2, "");
     m.events.add(m.state.step, std::string("fim da partida: ") + key);
     return 0;
 }

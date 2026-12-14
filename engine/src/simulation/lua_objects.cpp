@@ -131,6 +131,15 @@ int l_find(lua_State* L) {
     return 1;
 }
 
+// game.first("city/SM_Item_Keycard") -> the first object of that archetype, or nil.
+int l_first(lua_State* L) {
+    const World& m = world(L);
+    const char* archetype = luaL_checkstring(L, 1);
+    for (size_t i = 0; i < m.state.objects.size(); i++)
+        if (m.state.objects[i].archetype == archetype) return lua_pushinteger(L, lua_Integer(i + 1)), 1;
+    return lua_pushnil(L), 1;
+}
+
 int l_seed(lua_State* L) {
     world(L).state.rng.s = (uint64_t)luaL_checkinteger(L, 1);
     return 0;
@@ -146,7 +155,7 @@ void install_objects(lua_State* L) {
     lua_register(L, "character", l_character);
     lua_register(L, "seed", l_seed);
     lua_getglobal(L, "game");
-    const luaL_Reg api[] = {{"create", l_create}, {"destroy", l_destroy}, {"find", l_find}, {"step", l_step}};
+    const luaL_Reg api[] = {{"create", l_create}, {"destroy", l_destroy}, {"find", l_find}, {"first", l_first}, {"step", l_step}};
     for (const luaL_Reg& r : api) lua_pushcfunction(L, r.func), lua_setfield(L, -2, r.name);
     lua_pop(L, 1);
 }

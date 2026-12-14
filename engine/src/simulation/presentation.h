@@ -81,9 +81,9 @@ struct TestSwitch {
 
 // gizmo { switch = "SHOW_SIGHT", shape = "cone", behavior = "soldier", range = "sight_range", angle = "sight_angle",
 //         facing = "facing", color = { 1, 1, 0 } }: dots on the ground around each object with that behavior while the
-// switch is on. cone: values range (m), angle (degrees to each side), facing (radians, 0 = +z). circle: range = radius.
+// switch is on (no switch: always). x, z: values with another center for it (then on the ground there). cone: values range (m), angle (degrees to each side), facing (radians, 0 = +z). circle: range = radius.
 struct Gizmo {
-    std::string on, shape, behavior, range, angle, facing;
+    std::string on, shape, behavior, range, angle, facing, x, z;
     std::array<float, 3> color = {1, 1, 0};
 };
 

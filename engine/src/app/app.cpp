@@ -217,7 +217,7 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
         const double sim_ms = std::chrono::duration<double, std::milli>(Clock::now() - sim_began).count();
         smooth.alpha = accumulator / STEP_SECONDS;  // how far into the next step the clock is
         meter.frame(std::chrono::duration<double>(now - began).count(), dt * 1000, sim_ms, last_scene_ms);
-        if (!j->world.state.finish.empty() && !menus.is_open()) menus.show_finish(j->world.state.finish);
+        if (!j->world.state.finish.empty() && !menus.is_open()) menus.show_finish(j->world.state.finish, j->world.state.finish_detail);
         if (robot && j->world.state.robot.done) {  // --robot: the walk is over; summary for the owner, and close
             notify("robo terminou o roteiro: " + meter.summary());
             return 0;

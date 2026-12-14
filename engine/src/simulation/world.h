@@ -62,6 +62,7 @@ struct State {
     std::vector<LoadedChunk> chunks;
     RobotState robot;  // robot that plays (not in the fingerprint: a replay of its commands must match)  // terrain chunks that exist now (and their bodies), in load order
     std::string finish;       // game.finish(chave): a partida acabou (ex.: "amanheceu"); vazio = em andamento
+    std::string finish_detail;  // lines under it on the end screen, "key value" each ("time 3:12")
     std::map<std::string, bool> switches;  // test switches that change the match (game.switch), toggled via the queue
 };
 

@@ -14,7 +14,8 @@ public:
 
     void show_start(const StartMenu& m);  // sem menu_inicial: comeca jogando
     void show_pause();
-    void show_finish(const std::string& key);
+    // detail: lines "key value" under the title (game.finish).
+    void show_finish(const std::string& key, const std::string& detail = "");
     void close() { state = Mode::playing; }
 
     // Le os controles com o menu aberto. Devolve o que fazer: "" (nada), "continuar", "recomecar",
@@ -27,7 +28,7 @@ public:
 
 private:
     Mode state = Mode::playing;
-    std::string title;
+    std::string title, detail;
     std::vector<std::pair<std::string, std::string>> options;  // chave de texto, acao
     size_t selected = 0;
     void open(Mode m, std::string t, std::vector<std::pair<std::string, std::string>> o);

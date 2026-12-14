@@ -17,14 +17,17 @@ void add_gizmos(const World& m, const SceneMeshes& meshes, std::vector<DrawItem>
     constexpr float GAP = 0.45f, DOT = 0.045f;  // meters between dots, dot size
     const float upright[4] = {0, 0, 0, 1};
     for (const Gizmo& g : m.gizmos) {
-        if (!switch_is_on(m, g.on)) continue;
+        if (!g.on.empty() && !switch_is_on(m, g.on)) continue;
         for (const Object& o : m.state.objects) {
             if (o.behavior != g.behavior) continue;
             const float range = float(number(o, g.range, 0));
             if (range <= 0) continue;
-            const Vector3 p = m.physics.position(o.body);
-            const float y = float(p.y - o.half_height) + 0.08f;
+            Vector3 p = m.physics.position(o.body);
+            const bool own = !g.x.empty();  // its own center: follows the ground there, not the object's feet
+            if (own) p.x = number(o, g.x, p.x), p.z = number(o, g.z, p.z);
+            const float feet = float(p.y - o.half_height) + 0.08f;
             auto dot = [&](float x, float z) {
+                const float y = own && m.terrain.enabled ? float(terrain_height(m.terrain, x, z)) + 0.08f : feet;
                 DrawItem d;
                 d.mesh = meshes.sphere;
                 const float at[3] = {x, y, z};

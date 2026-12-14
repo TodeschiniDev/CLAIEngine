@@ -150,10 +150,15 @@ Overlay build_overlay(const World& m, int width, int height, const View* view) {
         const float x = float(p.x) * L, y = float(p.y) * A, w = float(p.width) * L, h = text_size * 0.45f;
         const float frac = float(std::fmax(0.0, std::fmin(1.0, v / p.max_value)));
         Overlay::Text tx;
-        tx.x = x, tx.y = y, tx.size = text_size, tx.text = m.strings(p.label) + (p.text ? " " + said : "");
+        tx.x = x, tx.y = y, tx.size = text_size, tx.text = m.strings(p.label) + (p.text ? (p.label.empty() ? "" : " ") + m.strings(said) : "");
         for (int i = 0; i < 3; i++) tx.color[i] = p.color[i];
         tx.color[3] = 0.9f;
-        if (!p.text || !said.empty()) t.texts.push_back(tx);
+        if (!p.text || !said.empty()) {  // a dark copy under it: read over the sky too
+            Overlay::Text under = tx;
+            under.x += text_size * 0.07f, under.y += text_size * 0.07f;
+            under.color[0] = under.color[1] = under.color[2] = 0, under.color[3] = 0.75f;
+            t.texts.push_back(under), t.texts.push_back(tx);
+        }
         if (p.text) continue;
         Overlay::Rect background{x, y + text_size * 1.25f, w, h, {0, 0, 0, 0.55f}};
         Overlay::Rect full{x, y + text_size * 1.25f, w * frac, h, {p.color[0], p.color[1], p.color[2], 0.85f}};

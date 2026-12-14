@@ -29,11 +29,12 @@ int l_gizmo(lua_State* L) {
     Gizmo g;
     g.on = field_text(L, "switch"), g.shape = field_text(L, "shape", "circle"), g.behavior = field_text(L, "behavior");
     g.range = field_text(L, "range"), g.angle = field_text(L, "angle"), g.facing = field_text(L, "facing", "facing");
+    g.x = field_text(L, "x"), g.z = field_text(L, "z");
     float c[3] = {g.color[0], g.color[1], g.color[2]};
     read_color(L, c);
     g.color = {c[0], c[1], c[2]};
-    if (g.on.empty() || g.behavior.empty() || g.range.empty())
-        luaL_error(L, "gizmo{} precisa de switch, behavior e range. Exemplo: gizmo { switch = \"SHOW_NOISE\", shape = \"circle\", behavior = \"player\", range = \"noise\" }");
+    if (g.behavior.empty() || g.range.empty())
+        luaL_error(L, "gizmo{} precisa de behavior e range. Exemplo: gizmo { switch = \"SHOW_NOISE\", shape = \"circle\", behavior = \"player\", range = \"noise\" }");
     if (g.shape != "circle" && g.shape != "cone") luaL_error(L, "gizmo{}: shape e \"circle\" ou \"cone\"");
     if (g.shape == "cone" && g.angle.empty()) luaL_error(L, "gizmo{}: cone precisa de angle (valor em graus para cada lado)");
     m.gizmos.push_back(g);

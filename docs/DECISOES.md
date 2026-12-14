@@ -61,6 +61,7 @@ One line per decision + cost to reverse (Low/Med/High). Detail: `docs/decisoes/<
 - Camera goes through the climbed wall, which opens around the character (`camera.md`, `v0.9.55`). Low.
 - Combat: aim = eye line sent as an input command, bullets = instant rays in Lua, rules in the game (`combate.md`, `v0.9.56`). Low.
 - Player health comes back by itself away from fire; death = restart the match; numbers are tunables (`combate.md`, `v0.9.58`). Low.
+- Mission: take the keycard (F), leave the circle around its place alive; rules in the game (`missao.md`, `v0.9.59`). Low.
 - `use("file")`: a game's Lua rules split in locked files, still no hidden state (`combate.md`). Low.
 - Support hand IK: grip point/turn in game, natural angle from clip. Low.
 

@@ -106,4 +106,25 @@ void tests_controls() {
         check(mark(3.14159f).first < -15, "camera para +z: devia ser a esquerda");
         check(mark(-1.5708f).second < -15, "camera para +x: devia ser em cima");
     });
+    test("game.first acha pelo arquetipo; game.finish leva o resumo; gizmo sem chave aparece no centro dado", [] {
+        World m;
+        Scripts sc;
+        m.loading = true;
+        sc.run_text("behavior('p', function(self) local o = game.first('item') game.set(self, 'found', o and game.name(o) or '')"
+                    " game.finish('won', 'time 0:01') end)", "behaviors.lua", m);
+        sc.run_text("archetype { name = 'item', visual = 'x.glb' } character { name = 'p', position = {0, 5, 0}, behavior = 'p' }"
+                    " character { name = 'c', position = {3, 5, 0}, archetype = 'item' }"
+                    " gizmo { shape = 'circle', behavior = 'p', range = 'area', x = 'ax', z = 'az' }", "level.lua", m);
+        m.loading = false;
+        step(sc, m);
+        check(m.state.objects[0].values["found"].str == "c", "achou '" + m.state.objects[0].values["found"].str + "'");
+        check(m.state.finish == "won" && m.state.finish_detail == "time 0:01", "resumo: " + m.state.finish_detail);
+        std::vector<DrawItem> s;
+        add_gizmos(m, SceneMeshes{}, s);
+        check(s.empty(), "circulo sem tamanho");
+        auto& v = m.state.objects[0].values;
+        v["area"].number = 2, v["ax"].number = 50, v["az"].number = 0;
+        add_gizmos(m, SceneMeshes{}, s);
+        check(s.size() > 20 && std::fabs(s[0].model.m[12] - 50) < 2.1f, "circulo fora do lugar");
+    });
 }
