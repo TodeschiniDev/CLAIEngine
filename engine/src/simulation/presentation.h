@@ -48,11 +48,13 @@ struct Panel {
 struct Crosshair {
     std::string object, value, spread, hit;
 };
-// game.trace(x1, y1, z1, x2, y2, z2, seconds, thickness, r, g, b): a glowing line (a ball when both ends are the same).
+// game.trace(x1, y1, z1, x2, y2, z2, seconds, thickness, r, g, b, holder): a glowing line (a ball when both ends are the
+// same). holder: the object whose held item, as drawn, the line leaves from (its tip); without one, from x1, y1, z1.
 struct Trace {
     Vector3 from, to;
     uint64_t born = 0, until = 0;  // steps
     float size = 0.01f, color[3] = {1, 1, 1};
+    std::string holder;
 };
 // Receita de som, definida na fase com sound{} (o som e gerado, nao gravado). Apresentacao: nao muda a partida.
 // indicator { value = "alert", height = 0.5, colors = { [1] = {1, 1, 0}, [2] = {1, 0, 0} } }: a ball over the

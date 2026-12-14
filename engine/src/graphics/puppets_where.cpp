@@ -17,6 +17,13 @@ bool Puppets::joint_at(const std::string& object, const std::string& joint, floa
     return true;
 }
 
+bool Puppets::tip_at(const std::string& object, float out[3]) const {
+    auto it = d->bodies.find(object);
+    if (it == d->bodies.end() || !it->second.tipped) return false;
+    std::copy(it->second.tip, it->second.tip + 3, out);
+    return true;
+}
+
 std::string Puppets::limbs(const std::string& object) const {
     auto it = d->bodies.find(object);
     if (it == d->bodies.end() || !it->second.anim) return "";
@@ -40,6 +47,7 @@ std::string Puppets::limbs(const std::string& object) const {
                       std::atan2(m.m[9], std::hypot(m.m[8], m.m[10])) * 57.2958f, b.aim);
         r += line;
     }
+    if (b.tipped) std::snprintf(line, sizeof line, " ponta %.2f %.2f %.2f;", b.tip[0], b.tip[1], b.tip[2]), r += line;
     return r;
 }
 

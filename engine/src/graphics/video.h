@@ -14,6 +14,7 @@ struct DrawItem {
     Mat4 model;
     float color[3] = {1, 1, 1};
     bool cut = false;  // opens where it hides the character (View::cut)
+    bool shadow = true;  // false: light itself (a shot's streak), no shadow
     float glow = 0;  // 0 = so reflete a luz; 1 = brilha sozinho (lampada, lanterna)
 };
 

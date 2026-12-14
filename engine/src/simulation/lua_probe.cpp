@@ -60,7 +60,8 @@ int l_aim(lua_State* L) {
     return lua_pushnil(L), 1;
 }
 
-// game.trace(x1, y1, z1, x2, y2, z2, seconds, thickness, r, g, b): a shot's streak, a spark. Picture only.
+// game.trace(x1, y1, z1, x2, y2, z2, seconds, thickness, r, g, b [, object]): a shot's streak, a spark. Picture only.
+// object: leaves from the tip of what it holds, as drawn (the gun's muzzle), not from x1, y1, z1.
 int l_trace(lua_State* L) {
     World& m = world(L);
     std::erase_if(m.traces, [&](const Trace& t) { return t.until <= m.state.step || t.born > m.state.step; });
@@ -70,6 +71,7 @@ int l_trace(lua_State* L) {
     t.born = m.state.step, t.until = t.born + uint64_t(std::max(1.0, luaL_checknumber(L, 7) / STEP_SECONDS)) + 1;
     t.size = float(luaL_checknumber(L, 8));
     for (int i = 0; i < 3; i++) t.color[i] = float(luaL_checknumber(L, 9 + i));
+    if (!lua_isnoneornil(L, 12)) t.holder = object_arg(L, 12).name;
     if (m.traces.size() < 200) m.traces.push_back(t);
     return 0;
 }

@@ -2,6 +2,7 @@
 #include "commands.h"
 #include "video.h"
 #include <memory>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -26,5 +27,7 @@ std::unique_ptr<Game> new_match(const std::string& folder, std::string& error);
 std::string aim_command(const PlayerInput& c, const View& v);
 // The crosshair (crosshair{}) and the traces (game.trace): hud.cpp.
 void add_crosshair(const World& m, int width, int height, Overlay& o);
-void add_traces(const World& m, const SceneMeshes& meshes, std::vector<DrawItem>& scene);
+// tip: where the tip of what an object holds was drawn (false: it holds nothing). After the characters are posed.
+using TipOf = std::function<bool(const std::string& object, float out[3])>;
+void add_traces(const World& m, const SceneMeshes& meshes, const TipOf& tip, std::vector<DrawItem>& scene);
 std::string player_command(const PlayerInput& c, const View& v, bool& walking, double key_walk = 1);  // "move x z", jump, action, crouch, attack

@@ -41,9 +41,14 @@ void add_crosshair(const World& m, int width, int height, Overlay& out) {
     }
 }
 
-void add_traces(const World& m, const SceneMeshes& meshes, std::vector<DrawItem>& scene) {
-    for (const Trace& t : m.traces) {
+void add_traces(const World& m, const SceneMeshes& meshes, const TipOf& tip, std::vector<DrawItem>& scene) {
+    for (Trace t : m.traces) {
         if (m.state.step < t.born || m.state.step > t.until) continue;
+        if (float at[3]; !t.holder.empty() && tip(t.holder, at)) {
+            const bool ball = t.from.x == t.to.x && t.from.y == t.to.y && t.from.z == t.to.z;
+            t.from = {at[0], at[1], at[2]};
+            if (ball) t.to = t.from;
+        }
         DrawItem d;
         const float mid[3] = {float(t.from.x + t.to.x) / 2, float(t.from.y + t.to.y) / 2, float(t.from.z + t.to.z) / 2};
         float z[3] = {float(t.to.x) - mid[0], float(t.to.y) - mid[1], float(t.to.z) - mid[2]};  // half the line
@@ -57,7 +62,7 @@ void add_traces(const World& m, const SceneMeshes& meshes, std::vector<DrawItem>
             for (int i = 0; i < 3; i++) d.model.m[i] = x[i] * t.size, d.model.m[4 + i] = y[i] * t.size, d.model.m[8 + i] = z[i];
         }
         for (int i = 0; i < 3; i++) d.color[i] = t.color[i];
-        d.glow = 1;
+        d.glow = 1, d.shadow = false;
         scene.push_back(d);
     }
 }

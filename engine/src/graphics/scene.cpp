@@ -69,7 +69,6 @@ std::vector<DrawItem> build_scene(const World& m, const SceneMeshes& meshes) {
                     }
         }
     add_gizmos(m, meshes, scene);
-    add_traces(m, meshes, scene);
     return scene;
 }
 

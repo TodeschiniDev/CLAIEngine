@@ -76,7 +76,9 @@ Kind& Puppets::Impl::kind(Video& video, const Archetype& a, std::string& notes) 
         else if (!c->colors.rgba.empty()) k.texture = video.upload_texture(c->colors);  // the materials' colors
         if (!a.hold.visual.empty()) {
             const std::string palette = a.hold.texture.empty() ? "" : folder + "/" + a.hold.texture;
-            k.held_mesh = video.upload(load_fbx_static(folder + "/" + a.hold.visual, palette));
+            const auto item = load_fbx_static(folder + "/" + a.hold.visual, palette);
+            k.held_mesh = video.upload(item);
+            find_tip(item, offset_matrix(a.hold), k.tip);
         }
         k.asset = std::move(c);
     } catch (const std::exception& e) {
@@ -100,7 +102,7 @@ void Puppets::update(Video& video, const World& w, const Smoothing* smooth, std:
     const double now = (double(w.state.step) + (smooth ? smooth->alpha : 1)) / 60;
     const float dt = d->last_time < 0 ? 0 : float(std::clamp(now - d->last_time, 0.0, 0.1));  // rewind: 0
     d->last_time = now;
-    for (auto& [name, b] : d->bodies) b.seen = false;
+    for (auto& [name, b] : d->bodies) b.seen = b.tipped = false;
     for (size_t i = 0; i < w.state.objects.size() && i < scene.size(); i++) {
         const Object& o = w.state.objects[i];
         auto a = w.archetypes.find(o.archetype);
@@ -212,6 +214,8 @@ void Puppets::update(Video& video, const World& w, const Smoothing* smooth, std:
             held.mesh = k.held_mesh;
             held.model = characters.back().model * item;
             scene.push_back(held);
+            apply(held.model, k.tip, b.tip);
+            b.tipped = true;
         }
     }
     for (auto it = d->bodies.begin(); it != d->bodies.end();) it = it->second.seen ? std::next(it) : d->bodies.erase(it);

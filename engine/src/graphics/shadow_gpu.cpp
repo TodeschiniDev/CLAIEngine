@@ -1,6 +1,8 @@
 // Sun shadows: before the scene, what the sun sees around the camera target goes into a depth image (the
 // shadow map); the scene shaders then ask it whether the sun reaches each point (lighting.glsl).
 #include "video_internal.h"
+#include <algorithm>
+#include <iterator>
 #include <cmath>
 
 namespace {
@@ -67,7 +69,10 @@ SDL_GPUTextureSamplerBinding draw_shadows(SDL_GPUDevice* dev, SDL_GPUCommandBuff
         s.scene_pipe = scene_pipeline(dev, scene_vs, s.fs, SDL_GPU_TEXTUREFORMAT_INVALID, s.format);
         s.scene_vs = scene_vs;
     }
-    const SceneBatch batch = prepare_scene(dev, cmd, s.instances, meshes, s.vp, scene);
+    std::vector<DrawItem> solid;  // without what casts no shadow (a copy only in the few frames that have any)
+    const bool all = std::all_of(scene.begin(), scene.end(), [](const DrawItem& d) { return d.shadow; });
+    if (!all) std::copy_if(scene.begin(), scene.end(), std::back_inserter(solid), [](const DrawItem& d) { return d.shadow; });
+    const SceneBatch batch = prepare_scene(dev, cmd, s.instances, meshes, s.vp, all ? scene : solid);
     SDL_GPUDepthStencilTargetInfo pt{};
     pt.texture = s.map, pt.clear_depth = 1;
     pt.load_op = SDL_GPU_LOADOP_CLEAR, pt.store_op = SDL_GPU_STOREOP_STORE;

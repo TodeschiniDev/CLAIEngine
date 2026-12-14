@@ -201,5 +201,9 @@ void tests_character() {
         for (int i = 0; i < 60; i++) step_once(j), s = d.scene(v, j.world);
         const float* m = s.back().model.m;  // rifle: z = forward of the gun; the player faces +z
         check(m[10] > 0.5f && m[13] > 0.8f && m[13] < 1.6f, "cano para " + num(m[8]) + " " + num(m[9]) + " " + num(m[10]) + ", altura " + num(m[13]));
+        float tip[3];  // the muzzle: where shots are drawn leaving from
+        check(d.puppets.tip_at("p", tip), "sem ponta");
+        const float ahead = (tip[0] - m[12]) * m[8] + (tip[1] - m[13]) * m[9] + (tip[2] - m[14]) * m[10];
+        check(ahead > 0.4f && ahead < 1.0f, "ponta do cano a " + num(ahead) + " m da mao");
     });
 }

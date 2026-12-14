@@ -36,6 +36,16 @@ void raise_gun(Animator& a, int hand, int support, float pitch, float weight) {
     }
 }
 
+void find_tip(const Mesh& item, const Mat4& placed, double tip[3]) {
+    auto ahead = [&](const Vertex& v) { return placed.m[2] * v.pos[0] + placed.m[6] * v.pos[1] + placed.m[10] * v.pos[2]; };
+    float most = -1e9f, low[3] = {1e9f, 1e9f, 1e9f}, high[3] = {-1e9f, -1e9f, -1e9f};
+    for (const Vertex& v : item.vertices) most = std::max(most, ahead(v));
+    for (const Vertex& v : item.vertices)
+        if (ahead(v) > most - 0.01f)
+            for (int i = 0; i < 3; i++) low[i] = std::min(low[i], v.pos[i]), high[i] = std::max(high[i], v.pos[i]);
+    for (int i = 0; i < 3 && !item.vertices.empty(); i++) tip[i] = (low[i] + high[i]) / 2;
+}
+
 Mat4 inverse(const Mat4& m) {
     Mat4 r;
     const float s = m.m[0] * m.m[0] + m.m[1] * m.m[1] + m.m[2] * m.m[2];

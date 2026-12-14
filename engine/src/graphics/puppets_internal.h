@@ -15,6 +15,7 @@ struct Kind {
     std::unique_ptr<CharacterAsset> asset;
     BodyParts parts;  // filled when first needed (contact.h)
     int mesh = -1, texture = -1, held_mesh = -1;
+    double tip[3] = {0, 0, 0};  // the held item's end, the way it points (in the item's file)
 };
 
 struct Body {
@@ -24,7 +25,8 @@ struct Body {
     int hand = -1, support = -1;
     float yaw = 0, air = 0, aim = 0;  // aim: 0 to 1, how far the gun is raised
     Mat4 in_hand;  // the item in the holding hand, as last held with both (a reload takes the other one off it)
-    bool seen = false;
+    bool seen = false, tipped = false;  // tipped: holds its item, whose end is at 'tip' in the world
+    float tip[3] = {0, 0, 0};
     Mat4 model;  // where it was drawn last (for limbs())
 };
 
@@ -42,6 +44,9 @@ inline Mat4 from_columns(const std::array<float, 16>& a) {
 // Turns the back so the line from 'hand' to 'support' (a gun held with both) points 'pitch' radians up, straight
 // ahead of the body. weight: 0 to 1. puppets_aim.cpp.
 void raise_gun(Animator& a, int hand, int support, float pitch, float weight);
+// The end of an item the way it points: the middle of its last centimeter along z, after 'placed' (its hold{} offset
+// and turn). In the item's own file.
+void find_tip(const Mesh& item, const Mat4& placed, double tip[3]);
 // The inverse of a turn + place (+ the same scale on all sides).
 Mat4 inverse(const Mat4& m);
 

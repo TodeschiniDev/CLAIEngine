@@ -73,4 +73,16 @@ void tests_controls() {
         auto& v = m.state.objects[0].values;
         check(v["x"].number == 7 && v["t"].number == 1 && v["c"].str == "reload", "x " + num(v["x"].number) + " comando " + v["c"].str);
     });
+    test("o risco do tiro sai da ponta da arma desenhada; sem arma, do ponto dado", [] {
+        World m;
+        Trace t;
+        t.from = {0, 0, 0}, t.to = {0, 0, 10}, t.until = 5, t.holder = "p";
+        m.traces = {t};
+        std::vector<DrawItem> s;
+        add_traces(m, SceneMeshes{}, [](const std::string& who, float out[3]) { return out[0] = 0, out[1] = 2, out[2] = 4, who == "p"; }, s);
+        check(s.size() == 1 && std::fabs(s[0].model.m[14] - 7) < 0.01f && std::fabs(s[0].model.m[13] - 1) < 0.01f, "nao saiu da ponta");
+        s.clear();
+        add_traces(m, SceneMeshes{}, [](const std::string&, float*) { return false; }, s);
+        check(s.size() == 1 && std::fabs(s[0].model.m[14] - 5) < 0.01f, "sem arma");
+    });
 }
