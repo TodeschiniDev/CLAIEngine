@@ -31,7 +31,7 @@ Owner direction: stealth, player bases (`visao-bases.md`); single player; owner 
 | Traversal | DECIDED | barrier, window, glass break (`travessia.md`); more clips (wall, ladder, door) reuse the same way |
 | Motion matching | DEFERRED | needs hours of licensed capture |
 | Vehicles | OPEN | Jolt has deterministic car |
-| Combat, shooting | OPEN | stages 1-2 done: both sides shoot, player health, death (`combate.md`); cover, feel next; keycard mission done (`missao.md`) |
+| Combat, shooting | OPEN | stages 1-2 done: both sides shoot, player health, death (`combate.md`); cover and flanking done, feel next; keycard mission done (`missao.md`) |
 | Enemies: perception, behavior, big-world paths | OPEN | A1, A2 done (`soldados.md`); tiled world nav deferred |
 | Open-world save | OPEN | versioning decided; what to save missing |
 | UI: HUD, map, menus | OPEN | Clay when menus grow |

@@ -1,6 +1,6 @@
 # Combat (slice step D)
 
-Stages (owner approved 13/12/2026; he tests each): 1 player shoots (done, `v0.9.56`); 2 soldiers shoot, player health, death, restart (done, `v0.9.58`); then simple mission (keycard, leave); 3 soldiers take cover, flank; 4 feel (sounds, flash, marks, recoil).
+Stages (owner approved 13/12/2026; he tests each): 1 player shoots (done, `v0.9.56`); 2 soldiers shoot, player health, death, restart (done, `v0.9.58`); then simple mission (keycard, leave); 3 soldiers take cover, flank (done, `v0.9.60`); 4 feel (sounds, flash, marks, recoil).
 
 ## Stage 1
 - Keys: right button held = aim, left = shoot (not aiming: takedown), R = reload. Restart left R for the pause menu. Pad: LT, RT, X reload, d-pad right = action (was X).
@@ -21,6 +21,16 @@ Stages (owner approved 13/12/2026; he tests each): 1 player shoots (done, `v0.9.
 - Time to die, `tests.exe --fight` (rerun after tuning): 3 soldiers standing 8 m 2.5 s, 15 m 3.8 s, 24 m 7 s; 1 soldier 5.5 / 7 / 11.5 s; running or crouched about x1.5.
 - Switch NO_DEATH ("Você não perde vida").
 - Open: all alert soldiers may shoot at once (cap if unfair with many); taking hits has no body reaction.
+
+## Stage 3 (14/12/2026)
+- `game/tactics.lua` + `game/legs.lua` (walk, stand) in Fatia1. No cover points in the editor: 31 rays fan out from the player toward the soldier, the far side of what they hit is the candidate. Works in any map or player base.
+- Low piece (clear at 1.4 m): kneels, stands to shoot. Tall: needs a corner within 1.3 m, steps out. Cycle: hide ~1.5 s, out, 0.9 s aiming, 2 bursts, hide. Player goes around it: leaves it. Shot while out: hides. Shot while hidden: other place.
+- Whoever sees the player tells alert soldiers within CALL. 6 s with nobody seeing: they come to look.
+- Flank: a third of the alert team (FLANK_PART) goes 80 deg around at 13 m, others hold. Side = shorter way, 15 m penalty if a comrade took it. Same soldier again after 25 s. Then fights from there 8 s before looking for cover.
+- Kneeling soldier is hit up to 1.15 m (as drawn; head bone measured 0.99). Behind a 0.7 m barrier the head shows: on purpose, the player's chance.
+- Time to die standing still, soldiers with cover (`tests.exe --fight`): 3 at 8/15/24 m 4.3 / 10 / 13.5 s; 1: 8 / 19 / 35+ s.
+- Path map had the 1 m doors closed (card room's soldier never got out): radius 0.3, cell 0.15. Costs ~0.5 s to make, so the engine remakes it once, on closing the editor (match stands still in it), not per piece.
+- Open: no covering fire at the last place seen; all in cover may shoot at once; they do not call each other by voice (stage 4).
 
 ## use("file")
 `game/combat.lua` apart from behaviors.lua. Returned table locked, only functions and constants, checked as behaviors are; text in the level fingerprint (replay of another version refused), file watched for reload.

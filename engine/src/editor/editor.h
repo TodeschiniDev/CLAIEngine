@@ -13,6 +13,8 @@
 class Editor {
 public:
     bool on = false;
+    bool paths_stale = false;     // pieces changed with the editor open: the soldiers' paths are remade on closing it
+    std::string refresh_paths(World& w);  // remakes them if stale; "" or what went wrong
     Edits edits;
     std::string selected;         // name of the selected placed object ("" = none)
     // A click on a character (or on a patrol point: its soldier) opens a window with its game numbers.
@@ -80,7 +82,7 @@ public:
 
     // Tab: turns edit mode on or off. The first time, reads what the level loaded from placed.lua; each time,
     // lists what can be placed (the kits' folders may have new pieces).
-    void toggle(const World& w);
+    void toggle(World& w);
     // Edit mode, every frame: flying camera (right button aims and with Q/E goes down/up, W goes where it aims) and
     // mouse (click picks, or places with click_places; drag moves on the ground), Q/E turn, Page Up/Down,
     // G grid, Delete deletes, Ctrl+D copies, Ctrl+Z/Ctrl+Y. Returns the commands to run.

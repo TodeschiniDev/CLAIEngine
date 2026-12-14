@@ -117,6 +117,8 @@ navigation { size = 20, x = 2, z = 0, radius = 0.3, height = 1.8, step_height = 
         Editor e;
         e.toggle(j.world);
         check(e.run("move wall 0 " + std::to_string(y) + " 15", j.world).ok, e.message);
+        check(length() > 14, "com o editor aberto o mapa nao e refeito a cada peca");
+        e.toggle(j.world);
         check(length() > 9.5 && length() < 10.5, "parede fora do caminho: " + std::to_string(length()));
     });
     test("editor: clique no soldado o escolhe para a janela de ajustes; longe dele, nada", [] {

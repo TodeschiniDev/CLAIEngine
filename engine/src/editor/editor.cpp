@@ -16,8 +16,21 @@ std::string fixed(float v) {
 
 }  // namespace
 
-void Editor::toggle(const World& w) {
+// Remaking the map of paths takes up to half a second: not at each piece (the match stands still meanwhile).
+std::string Editor::refresh_paths(World& w) {
+    if (!paths_stale) return "";
+    paths_stale = false;
+    try {
+        build_navigation(w);
+    } catch (const std::exception& e) {
+        return " (mapa de caminhos: " + std::string(e.what()) + ")";
+    }
+    return "";
+}
+
+void Editor::toggle(World& w) {
     on = !on;
+    if (!on) message = refresh_paths(w);
     dragging = false;
     if (on && !loaded) edits.load(w), loaded = true;
     if (on) {
@@ -168,11 +181,8 @@ EditResult Editor::run(const std::string& command, World& w) {
     if (r.roads || (!r.terrain.empty() && !w.roads.empty())) set_roads(w, edits.roads());  // roads sit on the ground
     if (r.roads) road = r.road, road_point = r.road_point;
     if ((r.objects || r.roads || !r.terrain.empty()) && w.nav_config.enabled) {  // the soldiers' paths follow the pieces
-        try {
-            build_navigation(w);
-        } catch (const std::exception& e) {
-            r.message += " (mapa de caminhos: " + std::string(e.what()) + ")";
-        }
+        paths_stale = true;
+        if (!on) r.message += refresh_paths(w);
     }
     if (r.patrols) w.patrols = edits.patrols(), sync_patrol_soldiers(w), patrol = r.patrol, patrol_point = r.patrol_point;
     if (!r.placed.empty()) selected = r.placed;
