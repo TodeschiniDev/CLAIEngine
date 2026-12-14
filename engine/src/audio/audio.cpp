@@ -9,6 +9,7 @@
 #define MA_NO_GENERATION
 #define MINIAUDIO_IMPLEMENTATION
 #include "miniaudio.h"
+#include <algorithm>
 #include <map>
 #include <mutex>
 
@@ -24,6 +25,9 @@ struct Audio::Impl {
     struct Voice {
         const StoredSound* g;
         size_t pos;
+        float left = 1, right = 1, dull = 0;
+        size_t wait = 0;   // samples until it starts
+        float low = 0;     // the low notes, so far
     };
     std::vector<Voice> voices;
     float master = 0.6f;
@@ -31,17 +35,20 @@ struct Audio::Impl {
     void mix_audio(float* out, ma_uint32 frames) {
         std::lock_guard<std::mutex> t(mtx);
         for (ma_uint32 i = 0; i < frames; i++) {
-            float s = 0;
+            float l = 0, r = 0;
             for (Voice& v : voices) {
+                if (v.wait > 0) {
+                    v.wait--;
+                    continue;
+                }
                 if (v.pos >= v.g->samples.size()) {
                     if (!v.g->loop) continue;
                     v.pos = 0;
                 }
-                s += v.g->samples[v.pos++];
+                v.low += (1 - v.dull) * (v.g->samples[v.pos++] - v.low);
+                l += v.low * v.left, r += v.low * v.right;
             }
-            s *= master;
-            s = s > 1 ? 1 : (s < -1 ? -1 : s);
-            out[2 * i] = out[2 * i + 1] = s;
+            out[2 * i] = std::clamp(l * master, -1.0f, 1.0f), out[2 * i + 1] = std::clamp(r * master, -1.0f, 1.0f);
         }
         std::erase_if(voices, [](const Voice& v) { return !v.g->loop && v.pos >= v.g->samples.size(); });
     }
@@ -82,10 +89,10 @@ void Audio::recipes(const std::vector<SoundRecipe>& r) {
         if (g.loop) d->voices.push_back({&g, 0});
 }
 
-void Audio::play(const std::string& name) {
+void Audio::play(const std::string& name, float left, float right, float dull, float delay) {
     std::lock_guard<std::mutex> t(d->mtx);
     auto it = d->sounds.find(name);
-    if (it != d->sounds.end() && d->voices.size() < 32) d->voices.push_back({&it->second, 0});
+    if (it != d->sounds.end() && d->voices.size() < 48) d->voices.push_back({&it->second, 0, left, right, dull, size_t(delay * SAMPLE_RATE)});
 }
 
 void Audio::master_volume(float v) {

@@ -140,6 +140,9 @@ bool CameraRig::update(View& view, const World& w, const Controls& c, float dt, 
     // 1. Right (stick, E, mouse) turns the view clockwise, as seen from above.
     view.yaw -= slow * c.mouse_dx * 0.004f + slow * dt * 1.8f * (float(c.turn_right) - float(c.turn_left) + c.turn);
     if (tilt < -5) tilt = view.tilt;
+    kick(*o, dt, slow * c.mouse_dy * 0.003f);
+    const float aside = push_side * std::min(1.0f, dt * 30);
+    view.yaw -= aside, push_side -= aside;
     tilt = std::clamp(tilt + slow * c.mouse_dy * 0.003f + slow * dt * 1.2f * c.look, -number(w, "tilt_down", cfg.tilt_down) * 0.0174533f, up_most);
 
     // 2. The head: on the body's axis, so the ball starts free of the walls the character leans on.

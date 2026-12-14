@@ -35,7 +35,7 @@ Owner direction: stealth, player bases (`visao-bases.md`); single player; owner 
 | Enemies: perception, behavior, big-world paths | OPEN | A1, A2 done (`soldados.md`); tiled world nav deferred |
 | Open-world save | OPEN | versioning decided; what to save missing |
 | UI: HUD, map, menus | OPEN | Clay when menus grow |
-| 3D sound, music | OPEN | miniaudio has 3D sound |
+| Music, recorded sounds, walls muffling | OPEN | placed sounds done (`combate.md`, stage 4) |
 | Measuring the experiment (AI engine × Unity) | DECIDED | owner compares by experience |
 
 ## Planning state

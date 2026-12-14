@@ -18,13 +18,26 @@ struct NoiseSource {
 }  // namespace
 
 std::vector<float> synthesize(const SoundRecipe& r, int rate) {
+    if (!r.parts.empty()) {
+        std::vector<float> all;
+        for (const SoundRecipe& p : r.parts) {
+            const std::vector<float> one = synthesize(p, rate);
+            const size_t from = size_t(p.at * rate);
+            if (all.size() < from + one.size()) all.resize(from + one.size());
+            for (size_t i = 0; i < one.size(); i++) all[from + i] += float(one[i] * r.volume);
+        }
+        for (float& v : all) v = std::tanh(v);  // loud parts together: rounded, not cut
+        return all;
+    }
     const size_t n = size_t(r.duration * rate);
     std::vector<float> a(n);
     if (r.kind == "tone") {
         for (size_t i = 0; i < n; i++) {
             double t = double(i) / rate;
             double env = std::fmin(1.0, t / std::fmax(r.attack, 1e-4)) * std::exp(-5 * t / r.duration);
-            a[i] = float(std::sin(2 * PI * r.frequency * t) * env * r.volume);
+            // The phase of a note that goes from one frequency to the other, evenly.
+            const double turns = r.slide > 0 ? r.frequency * t + (r.slide - r.frequency) * t * t / (2 * r.duration) : r.frequency * t;
+            a[i] = float(std::sin(2 * PI * turns) * env * r.volume);
         }
         return a;
     }

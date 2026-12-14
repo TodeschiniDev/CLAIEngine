@@ -69,9 +69,10 @@ void add_traces(const World& m, const SceneMeshes& meshes, const TipOf& tip, std
     for (Trace t : m.traces) {
         if (m.state.step < t.born || m.state.step > t.until) continue;
         if (float at[3]; !t.holder.empty() && tip(t.holder, at)) {
-            const bool ball = t.from.x == t.to.x && t.from.y == t.to.y && t.from.z == t.to.z;
+            // A short one (the flash) moves whole; a streak keeps where it ends.
+            const Vector3 way{t.to.x - t.from.x, t.to.y - t.from.y, t.to.z - t.from.z};
             t.from = {at[0], at[1], at[2]};
-            if (ball) t.to = t.from;
+            if (way.x * way.x + way.y * way.y + way.z * way.z < 0.25) t.to = {at[0] + way.x, at[1] + way.y, at[2] + way.z};
         }
         DrawItem d;
         const float mid[3] = {float(t.from.x + t.to.x) / 2, float(t.from.y + t.to.y) / 2, float(t.from.z + t.to.z) / 2};

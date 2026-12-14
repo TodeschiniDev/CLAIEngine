@@ -60,8 +60,9 @@ int l_aim(lua_State* L) {
     return lua_pushnil(L), 1;
 }
 
-// game.trace(x1, y1, z1, x2, y2, z2, seconds, thickness, r, g, b [, object]): a shot's streak, a spark. Picture only.
-// object: leaves from the tip of what it holds, as drawn (the gun's muzzle), not from x1, y1, z1.
+// game.trace(x1, y1, z1, x2, y2, z2, seconds, thickness, r, g, b [, object [, light]]): a shot's streak, a spark. Picture only.
+// object: leaves from the tip of what it holds, as drawn (the gun's muzzle), not from x1, y1, z1. light: also lights
+// what is around, up to that many meters.
 int l_trace(lua_State* L) {
     World& m = world(L);
     std::erase_if(m.traces, [&](const Trace& t) { return t.until <= m.state.step || t.born > m.state.step; });
@@ -72,7 +73,27 @@ int l_trace(lua_State* L) {
     t.size = float(luaL_checknumber(L, 8));
     for (int i = 0; i < 3; i++) t.color[i] = float(luaL_checknumber(L, 9 + i));
     if (!lua_isnoneornil(L, 12)) t.holder = object_arg(L, 12).name;
+    t.light = float(luaL_optnumber(L, 13, 0));
     if (m.traces.size() < 200) m.traces.push_back(t);
+    return 0;
+}
+
+// game.mark(x, y, z, dx, dy, dz): a bullet going that way (length 1) met something at x, y, z: a hole there, if it is
+// a still thing. Picture only.
+int l_mark(lua_State* L) {
+    World& m = world(L);
+    double v[6];
+    for (int i = 0; i < 6; i++) v[i] = luaL_checknumber(L, i + 1);
+    constexpr double NEAR = 0.15;
+    Mark k;
+    uint32_t body = PhysicsWorld::NO_BODY;
+    if (!m.physics.surface({v[0] - v[3] * NEAR, v[1] - v[4] * NEAR, v[2] - v[5] * NEAR}, {v[0] + v[3] * NEAR, v[1] + v[4] * NEAR, v[2] + v[5] * NEAR}, k.at, k.normal, body)) return 0;
+    for (const Object& o : m.state.objects)
+        if (o.body == body) k.object = o.name, k.archetype = o.archetype;
+    k.born = m.state.step;
+    std::erase_if(m.marks, [&](const Mark& x) { return x.born > m.state.step; });  // the editor went back in time
+    if (m.marks.size() >= 150) m.marks.erase(m.marks.begin());
+    m.marks.push_back(k);
     return 0;
 }
 
@@ -83,6 +104,7 @@ void install_probe(lua_State* L) {
     lua_pushcfunction(L, l_ray), lua_setfield(L, -2, "ray");
     lua_pushcfunction(L, l_aim), lua_setfield(L, -2, "aim");
     lua_pushcfunction(L, l_trace), lua_setfield(L, -2, "trace");
+    lua_pushcfunction(L, l_mark), lua_setfield(L, -2, "mark");
     lua_pushcfunction(L, l_solid), lua_setfield(L, -2, "solid");
     lua_pushcfunction(L, l_swap), lua_setfield(L, -2, "swap");
     lua_pop(L, 1);

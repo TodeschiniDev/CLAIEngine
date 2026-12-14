@@ -31,6 +31,9 @@ private:
 
     float lower = 0;  // meters down, from the value "camera_lower" (crouched)
     float aimed = 0;  // 0 to 1: how far in for aiming (value "aiming", camera{ aim_distance })
+    void kick(const Object& o, float dt, float mouse);
+    double shots = -1;     // the value "shots" last seen: one more = a shot, the view jumps (values "kick", "kick_side": degrees)
+    float push = 0, push_side = 0, risen = 0, rested = 0;  // still to jump, how much to come back, since the last shot (s)
     float zoom = 1;   // the mouse wheel: a part of the game's distance (1 = as the game says)
     float lift = 0;   // meters the target is raised now (follows the drawn hips during a pose)
     float tilt = -9;  // the player's own tilt (mouse, stick); the view may be raised over it (below)

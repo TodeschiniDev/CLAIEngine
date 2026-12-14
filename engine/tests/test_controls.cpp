@@ -85,6 +85,24 @@ void tests_controls() {
         add_traces(m, SceneMeshes{}, [](const std::string&, float*) { return false; }, s);
         check(s.size() == 1 && std::fabs(s[0].model.m[14] - 5) < 0.01f, "sem arma");
     });
+    test("marca de bala: deitada na face, some com a peca; chao tambem; o clarao ilumina", [] {
+        Game j;
+        j.scripts.run_text("ground {}\nbox { name = 'wall', y = 1, size = 1, fixed = true }\n"
+                           "behavior('g', function(me) game.mark(0, 1, 1, 0, 0, -1) game.mark(5, 0, 5, 0, -1, 0) game.mark(9, 9, 9, 1, 0, 0)\n"
+                           "game.trace(0, 1, 3, 0, 1, 3, 0.05, 0.1, 1, 1, 1, nil, 6) end)\n"
+                           "box { name = 'gun', x = 30, y = 1, behavior = 'g', fixed = true }", "f.lua", j.world);
+        j.world.loading = false;
+        step_once(j);
+        check(j.world.marks.size() == 2, "parede e chao, nada no ar: " + num(double(j.world.marks.size())));
+        check(j.world.marks[0].object == "wall" && j.world.marks[0].normal[2] > 0.99f && j.world.marks[1].normal[1] > 0.99f, "lado da face");
+        check(build_lighting(j.world).point_count == 1, "luz do clarao");
+        std::vector<DrawItem> s;
+        add_marks(j.world, SceneMeshes{}, s);
+        const size_t both = s.size();
+        j.world.marks[0].archetype = "other", s.clear();
+        add_marks(j.world, SceneMeshes{}, s);
+        check(both == 16 && s.size() == 8, "peca trocada leva a marca: " + num(double(both)) + " " + num(double(s.size())));
+    });
     test("marca do tiro levado aparece do lado de onde ele veio, conforme a camera", [] {
         World m;
         Scripts sc;

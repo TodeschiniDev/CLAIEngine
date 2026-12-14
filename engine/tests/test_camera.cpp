@@ -116,6 +116,30 @@ void climb() {
 }  // namespace
 
 void tests_camera() {
+    test("coice: a vista sobe com o tiro e volta sozinha; puxar o mouse para baixo conta", [] {
+        auto shoot = [](float pull) {
+            Game j;
+            j.scripts.run_text("ground {}\nbox { name = 'p', y = 1 }\ncamera { follow = 'p' }", "f.lua", j.world);
+            CameraRig rig;
+            View v;
+            v.tilt = 0.2f;
+            Object& o = j.world.state.objects.back();
+            o.values["shots"] = Value{false, 0}, o.values["kick"] = Value{false, 2};
+            for (int i = 0; i < 30; i++) rig.update(v, j.world, {}, 1 / 60.0f);
+            const float before = v.tilt;
+            o.values["shots"] = Value{false, 1};
+            float least = before;
+            for (int i = 0; i < 120; i++) {
+                Controls c;
+                if (i < 10) c.mouse_dy = pull;
+                rig.update(v, j.world, c, 1 / 60.0f), least = std::min(least, v.tilt);
+            }
+            return std::pair<float, float>{before - least, v.tilt - before};
+        };
+        const auto [up, left] = shoot(0);
+        check(up > 0.02f && std::fabs(left) < 0.003f, "subiu " + num(up) + ", sobrou " + num(left));
+        check(std::fabs(shoot(1).second) < 0.006f, "puxou 10 pontos: nao desce duas vezes, sobrou " + num(shoot(1).second));
+    });
     test("camera: open ground", [] { sweep({}, "aberto"); });
     test("camera: beside a wall", [] { sweep({{0, 0.45, 6, 0.1}}, "parede"); });
     test("camera: corridor", [] { sweep({{1, 0, 0.1, 8}, {-1, 0, 0.1, 8}}, "corredor"); });

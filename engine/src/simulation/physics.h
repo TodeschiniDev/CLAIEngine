@@ -38,6 +38,8 @@ public:
     static constexpr uint32_t NO_BODY = 0xFFFFFFFF;
     double raycast(Vector3 from, Vector3 to, uint32_t* body = nullptr, uint32_t ignore = NO_BODY,
                    const std::vector<uint32_t>& also = {}) const;
+    // Where a ray first touches something still, and which way that face looks. False: nothing.
+    bool surface(Vector3 from, Vector3 to, Vector3& at, float normal[3], uint32_t& body) const;
     // The same with a ball of that radius: how far its middle goes before it touches something (0 = touching already).
     double spherecast(Vector3 from, Vector3 to, float radius, uint32_t* body = nullptr, uint32_t ignore = NO_BODY,
                       const std::vector<uint32_t>& also = {}) const;

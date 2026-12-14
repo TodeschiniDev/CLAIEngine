@@ -174,7 +174,9 @@ void Puppets::update(Video& video, const World& w, const Smoothing* smooth, std:
         auto one = o.values.find("one_hand");  // 1: the other hand is off the item (reloading)
         const bool both = b.support >= 0 && (one == o.values.end() || one->second.number == 0);
         b.aim = std::clamp(b.aim + (aiming && both && armed ? dt : -dt) * 7, 0.0f, 1.0f);
-        if (aiming && both) raise_gun(*b.anim, b.hand, b.support, float(pitch->second.number), b.aim);
+        auto recoil = o.values.find("recoil");  // 0 to 1: the gun jumps with a shot (the sim's aim does not)
+        const float jump = recoil == o.values.end() || recoil->second.text ? 0 : float(recoil->second.number) * 0.07f;
+        if (aiming && both) raise_gun(*b.anim, b.hand, b.support, float(pitch->second.number) + jump, b.aim);
         if (armed && b.hand >= 0) {
             const Mat4 frame = b.support >= 0 && !both ? from_columns(b.anim->joint(b.hand)) * b.in_hand
                                : b.support >= 0 ? two_handed(b.anim->joint(b.hand), b.anim->joint(b.support))

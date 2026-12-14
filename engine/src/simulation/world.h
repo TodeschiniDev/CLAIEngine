@@ -111,6 +111,7 @@ struct World {
     Crosshair crosshair;
     Hurt hurt;
     std::vector<Trace> traces;  // game.trace(): picture only
+    std::vector<Mark> marks;    // game.mark(): picture only, the last 150
     double key_walk = 1;  // controls { walk = ... }: the keys without Shift move at this part of full speed
     std::map<std::string, Archetype> archetypes;  // archetype{} of the level (and kit pieces in use)
     std::map<std::string, Kit> kits;               // kit{} of the level, by name
@@ -133,7 +134,7 @@ struct World {
     Strings strings;
     StartMenu start_menu;
     std::vector<SoundRecipe> sound_recipes;
-    std::vector<std::string> pending_sounds;                      // game.sound(): a aplicacao toca e limpa
+    std::vector<PendingSound> pending_sounds;                     // game.sound(): a aplicacao toca e limpa
     std::vector<std::pair<uint64_t, std::string>> played_sounds;  // ultimos 50 (passo, nome), para a conversa
     // Mapa de caminhos: feito ao fim do carregamento, com os objetos parados (nao muda depois).
     NavConfig nav_config;

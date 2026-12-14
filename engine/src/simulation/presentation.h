@@ -60,6 +60,20 @@ struct Trace {
     uint64_t born = 0, until = 0;  // steps
     float size = 0.01f, color[3] = {1, 1, 1};
     std::string holder;
+    float light = 0;  // m: also lights what is around it, that far (the flash of a shot)
+};
+// game.mark(x, y, z, dx, dy, dz): a bullet hole on the still thing met there (marks.cpp draws it, with a few sparks).
+struct Mark {
+    Vector3 at;
+    float normal[3] = {0, 1, 0};
+    std::string object, archetype;  // gone when the piece goes or becomes another (a window broken); "" = the ground
+    uint64_t born = 0;              // step
+};
+// A sound to play now (game.sound), maybe from somewhere.
+struct PendingSound {
+    std::string name;
+    bool placed = false;
+    Vector3 at;
 };
 // Receita de som, definida na fase com sound{} (o som e gerado, nao gravado). Apresentacao: nao muda a partida.
 // indicator { value = "alert", height = 0.5, colors = { [1] = {1, 1, 0}, [2] = {1, 0, 0} } }: a ball over the
@@ -93,6 +107,10 @@ struct SoundRecipe {
     double frequency = 220, duration = 0.5, volume = 0.1, attack = 0.01;
     double smooth = 0.5;    // ruido: 0 = chiado, perto de 1 = grave e abafado
     bool loop = false;  // toca em laco desde o comeco da partida (ambiente)
+    double slide = 0;   // tone: the note goes to this frequency by the end (0 = stays)
+    double reach = 12;  // m: with a place, half as loud at this distance
+    double at = 0;      // as a part of another: when it starts (s)
+    std::vector<SoundRecipe> parts;  // a sound made of several (a shot: crack, boom, echo); its volume scales them
 };
 // Ceu que muda com o tempo (ex.: amanhecer): de 'de' ate 'ate' segundos, vai do environment{} para este.
 struct EnvironmentChange {

@@ -50,7 +50,7 @@ One line per decision + cost to reverse (Low/Med/High). Detail: `docs/decisoes/<
 
 ## Presentation — `apresentacao.md`
 - Animation, sound, UI only read the world; player action = queued input; sim never reads bones. High.
-- Sound: miniaudio (testable without speakers). Med. Code sounds: `sound{}` recipes, `game.sound`. Med.
+- Sound: miniaudio (testable without speakers). Med. Code sounds: `sound{}` recipes (layers), `game.sound`, with a place. Med.
 - UI: Lua vocabulary + Clay (later); stb_truetype; `panel{}`; translation by key. Med.
 
 ## Animation — `animacao.md`

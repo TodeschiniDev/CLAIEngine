@@ -14,6 +14,7 @@
 #include <Jolt/Physics/Collision/CollisionCollectorImpl.h>
 #include <Jolt/Physics/Collision/RayCast.h>
 #include <Jolt/Physics/Collision/ShapeCast.h>
+#include <Jolt/Physics/Collision/TransformedShape.h>
 #include <Jolt/Physics/Collision/Shape/BoxShape.h>
 #include <Jolt/Physics/Collision/Shape/CapsuleShape.h>
 #include <Jolt/Physics/Collision/Shape/HeightFieldShape.h>
@@ -248,6 +249,21 @@ double PhysicsWorld::raycast(Vector3 from, Vector3 to, uint32_t* body, uint32_t 
     if (!d->reference_fn.GetNarrowPhaseQuery().CastRay(ray, hit, {}, {}, skip)) return -1;
     if (body) *body = hit.mBodyID.GetIndex();
     return hit.mFraction;
+}
+
+bool PhysicsWorld::surface(Vector3 from, Vector3 to, Vector3& at, float normal[3], uint32_t& body) const {
+    const JPH::RRayCast ray{JPH::RVec3(float(from.x), float(from.y), float(from.z)),
+                            JPH::Vec3(float(to.x - from.x), float(to.y - from.y), float(to.z - from.z))};
+    JPH::RayCastResult hit;
+    const JPH::SpecifiedObjectLayerFilter still(NON_MOVING);
+    if (!d->reference_fn.GetNarrowPhaseQuery().CastRay(ray, hit, {}, still)) return false;
+    const JPH::RVec3 p = ray.GetPointOnRay(hit.mFraction);
+    const JPH::TransformedShape shape = d->reference_fn.GetBodyInterface().GetTransformedShape(hit.mBodyID);
+    JPH::Vec3 n = shape.GetWorldSpaceSurfaceNormal(hit.mSubShapeID2, p);
+    if (n.Dot(ray.mDirection) > 0) n = -n;  // the side the ray came from
+    at = {p.GetX(), p.GetY(), p.GetZ()}, body = hit.mBodyID.GetIndex();
+    normal[0] = n.GetX(), normal[1] = n.GetY(), normal[2] = n.GetZ();
+    return true;
 }
 
 double PhysicsWorld::spherecast(Vector3 from, Vector3 to, float radius, uint32_t* body, uint32_t ignore,

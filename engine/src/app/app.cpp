@@ -222,8 +222,8 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
             notify("robo terminou o roteiro: " + meter.summary());
             return 0;
         }
-        for (const std::string& s : j->world.pending_sounds) sound.play(s);
-        j->world.pending_sounds.clear();
+        float ear[3];
+        view.eye(ear), play_sounds(sound, j->world, ear, view.yaw, editor.on);
         if (cfg.editor) j->stepped = [&](const Game& g) { remember(history, g); };
         conversation.serve(0, [&](const std::string& line) {
             if (line.rfind("photo", 0) == 0) {

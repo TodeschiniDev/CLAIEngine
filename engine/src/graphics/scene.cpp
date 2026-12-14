@@ -123,6 +123,13 @@ Lighting build_lighting(const World& m) {
         p.range = float(z.range), p.intensity = float(z.intensity) * strength(m, z.object, z.fuel, z.low_fuel);
         p.edge = float(z.edge);
     }
+    for (const Trace& t : m.traces) {  // the flash of a shot
+        if (t.light <= 0 || l.point_count >= 8 || m.state.step < t.born || m.state.step > t.until) continue;
+        Lighting::Point& p = l.points[l.point_count++];
+        p.pos[0] = float(t.from.x), p.pos[1] = float(t.from.y), p.pos[2] = float(t.from.z);
+        for (int i = 0; i < 3; i++) p.color[i] = t.color[i];
+        p.range = t.light, p.intensity = 0.7f, p.edge = 0;
+    }
     if (m.beacon.exists) {
         const Beacon& f = m.beacon;
         l.has_beacon = true;

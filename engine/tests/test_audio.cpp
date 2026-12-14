@@ -55,6 +55,24 @@ void tests_audio() {
         check(gap < typical * 4, "estalo na emenda: " + num(gap) + " (tipico " + num(typical) + ")");
         check(rms(sea) > 0.02 && rms(sea) < 0.04, "volume do mar " + num(rms(sea)));
     });
+    test("som em partes: cada uma na sua hora; a nota que desce", [] {
+        Game j;
+        j.scripts.run_text("sound { name = 'tiro', reach = 40, parts = { { kind = 'noise', duration = 0.1, volume = 0.5 }, "
+                           "{ at = 0.3, frequency = 200, slide = 50, duration = 0.2, volume = 0.5 } } }", "f.lua", j.world);
+        const SoundRecipe& r = j.world.sound_recipes.at(0);
+        check(r.parts.size() == 2 && r.reach == 40 && r.parts[1].slide == 50, "lido");
+        auto a = synthesize(r);
+        check(std::abs(double(a.size()) / SAMPLE_RATE - 0.5) < 0.01, "duracao " + num(double(a.size()) / SAMPLE_RATE));
+        check(a[size_t(0.2 * SAMPLE_RATE)] == 0 && rms(a) > 0.02, "silencio entre as partes");
+    });
+    test("som com lugar: do lado certo, mais baixo e abafado de longe", [] {
+        const float ear[3] = {0, 0, 0};
+        const Heard right = heard({5, 0, 0}, ear, 0, 12), left = heard({-5, 0, 0}, ear, 0, 12), far = heard({0, 0, -60}, ear, 0, 12);
+        check(right.right > right.left * 2 && left.left > left.right * 2, "lados " + num(right.right) + " " + num(right.left));
+        check(heard({5, 0, 0}, ear, 3.14159f, 12).left > right.left * 2, "a camera virou: do outro lado");
+        check(far.right < 0.06f && far.dull > 0.4f && far.delay > 0.1f, "longe " + num(far.right));
+        check(std::fabs(heard({0, 0, -12}, ear, 0, 12).left - 0.5f) < 0.02f, "metade em 'reach'");
+    });
     test("erros claros de som", [] {
         Game j;
         j.scripts.run_text("behavior('x', function(eu) game.sound('nada') end) ground {} "
