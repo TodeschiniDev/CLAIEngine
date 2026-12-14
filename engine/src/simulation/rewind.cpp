@@ -5,7 +5,8 @@
 
 void remember(Rewind& r, const Game& j) {
     const uint64_t step = j.world.state.step;
-    if (!r.past.empty() && step <= r.past.back().first) r.past.clear(), r.inputs.clear(), r.back = false;
+    if (!r.past.empty() && step != r.past.back().first + 1)  // a new match, or steps nobody kept: never with gaps
+        r.past.clear(), r.inputs.clear(), r.back = false;
     r.past.emplace_back(step, snapshot(j.world));
     while (r.past.size() > r.keep) r.past.pop_front();
 }

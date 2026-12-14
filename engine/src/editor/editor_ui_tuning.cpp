@@ -121,6 +121,22 @@ void time_panel(const Editor::TimeBar& t, std::vector<std::string>& commands) {
     if (ImGui::SliderInt("##time", &frame, 0, int(t.last - t.first), left)) commands.push_back("rewind " + std::to_string(t.first + frame));
 }
 
+// The numbers of the animation on the frame shown (time line stopped there): of one behavior, or of all ("").
+bool pose_numbers(const Editor& e, const World& w, const std::string& behavior, std::vector<std::string>& commands) {
+    if (!e.time.back) return false;
+    const std::vector<std::string> poses = poses_now(w);
+    bool any = false;
+    for (const Tunable& t : w.tunables) {
+        if (t.pose.empty() || (!behavior.empty() && t.behavior != behavior)) continue;
+        if (std::find(poses.begin(), poses.end(), t.pose) == poses.end()) continue;
+        if (!any) ImGui::SeparatorText("Animação deste quadro");
+        any = true;
+        slider(w, t, commands);
+    }
+    if (any) ImGui::Separator();
+    return any;
+}
+
 void tuning_panel(const Editor& e, const World& w, std::vector<std::string>& commands) {
     if (w.tunables.empty()) return note("Este jogo não tem ajustes.");
     static char filter[64] = "";
@@ -137,21 +153,11 @@ void tuning_panel(const Editor& e, const World& w, std::vector<std::string>& com
     help_mark("Vale na hora. Amarelo: diferente do padrão.\nCtrl+clique num soldado ou no jogador, na cena, mostra só os ajustes dele.\n"
               "Os números de uma animação aparecem com a Linha do tempo parada num quadro dela.");
     const std::string want = plain(filter);
-    const std::vector<std::string> poses = e.time.back ? poses_now(w) : std::vector<std::string>{};
-    Numbers here, rest;
-    for (const Tunable& t : w.tunables) {
-        if (!t.pose.empty()) {  // an animation's numbers: only in a frame of it, alone at the top
-            if (std::find(poses.begin(), poses.end(), t.pose) != poses.end()) here.push_back(&t);
-        } else if (want.empty() || plain(t.group + " " + t.text).find(want) != std::string::npos) {
-            rest.push_back(&t);
-        }
-    }
+    Numbers rest;
+    for (const Tunable& t : w.tunables)
+        if (t.pose.empty() && (want.empty() || plain(t.group + " " + t.text).find(want) != std::string::npos)) rest.push_back(&t);
     if (!ImGui::BeginChild("##ajustes")) return ImGui::EndChild();
-    if (!here.empty()) {
-        ImGui::SeparatorText("Animação deste quadro");
-        for (const Tunable* t : here) slider(w, *t, commands);
-        ImGui::Separator();
-    }
+    pose_numbers(e, w, "", commands);
     if (want.empty()) sections(w, rest, commands);
     else
         for (const Tunable* t : rest) ImGui::TextDisabled("%s", t->group.c_str()), slider(w, *t, commands);
@@ -189,10 +195,11 @@ void inspect_window(Editor& e, const World& w, std::vector<std::string>& command
                 ImGui::SeparatorText("Agora");
                 ImGui::TextWrapped("%s", status->second.str.c_str());
             }
+            const bool posing = pose_numbers(e, w, o->behavior, commands);
             Numbers mine;
             for (const Tunable& t : w.tunables)
                 if (t.behavior == o->behavior && t.pose.empty()) mine.push_back(&t);
-            if (mine.empty()) note("Nada a ajustar neste personagem.");
+            if (mine.empty() && !posing) note("Nada a ajustar neste personagem.");
             else if (o->behavior != "player") note("Vale para todos os soldados.");
             sections(w, mine, commands);
         }

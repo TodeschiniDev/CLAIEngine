@@ -101,6 +101,7 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
     editor.assets = assets_folder(cfg.folder), editor.folder = cfg.folder;
     editor.player_start(j->world);  // kept from an earlier opening
     connect_models(editor, v, drawer.models, [&]() -> World& { return j->world; });
+    editor.drawn = [&](const std::string& who, float at[3]) { return drawer.puppets.joint_at(who, "Hips", at); };
     Rewind history;  // the editor's time bar: the last seconds played (rewind.h)
     Watch watch;  // "Ver o lance"
     auto edit = [&](const std::string& command) {
@@ -223,6 +224,7 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
         }
         for (const std::string& s : j->world.pending_sounds) sound.play(s);
         j->world.pending_sounds.clear();
+        if (cfg.editor) j->stepped = [&](const Game& g) { remember(history, g); };
         conversation.serve(0, [&](const std::string& line) {
             if (line.rfind("photo", 0) == 0) {
                 std::string name = line.size() > 6 ? line.substr(6) : "conversation";  // "photo <name>"

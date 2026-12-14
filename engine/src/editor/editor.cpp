@@ -82,7 +82,7 @@ bool Editor::ground_hit(const World& w, const float from[3], const float dir[3],
 std::vector<std::string> Editor::input(const World& w, View& view, const Controls& real, float dt, int width, int height) {
     std::vector<std::string> out;
     if (width <= 0 || height <= 0) return out;
-    const Controls c = pretended(real, width, height);
+    Controls c = pretended(real, width, height);
     if (just_opened) open_view(view), just_opened = false;
     // Flying camera (as in Unity). Right button held: looks around (the eye stays, what it looks at turns), and
     // Q / E go straight down / up. W/S go where it looks (up and down too), A/D to the sides; faster when far,
@@ -117,6 +117,7 @@ std::vector<std::string> Editor::input(const World& w, View& view, const Control
     if (center_hit) snap(center);
     if (c.grid_toggle) grid = !grid, message = grid ? "grade ligada (G desliga)" : "grade desligada (G liga)";
     view.ray(c.mouse_x, c.mouse_y, width, height, from, dir);
+    inspect_click(w, c, from, dir);
     brush_input(w, c, dt, from, dir, out);
     picture_width = width, picture_height = height;
     place_input(w, c, from, dir, out);
@@ -126,9 +127,6 @@ std::vector<std::string> Editor::input(const World& w, View& view, const Control
     const bool took = player_input(w, c, from, dir, out);  // "Posicao inicial" armed: this click is its
     if (brush == none && !road_tool && !patrol_tool && c.mouse_left_down && !on_gizmo && !took && !placing()) {  // a brush or the road tool: the left button is theirs
         selected = pick(w, from, dir);
-        float near_character = 1e9f;  // Ctrl+click on a character: its window (only when the designer asks)
-        const std::string character = c.ctrl ? pick_character(w, from, dir, near_character) : "";
-        if (!character.empty()) inspected = character, inspected_point = -1, selected.clear();
         dragging = !selected.empty(), drag_hit = false;
         press_x = c.mouse_x, press_y = c.mouse_y;
     }

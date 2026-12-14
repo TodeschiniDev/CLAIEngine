@@ -21,6 +21,8 @@ Owner asked before fail-on-alarm: freeze enemies, visible sight cone, hearing ra
 - Live (`v0.9.48`, owner: had to press R and redo): `tune` while back on a pose frame -> `redo_from` the step before the pose (`pose_span`), back on the frame shown; one per drawn frame; measured ~77 ms per redo (300 steps max). "Ver o lance" (`watch`): loops the pose span through kept snapshots (no stepping), slow = 1/4; numbers changed while looping replay at once. Code in `rewind.h` (`Watch`, `time_command`, `watch_frame`).
 - Not done (in the proposal): hand/foot contact marks on screen; automatic hand/foot pull to contact (IK). Later if the owner wants.
 
+- `v0.9.62`: conversation `step` did not fill the kept frames -> gaps -> `rewind` read out of range and the game fell (conversation only; played steps were always kept). Now `Game::stepped` keeps them and `remember` starts over on any gap. `edit point x y ctrl` = Ctrl+click.
+
 ## Test cycle and port (`v0.9.50`, 13/12/2026)
 - Cause of my commands reaching the owner's game: SO_REUSEADDR on Windows lets two processes share a port. Removed there (kept on Linux). Taken port: owner's game opens without conversation (says so in the session log); `--port N` (mine) = error. Conversation `who` -> pid.
 - `tools/game_test.py` (default game `../Fatia1`): `up` (refuse if any game is open; checked copy of game/ in `.copias_teste`, last 20; engine files -> submodule; build; tests; open on 7788 and confirm by pid), `ask "..."`, `down` (lists what changed in game/), `status`, `pin <commit>`. Always use it; never launch or ask by hand. Restores nothing (owner's rule).

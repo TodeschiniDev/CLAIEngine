@@ -84,10 +84,12 @@ public:
     EditResult tune_command(const std::string& command, World& w);  // editor_tuning.cpp
     // The character under the mouse ray (a ball around its body): name and how far, or "" (editor_tuning.cpp).
     std::string pick_character(const World& w, const float from[3], const float dir[3], float& along) const;
+    void inspect_click(const World& w, Controls& c, const float from[3], const float dir[3]);
     bool roundabout_input(const World& w, const Controls& c, const View& view, int width, int height, std::vector<std::string>& out);
     // Half sides of the archetype's model (its scale included), for the collision box; false = not known
     // (no model file): a cube. Set by the window (the models are in the drawing side).
     std::function<bool(const std::string& archetype, float half[3])> measure;
+    std::function<bool(const std::string& object, float hips[3])> drawn;  // where a character is drawn (in a climb, far from its body)
     std::function<bool(const std::string& archetype)> centered;  // a prop (pivot in the middle): off the grid on top of pieces
     std::string assets;                  // the owner's assets folder (where the kits' pieces are)
     std::vector<std::string> catalog;    // what can be placed: still archetypes and kit pieces ("city/SM_Door")
@@ -126,7 +128,7 @@ private:
     // The editor by conversation (editor_show.cpp): tools, panels and a pretended mouse, to see it in pictures.
     std::string show_command(const std::string& command);
     Controls pretended(const Controls& real, int width, int height);
-    bool pretend = false, pretend_click = false;
+    bool pretend = false, pretend_click = false, pretend_ctrl = false;
     float pretend_at[2] = {0, 0};
     bool just_opened = false;  // Tab: the first frame moves the camera away (open_view)
     bool loaded = false, dragging = false, drag_hit = false, painting = false;

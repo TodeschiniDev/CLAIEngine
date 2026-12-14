@@ -112,6 +112,12 @@ void tests_probe() {
         go_to(r, *j, last - 10);
         leave(r, *j);
         check(!r.back && r.last() == last - 10 && j->recording.finish == last - 10, "seguir dali corta o resto");
+        step_once(*j), step_once(*j), remember(r, *j);  // a step nobody kept: starts over, never a gap
+        check(r.past.size() == 1 && go_to(r, *j, r.first() + 50).rfind("passo", 0) == 0, "sem buracos no passado");
+        go_to(r, *j, r.last()), leave(r, *j);
+        j->stepped = [&](const Game& g) { remember(r, g); };
+        respond(*j, "step 30");
+        check(r.past.size() == 31, "o comando step tambem guarda");
     });
     test("voltar no tempo: o trecho de uma pose e refazer volta ao mesmo quadro", [] {
         auto j = probe_match(false);

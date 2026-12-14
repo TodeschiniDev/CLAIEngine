@@ -130,5 +130,13 @@ navigation { size = 20, x = 2, z = 0, radius = 0.3, height = 1.8, step_height = 
         along = 1e9f;
         check(e.pick_character(j->world, beside, down, along) != "patrol_001", "ao lado");
         check(e.run("inspect patrol_001 1", j->world).ok && e.inspected == "patrol_001" && e.inspected_point == 1, "pela conversa");
+        e.drawn = [](const std::string& who, float at[3]) { return who == "patrol_001" ? (at[2] = 5, true) : false; };
+        along = 1e9f;
+        check(e.pick_character(j->world, beside, down, along) == "patrol_001", "desenhado longe do corpo (escalando): vale o que se ve");
+        Controls c;
+        c.ctrl = c.mouse_left = c.mouse_left_down = true;
+        e.inspected.clear(), e.use_tool(Editor::Tool::brush);
+        e.inspect_click(j->world, c, beside, down);
+        check(e.inspected == "patrol_001" && !c.mouse_left_down, "com qualquer ferramenta, e o clique nao faz mais nada");
     });
 }

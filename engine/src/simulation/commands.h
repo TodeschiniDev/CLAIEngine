@@ -1,6 +1,7 @@
 #pragma once
 #include "replay.h"
 #include "script.h"
+#include <functional>
 #include <optional>
 #include <string>
 #include <vector>
@@ -15,6 +16,7 @@ struct Game {
     std::optional<Snapshot> saved;
     bool paused = false;
     bool quit = false;
+    std::function<void(const Game&)> stepped;  // after each step of the command "step" (the app keeps it: rewind.h)
 };
 
 // Carrega behaviors.lua e level.lua da pasta.

@@ -1,5 +1,5 @@
 // The editor by conversation, to see it without a hand on the mouse: "tool pick|place|brush|road|patrol",
-// "hand <piece>", "panel objects|tuning|time|models|help", "point <x> <y> [click]" (parts of the window, 0 to 1) and
+// "hand <piece>", "panel objects|tuning|time|models|help", "point <x> <y> [click|ctrl]" (ctrl = Ctrl+click; parts of the window, 0 to 1) and
 // "point off". Nothing here changes the map (a click does, as the mouse's).
 #include "editor.h"
 #include <sstream>
@@ -37,8 +37,8 @@ std::string Editor::show_command(const std::string& command) {
     if (what == "off") return pretend = false, "mouse de verdade";
     std::string click;
     std::istringstream number(what);
-    if (!(number >> pretend_at[0]) || !(in >> pretend_at[1])) return "point <x> <y> [click] (0 a 1) ou point off";
-    pretend = true, pretend_click = bool(in >> click) && click == "click";
+    if (!(number >> pretend_at[0]) || !(in >> pretend_at[1])) return "point <x> <y> [click|ctrl] (0 a 1) ou point off";
+    pretend = true, in >> click, pretend_ctrl = click == "ctrl", pretend_click = pretend_ctrl || click == "click";
     return "mouse em " + what;
 }
 
@@ -46,7 +46,7 @@ Controls Editor::pretended(const Controls& real, int width, int height) {
     Controls c = real;
     if (!pretend) return c;
     c.mouse_x = pretend_at[0] * float(width), c.mouse_y = pretend_at[1] * float(height), c.mouse_away = false;
-    c.mouse_left = c.mouse_left_down = pretend_click;
-    pretend_click = false;
+    c.mouse_left = c.mouse_left_down = pretend_click, c.ctrl = pretend_ctrl;
+    pretend_click = pretend_ctrl = false;
     return c;
 }

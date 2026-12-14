@@ -80,7 +80,8 @@ std::string advance(Game& j, std::istringstream& remainder) {
     long n = 1;
     if (!(remainder >> n)) n = 1;
     if (n < 1 || n > 100000) return "erro: passo aceita de 1 a 100000";
-    for (long i = 0; i < n; i++) step_once(j);
+    for (long i = 0; i < n; i++)
+        if (step_once(j); j.stepped) j.stepped(j);
     return "passo " + std::to_string(j.world.state.step);
 }
 
