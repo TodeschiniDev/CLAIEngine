@@ -60,4 +60,13 @@ with tempfile.TemporaryDirectory() as t:
     assert changed == ["a"] and new == lua.replace(row % ("b", "b.fbx"), "@").replace(
         "-- <clips>\n" + row % ("a", "a.fbx"), "-- <clips>\n" + (row % ("a", "a.fbx")).replace("0, 0", "0, 0, 1, 0.45")).replace("@", row % ("b", "b.fbx"))
     assert clip_paths.update(new, os.path.join(t, "assets"), read) == (new, [])
+    # and where the piece falls in each: same block, its own lines
+    half = '  if kind == "a" then return 0.5 end  -- city/Wall at 1.0 until 1.75 wall 3.45 0 1\n'
+    both = new.replace("-- </clips>", half + "-- </clips>")
+    write(os.path.join(t, "assets", "who.fbx"), "")
+    asked = []
+    find = lambda *args: asked.append(args[3:]) or "0.61"
+    got, changed = clip_paths.update_middles(both, t, os.path.join(t, "assets", "who.fbx"), find)
+    assert changed == ["a 0.5 -> 0.61"] and got == both.replace("0.5 end", "0.61 end")
+    assert asked == [("0.45", "0, 0, 1, 0.45", "city/Wall", "1.0", "1.75", "3.45 0 1")], asked
 print("game_test ok")

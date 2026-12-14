@@ -57,7 +57,7 @@ std::string Puppets::inside(const World& w, const std::string& object, const std
     if (it == d->bodies.end() || !it->second.anim || o == w.state.objects.end()) return "erro: nao e um personagem animado";
     Kind& k = d->kinds[o->archetype];
     Slab s;
-    if (!k.asset || !slab_of(w, piece, it->second.yaw, s)) return "erro: " + piece + " nao e uma parede simples (uma caixa)";
+    if (!k.asset || !piece_of(w, piece, it->second.yaw, s)) return "erro: " + piece + " nao e uma peca com caixas de colisao";
     if (!k.parts.ready) find_parts(*k.asset, *it->second.anim, k.parts);
     float deep[PARTS];
     depths(*k.asset, *it->second.anim, k.parts, it->second.model, s, deep);

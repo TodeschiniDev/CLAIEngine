@@ -11,15 +11,20 @@
 struct World;
 struct CharacterAsset;
 
-// A plain wall seen by who crosses it: 'ahead' (unit, horizontal, its thin side) from the near to the far face.
+// A piece seen by who crosses it: 'ahead' (unit, horizontal, its thin side) from the near to the far face.
+struct Block { float near, far, left, right, bottom, top; };  // one box of it: along ahead, along side, heights
 struct Slab {
     float ahead[3] = {0, 0, 1}, side[3] = {1, 0, 0};
     float near = 0, far = 0, top = 0, bottom = 0;  // along ahead; heights
     std::vector<std::pair<float, float>> spans;    // along side: this piece and the ones in line with it
     std::vector<uint32_t> bodies;                  // theirs
+    std::vector<Block> blocks;  // what is solid (with the neighbours in line); on the ground: bottom far below (no way out)
 };
 // False when 'piece' is not a plain wall (one box, standing straight). yaw: where the character faces.
 bool slab_of(const World& w, const std::string& piece, float yaw, Slab& out);
+// Any piece with boxes (a plain wall too): a barrier, a wall with a window. Glass and shards (thinner than 6 cm) do
+// not count. False: no such piece or no boxes.
+bool piece_of(const World& w, const std::string& piece, float yaw, Slab& out);
 // Whether the wall 'b' meets the wall 'a' at a corner (one of its ends on it), as tall.
 bool corner(const Slab& a, const Slab& b);
 
@@ -34,6 +39,9 @@ void find_parts(const CharacterAsset& c, const Animator& a, BodyParts& out);
 
 // How deep each part is inside the slab (m; 0 = outside), as posed now and drawn with 'model'.
 void depths(const CharacterAsset& c, const Animator& a, const BodyParts& parts, const Mat4& model, const Slab& s, float out[PARTS]);
+
+// How far the part is from the piece (m; 0 = touching or inside).
+float distance(const CharacterAsset& c, const Animator& a, const BodyParts& parts, Part part, const Mat4& model, const Slab& s);
 
 constexpr float MOST_PUSH = 0.15f;  // m: a bigger correction looks broken; better to move the body or change the clip
 // Takes the body out of the slab: first all of it ('model' moves by what trunk and legs need), then hands, feet

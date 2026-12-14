@@ -36,5 +36,12 @@ void tests_contact() {
         two->boxes.insert(two->boxes.end(), {3, 1, 0, 1, 1, 0.1f});
         j.world.collisions["wall"] = two;
         check(!slab_of(j.world, "a", 0, s) && !slab_of(j.world, "nothing", 0, s), "so parede de uma caixa");
+        auto window = std::make_shared<CollisionMesh>();  // sill, two sides, top, glass; 2 m wide, hole 0.9 m
+        window->boxes = {1, 0.45f, 0, 1, 0.45f, 0.1f, 0.25f, 2, 0, 0.25f, 1, 0.1f, 1.75f, 2, 0, 0.25f, 1, 0.1f, 1, 2.6f, 0, 0.5f, 0.4f, 0.1f,
+                         1, 1.5f, 0.05f, 0.5f, 0.6f, 0.02f};
+        j.world.collisions["wall"] = window;
+        check(piece_of(j.world, "a", 0, s) && s.blocks.size() == 8, "janela e a do lado, sem o vidro: " + num(double(s.blocks.size())));
+        check(std::fabs(s.near - 4.9f) < 0.01f && std::fabs(s.far - 5.1f) < 0.01f && std::fabs(s.top - 3) < 0.01f, "faces da janela");
+        check(s.blocks[0].bottom < -100 && s.blocks[3].bottom > 2, "pelo chao nao se sai; por baixo da verga, sim");
     });
 }

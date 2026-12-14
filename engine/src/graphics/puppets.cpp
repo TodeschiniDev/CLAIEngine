@@ -200,7 +200,7 @@ void Puppets::update(Video& video, const World& w, const Smoothing* smooth, std:
         // "keep_out": the piece this pose goes over; hands, feet and head are kept out of it (view RAW_POSES: as the clip).
         Slab slab;
         auto raw = w.views.find("RAW_POSES");
-        if (const std::string piece = text("keep_out"); !piece.empty() && (raw == w.views.end() || !raw->second) && slab_of(w, piece, b.yaw, slab)) {
+        if (const std::string piece = text("keep_out"); !piece.empty() && (raw == w.views.end() || !raw->second) && piece_of(w, piece, b.yaw, slab)) {
             if (!k.parts.ready) find_parts(*k.asset, *b.anim, k.parts);
             keep_out(*k.asset, *b.anim, k.parts, b.model, slab);
         }
