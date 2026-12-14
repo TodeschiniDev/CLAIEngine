@@ -256,6 +256,13 @@ int l_crosshair(lua_State* L) {
     return 0;
 }
 
+// hurt { object = "player", value = "hurt", x = "hurt_x", z = "hurt_z" }
+int l_hurt(lua_State* L) {
+    require_loading(L, "hurt");
+    world(L).hurt = {field_text(L, "object"), field_text(L, "value"), field_text(L, "x"), field_text(L, "z")};
+    return 0;
+}
+
 }  // namespace
 
 void install_environment(lua_State* L) {
@@ -264,6 +271,7 @@ void install_environment(lua_State* L) {
     lua_register(L, "beacon", l_beacon);
     lua_register(L, "panel", l_panel);
     lua_register(L, "crosshair", l_crosshair);
+    lua_register(L, "hurt", l_hurt);
     lua_register(L, "attachment", l_attachment);
     lua_register(L, "camera", l_camera);
     lua_register(L, "controls", l_controls);

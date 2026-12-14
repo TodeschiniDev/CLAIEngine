@@ -60,6 +60,7 @@ One line per decision + cost to reverse (Low/Med/High). Detail: `docs/decisoes/<
 - Limbs kept out of a crossed wall: body shift + IK each frame, no new clips (`contato.md`, `v0.9.54`, trial: climb only). Low.
 - Camera goes through the climbed wall, which opens around the character (`camera.md`, `v0.9.55`). Low.
 - Combat: aim = eye line sent as an input command, bullets = instant rays in Lua, rules in the game (`combate.md`, `v0.9.56`). Low.
+- Player health comes back by itself away from fire; death = restart the match; numbers are tunables (`combate.md`, `v0.9.58`). Low.
 - `use("file")`: a game's Lua rules split in locked files, still no hidden state (`combate.md`). Low.
 - Support hand IK: grip point/turn in game, natural angle from clip. Low.
 
@@ -105,7 +106,7 @@ One line per decision + cost to reverse (Low/Med/High). Detail: `docs/decisoes/<
 
 ## Tools — `ferramentas.md`
 - CMake + MSVC/gcc; `compilar.bat` for owner; libs in `third_party/`, big ones via `tools/download.py`. Low.
-- GitHub public (free CI: Win × Linux + determinism). Push and don't wait; read last run before next push; tag only after success (11/12/2026). Low.
+- GitHub public (free CI: Win × Linux + determinism). Push and don't wait; read last run before next push; tag only after success, so in the next delivery, never by waiting (11/12/2026, again 13/12). Low.
 - Metrics with limits; raise a limit only with written reason. Low.
 - Engine in `engine/` with tags; games use it by submodule. Med.
 - Prototypes stay as executable proof. Low. Event-driven cleanup (`FAXINA.md`). Low.

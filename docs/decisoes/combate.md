@@ -1,6 +1,6 @@
 # Combat (slice step D)
 
-Stages (owner approved 13/12/2026; he tests each): 1 player shoots (done, `v0.9.56`); 2 soldiers shoot, player health, death, restart; then simple mission (keycard, leave); 3 soldiers take cover, flank; 4 feel (sounds, flash, marks, recoil).
+Stages (owner approved 13/12/2026; he tests each): 1 player shoots (done, `v0.9.56`); 2 soldiers shoot, player health, death, restart (done, `v0.9.58`); then simple mission (keycard, leave); 3 soldiers take cover, flank; 4 feel (sounds, flash, marks, recoil).
 
 ## Stage 1
 - Keys: right button held = aim, left = shoot (not aiming: takedown), R = reload. Restart left R for the pause menu. Pad: LT, RT, X reload, d-pad right = action (was X).
@@ -13,11 +13,20 @@ Stages (owner approved 13/12/2026; he tests each): 1 player shoots (done, `v0.9.
 - Picture: `crosshair{}` (opens with the spread, orange = hit, red = fell), `panel{ text = true }`, `game.trace`.
 - Tools: `hold aim|fire on|off`; `limbs` says where the held item points; `look` does not move the player's aim.
 
+## Stage 2 (13/12/2026)
+- `game/fight.lua` (Fatia1). Alert + sees the player within 25 m: stands, aims, 0.9 s, bursts of 3, pause ~1.1 s, comes up to KEEP_AWAY between bursts. Losing sight resets the reaction time. Holds fire with a comrade or a wall between; its bullets do not hurt comrades. No ammo count for soldiers.
+- Same `fire()`/`bullet()` as the player. Spread 2.5 deg, x1.5 first burst, x1.6 player running. Crouched: nothing over CROUCH_STATURE x 1.8 m is hit (capsule stays tall), so low cover protects.
+- Player 100 health, 10 a hit, back 15/s after 5 s without hits. Dead: falls (after a crossing, if in one), soldiers stand guard, 3 s, `game.finish("you_died")`, menu restarts.
+- Engine `hurt{}`: red edges + arc on the side of the shooter (`build_overlay` takes the View).
+- Time to die, `tests.exe --fight` (rerun after tuning): 3 soldiers standing 8 m 2.5 s, 15 m 3.8 s, 24 m 7 s; 1 soldier 5.5 / 7 / 11.5 s; running or crouched about x1.5.
+- Switch NO_DEATH ("Você não perde vida").
+- Open: all alert soldiers may shoot at once (cap if unfair with many); taking hits has no body reaction.
+
 ## use("file")
 `game/combat.lua` apart from behaviors.lua. Returned table locked, only functions and constants, checked as behaviors are; text in the level fingerprint (replay of another version refused), file watched for reload.
 
 ## Known
 - Shot drawn from the gun's tip as posed (`trace` last argument = holder; tip = last cm of the item's mesh along z, found on load, any weapon); streaks cast no shadow (`v0.9.57`; owner saw it leave from above the rifle). The bullet itself still starts at the shoulder.
 - Magazine count on screen only as text; no shell, no recoil, plain sounds: stage 4.
-- Soldiers do not shoot back yet. Shot in the air they stay where hit.
+- Shot in the air they stay where hit.
 - Replay recorded in a game opened with the owner's "Jogador aqui" (`player_start.txt`) diverges at once: the start point is not in the recording. Found 13/12/2026, older than combat; open.

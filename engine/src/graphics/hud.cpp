@@ -41,6 +41,30 @@ void add_crosshair(const World& m, int width, int height, Overlay& out) {
     }
 }
 
+void add_hurt(const World& m, int width, int height, const View& v, Overlay& out) {
+    for (const Object& o : m.state.objects) {
+        if (m.hurt.object.empty() || o.name != m.hurt.object) continue;
+        const float strong = std::fmin(1.0f, float(number(o, m.hurt.value))), w = float(width), h = float(height);
+        if (strong <= 0) return;
+        const int rings = 12;  // each one a little farther in: darker toward the edge
+        const float band = h * 0.012f;
+        for (int i = 1; i <= rings; i++) {
+            const float t = band * float(i), a = strong * 0.045f;
+            out.rects.push_back({0, 0, w, t, {0.7f, 0, 0, a}}), out.rects.push_back({0, h - t, w, t, {0.7f, 0, 0, a}});
+            out.rects.push_back({0, t, t, h - 2 * t, {0.7f, 0, 0, a}}), out.rects.push_back({w - t, t, t, h - 2 * t, {0.7f, 0, 0, a}});
+        }
+        const Vector3 p = m.physics.position(o.body);
+        const float dx = float(number(o, m.hurt.x) - p.x), dz = float(number(o, m.hurt.z) - p.z);
+        const float ahead = -dx * std::sin(v.yaw) - dz * std::cos(v.yaw), side = dx * std::cos(v.yaw) - dz * std::sin(v.yaw);
+        const float middle = std::atan2(side, ahead), s = h * 0.009f;
+        for (int i = -12; i <= 12; i++) {  // an arc of small squares, up = ahead
+            const float a = middle + float(i) * 0.03f, r = h * 0.2f;
+            out.rects.push_back({w / 2 + std::sin(a) * r - s / 2, h / 2 - std::cos(a) * r - s / 2, s, s, {0.9f, 0.1f, 0.05f, strong * 0.8f}});
+        }
+        return;
+    }
+}
+
 void add_traces(const World& m, const SceneMeshes& meshes, const TipOf& tip, std::vector<DrawItem>& scene) {
     for (Trace t : m.traces) {
         if (m.state.step < t.born || m.state.step > t.until) continue;

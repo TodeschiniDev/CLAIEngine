@@ -108,6 +108,7 @@ struct World {
     FollowCamera camera;
     bool aim_controls = false;  // controls { aim = true }: hold to aim and shoot (game.aim), R reloads
     Crosshair crosshair;
+    Hurt hurt;
     std::vector<Trace> traces;  // game.trace(): picture only
     double key_walk = 1;  // controls { walk = ... }: the keys without Shift move at this part of full speed
     std::map<std::string, Archetype> archetypes;  // archetype{} of the level (and kit pieces in use)

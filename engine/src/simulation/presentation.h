@@ -48,6 +48,11 @@ struct Panel {
 struct Crosshair {
     std::string object, value, spread, hit;
 };
+// hurt { object = "player", value = "hurt", x = "hurt_x", z = "hurt_z" }: red edges as strong as 'value' (0 to 1) and a
+// mark around the middle of the screen on the side of the point x, z (where the shot came from).
+struct Hurt {
+    std::string object, value, x, z;
+};
 // game.trace(x1, y1, z1, x2, y2, z2, seconds, thickness, r, g, b, holder): a glowing line (a ball when both ends are the
 // same). holder: the object whose held item, as drawn, the line leaves from (its tip); without one, from x1, y1, z1.
 struct Trace {

@@ -16,7 +16,9 @@ void add_gizmos(const World& m, const SceneMeshes& meshes, std::vector<DrawItem>
 // Luzes da fase nas posicoes de agora; o feixe do farol gira conforme o passo.
 Lighting build_lighting(const World& m);
 // Paineis da fase (texto e barra) para uma tela deste tamanho.
-Overlay build_overlay(const World& m, int width, int height);
+// view: the camera, for what points somewhere on the screen (hurt{}); without it, only the rest.
+Overlay build_overlay(const World& m, int width, int height, const View* view = nullptr);
+void add_hurt(const World& m, int width, int height, const View& v, Overlay& o);
 
 // Partida nova a partir dos arquivos da pasta. Erro na fase: devolve vazio e explica em 'erro'.
 std::unique_ptr<Game> new_match(const std::string& folder, std::string& error);

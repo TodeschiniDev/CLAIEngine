@@ -137,7 +137,7 @@ Lighting build_lighting(const World& m) {
     return l;
 }
 
-Overlay build_overlay(const World& m, int width, int height) {
+Overlay build_overlay(const World& m, int width, int height, const View* view) {
     Overlay t;
     const float L = float(width), A = float(height), text_size = A * 0.035f;
     for (const Panel& p : m.panels) {
@@ -160,6 +160,7 @@ Overlay build_overlay(const World& m, int width, int height) {
         t.rects.push_back(background);
         t.rects.push_back(full);
     }
+    if (view) add_hurt(m, width, height, *view, t);
     add_crosshair(m, width, height, t);
     return t;
 }

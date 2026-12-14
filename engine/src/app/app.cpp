@@ -89,7 +89,7 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
         std::vector<DrawItem> scene = drawer.scene(v, j->world);
         if (editor.on) editor.markers(j->world, drawer.meshes.cube, scene);
         save_png(path, v.photo(640, 400, view, scene, build_lighting(j->world),
-                                    build_overlay(j->world, 640, 400), drawer.puppets.characters));
+                                    build_overlay(j->world, 640, 400, &view), drawer.puppets.characters));
         return path;
     };
 
@@ -266,7 +266,7 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
         if (now - last_watch > std::chrono::milliseconds(500)) {
             if (last_watch = now; !watcher.changed().empty()) restart("arquivo da fase mudou", false);
         }
-        Overlay overlay = menus.is_open() ? menus.draw(j->world.strings, v.font(), jl, ja) : build_overlay(j->world, jl, ja);
+        Overlay overlay = menus.is_open() ? menus.draw(j->world.strings, v.font(), jl, ja) : build_overlay(j->world, jl, ja, &view);
         editor.time = {history.first(), history.last(), j->world.state.step, history.back, watch.on, watch.slow};
         drawer.cut.clear();
         if (following) {

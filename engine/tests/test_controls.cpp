@@ -85,4 +85,25 @@ void tests_controls() {
         add_traces(m, SceneMeshes{}, [](const std::string&, float*) { return false; }, s);
         check(s.size() == 1 && std::fabs(s[0].model.m[14] - 5) < 0.01f, "sem arma");
     });
+    test("marca do tiro levado aparece do lado de onde ele veio, conforme a camera", [] {
+        World m;
+        Scripts sc;
+        m.loading = true;
+        sc.run_text("character { name = 'p', position = {0, 5, 0} }", "level.lua", m);
+        m.hurt = {"p", "hurt", "x", "z"};
+        auto& v = m.state.objects[0].values;
+        v["hurt"].number = 1, v["x"].number = 10, v["z"].number = 0;  // shot from +x
+        auto mark = [&](float yaw) {  // the middle square of the arc, from the middle of the screen
+            View view;
+            view.yaw = yaw;
+            Overlay o;
+            add_hurt(m, 200, 100, view, o);
+            check(o.rects.size() == 73, "retangulos: " + num(double(o.rects.size())));
+            const auto& r = o.rects[o.rects.size() - 13];
+            return std::pair{r.x + r.l / 2 - 100, r.y + r.a / 2 - 50};
+        };
+        check(mark(0).first > 15, "camera para -z: devia ser a direita");
+        check(mark(3.14159f).first < -15, "camera para +z: devia ser a esquerda");
+        check(mark(-1.5708f).second < -15, "camera para +x: devia ser em cima");
+    });
 }
