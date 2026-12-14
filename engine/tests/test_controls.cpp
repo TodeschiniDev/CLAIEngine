@@ -1,5 +1,6 @@
 // Controles: teclas, alavanca e botoes viram comandos de texto (relativos a camera).
 #include "support.h"
+#include "steering.h"
 #include "scene.h"
 #include "script.h"
 #include <cmath>
@@ -84,6 +85,25 @@ void tests_controls() {
         s.clear();
         add_traces(m, SceneMeshes{}, [](const std::string&, float*) { return false; }, s);
         check(s.size() == 1 && std::fabs(s[0].model.m[14] - 5) < 0.01f, "sem arma");
+    });
+    test("alavanca: parada na zona morta, depois cresce do zero; mouse e controle com ajustes separados", [] {
+        float out[2];
+        const float still[2] = {0.07f, 0.07f}, bit[2] = {0.12f, 0}, most[2] = {0.97f, 0}, half[2] = {0, 0.53f};
+        shape_stick(still, 0.1f, 1, out);
+        check(out[0] == 0 && out[1] == 0, "a folga do meio mexeu");
+        shape_stick(bit, 0.1f, 1, out);
+        check(out[0] > 0 && out[0] < 0.05f, "pulou ao sair da zona morta: " + num(out[0]));
+        shape_stick(most, 0.1f, 2, out);
+        check(out[0] == 1, "nao chega ao fim");
+        shape_stick(half, 0.1f, 2, out);
+        check(std::fabs(out[1] - 0.25f) < 0.01f, "curva: " + num(out[1]));
+        Game j;
+        j.scripts.run_text("ground {}\nbox { name = 'p', y = 1 }\ntunable { group = 'a', name = 'M', value = 2, min = 0, max = 5, text = 'x' }\n"
+                           "camera { follow = 'p', aim_turn = 0.5 }\ncontrols { mouse = { turn = 'M' }, pad = { turn = 90, aim = 0.25 } }", "f.lua", j.world);
+        Controls m, p;
+        m.mouse_dx = 10, p.turn = 1;
+        check(std::fabs(turned(m, j.world, 1, 0).right - 0.08f) < 1e-4f && std::fabs(turned(m, j.world, 1, 1).right - 0.04f) < 1e-4f, "mouse");
+        check(std::fabs(turned(p, j.world, 1, 0).right - 1.5708f) < 1e-3f && std::fabs(turned(p, j.world, 1, 1).right - 0.3927f) < 1e-3f, "controle");
     });
     test("marca de bala: deitada na face, some com a peca; chao tambem; o clarao ilumina", [] {
         Game j;

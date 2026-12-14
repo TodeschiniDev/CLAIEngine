@@ -52,6 +52,8 @@ One line per decision + cost to reverse (Low/Med/High). Detail: `docs/decisoes/<
 - Sound: miniaudio (testable without speakers). Med. Code sounds: `sound{}` recipes (layers), `game.sound`, with a place. Med.
 - UI: Lua vocabulary + Clay (later); stb_truetype; `panel{}`; translation by key. Med.
 
+- Mouse and pad steer with separate numbers (turn, tilt, aiming, pad dead zones, curve): `controls{ mouse, pad }` (`controles.md`). Low.
+
 ## Animation — `animacao.md`
 - ozz-animation + ufbx: owner FBX read at load; GPU skin; presentation only. Med.
 - Clip chosen by motion (clip pace measured), 3-part jump, armed full body or upper body; poses (`pose`, `pose_rate`). Low.

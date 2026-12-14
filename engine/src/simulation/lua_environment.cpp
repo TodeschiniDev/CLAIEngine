@@ -2,6 +2,7 @@
 #include "lua_support.h"
 #include <algorithm>
 #include <cstring>
+#include <tuple>
 
 namespace {
 
@@ -188,6 +189,20 @@ int l_controls(lua_State* L) {
     lua_getfield(L, 1, "aim");
     world(L).aim_controls = lua_toboolean(L, -1);
     lua_pop(L, 1);
+    // mouse = { turn, tilt, aim }, pad = { turn, tilt, aim, dead, dead_camera, curve }: numbers or names of tunables
+    Steering& s = world(L).steering;
+    const std::tuple<const char*, const char*, double*> fields[] = {
+        {"mouse", "turn", &s.mouse_turn}, {"mouse", "tilt", &s.mouse_tilt}, {"mouse", "aim", &s.mouse_aim},
+        {"pad", "turn", &s.pad_turn}, {"pad", "tilt", &s.pad_tilt}, {"pad", "aim", &s.pad_aim},
+        {"pad", "dead", &s.pad_dead}, {"pad", "dead_camera", &s.pad_dead_camera}, {"pad", "curve", &s.pad_curve}};
+    for (auto [device, name, value] : fields) {
+        if (lua_getfield(L, 1, device) == LUA_TTABLE) {
+            if (lua_getfield(L, -1, name) == LUA_TSTRING) s.tuned[std::string(device) + "_" + name] = lua_tostring(L, -1);
+            else if (!lua_isnil(L, -1)) *value = luaL_checknumber(L, -1);
+            lua_pop(L, 1);
+        }
+        lua_pop(L, 1);
+    }
     return 0;
 }
 

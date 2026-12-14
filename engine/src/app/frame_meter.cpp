@@ -55,10 +55,14 @@ std::vector<std::string> FrameMeter::lines(const FrameStats& gpu, size_t chunks)
     return {b[0], b[1], b[2], b[3]};
 }
 
-Overlay FrameMeter::draw(const Font& font, int width, int height, const FrameStats& gpu, size_t chunks) const {
+Overlay FrameMeter::draw(const Font& font, int width, int height, const FrameStats& gpu, size_t chunks, const Controls* c) const {
     Overlay o;
     const float size = std::max(12.0f, float(height) * 0.022f);
-    const std::vector<std::string> l = lines(gpu, chunks);
+    std::vector<std::string> l = lines(gpu, chunks);
+    if (char b[96]; c && c->gamepad_connected) {
+        std::snprintf(b, sizeof b, "alavancas: esquerda %.2f  direita %.2f", std::hypot(c->pad_left[0], c->pad_left[1]), std::hypot(c->pad_right[0], c->pad_right[1]));
+        l.push_back(b);
+    }
     float wide = 0;
     for (const std::string& s : l) wide = std::max(wide, font.width(s, size));
     const float x = float(width) - wide - size, y = size * 0.5f;

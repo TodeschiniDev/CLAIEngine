@@ -1,6 +1,7 @@
 #pragma once
 #include "drawer.h"
 #include "video.h"
+#include "steering.h"
 #include "commands.h"
 #include "drawer.h"
 #include <optional>
@@ -31,7 +32,7 @@ private:
 
     float lower = 0;  // meters down, from the value "camera_lower" (crouched)
     float aimed = 0;  // 0 to 1: how far in for aiming (value "aiming", camera{ aim_distance })
-    void kick(const Object& o, float dt, float mouse);
+    void kick(const Object& o, float dt, float pulled);
     double shots = -1;     // the value "shots" last seen: one more = a shot, the view jumps (values "kick", "kick_side": degrees)
     float push = 0, push_side = 0, risen = 0, rested = 0;  // still to jump, how much to come back, since the last shot (s)
     float zoom = 1;   // the mouse wheel: a part of the game's distance (1 = as the game says)

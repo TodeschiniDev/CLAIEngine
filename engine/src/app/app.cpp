@@ -152,6 +152,7 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
     const auto began = Clock::now();
     for (;;) {
         Controls c = v.controls();
+        read_sticks(c, j->world);
         if (c.close) return 0;
         auto now = Clock::now();
         double dt = std::chrono::duration<double>(now - last).count();
@@ -270,7 +271,7 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
         if (editor.on) editor.markers(j->world, drawer.meshes.cube, scene), add_ghost(editor, v, drawer.models, j->world, drawer.meshes, scene);
         last_scene_ms = std::chrono::duration<double, std::milli>(Clock::now() - scene_began).count();
         if (show_stats && !menus.is_open()) {
-            Overlay m = meter.draw(v.font(), jl, ja, v.stats(), drawer.terrain.loaded());
+            Overlay m = meter.draw(v.font(), jl, ja, v.stats(), drawer.terrain.loaded(), &c);
             overlay.rects.insert(overlay.rects.end(), m.rects.begin(), m.rects.end());
             overlay.texts.insert(overlay.texts.end(), m.texts.begin(), m.texts.end());
         }

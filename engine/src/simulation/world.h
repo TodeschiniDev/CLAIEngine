@@ -107,6 +107,7 @@ struct World {
     std::vector<Panel> panels;
     std::vector<Attachment> attachments;
     FollowCamera camera;
+    Steering steering;
     bool aim_controls = false;  // controls { aim = true }: hold to aim and shoot (game.aim), R reloads
     Crosshair crosshair;
     Hurt hurt;

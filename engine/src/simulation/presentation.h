@@ -155,6 +155,15 @@ struct FollowCamera {
     std::map<std::string, std::string> tuned;  // field -> tunable whose value it takes (camera { top = "CAMERA_TOP" })
 };
 
+// How the mouse and the pad steer, each with its own numbers: controls{ mouse = {...}, pad = {...} }.
+struct Steering {
+    double mouse_turn = 1, mouse_tilt = 1, mouse_aim = -1;  // times the engine's; while aiming, a part (< 0: camera{ aim_turn })
+    double pad_turn = 103, pad_tilt = 69, pad_aim = -1;     // degrees per second with the stick all the way
+    double pad_dead = 0.1, pad_dead_camera = 0.1;           // part of the way that counts as still: left, right stick
+    double pad_curve = 1;                                   // > 1: the camera's stick is finer near the middle
+    std::map<std::string, std::string> tuned;               // field -> tunable, as in FollowCamera
+};
+
 // Something an animated character carries on a bone (a weapon in the hand). Offset in meters, turn in
 // degrees (x, y, z), both in the bone's space.
 // With 'support' (the other hand), a two-handed item: it points from 'bone' to 'support' with its top up (the

@@ -118,19 +118,10 @@ Controls Video::controls() {
     PlayerInput& j2 = c.player[1];
     c.gamepad_connected = gamepad != nullptr;
     if (gamepad) {
-        const Sint16 deadzone = 11000;  // alavanca quase no centro conta como parada
-        Sint16 x = SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_LEFTX), y = SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_LEFTY);
-        j2.left = x < -deadzone, j2.right = x > deadzone, j2.forward = y < -deadzone, j2.backward = y > deadzone;
-        // Analog: how far the stick goes sets the speed (a little = walk). Round dead zone around the center.
-        const float sx = float(x) / 32767.0f, sy = float(y) / 32767.0f, len = std::sqrt(sx * sx + sy * sy);
-        const float dz = float(deadzone) / 32767.0f, amount = std::clamp((len - dz) / (1 - dz), 0.0f, 1.0f);
-        j2.stick[0] = len > dz ? sx / len * amount : 0, j2.stick[1] = len > dz ? -sy / len * amount : 0;
-        Sint16 rx = SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_RIGHTX);  // camera
-        if (rx > deadzone || rx < -deadzone) c.turn = float(rx) / 32767.0f;
-        j2.aim = SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > 8000;
-        j2.fire = SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > 8000;
-        const Sint16 ry = SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_RIGHTY);  // look up / down
-        if (ry > deadzone || ry < -deadzone) c.look = float(ry) / 32767.0f;
+        auto axis = [](SDL_GamepadAxis a) { return std::clamp(float(SDL_GetGamepadAxis(gamepad, a)) / 32767.0f, -1.0f, 1.0f); };
+        c.pad_left[0] = axis(SDL_GAMEPAD_AXIS_LEFTX), c.pad_left[1] = axis(SDL_GAMEPAD_AXIS_LEFTY);
+        c.pad_right[0] = axis(SDL_GAMEPAD_AXIS_RIGHTX), c.pad_right[1] = axis(SDL_GAMEPAD_AXIS_RIGHTY);
+        j2.aim = axis(SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > 0.25f, j2.fire = axis(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > 0.25f;
     } else {
         j2.forward = t[SDL_SCANCODE_UP], j2.backward = t[SDL_SCANCODE_DOWN], j2.left = t[SDL_SCANCODE_LEFT], j2.right = t[SDL_SCANCODE_RIGHT];
     }

@@ -84,8 +84,8 @@ struct Controls {
     bool gamepad_connected = false;
     bool close = false;
     bool turn_left = false, turn_right = false;                // Q, E (seguradas)
-    float turn = 0;                                          // alavanca direita do controle (-1 a 1)
-    float look = 0;                                          // right stick up/down (-1 = up, 1 = down)
+    float pad_left[2] = {0, 0}, pad_right[2] = {0, 0};          // the pad's sticks as they are: x, y (down > 0), -1 to 1
+    float turn = 0, look = 0;                                  // right stick past its dead zone (read_sticks): right, down
     std::string notice;                                        // ex.: controle conectado (para o dono ver)
     bool toggle_pause = false, restart = false, photo = false;     // P/Esc/Start, R, F12 (apertadas)
     bool menu_up = false, menu_down = false, confirm = false;  // setas/W/S/direcional; Enter/Espaco/A
