@@ -85,14 +85,17 @@ struct ShadowGpu {
     SDL_GPUTextureFormat format = SDL_GPU_TEXTUREFORMAT_INVALID;
     SceneGpu instances;  // apart from the scene's: both are filled before either pass
     Mat4 vp;
+    Uint32 height = 0;  // of the map: the sun's 2048, and the lamps' squares under it when there are lamps
+    SceneGpu lamp_instances[Lighting::MOST_LAMPS];
+    Mat4 lamp_vp[Lighting::MOST_LAMPS];
 };
-Mat4 sun_view_projection(const float center[3]);
+Mat4 sun_view_projection(const float center[3], const float way[3]);
 void load_shadow_shader(SDL_GPUDevice* dev, ShadowGpu& s, const std::vector<unsigned char>& frag);
 // Before the scene's pass: what the sun sees around 'center' into the map. Returns it for the scene shaders.
 SDL_GPUTextureSamplerBinding draw_shadows(SDL_GPUDevice* dev, SDL_GPUCommandBuffer* cmd, ShadowGpu& s, SDL_GPUShader* scene_vs,
                                           const std::vector<GpuMesh>& meshes, const std::vector<DrawItem>& scene,
                                           SkinnedGpu& skinned_gpu, const std::vector<SkinnedItem>& skinned, bool characters,
-                                          const float center[3]);
+                                          const float center[3], const Lighting& light);
 void release_shadow_gpu(SDL_GPUDevice* dev, ShadowGpu& s);
 
 // Texto e barras por cima da cena (overlay_gpu.cpp).
@@ -167,7 +170,7 @@ struct Video::Impl {
         SceneBatch batch = prepare_scene(dev, cmd, scene_gpu, meshes, vp, scene);  // before the render pass
         const Uint32 characters = skinned_gpu.vs ? prepare_skinned(dev, cmd, skinned_gpu, skinned) : 0;
         SDL_GPUTextureSamplerBinding sun{};
-        if (shadow.fs) sun = draw_shadows(dev, cmd, shadow, vs, meshes, scene, skinned_gpu, skinned, characters > 0, v.target);
+        if (shadow.fs) sun = draw_shadows(dev, cmd, shadow, vs, meshes, scene, skinned_gpu, skinned, characters > 0, v.target, light);
         stats.drawn = batch.drawn + characters, stats.culled = batch.culled;
         stats.batches = Uint32(batch.groups.size()) + characters;
         SDL_GPUColorTargetInfo ct{};
@@ -183,7 +186,8 @@ struct Video::Impl {
         ul.cut_at[3] = v.cut, ul.cut_size[0] = v.cut_wide, ul.cut_size[1] = v.cut_tall;
         if (shadow.fs) {
             std::memcpy(ul.sun_vp, shadow.vp.m, sizeof ul.sun_vp);
-            ul.shadow[0] = 1.0f / 2048, ul.shadow[1] = 1, ul.shadow[2] = 0.06f;
+            ul.shadow[0] = 1.0f / 2048, ul.shadow[1] = 1, ul.shadow[2] = 0.06f, ul.shadow[3] = 2048.0f / float(shadow.height);
+            for (int k = 0; k < Lighting::MOST_LAMPS; k++) std::memcpy(ul.lamp_vp[k], shadow.lamp_vp[k].m, sizeof ul.lamp_vp[k]);
         } else {
             sun = {skinned_gpu.white, skinned_gpu.sampler};  // not asked: any image fills the place
         }

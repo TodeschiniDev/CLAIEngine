@@ -1,6 +1,6 @@
 #pragma once
 #include "presentation.h"
-#include "physics.h"
+#include "lamps.h"  // and physics.h
 #include "open_world.h"
 #include "navigation.h"
 #include "event_log.h"
@@ -103,6 +103,8 @@ struct World {
     EventLog events;  // fora do estado: nao afeta a simulacao
     Environment environment;
     std::vector<Light> lights;
+    std::vector<LampRule> lamps;  // lamp{}, daylight{}: the match reads them too (game.light)
+    Daylight daylight;
     Beacon beacon;
     std::vector<Panel> panels;
     std::vector<Attachment> attachments;

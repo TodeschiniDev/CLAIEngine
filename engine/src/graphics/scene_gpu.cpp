@@ -133,8 +133,8 @@ SDL_GPUGraphicsPipeline* scene_pipeline(SDL_GPUDevice* dev, SDL_GPUShader* vs, S
     pi.depth_stencil_state.enable_depth_write = true;
     const bool shadow = color == SDL_GPU_TEXTUREFORMAT_INVALID;
     if (shadow) {  // pushed back a little more where the surface slants: no shadow of a surface on itself
-        pi.rasterizer_state.enable_depth_bias = true;
-        pi.rasterizer_state.depth_bias_constant_factor = 1, pi.rasterizer_state.depth_bias_slope_factor = 2;
+        pi.rasterizer_state.enable_depth_bias = true, pi.rasterizer_state.enable_depth_clip = true;  // clip: what is nearer than the lamp's skip is left out, not flattened
+        pi.rasterizer_state.depth_bias_constant_factor = 1, pi.rasterizer_state.depth_bias_slope_factor = 2, pi.rasterizer_state.depth_bias_clamp = 0.0008f;  // clamped: a lamp's own post still makes a shadow
     }
     pi.target_info.color_target_descriptions = shadow ? nullptr : &target;
     pi.target_info.num_color_targets = shadow ? 0 : 1;

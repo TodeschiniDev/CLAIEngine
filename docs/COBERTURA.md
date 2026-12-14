@@ -26,7 +26,8 @@ Owner direction: stealth, player bases (`visao-bases.md`); single player; owner 
 | Gameplay bots | DECIDED | `robot{}` script + queued commands |
 | Chunked world, terrain, far coordinates | DECIDED | p5: chunks, deterministic Win × Linux; ~4 km without origin shift |
 | 3rd-person rendering at scale | OPEN | batching, culling, textures, shadows, `_N`, `_R`, sky light (`materiais.md`); urban area not measured |
-| Buildings, interiors, day cycle light | OPEN | plan in `predios.md` (slice steps 3-5) |
+| Buildings, interiors light | OPEN | plan in `predios.md` (slice steps 3-5) |
+| Night, lamps, day cycle | DONE (v0.9.66) | `noite-e-luz.md`; weak GPUs not measured; soldiers ignore lamps going out |
 | Character: control, shoulder cam, animation | DECIDED | p5 (`animacao.md`); aim/shoot with combat; foot IK missing |
 | Traversal | DECIDED | barrier, window, glass, wall (`travessia.md`); ladder, door the same way |
 | Motion matching | DEFERRED | needs hours of licensed capture |

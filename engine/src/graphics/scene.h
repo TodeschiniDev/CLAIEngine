@@ -14,7 +14,8 @@ std::vector<DrawItem> build_scene(const World& m, const SceneMeshes& meshes);
 // The test shapes (gizmo{}) whose switch is on, added to the scene (gizmos.cpp).
 void add_gizmos(const World& m, const SceneMeshes& meshes, std::vector<DrawItem>& scene);
 // Luzes da fase nas posicoes de agora; o feixe do farol gira conforme o passo.
-Lighting build_lighting(const World& m);
+Lighting build_lighting(const World& m, const float* near_to = nullptr);  // near_to: only so many lamps shine, the nearest to it (lighting.cpp)
+void add_bulbs(const World& m, const SceneMeshes& meshes, std::vector<DrawItem>& scene);  // the glowing balls of lamp{}
 // Paineis da fase (texto e barra) para uma tela deste tamanho.
 // view: the camera, for what points somewhere on the screen (hurt{}); without it, only the rest.
 Overlay build_overlay(const World& m, int width, int height, const View* view = nullptr);

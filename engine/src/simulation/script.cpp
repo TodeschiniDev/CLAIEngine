@@ -25,6 +25,7 @@ void install_patrol(lua_State* L);
 void install_probe(lua_State* L);
 void install_use(lua_State* L);  // lua_use.cpp
 void install_testing(lua_State* L);
+void install_lamps(lua_State* L);
 
 namespace {
 
@@ -171,6 +172,7 @@ Scripts::Scripts() : L(luaL_newstate()) {
     install_probe(L);    // lua_probe.cpp
     install_use(L);      // lua_use.cpp
     install_testing(L);  // lua_testing.cpp
+    install_lamps(L);    // lua_lamps.cpp
     lua_register(L, "behavior", l_behavior);
     lua_newtable(L);
     lua_setfield(L, LUA_REGISTRYINDEX, BEHAVIORS_KEY);

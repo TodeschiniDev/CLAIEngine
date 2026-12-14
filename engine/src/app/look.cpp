@@ -97,7 +97,7 @@ std::string frames(Game& j, Drawer& drawer, Video& v, const std::string& args, c
         for (size_t col = 0; col < looks.size(); col++) {
             View view;
             if (!aim(looks[col], j.world, view)) return "erro: '" + name + "' sumiu";
-            const Image shot = v.photo(W, H, view, scene, build_lighting(j.world), Overlay{}, drawer.puppets.characters);
+            const Image shot = v.photo(W, H, view, scene, build_lighting(j.world, view.target), Overlay{}, drawer.puppets.characters);
             for (int y = 0; y < H && y < shot.height; y++)
                 std::copy_n(&shot.rgba[size_t(y) * size_t(shot.width) * 4], size_t(W) * 4,
                             &all.rgba[(size_t(row * H + y) * size_t(all.width) + col * W) * 4]);

@@ -61,6 +61,7 @@ std::vector<DrawItem> Drawer::scene(Video& video, const World& w, const Smoothin
     puppets.update(video, w, smooth, s);
     add_traces(w, meshes, [&](const std::string& who, float out[3]) { return puppets.tip_at(who, out); }, s);
     add_marks(w, meshes, s);
+    add_bulbs(w, meshes, s);
     const std::vector<int>&tree = models.parts_for(video, w, "tree"), &rock = models.parts_for(video, w, "rock");
     terrain.add_to_scene(w, meshes, s, tree, rock);
     return s;

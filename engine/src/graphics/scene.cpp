@@ -55,7 +55,7 @@ std::vector<DrawItem> build_scene(const World& m, const SceneMeshes& meshes) {
             d.mesh = meshes.sphere;
             d.model = Mat4::object(pos, upright, size);
             for (int i = 0; i < 3; i++) d.color[i] = c->second[size_t(i)];
-            d.glow = 1;
+            d.glow = 1, d.shadow = false;
             scene.push_back(d);
             if (shell)  // the empty ball: three rings of dots (a wire globe) the size of the full one
                 for (int ring = 0; ring < 3; ring++)
@@ -70,78 +70,6 @@ std::vector<DrawItem> build_scene(const World& m, const SceneMeshes& meshes) {
         }
     add_gizmos(m, meshes, scene);
     return scene;
-}
-
-namespace {
-// Posicao de uma luz: a do objeto que ela segue ou a fixa. Devolve false se o objeto seguido sumiu.
-bool light_position(const World& m, const std::string& object, const Vector3& fixed, float r[3]) {
-    Vector3 p = fixed;
-    bool found = object.empty();
-    for (const Object& o : m.state.objects)
-        if (!object.empty() && o.name == object) p = m.physics.position(o.body), found = true;
-    r[0] = float(p.x), r[1] = float(p.y), r[2] = float(p.z);
-    return found;
-}
-// Forca da luz pelo combustivel do objeto: 1 com folga, cai abaixo da reserva, 0 sem combustivel.
-float strength(const World& m, const std::string& object, const std::string& fuel, double low_fuel) {
-    if (fuel.empty()) return 1;
-    for (const Object& o : m.state.objects) {
-        if (o.name != object) continue;
-        auto it = o.values.find(fuel);
-        if (it == o.values.end() || it->second.text) return 1;
-        double f = low_fuel > 0 ? it->second.number / low_fuel : (it->second.number > 0 ? 1 : 0);
-        return float(std::fmax(0.0, std::fmin(1.0, f)));
-    }
-    return 1;
-}
-}  // namespace
-
-Lighting build_lighting(const World& m) {
-    Lighting l;
-    const Environment& a = m.environment;
-    for (int i = 0; i < 3; i++) l.sky[i] = a.sky[i], l.fog[i] = a.fog[i];
-    l.ambient_light = float(a.ambient_light), l.sun = float(a.sun);
-    l.fog_start = float(a.fog_start), l.fog_end = float(a.fog_end);
-    if (a.change.exists) {  // ceu que muda com o tempo (ex.: amanhecer)
-        const EnvironmentChange& x = a.change;
-        float t = float((double(m.state.step) * STEP_SECONDS - x.from) / (x.to - x.from));
-        t = t < 0 ? 0 : (t > 1 ? 1 : t);
-        for (int i = 0; i < 3; i++) l.sky[i] += (x.sky[i] - l.sky[i]) * t, l.fog[i] += (x.fog[i] - l.fog[i]) * t;
-        l.ambient_light += (float(x.ambient_light) - l.ambient_light) * t, l.sun += (float(x.sun) - l.sun) * t;
-    }
-    if (m.terrain.enabled) {  // the light from below takes the ground's color around the focus (the player)
-        float at[3] = {0, 0, 0};
-        light_position(m, m.terrain.focus, Vector3{0, 0, 0}, at);
-        ground_color_around(m.terrain, at[0], at[2], 30, l.ground);
-    }
-    for (const Light& z : m.lights) {
-        if (l.point_count >= 8) break;
-        Lighting::Point& p = l.points[l.point_count];
-        if (!light_position(m, z.object, z.pos, p.pos)) continue;  // objeto sumiu: a luz vai junto
-        l.point_count++;
-        for (int i = 0; i < 3; i++) p.color[i] = z.color[i];
-        p.range = float(z.range), p.intensity = float(z.intensity) * strength(m, z.object, z.fuel, z.low_fuel);
-        p.edge = float(z.edge);
-    }
-    for (const Trace& t : m.traces) {  // the flash of a shot
-        if (t.light <= 0 || l.point_count >= 8 || m.state.step < t.born || m.state.step > t.until) continue;
-        Lighting::Point& p = l.points[l.point_count++];
-        p.pos[0] = float(t.from.x), p.pos[1] = float(t.from.y), p.pos[2] = float(t.from.z);
-        for (int i = 0; i < 3; i++) p.color[i] = t.color[i];
-        p.range = t.light, p.intensity = 0.7f, p.edge = 0;
-    }
-    if (m.beacon.exists) {
-        const Beacon& f = m.beacon;
-        l.has_beacon = true;
-        light_position(m, f.object, f.pos, l.beacon_pos);
-        float angle = float(double(m.state.step) * STEP_SECONDS * f.yaw);
-        float ci = std::cos(float(f.tilt));
-        l.beacon_dir[0] = std::cos(angle) * ci, l.beacon_dir[1] = std::sin(float(f.tilt)), l.beacon_dir[2] = std::sin(angle) * ci;
-        l.beacon_cos = std::cos(float(f.aperture)), l.beacon_range = float(f.range);
-        for (int i = 0; i < 3; i++) l.beacon_color[i] = f.color[i];
-        l.beacon_intensity = float(f.intensity) * strength(m, f.object, f.fuel, f.low_fuel);
-    }
-    return l;
 }
 
 Overlay build_overlay(const World& m, int width, int height, const View* view) {

@@ -88,7 +88,7 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
         std::string path = photos_dir + "/" + name + ".png";
         std::vector<DrawItem> scene = drawer.scene(v, j->world);
         if (editor.on) editor.markers(j->world, drawer.meshes.cube, scene), add_ghost(editor, v, drawer.models, j->world, drawer.meshes, scene);
-        save_png(path, v.photo(640, 400, view, scene, build_lighting(j->world),
+        save_png(path, v.photo(640, 400, view, scene, build_lighting(j->world, view.target),
                                     build_overlay(j->world, 640, 400, &view), drawer.puppets.characters));
         return path;
     };
@@ -236,6 +236,16 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
             if (line == "screen") return menus.describe(j->world.strings);
             if (std::string said = eyes_answer(line, {*j, view, rig, drawer, keys, look}, jl, ja); !said.empty()) return said;
             if (line.rfind("frames ", 0) == 0) return frames(*j, drawer, v, line.substr(7), photos_dir);
+            if (line == "meter") {  // what F3 shows
+                std::string all;
+                for (const std::string& l : meter.lines(v.stats(), drawer.terrain.loaded())) all += l + "; ";
+                for (const Lighting::Lamp& l : build_lighting(j->world, view.target).lamps) {  // the lamps that shine on screen, nearest first
+                    char text[96];
+                    std::snprintf(text, sizeof text, "lampada %.1f %.1f %.1f forca %.2f; ", l.at[0], l.at[1], l.at[2], l.color[0]);
+                    all += text;
+                }
+                return all;
+            }
             if (line == "edit focus") return editor.frame_selected = true, std::string("camera vai ao objeto escolhido (F)");
             if (line.rfind("edit look ", 0) == 0)  // edit look <graus>: tilts the editor's camera (90 = from above)
                 return view.tilt = std::clamp(float(std::atof(line.c_str() + 10)) * 0.0174533f, -1.45f, 1.45f), std::string("camera inclinada");
@@ -276,7 +286,7 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
             overlay.texts.insert(overlay.texts.end(), m.texts.begin(), m.texts.end());
         }
         if (editor.on) thumbs.work(v, drawer.models, j->world);  // pictures of the pieces, a few per frame
-        v.frame(view, scene, build_lighting(j->world), overlay, drawer.puppets.characters);
+        v.frame(view, scene, build_lighting(j->world, view.target), overlay, drawer.puppets.characters);
         if (!drawer.models.notes.empty()) notify(drawer.models.notes), drawer.models.notes.clear();
         if (!drawer.puppets.notes.empty()) notify(drawer.puppets.notes), drawer.puppets.notes.clear();
     }

@@ -22,7 +22,7 @@ int test_photo(const GameConfig& cfg, const std::string& out, long steps, int wi
     view.yaw = yaw;
     CameraRig rig;  // a level with camera{}: the photo looks at what it follows
     if (!j->world.camera.follow.empty()) rig.update(view, j->world, Controls{}, 1.0f);
-    if (!save_png(out, v.photo(width, height, view, drawer.scene(v, j->world), build_lighting(j->world),
+    if (!save_png(out, v.photo(width, height, view, drawer.scene(v, j->world), build_lighting(j->world, view.target),
                                   build_overlay(j->world, width, height, &view), drawer.puppets.characters)))
         throw std::runtime_error("nao consegui gravar " + out);
     session_log("foto salva: " + out + " (passo " + std::to_string(steps) + ")");

@@ -53,6 +53,7 @@ One line per decision + cost to reverse (Low/Med/High). Detail: `docs/decisoes/<
 - UI: Lua vocabulary + Clay (later); stb_truetype; `panel{}`; translation by key. Med.
 
 - Mouse and pad steer with separate numbers (turn, tilt, aiming, pad dead zones, curve): `controls{ mouse, pad }` (`controles.md`). Low.
+- Night: the hour and the lamps feed picture and match alike (`game.light` 0..1); 12 lamps with own shadows per frame, no baking yet (`noite-e-luz.md`). Med.
 
 ## Animation — `animacao.md`
 - ozz-animation + ufbx: owner FBX read at load; GPU skin; presentation only. Med.

@@ -43,6 +43,14 @@ struct Lighting {
     bool has_beacon = false;
     float beacon_pos[3] = {0, 0, 0}, beacon_dir[3] = {1, 0, 0}, beacon_cos = 0.9f, beacon_range = 30;
     float beacon_color[3] = {1, 1, 1}, beacon_intensity = 0;
+    float sun_way[3] = {0.37139068f, 0.74278135f, 0.55708601f}, sun_color[3] = {1, 1, 1};  // toward the sun (or the moon), length 1
+    // Lamps (lamp{}): a cone of light with its own shadows.
+    static constexpr int MOST_LAMPS = 12;
+    struct Lamp {
+        float at[3], way[3], color[3];  // color: times the intensity
+        float range = 10, angle = 1, skip = 0.3f;  // angle: radians each side; skip: nothing nearer makes a shadow
+    };
+    std::vector<Lamp> lamps;  // at most MOST_LAMPS
 };
 
 // What the last frame drew (for the on-screen measurements).
