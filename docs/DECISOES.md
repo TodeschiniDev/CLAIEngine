@@ -85,7 +85,7 @@ One line per decision + cost to reverse (Low/Med/High). Detail: `docs/decisoes/<
 ## Editor — `editor.md`
 - Inside game window (Tab), dev PC only; writes `game/placed.lua`; every action is a text command, undoable. Low.
 - Terrain rules + brush; roads (`estradas.md`, `estradas-encontros.md`); water (`agua.md`). Med.
-- UI (`editor-interface.md`): free layout saved per person; Unity shortcuts. Low.
+- UI (`editor-interface.md`): icons, panels by context, closed sections, help behind "?", names for newcomers; piece follows the mouse before placing, stacks; free layout per person; Unity shortcuts. Low.
 
 ## Slice 1 — `fatia-1.md`
 - Stealth (owner, 10/12/2026): occupied city, recover intel (keycard, exit by the edge alive = win); soldiers only; alarm = flee or fight; free approach; order: soldiers, stealth, mission, combat, night, buildings. Med.

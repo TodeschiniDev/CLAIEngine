@@ -1,18 +1,21 @@
-# Interface do editor (padrões)
+# Editor UI standards
 
-Decidido com o dono em 09/12/2026. Toda ferramenta nova segue isto. Feito na `v0.9.9` (A), `v0.9.10` (B) e `v0.9.11` (C).
+Owner, 09/12/2026; reworked 14/12/2026 (`v0.9.61`, his list). Every new tool follows this.
 
-- **Layout livre:** Dear ImGui na versão "docking" (mesmo autor, MIT). Painéis presos às bordas, em abas ou soltos, inclusive fora da janela (outro monitor). O meio é o jogo.
-- **Padrão:** Ferramentas em cima, Peças à esquerda, Propriedades e Arquétipos à direita, Ajuda embaixo. "Layout > Voltar ao padrão" refaz.
-- **Cada pessoa com o seu:** o layout fica no computador (`%APPDATA%/CLAIEngine/editor/paineis.ini`), fora do jogo e do git. Layouts com nome em `layouts/`; tamanho dos painéis (escala) em `scale.txt`.
-- **Uma ferramenta de cada vez** (teclas 1 a 4): Escolher, Colocar, Pincel, Estrada. Propriedades mostra o que vale para a ferramenta ativa; Ajuda diz o que o mouse faz agora e mostra a última mensagem. F1 esconde os painéis.
-- **Atalhos do Unity** onde não houver conflito. Câmera: botão direito + mouse olha; WASD anda; botão direito + Q/E desce/sobe; Shift mais rápido; roda aproxima. Sem o botão direito, Q/E giram a peça. **Campos e voo (`v0.9.21`, pedido do dono):** clicar no mundo (com qualquer botão) solta o campo de texto, guardando o que foi escrito; com o botão direito apertado as teclas nunca vão para um campo; e enquanto se escreve num campo a câmera não anda. **Chão em volta da câmera (`v0.9.27`, pedido do dono):** com o editor ligado, o terreno (com árvores e pedras, pelas mesmas regras) também é desenhado em volta do que a câmera olha, até onde o jogo carrega; só o desenho, a física fica em volta do jogador. Antes, longe do jogador, o editor mostrava mar e ruas soltas, e o dono achava que o jogador "voltava". **Tab (`v0.9.24`):** sempre liga e desliga o editor, mesmo escrevendo num campo; nunca vai para os painéis (lá ele pulava de campo em campo, e o dono não conseguia voltar ao jogo depois do "Jogador aqui").
-- **Cores com significado**, iguais no painel e no mundo: amarelo = escolhido/ativo, azul = onde vai cair, verde = colisão, laranja = estrada e pincel, vermelho = apagar.
-- **Texto curto:** o botão diz pouco; a explicação vai na dica (parar o mouse em cima). Números com unidade.
-- **Fora da janela:** fechar a janela principal fecha o jogo, mesmo com painéis soltos.
-- **Ícones e texto:** Lucide 1.89.0 (ISC, baixado) junto da fonte Atkinson Hyperlegible, que tem acentos; códigos em `editor_icons.h`. Ícone + palavra nas ferramentas; só ícone (com dica) onde o sentido é universal (desfazer, refazer).
-- **Miniaturas:** a engine fotografa cada peça sozinha (canto de cima, fundo escuro, 128 px) e guarda em `thumbs/` na pasta do editor, fora do git; refaz se o modelo, a escala ou a regra (`THUMB_RULE`) mudarem. Uma foto por quadro, só das peças à vista. Sem modelo (blocagem, personagem animado): ícone de caixa.
-- **Peças:** fotos ou lista; grupos pelo nome do kit (a palavra depois de `SM_`) e "Recentes"; busca por palavras; foto grande na dica.
-- **Setas e anel** (como no Unity, em eixos do mundo): vermelha x, verde altura, azul z; anel branco gira. Desenhados por cima de tudo (linhas do painel), escolhidos pelos pixels da tela, arrastados no mundo; com a grade, x/z na grade, altura em 25 cm, giro em 15°; um comando ao soltar.
-- **Objetos** (como a Hierarchy): tudo o que foi colocado, com busca; clique escolhe, duplo clique ou F leva a câmera; botão direito duplica ou apaga. Painel novo entra como aba de Peças num layout salvo antes dele.
-- Conversa: `edit focus` = F (a câmera vai à peça escolhida).
+- **Icons first:** top bar = icons only, tooltip = short name + key. Words only where no symbol says it (sliders, kinds of road). Icon in use = yellow.
+- **Panels by context, none open by default:** Colocar tool → Peças + Objetos (tabs, left). Chosen piece or brush/road/patrol tool → Propriedades (right, titled by what it shows). Objetos (other tools), Ajustes do jogo, Linha do tempo, Aparência dos modelos: own icon toggles. A side with nothing open takes no room. Rules in `editor_ui.cpp`.
+- **Explanations hidden:** "?" on the bar = help of the tool in hand (+ Câmera, Atalhos closed); small "?" in a panel (`help_mark`). Never loose text in a panel. Last message: shown 3 s at the bottom; success that shows by itself says nothing.
+- **Long panels = closed sections** (`"Jogador: tiro"` → Jogador > Tiro); yellow name = something inside changed by the owner. Objetos groups equal pieces, closed.
+- **Names for someone who never saw the engine**, not from chat with the owner: Posição inicial (one button, click on ground; kept on restart and reopening; flag shows it; was "Jogador aqui"/"Início normal", `player_reset` only by conversation), Linha do tempo, Opções de teste, Aparência dos modelos, Rotatória, Rotação, padrão.
+- **Layout free per person:** ImGui docking; `%APPDATA%/CLAIEngine/editor/` (`paineis-2.ini`: file name changes when the panel set does; `layouts/`, `scale.txt`, `thumbs/`). Gear: default, saved layouts, size.
+- **Colors (panel = world):** yellow chosen/active/changed, blue where it lands, green collision, orange road/brush, red delete.
+- **Tools** (1–5): Selecionar, Colocar, Esculpir, Estradas, Patrulhas. F1 hides panels. Game HUD not drawn while editing.
+- **Colocar** (`placing.cpp`, `ghost.cpp`): a click on a piece in Peças puts it in the hand; drawn at the mouse already in place (glow, no shadow); Q/E turn, Page Up/Down a floor; click places, stays in hand; Esc lets go. Lands on the piece under the mouse (physics ray; a wall's side = its foot), else on sidewalk/ground. Grid: always on the ground; on top of a piece only for kit parts with pivot on a corner, props (pivot centered, `Editor::centered`) go exactly where the mouse is. Dragging with Selecionar lands by the same rule. Pick = physics ray (was a ball around the box), small items from 15 cm beside.
+- **Tab camera:** game camera closer than 10 m → 18 m, from above (`open_view`).
+- **Unity shortcuts** when free: right button looks; WASD flies; right + Q/E down/up; Shift fast; wheel zoom. Click on the world drops the text field; keys never go to a field while the right button is held. Tab always toggles the editor, even in a field.
+- **Ground around the editor camera** (`v0.9.27`): terrain drawn there too; physics only around the player.
+- Closing the main window closes the game, loose panels or not.
+- Lucide icons merged in the Atkinson Hyperlegible font (`editor_icons.h`, codes from Lucide's `codepoints.json`). Thumbnails: one per frame, visible pieces only, remade on model/scale/`THUMB_RULE` change. Pieces: groups by the word after `SM_`, Recentes, search.
+- Arrows + ring: world axes, drawn over all; grid steps x/z, 25 cm height, 15° turn; one command on release.
+- **Conversation** (`editor_show.cpp`, to see the UI in pictures): `edit tool pick|place|brush|road|patrol`, `edit hand <piece>`, `edit panel objects|tuning|time|models|help`, `edit point <x> <y> [click]` (0–1), `edit point off`, `edit focus`. A click changes the owner's map: `edit undo` after.
+- Cost to reverse: low (only `editor_ui*`).

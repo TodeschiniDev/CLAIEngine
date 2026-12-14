@@ -23,6 +23,7 @@ void tests_models();  // test_models.cpp
 void tests_character();  // test_character.cpp
 void tests_locomotion();  // test_locomotion.cpp
 void tests_editor();  // test_editor.cpp
+void tests_placing();  // test_placing.cpp
 void tests_sculpt();  // test_sculpt.cpp
 void tests_roads();  // test_roads.cpp
 void tests_gizmo();  // test_gizmo.cpp
@@ -221,6 +222,7 @@ int main(int argc, char** argv) {
     tests_models();
     tests_locomotion();
     tests_editor();
+    tests_placing();
     tests_sculpt();
     tests_roads();
     tests_gizmo();

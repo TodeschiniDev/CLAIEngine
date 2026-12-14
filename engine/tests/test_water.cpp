@@ -30,7 +30,7 @@ end)
         check(q.z > p.z + 5 && water_depth(j.world, q.x, q.z) <= 0.95, "desliza pela praia: z " + num(q.z - p.z));
     });
 
-    test("editor: 'Jogador aqui' traz o jogador para o chao no meio da tela", [] {
+    test("editor: 'Posicao inicial' traz o jogador para o chao no meio da tela", [] {
         Game j;
         j.scripts.run_text(R"(
 terrain { seed = 5, size = 1024, chunk = 64, height = 10, load_radius = 120, loads_per_step = 1, focus = "p" }
@@ -60,7 +60,7 @@ camera { follow = "p" }
         check(std::hypot(q.x + 400, q.z - 300) < 3 && q.y > terrain_height(j.world.terrain, q.x, q.z), "longe: jogador em " + num(q.x) + " " + num(q.y) + " " + num(q.z));
     });
 
-    test("editor: 'Jogador aqui' fica guardado ao abrir o jogo de novo, ate 'Inicio normal'", [] {
+    test("editor: 'Posicao inicial' fica guardada ao abrir o jogo de novo", [] {
         const std::string folder = (std::filesystem::temp_directory_path() / "clai_player_start").string();
         std::filesystem::create_directories(folder);
         auto open = [](Game& j) {  // a new opening of the game: the level puts the player at (0, 0)

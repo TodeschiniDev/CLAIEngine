@@ -26,7 +26,17 @@ public:
     std::string message;          // last thing that happened, for the panel
     bool center_hit = false;      // the ground under the middle of the screen
     float center[3] = {0, 0, 0};
-    bool click_places = false;    // a click on the ground (not on an object) places 'place_archetype' there
+    bool click_places = false;    // the Colocar tool (placing.cpp)
+    enum class Tool { pick, place, brush, road, patrol };
+    Tool tool() const;
+    void use_tool(Tool t);
+    struct OpenPanels {  // the ones with an icon on the bar; all closed at first
+        bool objects = false, tuning = false, time = false, models = false, help = false;
+    } open;
+    bool placing() const;         // a piece is in the hand: clicks place it (Esc lets it go)
+    bool ghost = false;           // it shows at ghost_at, turned by place_yaw (Q/E), place_lift over what holds it
+    float ghost_at[3] = {0, 0, 0}, place_yaw = 0, place_lift = 0;
+    void open_view(View& view) const;  // the camera when the editor opens
     // Grid (G turns it on and off): places and drags land on points every grid_step meters (the urban kit is
     // 2 m wide, pivot on a corner: walls meet with no gap), heights in steps of 25 cm (rounded down: a piece
     // on a slope goes a little into the ground, never floats); Q/E turn 90 degrees; Page Up/Down raise and
@@ -59,10 +69,11 @@ public:
     // Balão (road_roundabout_tool.cpp): on, the next click on a junction makes a ring of this radius there.
     bool roundabout = false;
     float roundabout_radius = 16;
-    // "Jogador aqui" (editor_player.cpp): armed, the next click on the ground puts the player there. Kept in
-    // <folder>/player_start.txt: a restart and the next opening of the game start there, until "Inicio normal".
+    // "Posicao inicial" (editor_player.cpp): armed, the next click on the ground puts the player there. Kept in
+    // <folder>/player_start.txt: a restart and the next opening of the game start there.
     // Only the window reads it (tests and replays start where the level says).
-    bool player_pick = false;
+    bool player_pick = false, start_hit = false;
+    float start_at[3] = {0, 0, 0};  // under the mouse while armed
     std::array<float, 3> player_at{};
     bool player_moved = false;
     std::string folder;  // the game folder (set by the window); empty: nothing is kept
@@ -77,6 +88,7 @@ public:
     // Half sides of the archetype's model (its scale included), for the collision box; false = not known
     // (no model file): a cube. Set by the window (the models are in the drawing side).
     std::function<bool(const std::string& archetype, float half[3])> measure;
+    std::function<bool(const std::string& archetype)> centered;  // a prop (pivot in the middle): off the grid on top of pieces
     std::string assets;                  // the owner's assets folder (where the kits' pieces are)
     std::vector<std::string> catalog;    // what can be placed: still archetypes and kit pieces ("city/SM_Door")
 
@@ -90,7 +102,7 @@ public:
     // Runs a command and applies it to the running world (objects and archetype numbers; no restart). The
     // caller writes placed.lua, and starts the match again only when the result asks (restart).
     EditResult run(const std::string& command, World& w);
-    // "place <archetype> x y z 0 <box>" with the box of the model when it is known.
+    // "place <archetype> x y z <yaw> <box>" with the box of the model when it is known.
     std::string place_command(float x, float y, float z) const;
     // Markers over the selected object and where a dragged one will land.
     void markers(const World& w, int cube_mesh, std::vector<DrawItem>& scene) const;
@@ -111,6 +123,12 @@ public:
     int picture_width = 0, picture_height = 0;  // the game's picture in pixels (set by input), for the gizmo
 
 private:
+    // The editor by conversation (editor_show.cpp): tools, panels and a pretended mouse, to see it in pictures.
+    std::string show_command(const std::string& command);
+    Controls pretended(const Controls& real, int width, int height);
+    bool pretend = false, pretend_click = false;
+    float pretend_at[2] = {0, 0};
+    bool just_opened = false;  // Tab: the first frame moves the camera away (open_view)
     bool loaded = false, dragging = false, drag_hit = false, painting = false;
     float paint_level = 0, paint_wait = 0;
     // The brush's part of input (brush.cpp): the stroke under the mouse ray.
@@ -142,4 +160,6 @@ private:
     // First point of the ground on the ray (terrain, or the plane y = 0 without terrain{}).
     static bool ground_hit(const World& w, const float from[3], const float dir[3], float out[3]);
     std::string pick(const World& w, const float from[3], const float dir[3]) const;
+    void place_input(const World& w, const Controls& c, const float from[3], const float dir[3], std::vector<std::string>& out);
+    bool land(const World& w, const float from[3], const float dir[3], const std::string& archetype, const std::string& ignore, float out[3]) const;
 };

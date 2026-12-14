@@ -45,9 +45,10 @@ void Editor::toggle(World& w) {
             std::sort(pieces.begin(), pieces.end());
             catalog.insert(catalog.end(), pieces.begin(), pieces.end());
         }
-        if (place_archetype.empty() && !catalog.empty()) place_archetype = catalog[0];
     }
-    message = on ? "editor ligado (Tab desliga)" : "";
+    if (on) message.clear();
+    just_opened = on;
+    ghost = player_pick = false;
 }
 
 bool Editor::ground_hit(const World& w, const float from[3], const float dir[3], float out[3]) {
@@ -78,9 +79,11 @@ bool Editor::ground_hit(const World& w, const float from[3], const float dir[3],
     return false;
 }
 
-std::vector<std::string> Editor::input(const World& w, View& view, const Controls& c, float dt, int width, int height) {
+std::vector<std::string> Editor::input(const World& w, View& view, const Controls& real, float dt, int width, int height) {
     std::vector<std::string> out;
     if (width <= 0 || height <= 0) return out;
+    const Controls c = pretended(real, width, height);
+    if (just_opened) open_view(view), just_opened = false;
     // Flying camera (as in Unity). Right button held: looks around (the eye stays, what it looks at turns), and
     // Q / E go straight down / up. W/S go where it looks (up and down too), A/D to the sides; faster when far,
     // and with Shift. Wheel: how far the eye is from the point it turns around.
@@ -116,28 +119,26 @@ std::vector<std::string> Editor::input(const World& w, View& view, const Control
     view.ray(c.mouse_x, c.mouse_y, width, height, from, dir);
     brush_input(w, c, dt, from, dir, out);
     picture_width = width, picture_height = height;
+    place_input(w, c, from, dir, out);
     const bool on_gizmo = gizmo_input(view, c, width, height, out);
     road_input(w, c, view, width, height, out);
     patrol_input(w, c, view, width, height, out);
-    const bool took = player_input(w, c, from, dir, out);  // "Jogador aqui" armed: this click is its
-    if (brush == none && !road_tool && !patrol_tool && c.mouse_left_down && !on_gizmo && !took) {  // a brush or the road tool: the left button is theirs
+    const bool took = player_input(w, c, from, dir, out);  // "Posicao inicial" armed: this click is its
+    if (brush == none && !road_tool && !patrol_tool && c.mouse_left_down && !on_gizmo && !took && !placing()) {  // a brush or the road tool: the left button is theirs
         selected = pick(w, from, dir);
         float near_character = 1e9f;  // Ctrl+click on a character: its window (only when the designer asks)
         const std::string character = c.ctrl ? pick_character(w, from, dir, near_character) : "";
         if (!character.empty()) inspected = character, inspected_point = -1, selected.clear();
         dragging = !selected.empty(), drag_hit = false;
         press_x = c.mouse_x, press_y = c.mouse_y;
-        float at[3];
-        if (selected.empty() && character.empty() && click_places && !place_archetype.empty() && ground_hit(w, from, dir, at))
-            snap(at), out.push_back(place_command(at[0], at[1], at[2]));
     }
-    if (dragging && c.mouse_left && (drag_hit = ground_hit(w, from, dir, drag_at))) snap(drag_at);
+    if (const Placement* p = dragging && c.mouse_left ? edits.find(selected) : nullptr) drag_hit = land(w, from, dir, p->archetype, selected, drag_at);
     if (dragging && (c.mouse_left_up || !c.mouse_left)) {
         const bool moved = std::fabs(c.mouse_x - press_x) + std::fabs(c.mouse_y - press_y) > 4;
         if (moved && drag_hit) out.push_back("move " + selected + " " + fixed(drag_at[0]) + " " + fixed(drag_at[1]) + " " + fixed(drag_at[2]));
         dragging = false;
     }
-    if (const Placement* p = road_tool || patrol_tool ? nullptr : edits.find(selected)) {
+    if (const Placement* p = road_tool || patrol_tool || placing() ? nullptr : edits.find(selected)) {
         if (!c.mouse_right && (c.rotate_left || c.rotate_right)) {
             const float step = grid ? 90.0f : 15.0f, yaw = float(p->yaw) + (c.rotate_left ? step : -step);
             out.push_back("turn " + selected + " " + fixed(std::round(yaw / step) * step));
@@ -162,16 +163,15 @@ std::vector<std::string> Editor::input(const World& w, View& view, const Control
 
 EditResult Editor::run(const std::string& command, World& w) {
     if (!loaded) edits.load(w), loaded = true;
-    if (command == "tool road" || command == "tool pick" || command == "tool patrol") {  // by conversation (the panel has buttons)
-        road_tool = command == "tool road", patrol_tool = command == "tool patrol", brush = none, click_places = false;
+    if (const std::string said = show_command(command); !said.empty()) {  // only what is on screen
         EditResult t;
-        t.ok = true, t.message = road_tool ? "ferramenta: estrada" : patrol_tool ? "ferramenta: patrulha" : "ferramenta: escolher";
-        return message = t.message, t;
+        t.ok = true, t.message = said;
+        return t;
     }
     if (command == "player_here" || command == "player_reset" || command.rfind("player_at ", 0) == 0) return player_command(command, w);
     if (command.rfind("tune", 0) == 0 || command.rfind("inspect", 0) == 0) return tune_command(command, w);  // editor_tuning.cpp
     EditResult r = edits.run(command);
-    message = r.message;
+    message = r.ok && command != "undo" && command != "redo" ? "" : r.message;  // what went right shows by itself
     if (r.ok && !r.archetype.empty()) {
         auto a = w.archetypes.find(r.archetype);
         if (a != w.archetypes.end()) adjust_archetype(a->second, r.field, r.values);
@@ -194,14 +194,6 @@ void Editor::snap(float p[3]) const {
     if (!grid) return;
     p[0] = std::round(p[0] / grid_step) * grid_step, p[2] = std::round(p[2] / grid_step) * grid_step;
     p[1] = std::floor(p[1] / 0.25f + 0.001f) * 0.25f;
-}
-
-std::string Editor::place_command(float x, float y, float z) const {
-    std::string c = "place " + place_archetype + " " + fixed(x) + " " + fixed(y) + " " + fixed(z) + " 0";
-    float half[3];
-    if (measure && measure(place_archetype, half))
-        for (float h : half) c += " " + fixed(std::max(h, 0.05f));
-    return c;
 }
 
 namespace {
@@ -253,7 +245,7 @@ void collision_lines(const World& w, const std::string& name, int cube_mesh, std
 }  // namespace
 
 void Editor::markers(const World& w, int cube_mesh, std::vector<DrawItem>& scene) const {
-    if (on) collision_lines(w, selected, cube_mesh, scene);
+    if (on && !placing() && (tool() == Tool::pick || tool() == Tool::place)) collision_lines(w, selected, cube_mesh, scene);
     auto marker = [&](float x, float y, float z, float size, const float color[3]) {
         DrawItem d;
         d.mesh = cube_mesh;
@@ -264,19 +256,20 @@ void Editor::markers(const World& w, int cube_mesh, std::vector<DrawItem>& scene
         scene.push_back(d);
     };
     const float yellow[3] = {1, 0.85f, 0.1f}, cyan[3] = {0.2f, 0.9f, 1};
-    if (const Placement* p = edits.find(selected))
-        marker(float(p->x), float(p->y + 2 * p->box[1] + 0.6), float(p->z), 0.15f, yellow);  // above the selected one
     if (dragging && drag_hit) marker(drag_at[0], drag_at[1] + 0.1f, drag_at[2], 0.2f, cyan);  // where it will land
     if (gizmo_drag) marker(gizmo_now[0], gizmo_now[1] + 0.1f, gizmo_now[2], 0.2f, cyan);  // the gizmo: where it will go
-    if (on && center_hit) marker(center[0], center[1] + 0.05f, center[2], 0.06f, cyan);   // where "place" puts things
+    const float* start = player_pick && start_hit ? start_at : player_moved && !player_pick ? player_at.data() : nullptr;
+    if (on && start)  // the flag of the starting place
+        for (int i = 0; i < 12; i++)
+            marker(start[0] + (i > 8 ? 0.16f * float(i - 8) : 0), start[1] + 0.22f * float(std::min(i, 8)) + 0.1f, start[2], 0.07f, i > 8 ? yellow : cyan);
     if (on && brush != none && brush_hit)  // the brush's edge, on the ground
         for (int i = 0; i < 32; i++) {
             const float a = float(i) * 6.2831853f / 32, x = brush_at[0] + brush_radius * std::cos(a), z = brush_at[2] + brush_radius * std::sin(a);
             const float orange[3] = {1, 0.55f, 0.1f};
             marker(x, (w.terrain.enabled ? float(terrain_height(w.terrain, x, z)) : 0) + 0.05f, z, 0.06f, orange);
         }
-    if (on && grid && brush == none && (center_hit || (dragging && drag_hit))) {  // the grid points around, flat on the ground
-        const float* at = dragging && drag_hit ? drag_at : center;
+    if (on && grid && brush == none && (ghost || (dragging && drag_hit))) {  // the grid points around, flat on the ground
+        const float* at = ghost ? ghost_at : drag_at;
         const float white[3] = {0.9f, 0.9f, 0.9f};
         for (int i = -3; i <= 3; i++)
             for (int k = -3; k <= 3; k++)

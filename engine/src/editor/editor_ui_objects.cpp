@@ -4,6 +4,7 @@
 #include "editor_ui.h"
 #include "imgui.h"
 #include <algorithm>
+#include <map>
 #include <cctype>
 
 namespace {
@@ -18,33 +19,44 @@ std::string lower(std::string s) {
 void objects_panel(Editor& e, std::vector<std::string>& commands) {
     static char filter[64] = "";
     ImGui::SetNextItemWidth(-1);
-    ImGui::InputTextWithHint("##busca_obj", ICON_SEARCH " buscar (nome ou peça)", filter, sizeof filter);
+    ImGui::InputTextWithHint("##busca_obj", ICON_SEARCH " buscar", filter, sizeof filter);
     const std::string want = lower(filter);
     const std::vector<Placement>& all = e.edits.placed();
-    ImGui::TextDisabled("%zu objetos", all.size());
     if (!ImGui::BeginChild("##objetos")) {
         ImGui::EndChild();
         return;
     }
-    for (const Placement& p : all) {
-        std::string piece = p.archetype.substr(p.archetype.find('/') == std::string::npos ? 0 : p.archetype.find('/') + 1);
-        if (piece.rfind("SM_", 0) == 0) piece = piece.substr(3);
-        if (!want.empty() && lower(p.name + " " + p.archetype).find(want) == std::string::npos) continue;
-        const std::string label = piece + "##" + p.name;
+    auto row = [&](const Placement& p, const std::string& label) {
         const bool chosen = p.name == e.selected;
-        if (ImGui::Selectable(label.c_str(), chosen, ImGuiSelectableFlags_AllowDoubleClick)) {
-            e.selected = p.name;
+        if (ImGui::Selectable((label + "##" + p.name).c_str(), chosen, ImGuiSelectableFlags_AllowDoubleClick)) {
+            e.use_tool(Tool::pick), e.selected = p.name, e.open.objects = true;  // the list stays, the tool changes
             if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) e.frame_selected = true;
         }
-        if (chosen && ImGui::IsWindowAppearing()) ImGui::SetScrollHereY();
-        ImGui::SetItemTooltip("%s (%s)\nx %.2f  y %.2f  z %.2f  giro %.0f°", p.name.c_str(), p.archetype.c_str(), p.x, p.y, p.z, p.yaw);
+        ImGui::SetItemTooltip("x %.2f  y %.2f  z %.2f  rotação %.0f°\nClique duplo: ir até ela", p.x, p.y, p.z, p.yaw);
         if (ImGui::BeginPopupContextItem()) {
             e.selected = p.name;
-            if (ImGui::MenuItem(ICON_EYE " Ir até ele", "F")) e.frame_selected = true;
+            if (ImGui::MenuItem(ICON_EYE " Ir até ela", "F")) e.frame_selected = true;
             if (ImGui::MenuItem(ICON_COPY " Duplicar", "Ctrl+D")) commands.push_back("copy " + p.name);
             if (ImGui::MenuItem(ICON_TRASH " Apagar", "Delete")) commands.push_back("delete " + p.name);
             ImGui::EndPopup();
         }
+    };
+    std::map<std::string, std::vector<const Placement*>> kinds;  // equal pieces together, closed
+    for (const Placement& p : all)
+        if (want.empty() || lower(p.name + " " + p.archetype + " " + piece_name(p.archetype)).find(want) != std::string::npos)
+            kinds[piece_name(p.archetype)].push_back(&p);
+    for (const auto& [piece, them] : kinds) {
+        if (them.size() == 1) {
+            ImGui::Indent(ImGui::GetTreeNodeToLabelSpacing());
+            row(*them[0], piece);
+            ImGui::Unindent(ImGui::GetTreeNodeToLabelSpacing());
+            continue;
+        }
+        const bool inside = std::any_of(them.begin(), them.end(), [&](const Placement* p) { return p->name == e.selected; });
+        const ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_SpanAvailWidth | (inside ? ImGuiTreeNodeFlags_Selected : 0);
+        if (!ImGui::TreeNodeEx(piece.c_str(), flags, "%s (%zu)", piece.c_str(), them.size())) continue;
+        for (size_t i = 0; i < them.size(); i++) row(*them[i], piece + " " + std::to_string(i + 1));
+        ImGui::TreePop();
     }
     ImGui::EndChild();
 }

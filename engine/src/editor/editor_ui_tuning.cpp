@@ -1,9 +1,10 @@
-// The Ajustes do jogo panel: the numbers the game declared with tunable{}, by group, as sliders. Each change
+// The Ajustes do jogo panel: the numbers the game declared with tunable{}, in closed sections, as sliders; the time line. Each change
 // goes out as "tune NAME value" (valid at once, saved in game/tuning.lua).
 #include "editor_icons.h"
 #include "editor_ui.h"
 #include "imgui.h"
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstdio>
 #include <string>
@@ -18,94 +19,143 @@ std::vector<std::string> poses_now(const World& w) {
     return out;
 }
 
-// The sliders of the tunables of one behavior ("" = all), by group. Each change: "tune NAME value".
-// A pose's numbers only in a frame of that pose shown by the time bar ('poses'), never mixed with the rest.
-void sliders(const World& w, const std::string& behavior, std::vector<std::string>& commands,
-             const std::vector<std::string>* poses = nullptr) {
-    std::string group;
-    for (const Tunable& t : w.tunables) {
-        if (!behavior.empty() && t.behavior != behavior) continue;
-        const bool in_pose = poses && std::find(poses->begin(), poses->end(), t.pose) != poses->end();
-        if (poses ? !in_pose : !t.pose.empty()) continue;
-        if (t.group != group) ImGui::SeparatorText((group = t.group).c_str());
-        auto it = w.tuning.find(t.name);
-        float v = it == w.tuning.end() || it->second.text ? float(t.value) : float(it->second.number);
-        ImGui::PushID(t.name.c_str());
-        const bool changed = std::fabs(v - float(t.value)) > 1e-6f;
-        const char* format = t.max - t.min <= 2 ? "%.2f" : t.max - t.min <= 20 ? "%.1f" : "%.0f";
-        ImGui::BeginDisabled(!changed);
+float number_now(const World& w, const Tunable& t) {
+    auto it = w.tuning.find(t.name);
+    return it == w.tuning.end() || it->second.text ? float(t.value) : float(it->second.number);
+}
+bool changed(const World& w, const Tunable& t) { return std::fabs(number_now(w, t) - float(t.value)) > 1e-6f; }
+
+const ImVec4 YOURS{1, 0.78f, 0.15f, 1};  // yellow = not the default
+
+// One number: its name (yellow and with a button back to the default when changed), the slider below.
+void slider(const World& w, const Tunable& t, std::vector<std::string>& commands) {
+    float v = number_now(w, t);
+    ImGui::PushID(t.name.c_str());
+    const bool yours = changed(w, t);
+    if (yours) {
         if (ImGui::SmallButton(ICON_UNDO)) commands.push_back("tune_reset " + t.name);
-        ImGui::EndDisabled();
-        ImGui::SetItemTooltip("Volta a %g (o número do jogo)", t.value);
+        ImGui::SetItemTooltip("Voltar ao padrão: %g", t.value);
         ImGui::SameLine();
-        if (changed) ImGui::PushStyleColor(ImGuiCol_Text, ImVec4{1, 0.78f, 0.15f, 1});  // yellow = yours
-        if (ImGui::SliderFloat(fit_label((t.text + "##v").c_str()).c_str(), &v, float(t.min), float(t.max), format)) {
-            char b[64];
-            std::snprintf(b, sizeof b, " %.4g", double(v));
-            commands.push_back("tune " + t.name + b);
-        }
-        if (changed) ImGui::PopStyleColor();
-        ImGui::SetItemTooltip("%s (%s). Jogo: %g. Ctrl+clique: digitar o número.", t.text.c_str(), t.name.c_str(), t.value);
-        ImGui::PopID();
+        ImGui::PushStyleColor(ImGuiCol_Text, YOURS);
     }
+    ImGui::TextWrapped("%s", t.text.c_str());
+    if (yours) ImGui::PopStyleColor();
+    const char* format = t.max - t.min <= 2 ? "%.2f" : t.max - t.min <= 20 ? "%.1f" : "%.0f";
+    ImGui::SetNextItemWidth(-FLT_MIN);
+    if (ImGui::SliderFloat("##v", &v, float(t.min), float(t.max), format)) {
+        char b[64];
+        std::snprintf(b, sizeof b, " %.4g", double(v));
+        commands.push_back("tune " + t.name + b);
+    }
+    ImGui::SetItemTooltip("Padrão: %g. Ctrl+clique: digitar.", t.value);
+    ImGui::PopID();
+}
+
+using Numbers = std::vector<const Tunable*>;
+
+// A closed section; opens with a click. A yellow dot: something in it is not the default.
+bool section(const World& w, const std::string& name, const std::string& id, const Numbers& in, bool top) {
+    const bool yours = std::any_of(in.begin(), in.end(), [&](const Tunable* t) { return changed(w, *t); });
+    if (yours) ImGui::PushStyleColor(ImGuiCol_Text, YOURS);
+    const std::string label = name + "###" + id;
+    const bool open = top ? ImGui::CollapsingHeader(label.c_str()) : ImGui::TreeNodeEx(label.c_str(), ImGuiTreeNodeFlags_SpanAvailWidth);
+    if (yours) ImGui::PopStyleColor();
+    return open;
+}
+
+// The numbers by section ("Jogador: tiro" = Tiro inside Jogador), all closed at first.
+void sections(const World& w, const Numbers& all, std::vector<std::string>& commands) {
+    std::vector<std::pair<std::string, std::vector<std::pair<std::string, Numbers>>>> tree;  // in the game's order
+    for (const Tunable* t : all) {
+        const size_t cut = t->group.find(": ");
+        const std::string above = t->group.substr(0, cut);
+        std::string below = cut == std::string::npos ? "" : t->group.substr(cut + 2);
+        if (!below.empty()) below[0] = char(std::toupper((unsigned char)below[0]));
+        auto a = std::find_if(tree.begin(), tree.end(), [&](const auto& x) { return x.first == above; });
+        if (a == tree.end()) a = tree.insert(tree.end(), {above, {}});
+        auto b = std::find_if(a->second.begin(), a->second.end(), [&](const auto& x) { return x.first == below; });
+        if (b == a->second.end()) b = a->second.insert(a->second.end(), {below, {}});
+        b->second.push_back(t);
+    }
+    for (const auto& [name, parts] : tree) {
+        Numbers inside;
+        for (const auto& p : parts) inside.insert(inside.end(), p.second.begin(), p.second.end());
+        if (!section(w, name, name, inside, true)) continue;
+        ImGui::Indent(6);
+        for (const auto& [part, numbers] : parts) {
+            const bool own = !part.empty();
+            if (own && !section(w, part, name + part, numbers, false)) continue;
+            for (const Tunable* t : numbers) slider(w, *t, commands);
+            if (own) ImGui::TreePop();
+        }
+        ImGui::Unindent(6);
+    }
+}
+
+std::string plain(std::string s) {
+    for (char& c : s) c = char(std::tolower((unsigned char)c));
+    return s;
 }
 
 }  // namespace
 
 // Back in time: the last seconds played, frame by frame, and the same moves again with the numbers changed.
-static void time_bar(const Editor::TimeBar& t, std::vector<std::string>& commands) {
-    ImGui::SeparatorText("Voltar no tempo");
-    if (t.last <= t.first) return note("Jogue um pouco (Tab): os últimos 5 segundos ficam guardados aqui.");
+void time_panel(const Editor::TimeBar& t, std::vector<std::string>& commands) {
+    const bool any = t.last > t.first;
+    if (icon_button(ICON_BACK, "Quadro anterior", false, any)) commands.push_back("rewind " + std::to_string(t.now > t.first ? t.now - 1 : t.first));
+    ImGui::SameLine();
+    if (icon_button(t.watching ? ICON_PAUSE : ICON_LOOP, t.watching ? "Parar" : "Repetir esta animação sem parar.\nMude os ajustes enquanto ela roda e veja na hora.", t.watching, any))
+        commands.push_back("watch");
+    ImGui::SameLine();
+    if (icon_button(ICON_AHEAD, "Próximo quadro", false, any)) commands.push_back("rewind " + std::to_string(std::min(t.last, t.now + 1)));
+    ImGui::SameLine();
+    if (icon_button(ICON_SLOW, "Câmera lenta", t.slow, any)) commands.push_back("watch_slow");
+    ImGui::SameLine();
+    if (icon_button(ICON_AGAIN, "Simular de novo deste quadro até o fim: os mesmos comandos, com os ajustes de agora", false, any)) commands.push_back("redo");
+    ImGui::SameLine();
+    if (!any) return note("Jogue um pouco (Tab): os últimos 5 segundos ficam aqui.");
     int frame = int(t.now - t.first);
-    const int frames = int(t.last - t.first);
-    ImGui::SetNextItemWidth(-90 * ImGui::GetStyle().FontScaleMain);
-    if (ImGui::SliderInt("##time", &frame, 0, frames, "quadro %d")) commands.push_back("rewind " + std::to_string(t.first + frame));
-    ImGui::SetItemTooltip("Arraste para ver os últimos segundos, quadro a quadro (60 por segundo).");
-    ImGui::SameLine();
-    if (ImGui::ArrowButton("##back", ImGuiDir_Left)) commands.push_back("rewind " + std::to_string(t.now > t.first ? t.now - 1 : t.first));
-    ImGui::SameLine();
-    if (ImGui::ArrowButton("##ahead", ImGuiDir_Right)) commands.push_back("rewind " + std::to_string(std::min(t.last, t.now + 1)));
-    note((std::to_string(float(t.last - t.now) / 60).substr(0, 4) + " s antes do fim").c_str());
-    if (ImGui::Button(t.watching ? "Parar o lance" : "Ver o lance")) commands.push_back("watch");
-    ImGui::SetItemTooltip("Repete a animação deste quadro sem parar. Mude os números abaixo enquanto ela roda:\n"
-                          "o lance é refeito na hora com eles.");
-    ImGui::SameLine();
-    bool slow = t.slow;
-    if (ImGui::Checkbox("Câmera lenta", &slow)) commands.push_back("watch_slow");
-    if (ImGui::Button("Refazer daqui")) commands.push_back("redo");
-    ImGui::SetItemTooltip("Joga de novo deste quadro até o fim, com os mesmos comandos e os números de agora.\n"
-                          "Mude um número abaixo e refaça para comparar.");
+    char left[24] = "agora";
+    if (t.last > t.now) std::snprintf(left, sizeof left, "-%.2f s", double(t.last - t.now) / 60);
+    ImGui::SetNextItemWidth(-FLT_MIN);
+    if (ImGui::SliderInt("##time", &frame, 0, int(t.last - t.first), left)) commands.push_back("rewind " + std::to_string(t.first + frame));
 }
 
 void tuning_panel(const Editor& e, const World& w, std::vector<std::string>& commands) {
-    time_bar(e.time, commands);
-    if (!w.test_switches.empty()) {  // the game's test tools (test_switch{}): a box each, its key in the hint
-        ImGui::SeparatorText("Testes");
-        for (const TestSwitch& t : w.test_switches) {
-            bool on = switch_is_on(w, t.name);
-            const std::string label = t.text + (t.key.empty() ? "" : " (" + t.key + ")") + "##" + t.name;
-            if (ImGui::Checkbox(label.c_str(), &on)) commands.push_back("switch " + t.name);
+    if (w.tunables.empty()) return note("Este jogo não tem ajustes.");
+    static char filter[64] = "";
+    ImGui::SetNextItemWidth(-2 * ImGui::GetFrameHeightWithSpacing() - 2 * ImGui::GetStyle().ItemSpacing.x);
+    ImGui::InputTextWithHint("##busca", ICON_SEARCH " buscar", filter, sizeof filter);
+    ImGui::SameLine();
+    const bool any = std::any_of(w.tunables.begin(), w.tunables.end(), [&](const Tunable& t) { return changed(w, t); });
+    if (icon_button(ICON_UNDO, "Voltar tudo ao padrão", false, any)) ImGui::OpenPopup("tudo");
+    if (ImGui::BeginPopup("tudo")) {
+        if (ImGui::Button("Voltar todos os ajustes ao padrão")) commands.push_back("tune_reset_all"), ImGui::CloseCurrentPopup();
+        ImGui::EndPopup();
+    }
+    ImGui::SameLine();
+    help_mark("Vale na hora. Amarelo: diferente do padrão.\nCtrl+clique num soldado ou no jogador, na cena, mostra só os ajustes dele.\n"
+              "Os números de uma animação aparecem com a Linha do tempo parada num quadro dela.");
+    const std::string want = plain(filter);
+    const std::vector<std::string> poses = e.time.back ? poses_now(w) : std::vector<std::string>{};
+    Numbers here, rest;
+    for (const Tunable& t : w.tunables) {
+        if (!t.pose.empty()) {  // an animation's numbers: only in a frame of it, alone at the top
+            if (std::find(poses.begin(), poses.end(), t.pose) != poses.end()) here.push_back(&t);
+        } else if (want.empty() || plain(t.group + " " + t.text).find(want) != std::string::npos) {
+            rest.push_back(&t);
         }
     }
-    if (w.tunables.empty()) {
-        note("Este jogo não tem ajustes (tunable{} no jogo).");
-        return;
-    }
-    note("Vale na hora, jogando (Tab). Fica em game/tuning.lua; o botão " ICON_UNDO " volta ao número do jogo. "
-         "Atalho: Ctrl+clique num soldado ou no jogador mostra só os números dele (e o que está fazendo).");
-    if (ImGui::Button("Tudo como o jogo")) commands.push_back("tune_reset_all");
-    ImGui::SetItemTooltip("Volta todos os números ao que o jogo traz.");
-    const bool any_pose = std::any_of(w.tunables.begin(), w.tunables.end(), [](const Tunable& t) { return !t.pose.empty(); });
-    if (any_pose) {  // the animation of the frame shown, alone at the top: no changing another one by mistake
-        const std::vector<std::string> poses = e.time.back ? poses_now(w) : std::vector<std::string>{};
-        const bool here = std::any_of(w.tunables.begin(), w.tunables.end(), [&](const Tunable& t) {
-            return !t.pose.empty() && std::find(poses.begin(), poses.end(), t.pose) != poses.end(); });
+    if (!ImGui::BeginChild("##ajustes")) return ImGui::EndChild();
+    if (!here.empty()) {
         ImGui::SeparatorText("Animação deste quadro");
-        if (here) sliders(w, "", commands, &poses);
-        else note("Os números de uma animação aparecem aqui com a barra acima parada num quadro dela.");
-        ImGui::SeparatorText("Resto do jogo");
+        for (const Tunable* t : here) slider(w, *t, commands);
+        ImGui::Separator();
     }
-    sliders(w, "", commands);
+    if (want.empty()) sections(w, rest, commands);
+    else
+        for (const Tunable* t : rest) ImGui::TextDisabled("%s", t->group.c_str()), slider(w, *t, commands);
+    ImGui::EndChild();
 }
 
 void inspect_window(Editor& e, const World& w, std::vector<std::string>& commands) {
@@ -130,24 +180,21 @@ void inspect_window(Editor& e, const World& w, std::vector<std::string>& command
             ImGui::SeparatorText(("Ponto " + std::to_string(e.inspected_point + 1) + " de " + std::to_string(route->points.size())).c_str());
             static float wait = 0;  // seconds standing at the point, looking around
             if (!ImGui::IsAnyItemActive()) wait = float(route->points[size_t(e.inspected_point)].wait);
-            ImGui::SliderFloat(fit_label("espera neste ponto (s)").c_str(), &wait, 0, 30, "%.0f");
+            ImGui::SliderFloat(fit_label("Espera (s)").c_str(), &wait, 0, 30, "%.0f");
             if (ImGui::IsItemDeactivatedAfterEdit())
                 commands.push_back("patrol_wait " + route->name + " " + std::to_string(e.inspected_point) + " " + std::to_string(wait));
-            note("O soldado para aqui olhando em volta. Ctrl+clique no soldado: os números dele.");
         } else {
             auto status = o->values.find("status");  // what it is doing now (the game writes it; paused in the editor)
             if (status != o->values.end() && status->second.text) {
                 ImGui::SeparatorText("Agora");
                 ImGui::TextWrapped("%s", status->second.str.c_str());
             }
-            bool any = false;
-            for (const Tunable& t : w.tunables) any = any || t.behavior == o->behavior;
-            if (any) {
-                note(o->behavior == "player" ? "Números do jogador." : "Vale para todos os soldados (os mesmos do painel Ajustes do jogo).");
-                sliders(w, o->behavior, commands);
-            } else {
-                note("Nada a ajustar neste personagem (tunable{} com behavior no jogo).");
-            }
+            Numbers mine;
+            for (const Tunable& t : w.tunables)
+                if (t.behavior == o->behavior && t.pose.empty()) mine.push_back(&t);
+            if (mine.empty()) note("Nada a ajustar neste personagem.");
+            else if (o->behavior != "player") note("Vale para todos os soldados.");
+            sections(w, mine, commands);
         }
     }
     ImGui::End();

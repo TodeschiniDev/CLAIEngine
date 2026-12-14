@@ -1,0 +1,52 @@
+// The editor by conversation, to see it without a hand on the mouse: "tool pick|place|brush|road|patrol",
+// "hand <piece>", "panel objects|tuning|time|models|help", "point <x> <y> [click]" (parts of the window, 0 to 1) and
+// "point off". Nothing here changes the map (a click does, as the mouse's).
+#include "editor.h"
+#include <sstream>
+
+void Editor::use_tool(Tool t) {
+    road_tool = t == Tool::road, patrol_tool = t == Tool::patrol, click_places = t == Tool::place, player_pick = false;
+    if (t != Tool::brush) brush = none;
+    else if (brush == none) brush = raise;
+}
+
+Editor::Tool Editor::tool() const {
+    return patrol_tool ? Tool::patrol : road_tool ? Tool::road : brush != none ? Tool::brush : click_places ? Tool::place : Tool::pick;
+}
+
+// "" = not one of these commands.
+std::string Editor::show_command(const std::string& command) {
+    std::istringstream in(command);
+    std::string verb, what;
+    in >> verb >> what;
+    if (verb == "tool") {
+        static const char* const NAMES[] = {"pick", "place", "brush", "road", "patrol"};
+        for (int i = 0; i < 5; i++)
+            if (what == NAMES[i]) return use_tool(Tool(i)), "ferramenta: " + what;
+        return "ferramentas: pick, place, brush, road, patrol";
+    }
+    if (verb == "hand") return use_tool(Tool::place), place_archetype = what, "na mao: " + what;
+    if (verb == "panel") {
+        bool* const which = what == "objects" ? &open.objects : what == "tuning" ? &open.tuning : what == "time" ? &open.time
+                            : what == "models" ? &open.models : what == "help" ? &open.help : nullptr;
+        if (!which) return "paineis: objects, tuning, time, models, help";
+        *which = !*which;
+        return what + (*which ? ": aberto" : ": fechado");
+    }
+    if (verb != "point") return "";
+    if (what == "off") return pretend = false, "mouse de verdade";
+    std::string click;
+    std::istringstream number(what);
+    if (!(number >> pretend_at[0]) || !(in >> pretend_at[1])) return "point <x> <y> [click] (0 a 1) ou point off";
+    pretend = true, pretend_click = bool(in >> click) && click == "click";
+    return "mouse em " + what;
+}
+
+Controls Editor::pretended(const Controls& real, int width, int height) {
+    Controls c = real;
+    if (!pretend) return c;
+    c.mouse_x = pretend_at[0] * float(width), c.mouse_y = pretend_at[1] * float(height), c.mouse_away = false;
+    c.mouse_left = c.mouse_left_down = pretend_click;
+    pretend_click = false;
+    return c;
+}

@@ -20,7 +20,7 @@ public:
         // Panels dock to the edges or go loose, even out of the window (another monitor). Where they are is saved
         // on this computer (not next to the game, not in git): each person keeps their own.
         io.ConfigFlags |= ImGuiConfigFlags_DockingEnable | ImGuiConfigFlags_ViewportsEnable;
-        ini = std::string(editor_settings_folder()) + "paineis.ini";
+        ini = std::string(editor_settings_folder()) + "paineis-2.ini"  /* the panels changed: the old places do not fit */;
         io.IniFilename = ini.c_str();
         // Text with accents (Atkinson Hyperlegible) and the icons (Lucide) merged into it.
         if (std::filesystem::exists(CLAI_FONT)) {

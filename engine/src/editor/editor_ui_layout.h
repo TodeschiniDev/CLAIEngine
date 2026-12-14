@@ -5,12 +5,12 @@
 
 // Before ImGui's frame starts: applies a layout or a scale chosen in the last frame.
 void layout_before_frame();
-// The dock space over the game window (the middle stays the game) and the top menu (Janelas, Layout).
-// 'shown' = which panels are open, in the order of PANEL_NAMES.
-void layout_frame(bool shown[]);
+// The dock space over the game window (the middle stays the game). Panels that are closed take no room.
+void layout_frame();
+void layout_menu();  // what the gear on the bar opens: default, saved layouts, the panels' size
 
-constexpr int PANEL_COUNT = 7;
-extern const char* const PANEL_NAMES[PANEL_COUNT];  // ..., Objetos, Ajustes do jogo
+constexpr int PANEL_COUNT = 6;
+extern const char* const PANEL_NAMES[PANEL_COUNT];  // as docked ("###x": any title before it)
 
 // This computer's folder for the editor (layouts, scale): ends with '/' (editor_panel.cpp, which sees SDL).
 const char* editor_settings_folder();

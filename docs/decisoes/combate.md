@@ -39,4 +39,4 @@ Stages (owner approved 13/12/2026; he tests each): 1 player shoots (done, `v0.9.
 - Shot drawn from the gun's tip as posed (`trace` last argument = holder; tip = last cm of the item's mesh along z, found on load, any weapon); streaks cast no shadow (`v0.9.57`; owner saw it leave from above the rifle). The bullet itself still starts at the shoulder.
 - Magazine count on screen only as text; no shell, no recoil, plain sounds: stage 4.
 - Shot in the air they stay where hit.
-- Replay recorded in a game opened with the owner's "Jogador aqui" (`player_start.txt`) diverges at once: the start point is not in the recording. Found 13/12/2026, older than combat; open.
+- Replay recorded in a game opened with a chosen "Posição inicial" (`player_start.txt`) diverges at once: the start point is not in the recording. Found 13/12/2026, older than combat; open.

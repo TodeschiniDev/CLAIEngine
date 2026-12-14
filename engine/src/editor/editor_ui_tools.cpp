@@ -1,9 +1,9 @@
-// The panels of the brush and the road tools (shown in Propriedades while that tool is on).
+// The panels of the brush and the road tools (shown in Propriedades while that tool is on),
+// and the small pieces all panels use.
 #include "editor_ui.h"
 #include "editor_icons.h"
 #include "road_roundabout.h"
 #include "imgui.h"
-#include <cstdio>
 #include <string>
 
 void next_if_fits(float width) {
@@ -30,95 +30,114 @@ void note(const char* text) {
     ImGui::PopStyleColor();
 }
 
+bool icon_button(const char* icon, const char* tip, bool on, bool enabled) {
+    ImGui::BeginDisabled(!enabled);
+    if (on) ImGui::PushStyleColor(ImGuiCol_Button, ImVec4{0.85f, 0.62f, 0.1f, 1});  // yellow = in use
+    else ImGui::PushStyleColor(ImGuiCol_Button, ImVec4{1, 1, 1, 0.07f});
+    const bool pressed = ImGui::Button(icon);
+    ImGui::PopStyleColor();
+    ImGui::EndDisabled();
+    if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("%s", tip);
+    return pressed;
+}
+
+void help_mark(const char* text) {
+    ImGui::PushID(text);
+    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4{0, 0, 0, 0});
+    ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+    if (ImGui::Button(ICON_HELP)) ImGui::OpenPopup("mais");
+    ImGui::PopStyleColor(2);
+    auto say = [&] {
+        ImGui::PushTextWrapPos(ImGui::GetFontSize() * 24);
+        ImGui::TextUnformatted(text);
+        ImGui::PopTextWrapPos();
+    };
+    if (ImGui::BeginPopup("mais")) say(), ImGui::EndPopup();
+    else if (ImGui::BeginItemTooltip()) say(), ImGui::EndTooltip();
+    ImGui::PopID();
+}
+
 namespace {
 
-// A button that goes next to the last item if it fits there (else below it).
-bool button_next(const char* label) {
-    next_if_fits(button_width(label));
-    return ImGui::Button(label);
+// Its name above, the slider as wide as the panel.
+void slider(const char* name, float* v, float from, float to, const char* format) {
+    ImGui::TextUnformatted(name);
+    ImGui::SetNextItemWidth(-FLT_MIN);
+    ImGui::SliderFloat((std::string("##") + name).c_str(), v, from, to, format);
 }
 
 }  // namespace
 
 void terrain_panel(Editor& e) {
-    static const char* const NAMES[] = {"Desligado", "Levantar", "Abaixar", "Suavizar", "Aplainar"};
+    static const char* const ICONS[] = {"", ICON_RAISE, ICON_LOWER, ICON_SMOOTH, ICON_FLATTEN};
+    static const char* const NAMES[] = {"", "Levantar", "Abaixar", "Suavizar", "Aplainar: deixa na altura onde o clique começou"};
     for (int i = 1; i < 5; i++) {
-        if (i > 1) next_if_fits(radio_width(NAMES[i]));
-        if (ImGui::RadioButton(NAMES[i], e.brush == i)) e.brush = Editor::Brush(i);
+        if (i > 1) ImGui::SameLine();
+        if (icon_button(ICONS[i], NAMES[i], e.brush == i)) e.brush = Editor::Brush(i);
     }
-    ImGui::SliderFloat(fit_label("raio (m)").c_str(), &e.brush_radius, 1, 30, "%.1f");
-    ImGui::SliderFloat(fit_label("força").c_str(), &e.brush_strength, 0.1f, 5, "%.1f");
-    ImGui::TextWrapped("Com um pincel escolhido, o botão esquerdo esculpe (cada pincelada desfaz de uma vez). "
-                        "Aplainar: deixa na altura onde a pincelada começou. Salvo em game/terrain/.");
+    slider("Raio", &e.brush_radius, 1, 30, "%.1f m");
+    slider("Força", &e.brush_strength, 0.1f, 5, "%.1f");
 }
 
 void road_panel(Editor& e, std::vector<std::string>& commands) {
-    ImGui::SeparatorText("Nova estrada");
     static const char* const KINDS[] = {"street", "highway", "dirt"}, *const NAMES[] = {"Rua", "Rodovia", "Terra"};
     static const float WIDTHS[] = {8, 10, 5};
+    const Road* r = e.edits.road(e.road);  // the chosen one: these change it; none: they are the next road's
+    if (r && !ImGui::IsAnyItemActive()) e.road_kind = r->kind, e.road_width = float(r->width);
+    bool set = false;
     for (int i = 0; i < 3; i++) {
         if (i) next_if_fits(radio_width(NAMES[i]));
-        if (ImGui::RadioButton(NAMES[i], e.road_kind == KINDS[i])) e.road_kind = KINDS[i], e.road_width = WIDTHS[i];
+        if (ImGui::RadioButton(NAMES[i], e.road_kind == KINDS[i])) e.road_kind = KINDS[i], e.road_width = WIDTHS[i], set = true;
     }
-    ImGui::SliderFloat(fit_label("largura (m)").c_str(), &e.road_width, 3, 20, "%.1f");
-    if (const Road* r = e.edits.road(e.road)) {
-        ImGui::SeparatorText("Estrada escolhida");
-        ImGui::TextWrapped("%s: %zu pontos, ponto escolhido %d", r->name.c_str(), r->points.size(), e.road_point + 1);
-        char b[64];
-        std::snprintf(b, sizeof b, " %.2f", e.road_width);
-        if (ImGui::Button("Aplicar tipo e largura")) commands.push_back("road_set " + r->name + " " + e.road_kind + b);
-        if (button_next(ICON_CURVE " Curva automática no ponto") && e.road_point >= 0)
-            commands.push_back("road_handle " + r->name + " " + std::to_string(e.road_point) + " auto");
-        if (button_next(r->closed ? ICON_CURVE " Abrir estrada" : ICON_CURVE " Fechar estrada (fim no começo)"))
-            commands.push_back("road_close " + r->name + (r->closed ? " off" : " on"));
-        if (button_next(ICON_PLUS " Nenhuma: próximo clique começa outra (Esc)")) e.road.clear(), e.road_point = -1;
-        if (button_next(ICON_TRASH " Apagar estrada (Shift+Delete)")) commands.push_back("road_delete " + r->name);
-        static float walk = 0;  // the chosen road's sidewalk (each side)
+    slider("Largura", &e.road_width, 3, 20, "%.1f m");
+    set = set || ImGui::IsItemDeactivatedAfterEdit();
+    if (r) {
+        if (set) commands.push_back("road_set " + r->name + " " + e.road_kind + " " + std::to_string(e.road_width));
+        static float walk = 0;  // the sidewalk on each side
         if (!ImGui::IsAnyItemActive()) walk = float(road_sidewalk(*r));
-        ImGui::SliderFloat(fit_label("calçada (m)").c_str(), &walk, 0, 2.5f, "%.1f");
+        slider("Calçada", &walk, 0, 2.5f, "%.1f m");
         if (ImGui::IsItemDeactivatedAfterEdit()) commands.push_back("road_sidewalk " + r->name + " " + std::to_string(walk));
         double cx, cz;
-        if (const double now = roundabout_radius(*r, cx, cz); now > 0) {  // the chosen road is a balão's ring
+        if (const double now = roundabout_radius(*r, cx, cz); now > 0) {  // the chosen road is a roundabout's ring
             static float radius = 0;
             if (!ImGui::IsAnyItemActive()) radius = float(now);
-            ImGui::SliderFloat(fit_label("raio deste balão (m)").c_str(), &radius, 6, 50, "%.1f");
+            slider("Raio desta rotatória", &radius, 6, 50, "%.1f m");
             if (ImGui::IsItemDeactivatedAfterEdit()) commands.push_back("road_ring " + r->name + " " + std::to_string(radius));
         }
+        if (icon_button(ICON_CURVE, "Suavizar a curva no ponto escolhido", false, e.road_point >= 0))
+            commands.push_back("road_handle " + r->name + " " + std::to_string(e.road_point) + " auto");
+        ImGui::SameLine();
+        if (icon_button(r->closed ? ICON_UNLINK : ICON_LINK, r->closed ? "Separar o fim do começo" : "Fechar o circuito: liga o fim ao começo"))
+            commands.push_back("road_close " + r->name + (r->closed ? " off" : " on"));
+        ImGui::SameLine();
+        if (icon_button(ICON_PLUS, "Nova estrada (Esc): o próximo clique começa outra")) e.road.clear(), e.road_point = -1;
+        ImGui::SameLine();
+        if (icon_button(ICON_TRASH, "Apagar a estrada (Shift+Delete)")) commands.push_back("road_delete " + r->name);
     }
-    ImGui::SeparatorText("Balão");
-    static const char* const SIZES[] = {"Pequeno", "Médio", "Grande"};
+    if (!ImGui::CollapsingHeader("Rotatória")) return;
+    static const char* const SIZES[] = {"Pequena", "Média", "Grande"};
     static const float RADII[] = {12, 16, 22};
     for (int i = 0; i < 3; i++) {
         if (i) next_if_fits(radio_width(SIZES[i]));
         if (ImGui::RadioButton(SIZES[i], e.roundabout_radius == RADII[i])) e.roundabout_radius = RADII[i];
     }
-    ImGui::SliderFloat(fit_label("raio (m)##balao").c_str(), &e.roundabout_radius, 6, 50, "%.1f");
-    if (e.roundabout) ImGui::PushStyleColor(ImGuiCol_Button, ImVec4{0.85f, 0.62f, 0.1f, 1});
-    const bool was = e.roundabout;
-    if (button_next(e.roundabout ? ICON_PLUS " Clique num cruzamento (Esc cancela)" : ICON_PLUS " Pôr balão num cruzamento"))
-        e.roundabout = !e.roundabout;
-    if (was) ImGui::PopStyleColor();
-    note("Cada estrada fica num arquivo em game/roads/. Clique direito num ponto: apaga; com Shift, apaga a estrada.");
+    slider("Raio", &e.roundabout_radius, 6, 50, "%.1f m");
+    if (icon_button(ICON_RING, "Criar: clique aqui e depois num cruzamento (Esc cancela)", e.roundabout)) e.roundabout = !e.roundabout;
+    if (e.roundabout) ImGui::SameLine(), ImGui::TextUnformatted("Clique num cruzamento");
 }
-
 
 void patrol_panel(Editor& e, std::vector<std::string>& commands) {
     const Patrol* p = e.edits.patrol(e.patrol);
-    if (!p) {
-        ImGui::TextWrapped("Clique no chão para começar uma patrulha: ali nasce um soldado.");
-    } else {
-        ImGui::SeparatorText("Patrulha escolhida");
-        ImGui::TextWrapped("%s: %zu pontos, ponto escolhido %d", p->name.c_str(), p->points.size(), e.patrol_point + 1);
-        if (e.patrol_point >= 0 && e.patrol_point < int(p->points.size())) {
-            static float wait = 0;  // seconds standing at the chosen point, looking around
-            if (!ImGui::IsAnyItemActive()) wait = float(p->points[size_t(e.patrol_point)].wait);
-            ImGui::SliderFloat(fit_label("espera neste ponto (s)").c_str(), &wait, 0, 30, "%.0f");
-            if (ImGui::IsItemDeactivatedAfterEdit())
-                commands.push_back("patrol_wait " + p->name + " " + std::to_string(e.patrol_point) + " " + std::to_string(wait));
-        }
-        if (button_next(ICON_PLUS " Nenhuma: próximo clique começa outra (Esc)")) e.patrol.clear(), e.patrol_point = -1;
-        if (button_next(ICON_TRASH " Apagar patrulha e soldado (Shift+Delete)")) commands.push_back("patrol_delete " + p->name);
+    if (!p) return note("Clique no chão: ali nasce um soldado.");
+    ImGui::Text("Ponto %d de %zu", e.patrol_point + 1, p->points.size());
+    if (e.patrol_point >= 0 && e.patrol_point < int(p->points.size())) {
+        static float wait = 0;  // seconds standing at the chosen point, looking around
+        if (!ImGui::IsAnyItemActive()) wait = float(p->points[size_t(e.patrol_point)].wait);
+        slider("Espera neste ponto", &wait, 0, 30, "%.0f s");
+        if (ImGui::IsItemDeactivatedAfterEdit())
+            commands.push_back("patrol_wait " + p->name + " " + std::to_string(e.patrol_point) + " " + std::to_string(wait));
     }
-    note("Cada patrulha fica num arquivo em game/patrols/. O soldado anda em volta: do último ponto volta ao primeiro. "
-         "Bolinha em cima dele: amarela desconfiado, vermelha alerta, laranja procurando.");
+    if (icon_button(ICON_PLUS, "Nova patrulha (Esc): o próximo clique cria outro soldado")) e.patrol.clear(), e.patrol_point = -1;
+    ImGui::SameLine();
+    if (icon_button(ICON_TRASH, "Apagar a patrulha e o soldado (Shift+Delete)")) commands.push_back("patrol_delete " + p->name);
 }

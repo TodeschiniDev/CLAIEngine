@@ -11,6 +11,7 @@
 #include "file_watcher.h"
 #include "editor_panel.h"
 #include "editor_ui.h"
+#include "ghost.h"
 #include <fstream>
 #include <chrono>
 #include <cmath>
@@ -66,7 +67,7 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
         auto fresh = new_match(cfg.folder, e);
         if (!fresh) return notify("erro na fase (mantida a anterior): " + e);
         j = std::move(fresh);
-        editor.player_start(j->world);  // "Jogador aqui" in the editor: the test start
+        editor.player_start(j->world);  // the starting place chosen in the editor
         j->world.state.robot.active = robot;
         drawer.reset(v, j->world);
         sound.recipes(j->world.sound_recipes);
@@ -87,7 +88,7 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
         std::filesystem::create_directories(photos_dir);
         std::string path = photos_dir + "/" + name + ".png";
         std::vector<DrawItem> scene = drawer.scene(v, j->world);
-        if (editor.on) editor.markers(j->world, drawer.meshes.cube, scene);
+        if (editor.on) editor.markers(j->world, drawer.meshes.cube, scene), add_ghost(editor, v, drawer.models, j->world, drawer.meshes, scene);
         save_png(path, v.photo(640, 400, view, scene, build_lighting(j->world),
                                     build_overlay(j->world, 640, 400, &view), drawer.puppets.characters));
         return path;
@@ -98,10 +99,8 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
     Thumbnails thumbs(cfg.folder);
     std::vector<std::string> panel_commands;
     editor.assets = assets_folder(cfg.folder), editor.folder = cfg.folder;
-    editor.player_start(j->world);  // a "Jogador aqui" kept from an earlier opening
-    editor.measure = [&](const std::string& archetype, float half[3]) {
-        return ensure_archetype(j->world, archetype) && drawer.models.half_size(v, j->world, archetype, half);
-    };
+    editor.player_start(j->world);  // kept from an earlier opening
+    connect_models(editor, v, drawer.models, [&]() -> World& { return j->world; });
     Rewind history;  // the editor's time bar: the last seconds played (rewind.h)
     Watch watch;  // "Ver o lance"
     auto edit = [&](const std::string& command) {
@@ -166,7 +165,7 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
             std::vector<std::string> todo = editor.input(j->world, view, c, float(dt), jl, ja);
             todo.insert(todo.end(), panel_commands.begin(), panel_commands.end());
             panel_commands.clear();
-            for (const std::string& command : todo) notify("editor: " + edit(command));
+            for (const std::string& command : todo) notify("editor: " + (command == "play" ? toggle_editor() : edit(command)));
             watch_frame(history, watch, *j, dt);
             c = Controls{.close = c.close};  // the game sees nothing while editing
         }
@@ -266,7 +265,7 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
         if (now - last_watch > std::chrono::milliseconds(500)) {
             if (last_watch = now; !watcher.changed().empty()) restart("arquivo da fase mudou", false);
         }
-        Overlay overlay = menus.is_open() ? menus.draw(j->world.strings, v.font(), jl, ja) : build_overlay(j->world, jl, ja, &view);
+        Overlay overlay = menus.is_open() ? menus.draw(j->world.strings, v.font(), jl, ja) : editor.on ? Overlay{} : build_overlay(j->world, jl, ja, &view);
         editor.time = {history.first(), history.last(), j->world.state.step, history.back, watch.on, watch.slow};
         drawer.cut.clear();
         if (following) {
@@ -280,7 +279,7 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
         drawer.terrain.around = editor.on, drawer.terrain.around_x = view.target[0], drawer.terrain.around_z = view.target[2];
         const auto scene_began = Clock::now();
         std::vector<DrawItem> scene = drawer.scene(v, j->world, &smooth);
-        if (editor.on) editor.markers(j->world, drawer.meshes.cube, scene);
+        if (editor.on) editor.markers(j->world, drawer.meshes.cube, scene), add_ghost(editor, v, drawer.models, j->world, drawer.meshes, scene);
         last_scene_ms = std::chrono::duration<double, std::milli>(Clock::now() - scene_began).count();
         if (show_stats && !menus.is_open()) {
             Overlay m = meter.draw(v.font(), jl, ja, v.stats(), drawer.terrain.loaded());
