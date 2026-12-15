@@ -116,6 +116,47 @@ void tests_roads() {
         for (const LoadedChunk& c : j.world.state.chunks)
             for (const PropPlan& p : chunk_props(j.world.terrain, c.cx, c.cz)) check(!on_road(*j.world.terrain.roads, p.x, p.z), "arvore na pista");
     });
+    test("estrada: subida maxima e barranco de cada uma: mexem menos no morro; sem eles, como antes", [] {
+        Game j;
+        prepare(j);
+        const TerrainConfig wild = j.world.terrain;
+        Editor e;
+        e.toggle(j.world);
+        e.run("road_new dirt 5 -60 -20", j.world), e.run("road_add road_001 70 60", j.world);
+        check(e.edits.road("road_001")->climb == 18, "terra nasce com 18%");
+        auto moved = [&] {  // how much the ground changed, all around the road
+            double sum = 0;
+            for (double x = -80; x <= 90; x += 2)
+                for (double z = -50; z <= 90; z += 2) sum += std::fabs(terrain_height(j.world.terrain, x, z) - terrain_height(wild, x, z));
+            return sum;
+        };
+        auto steepest = [&] {
+            const RoadShape& s = j.world.terrain.roads->roads.at(0);
+            double most = 0;
+            for (size_t k = 1; k + 1 < s.y.size(); k++) most = std::fmax(most, std::fabs(s.y[k] - s.y[k - 1]));
+            return most;
+        };
+        check(e.run("road_climb road_001 2", j.world).ok && steepest() <= 0.02 + 1e-9, num(steepest()));
+        const double flat = moved();
+        e.run("road_climb road_001 25", j.world);
+        const double steep = moved();
+        check(steepest() <= 0.25 + 1e-9 && steep < flat * 0.7, "2%: " + num(flat) + ", 25%: " + num(steep));
+        e.run("road_climb road_001 2", j.world), e.run("road_bank road_001 0.5", j.world);
+        check(moved() < flat * 0.8, "barranco estreito: " + num(moved()) + " de " + num(flat));
+        Road r = *e.edits.road("road_001"), back;
+        back.name = r.name;
+        check(read_road(write_road(r), back).empty() && back == r, write_road(r));
+        check(!e.run("road_climb road_001 40", j.world).ok && !e.run("road_bank road_001 9", j.world).ok && !read_road("climb 90\n", back).empty(), "fora do limite");
+        e.run("road_new street 8 200 200", j.world), e.run("road_set road_002 highway 10", j.world);
+        check(e.edits.road("road_002")->climb == 8, "trocar o tipo troca o padrao");
+        Road old = r;
+        old.climb = old.bank = -1;  // a file from before: 8% and 1.5
+        set_roads(j.world, {old});
+        const double before = moved();
+        old.climb = 8, old.bank = 1.5;
+        set_roads(j.world, {old});
+        check(moved() == before && road_climb(Road{}) == 8, "arquivo antigo");
+    });
     test("estrada: alca arrastada, desfazer, arquivo por estrada lido de volta pela fase", [] {
         const std::string folder = (std::filesystem::temp_directory_path() / "claie_road_test").string();
         std::filesystem::remove_all(folder);

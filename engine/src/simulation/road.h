@@ -1,6 +1,6 @@
 // Roads drawn in the editor: points the road passes through, joined by Bezier curves (handles automatic, or
 // dragged by the owner). The ground follows the road: flat across it, along it the terrain smoothed with at
-// most 8% of climb, banks down to the natural ground. One text file per road in game/roads/ (people drawing
+// most the climb each road allows, banks down to the natural ground. One text file per road in game/roads/ (people drawing
 // different roads never touch the same file). Pure functions: the same result on every machine.
 #pragma once
 #include <cstdint>
@@ -24,6 +24,8 @@ struct Road {
     double width = 8;
     bool closed = false;  // the last point joins the first (a loop; needs 3 points)
     double sidewalk = -1;  // width of the sidewalk on each side (meters); -1 = by kind (street 2, others none)
+    double climb = -1;     // most climb along it (%); -1 = 8, as roads made before v0.9.76
+    double bank = -1;      // how far its banks go per meter of height between road and ground; -1 = 1.5
     std::vector<RoadPoint> points;
     bool operator==(const Road&) const = default;
 };
@@ -33,6 +35,7 @@ struct RoadShape {
     std::string name, kind;
     double half = 4;                    // half the width
     double walk = 0;                    // sidewalk width on each side (0 = none)
+    double climb = 0.08, bank = 1.5;    // as Road, climb in meters per meter
     std::vector<double> x, z, y;        // the middle line
     std::vector<double> box;            // per group of samples: min x, min z, max x, max z (with the reach)
     bool closed = false;                // a loop: the last sample is the first
@@ -47,6 +50,7 @@ struct RoadJunction {
     std::string kind;                            // of the widest road (its color)
     std::vector<std::pair<size_t, size_t>> on;   // (road in the network, its sample at the junction)
     std::vector<double> outline;                 // x, z around the asphalt, counterclockwise
+    double bank = 1.5;                           // the mean of its roads'
     double walk = 0;                             // the widest sidewalk of its roads
     std::vector<std::vector<double>> curbs;      // x, z along the outline between the arms (where sidewalks go)
 };
@@ -60,8 +64,7 @@ struct RoadNetwork {
 };
 
 constexpr double ROAD_SHOULDER = 1.0;  // flat beside the road (meters)
-constexpr double ROAD_BANK = 12;       // longest bank down to the natural ground
-constexpr double ROAD_CLIMB = 0.08;    // most climb along the road (8%)
+constexpr double ROAD_BANK_HEIGHT = 8; // a bank grows with the height up to this many meters (times Road::bank: 12 m)
 constexpr int ROAD_GROUP = 16;         // samples per box
 constexpr double ROAD_CORNER = 3;      // radius of a junction's corners (meters)
 
@@ -69,6 +72,10 @@ constexpr double ROAD_CORNER = 3;      // radius of a junction's corners (meters
 void road_handle(const Road& r, size_t i, double& hx, double& hz);
 // The sidewalk width a road has (its own, or by kind).
 double road_sidewalk(const Road& r);
+// The most climb (%) and the bank a road has, and the climb a new road of a kind starts with.
+double road_climb(const Road& r);
+double road_bank(const Road& r);
+double road_climb_of(const std::string& kind);
 // How many curves the road has (a loop: one more, back to the first point), and the point at t (0 to 1) of one.
 size_t road_pieces(const Road& r);
 void road_piece_point(const Road& r, size_t piece, double t, double& x, double& z);
@@ -88,7 +95,7 @@ bool on_road(const RoadNetwork& n, double x, double z);
 std::vector<std::pair<int, int>> road_chunks(const RoadNetwork* n, double chunk);
 uint64_t road_stamp(const RoadNetwork* n, int cx, int cz, double chunk);
 
-// File of a road (game/roads/<name>.road) and its text: "kind", "width", "closed" (a loop), then "point x z [hx hz]" lines.
+// File of a road (game/roads/<name>.road) and its text: "kind", "width", "climb", "bank", "closed" (a loop), then "point x z [hx hz]" lines.
 std::string road_path(const std::string& name);
 std::string write_road(const Road& r);
 std::string read_road(const std::string& text, Road& out);  // "" = read; otherwise what is wrong

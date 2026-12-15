@@ -3,7 +3,7 @@
 // Scene objects: color per object, times the vertex color, times the mesh's texture (white when it has none),
 // lit by lighting.glsl.
 layout(location = 0) in vec3 world_normal;
-layout(location = 1) in vec4 color;  // a = own glow
+layout(location = 1) in vec4 color;  // a = own glow (-1: no glow, with height lines)
 layout(location = 2) in vec3 world_pos;
 layout(location = 3) in vec2 uv;
 layout(set = 2, binding = 0) uniform sampler2D tex;
@@ -42,11 +42,24 @@ bool opened() {
   return fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < open * 1.04 - 0.02;  // no stray dots at either end
 }
 
+// Height lines on the ground: one per 'step' meters, 'wide' pixels; gone where they would touch each other (far,
+// or a cliff) and where the ground is flat (a whole yard exactly at 12 m is not a line).
+float height_line(float h, float per_pixel, float slope, float step, float wide) {
+  float off = abs(fract(h / step + 0.5) - 0.5) * step / max(per_pixel, 1e-6);  // pixels to the nearest line
+  return (1.0 - smoothstep(wide * 0.5, wide * 0.5 + 1.0, off)) * smoothstep(3.0, 9.0, step / max(per_pixel, 1e-6)) * smoothstep(0.008, 0.02, slope);
+}
+
 void main() {
+  float per_pixel = fwidth(world_pos.y);
   bool cut = color.a > 1.5;
   if (cut && cut_at.w > 0.0 && opened()) discard;
   vec3 n = normalize(world_normal);
   if (material.x > 0.5) n = bumped(n);
   float rough = material.y > 0.5 ? texture(roughness, uv).r : -1.0;
-  frag_color = vec4(shade_rough(color.rgb * texture(tex, uv).rgb, cut ? color.a - 2.0 : color.a, n, world_pos, rough), 1.0);
+  frag_color = vec4(shade_rough(color.rgb * texture(tex, uv).rgb, cut ? color.a - 2.0 : max(color.a, 0.0), n, world_pos, rough), 1.0);
+  if (color.a < -0.5) {
+    float slope = length(normalize(world_normal).xz);
+    frag_color.rgb = mix(frag_color.rgb, vec3(0.95), 0.3 * height_line(world_pos.y, per_pixel, slope, 1.0, 1.0));
+    frag_color.rgb = mix(frag_color.rgb, vec3(1.0, 0.8, 0.35), 0.8 * height_line(world_pos.y, per_pixel, slope, 5.0, 2.0));
+  }
 }

@@ -3,6 +3,7 @@
 #include "edits_text.h"
 #include "road_roundabout.h"
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -30,7 +31,7 @@ EditResult Edits::road_command(const std::string& verb, std::istringstream& in) 
         if (road.kind != "street" && road.kind != "highway" && road.kind != "dirt") return fail("tipo: street, highway ou dirt");
         char b[32];
         std::snprintf(b, sizeof b, "road_%03d", top + 1);  // in name order = the order they are built in
-        road.name = b, road.width = v[0], road.points.push_back({v[1], v[2]});
+        road.name = b, road.width = v[0], road.climb = road_climb_of(road.kind), road.points.push_back({v[1], v[2]});
         doc.roads.push_back(road);
         r.road = road.name, r.road_point = 0;
     } else {
@@ -48,6 +49,10 @@ EditResult Edits::road_command(const std::string& verb, std::istringstream& in) 
             road.points.insert(road.points.begin() + long(v[0]), RoadPoint{v[1], v[2]}), r.road_point = int(v[0]);
         } else if (verb == "road_sidewalk" && numbers(in, 1, v) && v[0] >= 0 && v[0] <= 2.5) {  // wider than the corners' 3 m: it would fold
             road.sidewalk = v[0];
+        } else if (verb == "road_climb" && numbers(in, 1, v) && v[0] >= 2 && v[0] <= 25) {
+            road.climb = std::round(v[0] * 10) / 10;
+        } else if (verb == "road_bank" && numbers(in, 1, v) && v[0] >= 0.5 && v[0] <= 3) {
+            road.bank = std::round(v[0] * 100) / 100;
         } else if (verb == "road_close" && (in >> word) && (word == "on" || word == "off")) {
             if (word == "on" && road.points.size() < 3) return fail("para fechar, a estrada precisa de 3 pontos ou mais");
             road.closed = word == "on";
@@ -67,9 +72,10 @@ EditResult Edits::road_command(const std::string& verb, std::istringstream& in) 
             doc.roads.erase(it), r.road.clear();
         } else if (verb == "road_set" && (in >> kind) && numbers(in, 1, v) && v[0] > 0 &&
                    (kind == "street" || kind == "highway" || kind == "dirt")) {
+            if (road.climb == road_climb_of(road.kind)) road.climb = road_climb_of(kind);  // still the kind's own
             road.kind = kind, road.width = v[0];
         } else {
-            return fail("estrada: road_new, road_add [start], road_insert <antes de> x z, road_move, road_handle, road_erase, road_delete, road_set, road_close on|off, road_roundabout x z raio, road_ring anel raio, road_sidewalk estrada largura 0 a 2.5 (numeros ou ponto errados)");
+            return fail("estrada: road_new, road_add [start], road_insert <antes de> x z, road_move, road_handle, road_erase, road_delete, road_set, road_close on|off, road_roundabout x z raio, road_ring anel raio, road_sidewalk estrada largura 0 a 2.5, road_climb estrada % 2 a 25, road_bank estrada 0.5 a 3 (numeros ou ponto errados)");
         }
     }
     r.roads = true;

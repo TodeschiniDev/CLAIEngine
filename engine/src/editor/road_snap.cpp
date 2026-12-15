@@ -70,7 +70,9 @@ void Editor::road_snap(const World& w, const View& view, int width, int height, 
     if (back >= 0 && back < int(r->points.size()))
         turn = std::remainder((std::atan2(at[2] - from->z, at[0] - from->x) - std::atan2(from->z - r->points[size_t(back)].z, from->x - r->points[size_t(back)].x)) * 180 / PI, 360.0);
     const double slope = (at[1] - terrain_height(w.terrain, from->x, from->z)) / length * 100;
-    char text[96];
-    std::snprintf(text, sizeof text, "%.0f m   curva %.0f°   %+.0f%%", length, std::fabs(turn), slope);
+    const double most = r ? road_climb(*r) : road_climb_of(road_kind);  // more than the road may climb: it cuts into the hill
+    char text[128], over[40] = "";
+    if (std::fabs(slope) > most) std::snprintf(over, sizeof over, "  (passa do máximo: %.0f%%)", most);
+    std::snprintf(text, sizeof text, "%.0f m   curva %.0f°   %+.0f%%%s", length, std::fabs(turn), slope, over);
     if (float sx, sy; screen(at[0], at[2], sx, sy)) gizmo_labels.push_back({sx + 16, sy + 12, text});
 }

@@ -274,6 +274,20 @@ void tests_graphics() {
         const Image with = camera().video.photo(64, 64, v, {wall}, Lighting{}, Overlay{}, {}), without = camera().video.photo(64, 64, v, {}, Lighting{}, Overlay{}, {});
         check(with.rgba != without.rgba, "a parede sumiu");
     });
+    test("curvas de nivel: aparecem na ladeira, o chao plano fica igual", [] {
+        auto photo = [&](float slant, bool lines) {
+            const float at[3] = {0, 0, 0}, q[4] = {std::sin(slant / 2), 0, 0, std::cos(slant / 2)};
+            DrawItem ground;
+            Mat4 wide;
+            wide.m[0] = wide.m[10] = 30, wide.m[5] = 0.01f;
+            ground.mesh = camera().meshes.cube, ground.model = Mat4::object(at, q, 1) * wide, ground.contours = lines;
+            View v;
+            v.target[0] = v.target[1] = v.target[2] = 0, v.tilt = 1, v.distance = 25;
+            return camera().video.photo(160, 100, v, {ground}, Lighting{}, Overlay{}, {}).rgba;
+        };
+        check(photo(0.4f, true) != photo(0.4f, false), "ladeira sem linhas");
+        check(photo(0, true) == photo(0, false), "linhas no plano");
+    });
     test("personagem transparente: mistura com o fundo, sem ele por dentro; solid 0 nao desenha", [] {
         View v;
         v.target[0] = 1.5f, v.target[1] = 1, v.distance = 6;

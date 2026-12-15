@@ -4,7 +4,8 @@ Decided with owner 09/12/2026: Bézier, auto handles he can drag; lane first, si
 
 - **Mark:** points, handles (only once dragged), width, type (`street`, `highway`, `dirt`). One file per road `game/roads/road_NNN.road` (text; team-friendly). Moving a point rebuilds the road.
 - **Curve:** Bézier between neighbors; auto handle = 1/6 of neighbor span (Catmull-Rom-like). Center line stored every meter.
-- **Ground:** flat across (lane + 1 m shoulder) at road height; along, terrain smoothed (8 m each side), max 8% slope; bank to natural ground (1.5 × difference, ≤ 12 m). Layer after the brush: moving the road doesn't ruin sculpting; sculpting under it rebuilds the road. No trees/rocks on the lane.
+- **Ground:** flat across (lane + 1 m shoulder) at road height; along, terrain smoothed (8 m each side), slope limit per road (below); bank to natural ground (1.5 × difference, ≤ 12 m). Layer after the brush: moving the road doesn't ruin sculpting; sculpting under it rebuilds the road. No trees/rocks on the lane.
+- **Climb and bank per road (`v0.9.76`, owner: road up a hill undoes the hill):** file lines `climb` (%, 2–25) and `bank` (m of bank per m of height, 0.5–3, up to 8 m of height: 1.5 = the old 12 m). Without them 8 and 1.5: old maps identical. New roads: highway 8, street 12, dirt 18; changing the kind changes it only while it is the kind's default. Junction bank = mean of its roads'. Roundabout ring keeps 8%. Commands `road_climb`, `road_bank`; panel sliders; the label by the mouse says when the slope passes the limit.
 - **Order:** roads built by name order; each settles on ground as earlier ones left it.
 - **Drawing:** strip 5 cm above ground **as the terrain has it** (5 lines across): ground never pokes through. Physics = the terrain itself, at lane height.
 - **Who owns the ground (v0.9.15):** inside a junction, it; on a road's flat part, that road (nearest); another road's bank never lifts asphalt. Elsewhere banks blend.

@@ -96,6 +96,14 @@ void road_panel(Editor& e, std::vector<std::string>& commands) {
         if (!ImGui::IsAnyItemActive()) walk = float(road_sidewalk(*r));
         slider("Calçada", &walk, 0, 2.5f, "%.1f m");
         if (ImGui::IsItemDeactivatedAfterEdit()) commands.push_back("road_sidewalk " + r->name + " " + std::to_string(walk));
+        static float climb = 0, bank = 0;
+        if (!ImGui::IsAnyItemActive()) climb = float(road_climb(*r)), bank = float(road_bank(*r));
+        slider("Subida máxima", &climb, 2, 25, "%.0f%%");
+        ImGui::SetItemTooltip("Quanto a estrada pode subir: 12%% = 12 m de altura em 100 m.\nMais: acompanha o morro. Menos: corta ou aterra o morro.");
+        if (ImGui::IsItemDeactivatedAfterEdit()) commands.push_back("road_climb " + r->name + " " + std::to_string(climb));
+        slider("Barranco", &bank, 0.5f, 3, "%.1f m por metro de altura");
+        ImGui::SetItemTooltip("Largura do barranco ao lado da estrada.\nMenos: mexe pouco no morro, corte íngreme. Mais: encosta suave.");
+        if (ImGui::IsItemDeactivatedAfterEdit()) commands.push_back("road_bank " + r->name + " " + std::to_string(bank));
         double cx, cz;
         if (const double now = roundabout_radius(*r, cx, cz); now > 0) {  // the chosen road is a roundabout's ring
             static float radius = 0;

@@ -41,7 +41,7 @@ void tests_junctions() {
         for (size_t k = 0; k < a.x.size(); k++) worst = std::max(worst, std::fabs(terrain_height(j.world.terrain, a.x[k], a.z[k]) - a.y[k]));
         check(worst < 1e-9, "asfalto mexido em " + num(worst) + " m");
     });
-    test("morro com X e T na mesma estrada: nenhuma estrada sobe mais de 8% (sem degrau)", [] {
+    test("morro com X e T na mesma estrada: nenhuma estrada sobe mais que o seu maximo (sem degrau)", [] {
         double worst = 0;
         std::string where;
         for (int place = 0; place < 6; place++) {
@@ -59,7 +59,7 @@ void tests_junctions() {
             for (const RoadShape& s : j.world.terrain.roads->roads)
                 for (size_t k = 1; k < s.x.size(); k++) {
                     const double step = std::hypot(s.x[k] - s.x[k - 1], s.z[k] - s.z[k - 1]);
-                    const double over = std::fabs(s.y[k] - s.y[k - 1]) - ROAD_CLIMB * std::max(1.0, step);
+                    const double over = std::fabs(s.y[k] - s.y[k - 1]) - s.climb * std::max(1.0, step);
                     if (over > worst) worst = over, where = s.name + " no lugar " + std::to_string(place);
                 }
         }

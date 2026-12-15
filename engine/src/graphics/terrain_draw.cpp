@@ -125,7 +125,7 @@ void TerrainMeshes::add_to_scene(const World& m, const SceneMeshes& meshes, std:
         d.mesh = mesh;
         const float at[3] = {0, 0, 0};
         d.model = Mat4::object(at, none, 1);
-        d.color[0] = d.color[1] = d.color[2] = 1;  // the color comes from the vertices (kind of road)
+        d.contours = contours, d.color[0] = d.color[1] = d.color[2] = 1;  // the color comes from the vertices (kind of road)
         scene.push_back(d);
     }
     for (const auto& [key, mesh] : chunk_mesh) {
@@ -134,7 +134,7 @@ void TerrainMeshes::add_to_scene(const World& m, const SceneMeshes& meshes, std:
             d.mesh = mesh;
             const float at[3] = {float(key.first * m.terrain.chunk), 0, float(key.second * m.terrain.chunk)};
             d.model = Mat4::object(at, none, 1);
-            d.color[0] = d.color[1] = d.color[2] = 1;  // the colors come from the vertices (sand, grass, rock)
+            d.contours = contours, d.color[0] = d.color[1] = d.color[2] = 1;  // the colors come from the vertices (sand, grass, rock)
             scene.push_back(d);
         }
         const auto plan = plans.find(key);

@@ -60,7 +60,7 @@ const std::vector<Line> CAMERA = {{"Botão direito", "segurar e mover: olha em v
                                   {"Shift", "mais rápido"},
                                   {"Roda", "aproxima e afasta"}};
 const std::vector<Line> GENERAL = {{"Tab", "joga e volta ao editor"},  {"1 a 5", "ferramentas"},
-                                   {"Ctrl+Z / Ctrl+Y", "desfaz e refaz"}, {"G", "grade"},
+                                   {"Ctrl+Z / Ctrl+Y", "desfaz e refaz"}, {"G", "grade"}, {"L", "curvas de nível: altura do terreno"},
                                    {"F1", "esconde os painéis"}};
 
 void table(const char* id, const std::vector<Line>& lines) {
@@ -135,6 +135,11 @@ void top_bar(Editor& e, const World& w, std::vector<std::string>& commands) {
         if (icon_button(ICON_REDO, "Refazer (Ctrl+Y)", false, e.edits.can_redo())) commands.push_back("redo");
         gap();
         grid_part(e);
+        if (w.terrain.enabled) {
+            ImGui::SameLine();
+            if (!ImGui::GetIO().WantTextInput && ImGui::IsKeyPressed(ImGuiKey_L, false)) e.contours = !e.contours;
+            if (icon_button(ICON_LAYERS, "Curvas de nível (L): uma linha por metro de altura, amarela a cada 5 m.\nLinhas juntas: subida forte.", e.contours)) e.contours = !e.contours;
+        }
         gap();
         if (icon_button(ICON_FLAG, "Posição inicial: clique aqui e depois no chão.\nO jogo sempre começa nesse ponto.", e.player_pick))
             e.player_pick = !e.player_pick;

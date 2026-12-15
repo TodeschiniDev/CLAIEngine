@@ -14,6 +14,7 @@ struct DrawItem {
     Mat4 model;
     float color[3] = {1, 1, 1};
     int object = -1;  // which object of the world it draws (-1: none): the editor shows one being dragged
+    bool contours = false;  // lines every meter of height, stronger every 5 (the editor)
     bool cut = false;  // opens where it hides the character (View::cut)
     bool ghost = false;  // of the followed character: as see-through as View::solid says
     bool shadow = true;  // false: light itself (a shot's streak), no shadow

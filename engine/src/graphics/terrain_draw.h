@@ -26,6 +26,7 @@ public:
     // The editor: the ground is also drawn around what the camera looks at (as far as the game loads it around
     // the player), with its trees and rocks; only drawn, the physics stays around the player.
     bool around = false;
+    bool contours = false;  // height lines over the ground and the roads
     double around_x = 0, around_z = 0;
 
 private:

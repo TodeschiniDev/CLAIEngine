@@ -24,6 +24,7 @@ Decided with owner 08/12/2026 ("Sim, como recomendou").
 ## Terrain = rules + edits (owner 09/12/2026)
 - Height = rules (seed) + edits, same math for drawing and physics (deterministic). Changing an edit rebuilds only touched chunks, no restart.
 - **Mixed relief (owner):** rules give the base, owner edits freely. **Brush** (raise, lower, smooth, flatten; v0.9.7) is a main tool. Strokes stored as an **adjust layer** (height-diff grid per chunk, cm, one file per chunk in `game/terrain/`; team: different areas, different files), not a stroke list (thousands would be slow). One stroke = one undo. Med.
+- **Height lines (`v0.9.76`, owner: hard to judge hills):** L or bar button; every 1 m, yellow every 5 m, over ground and roads. In `scene.frag` (`DrawItem::contours`, glow -1), no mesh work; hidden on flat ground and where lines would touch. Offered, not done: height readout at the mouse from a marked point; 1.80 m figure by the brush.
 - `terrain{ flat_radius }`: flat center, no trees (city).
 - **Rules frozen after editing:** the layer stores diffs; changing seed/rule numbers later breaks sculpted areas. Pick rules before the real map (editor warns if they change with saved edits).
 - Roads: `estradas.md`. Building base mark: flat footprint, ramps to terrain, moves with the building, trees inside removed.

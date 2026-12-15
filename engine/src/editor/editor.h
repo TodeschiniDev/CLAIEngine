@@ -55,6 +55,7 @@ public:
     // lower by floor_step (one floor); Ctrl+D puts the copy right after the piece, along its width.
     // Without the grid: free spots, 15 degrees, 25 cm, copy beside.
     bool grid = true;
+    bool contours = false;  // height lines on the ground (L)
     float grid_step = 2, floor_step = 3;
     void snap(float p[3]) const;
     // Terrain brush (panel): while one is chosen, the left button sculpts the ground instead of picking.
