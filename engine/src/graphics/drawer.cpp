@@ -9,6 +9,7 @@ void load_engine_shaders(Video& v) {
 }
 
 Drawer::Drawer(Video& video, const std::string& assets) : models(assets), puppets(assets) {
+    video.load_pictures(CLAI_SHADERS_BIN "/picture.frag.spv", assets);  // icon{}
     terrain.roads_folder = assets.empty() ? "" : assets + "/roads";
     meshes.cube = video.upload(cube());
     meshes.sphere = video.upload(sphere());

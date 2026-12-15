@@ -195,6 +195,10 @@ void Video::load_overlay(const std::string& vert_spv, const std::string& frag_sp
     load_overlay_gpu(d->dev, d->overlay_gpu, read_file(vert_spv), read_file(frag_spv), d->font);
 }
 
+void Video::load_pictures(const std::string& frag_spv, const std::string& folder) {
+    load_picture_gpu(d->dev, d->overlay_gpu, read_file(frag_spv), folder);
+}
+
 void Video::load_veil(const std::string& vert_spv, const std::string& frag_spv) {
     load_veil_gpu(d->dev, d->veil_gpu, read_file(vert_spv), read_file(frag_spv));
 }

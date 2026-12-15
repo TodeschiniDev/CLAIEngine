@@ -5,6 +5,7 @@
 #include "video.h"
 #include <SDL3/SDL.h>
 #include <cstring>
+#include <map>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -107,12 +108,17 @@ struct OverlayGpu {
     SDL_GPUSampler* sampler = nullptr;
     SDL_GPUBuffer* vb = nullptr;
     Uint32 vb_size = 0;
+    SDL_GPUShader* picture_fs = nullptr;  // Overlay::Picture: its image times the color
+    SDL_GPUGraphicsPipeline* picture_pipe = nullptr;
+    std::string picture_folder;
+    std::map<std::string, SDL_GPUTexture*> pictures;  // by file; nullptr: could not be read
 };
 void load_overlay_gpu(SDL_GPUDevice* dev, OverlayGpu& t, const std::vector<unsigned char>& vert,
                        const std::vector<unsigned char>& frag, const Font& font);
 // Desenha por cima do que ja esta no alvo. Antes do passo de desenho: copia os vertices para a placa.
 void draw_overlay(SDL_GPUDevice* dev, SDL_GPUCommandBuffer* cmd, OverlayGpu& t, SDL_GPUTexture* target,
                    SDL_GPUTextureFormat format, Uint32 l, Uint32 a, const Overlay& overlay, const Font& font);
+void load_picture_gpu(SDL_GPUDevice* dev, OverlayGpu& t, const std::vector<unsigned char>& frag, const std::string& folder);
 void release_overlay_gpu(SDL_GPUDevice* dev, OverlayGpu& t);
 
 // See-through triangles in the world (veil_gpu.cpp): copied before the scene's pass, drawn last in it.

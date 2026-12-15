@@ -1,4 +1,5 @@
 #include "scene.h"
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <stdexcept>
@@ -79,6 +80,17 @@ Overlay build_overlay(const World& m, int width, int height, const View* view) {
         add_gizmos(m, eye, t.veil);
     }
     const float L = float(width), A = float(height), text_size = A * 0.035f;
+    for (const Icon& c : m.icons) {  // a picture chosen by the value: 0 to 1 in equal parts
+        const Object* o = nullptr;
+        for (const Object& k : m.state.objects) o = k.name == c.object ? &k : o;
+        auto it = o ? o->values.find(c.value) : std::map<std::string, Value>::const_iterator{};
+        if (!o || it == o->values.end() || it->second.text) continue;
+        const size_t n = c.images.size(), i = std::min(n - 1, size_t(std::max(0.0, it->second.number) * double(n)));
+        Overlay::Picture p;
+        p.a = p.l = float(c.size) * A, p.x = float(c.x) * L, p.y = float(c.y) * A, p.file = c.images[i];
+        if (i < c.colors.size()) p.color[0] = c.colors[i][0], p.color[1] = c.colors[i][1], p.color[2] = c.colors[i][2];
+        t.pictures.push_back(p);
+    }
     for (const Panel& p : m.panels) {
         double v = 0;
         std::string said;

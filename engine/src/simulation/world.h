@@ -107,6 +107,7 @@ struct World {
     Daylight daylight;
     Beacon beacon;
     std::vector<Panel> panels;
+    std::vector<Icon> icons;  // icon{}
     std::vector<Attachment> attachments;
     FollowCamera camera;
     Steering steering;

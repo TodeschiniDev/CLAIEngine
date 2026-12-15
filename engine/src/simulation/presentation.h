@@ -43,6 +43,16 @@ struct Panel {
     float color[3] = {1, 0.8f, 0.4f};
     bool text = false;  // the value is a text, written after the label (no bar)
 };
+// icon { object = "player", value = "seen", images = { "hud/eye_0.png", "hud/eye_1.png", "hud/eye_2.png" },
+//        colors = { {1, 1, 1}, ... }, x = 0.03, y = 0.82, size = 0.08 }: a picture on the screen chosen by the value
+// (0 to 1 in equal parts: the first image for the lowest); none while the value is missing. size: of the screen's
+// height; x, y: its top left corner, parts of the screen. Images from the game's assets folder.
+struct Icon {
+    std::string object, value;
+    std::vector<std::string> images;
+    std::vector<std::array<float, 3>> colors;  // one per image (missing: white)
+    double x = 0.03, y = 0.8, size = 0.08;
+};
 // crosshair { object = "player", value = "aiming", spread = "spread", hit = "hit" }: four small bars in the middle of
 // the screen while 'value' is not 0. spread: degrees between bars and center; hit: 1 = orange, 2 = red (it fell).
 struct Crosshair {

@@ -74,8 +74,13 @@ struct Overlay {
     };
     std::vector<Rect> rects;  // desenhados antes dos textos
     std::vector<Text> texts;
+    struct Picture {
+        float x = 0, y = 0, l = 0, a = 0, color[4] = {1, 1, 1, 1};
+        std::string file;  // in the folder given to Video::pictures_from
+    };
+    std::vector<Picture> pictures;  // drawn after the rects, before the texts
     std::vector<VeilVertex> veil;  // see-through triangles in the world, 3 vertices each (gizmos, throw arc)
-    bool empty() const { return rects.empty() && texts.empty(); }
+    bool empty() const { return rects.empty() && texts.empty() && pictures.empty(); }
 };
 
 // Um jogador: direcoes seguradas e pulo apertado neste quadro.
@@ -154,6 +159,8 @@ public:
     // Shaders da tela (overlay.vert/frag) e a fonte: sem isto, a Tela nao e desenhada.
     void load_overlay(const std::string& vert_spv, const std::string& frag_spv, const std::string& font_ttf);
     void load_veil(const std::string& vert_spv, const std::string& frag_spv);  // Overlay::veil
+    // Overlay::Picture: its shader, and the folder its files are read from (each once, when first drawn).
+    void load_pictures(const std::string& frag_spv, const std::string& folder);
     const Font& font() const;
     // Animated characters (skinned.vert/frag): without these shaders, SkinnedItems are not drawn.
     void load_skinned_shaders(const std::string& vert_spv, const std::string& frag_spv);

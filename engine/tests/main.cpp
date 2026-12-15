@@ -40,6 +40,7 @@ void tests_patrol();     // test_patrol.cpp
 void tests_probe();      // test_probe.cpp
 void tests_controls();   // test_controls.cpp
 void tests_toss();       // test_toss.cpp
+void tests_hud();        // test_hud.cpp
 void tests_contact();       // test_contact.cpp
 void tests_camera();        // test_camera.cpp
 void tests_conversation();  // test_conversation.cpp
@@ -242,6 +243,7 @@ int main(int argc, char** argv) {
     tests_probe();
     tests_controls();
     tests_toss();
+    tests_hud();
     tests_conversation();
     tests_camera();
     tests_contact();

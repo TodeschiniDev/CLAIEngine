@@ -52,6 +52,7 @@ One line per decision + cost to reverse (Low/Med/High). Detail: `docs/decisoes/<
 - Sound: miniaudio; `sound{}` recipes + recorded files, walls muffle (`som.md`); bought sounds only in game assets. Med.
 - Stone: hold G shows exact arc, let go throws; noise/dark lamp draws soldiers (`pedra.md`). Low. Veil: see-through world triangles; Claude's test game silent, no owner input (`veu.md`). Low.
 - Player cover: Q/Y, glued slide, peek at ends, aim leans out (`cobertura.md`); Q/E no longer turn camera. Low.
+- HUD pictures `icon{}`; visibility eye (light × crouch × body shown) replaces the light bar (`indicador.md`). Low.
 - UI: Lua vocabulary + Clay (later); stb_truetype; `panel{}`; translation by key. Med.
 
 - Mouse and pad steer with separate numbers (turn, tilt, aiming, pad dead zones, curve): `controls{ mouse, pad }` (`controles.md`). Low.
@@ -89,7 +90,7 @@ One line per decision + cost to reverse (Low/Med/High). Detail: `docs/decisoes/<
 ## Editor — `editor.md`
 - Inside game window (Tab), dev PC only; writes `game/placed.lua`; every action is a text command, undoable. Low.
 - Terrain rules + brush; roads (`estradas.md`, `estradas-encontros.md`); water (`agua.md`). Med.
-- UI (`editor-interface.md`): icons, panels by context, closed sections, help behind "?", names for newcomers; piece follows the mouse before placing, stacks; free layout per person; Unity shortcuts. Low.
+- Editor UI (`editor-interface.md`): icons, context panels, help behind "?", piece follows mouse, Unity shortcuts. Low.
 
 ## Slice 1 — `fatia-1.md`
 - Stealth (owner, 10/12/2026): occupied city, recover intel (keycard, exit by the edge alive = win); soldiers only; alarm = flee or fight; free approach; order: soldiers, stealth, mission, combat, night, buildings. Med.
@@ -112,7 +113,7 @@ One line per decision + cost to reverse (Low/Med/High). Detail: `docs/decisoes/<
 
 ## Tools — `ferramentas.md`
 - CMake + MSVC/gcc; `compilar.bat` for owner; libs in `third_party/`, big ones via `tools/download.py`. Low.
-- GitHub public (free CI: Win × Linux + determinism). Push and don't wait; read last run before next push; tag only after success, so in the next delivery, never by waiting (11/12/2026, again 13/12). Low.
+- GitHub public (CI: Win × Linux + determinism). Push, never wait; read last run before next push; tag green ones in the next delivery. Low.
 - Metrics with limits; raise a limit only with written reason. Low.
 - Engine in `engine/` with tags; games use it by submodule. Med.
 - Prototypes stay as executable proof. Low. Event-driven cleanup (`FAXINA.md`). Low.
