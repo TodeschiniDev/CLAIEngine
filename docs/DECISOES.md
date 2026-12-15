@@ -8,7 +8,7 @@ One line per decision + cost to reverse (Low/Med/High). Detail: `docs/decisoes/<
 - PC/Steam (Win, Linux, Steam Deck; Proton = plan B); no consoles; Steam Deck = reference machine. Med.
 - Single player; multiplayer deferred (09/12/2026); sim separate from picture, copyable state. High.
 - Vision (11/12/2026): player bases; invade another's base from a data file, no network at first (`visao-bases.md`). Med.
-- Base (15/12/2026) = modular defenses + ready-made buildings deployed and upgraded; its buildings make the resources; invade step comes before builder (`plano-bases.md`). Med.
+- Game (15/12/2026, working name ProjetoFOB): invading is the core; lots instead of open world; modular defenses + ready-made buildings that level up and make the resources; robbed up to a cap; studies in parts; two equal factions, seasons, cosmetics; Steam holds bases before any server (`visao-bases.md`, `predios-da-base.md`, `plano-bases.md`). Med.
 - Full determinism, kept without multiplayer (bots, bug repro, rewind); components; data in C++, stateless Lua. High.
 - SDL3 (window, pad, sound, video); Jolt (physics); permissive licenses only. High.
 - Saves and levels versioned + migrated; each game pins engine version. High.

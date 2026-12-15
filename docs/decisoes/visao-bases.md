@@ -1,26 +1,26 @@
-# Game vision: stealth + player bases (owner, 11/12/2026)
+# Game vision: stealth + player bases (owner, 11-15/12/2026)
 
-Stealth game like MGSV forward bases (FOB), no PvP at first (door open).
+Working name ProjetoFOB (final name open). Stealth like MGSV forward bases. **Invading is the main gameplay: every system must motivate it; staying home never pays more than invading.**
 
-- **Loop:** player reaches resource tiers; each tier lets him build a bigger base (more/better soldiers, equipment, weapons, tech). Building ≈ engine editor with limits.
-- **Base = build data.** Invading = the invader's game builds the base from a file. Fits engine: level is already text (`placed.lua`, patrols) and deterministic (base owner can watch the invasion as a replay).
-- **Accepted (owner):**
-  - No network first: whole loop offline; another's base arrives as a file (traded by hand). Later a server only stores files.
-  - Traded base = data-only format, never Lua (loading someone's Lua = running their code).
-  - Validate rules on load (budget, limits): files can be hand-edited.
-  - Builder made for the player from the start, simplified gradually by use.
-- **Cheating:** encryption only delays (key ships in the game). Real: validate on load (now); server validates and signs (later). No crypto effort until then.
-- **Soldier grades** (owner, 11/12/2026): grades C/B/A with better stats (e.g. top speed C 2.5, A 3.5 m/s). Today's tuning knobs are the base for the stats.
-- **Two ways to build (owner, 15/12/2026):**
-  - Modular: searchlight towers, guard posts, fences, walls, patrol routes, soldiers, more. Placed piece by piece.
-  - Ready-made buildings, strategy-game style: deployed whole, then upgraded by level. E.g. bathrooms, mess hall, dorm, hangar, airstrip, heliport, greenhouse, super-soldier lab, vehicle workshop.
-  - Player starts with a small base; structure and defenses grow over time.
-- **Resources come from the base itself (owner, 15/12/2026):** greenhouse -> food -> more soldiers; mining -> structures and weapons; genetic study stolen from another base -> better super-soldiers at the lab. Reason to develop and to protect.
-- **Leaning, not decided (owner, 15/12/2026):** being invaded costs something real, up to a cap, then no more.
-- **Claude's proposals, owner has not answered (15/12/2026):**
-  - Loss = part of the stored resources only; never buildings or levels; a stolen study is copied; protected for a while after an invasion (else the weak get weaker).
-  - Who invades offline? Nobody would load a file that makes him lose. Until a server: attacks made by the game.
-  - Production counts by play (mission, game day), not the PC clock (trivially cheated, punishes absence).
-  - Buildings enterable, loot inside the building that makes it.
-  - First set small: 4 buildings x 2 levels. Every building x level is content to make.
-- Lots, objectives, dev bases, test tools: `plano-bases.md`.
+## Decided
+- **Setting:** isolated region, rare ore that alters the human body, no country in control. Armed groups take a lot each and spy on each other. Not only military: the base lives on its own. First landscape: cold valley, few pines.
+- **Two factions**, same strength and buildings; colors, emblem, uniform differ. One side much fuller -> recruiting opens only for the smaller. Claude's numbers: closes past ~60%, change side each season; any base may be invaded, only the rival's gives season points.
+- **Lots, not open world.** Relief is fixed, same for everyone, player never edits it. No longer flat (replaces 11/12).
+- **Two ways to build:** modular (towers with searchlight, guard posts, fences, walls, routes, soldiers) + ready-made buildings deployed and upgraded by level (`predios-da-base.md`). Starts small.
+- **Resources from the base's own buildings** + studies stolen from others.
+- **Being robbed:** part of the stored resources up to a cap; never buildings or levels. Studies are copied, owner keeps them. Cap reached: base stays open, only studies can be taken; invader sees it before going in. Friend bases and own base: training only, nothing taken.
+- **Study in parts:** 1/10 per infiltration (knob). Claude's additions, not refused: first upgrade 3 parts; must leave alive; bonus unseen; same building gives another part only after its owner upgrades it or some days pass; study reaches up to the level of the invaded building; slower way by own research.
+- **Seasons** (Path of Exile style): at the end all goes to the player's main; restart in the new season if he wants. Claude: season base becomes one more lot of the main; launch with main only, seasons when there is public.
+- **Money:** game sale + cosmetics, no pay-to-win. Cosmetics never change shape, collision, light or hide things; "standard look" option for the invader; emblem maker first, own images only with moderation.
+- **Base = data file**, never Lua; validated on load (budget, limits). Soldier grades C/B/A.
+
+## Online (nothing built)
+- Steam first: holds the base files; publish and choose target inside the game. Server only when trust demands it (real cheating, season prizes), not by number of bases.
+- Read in Steamworks docs 15/12/2026: leaderboards no player limit, one entry each, can attach a file; Workshop query 50 per page, EULA overlay to publish, family-shared copies cannot publish; no item limit stated; Inventory Service sells items without own server. **Prove with a real test first.**
+- Loss without server (idea): invader publishes the recording, owner's game replays it and applies the loss.
+- Dropped: pulling bases from who is online (punishes being online, empty at launch).
+
+## Open
+- How production counts time (play × clock of a server).
+- Who attacks the base offline (Claude: attacks made by the game).
+- Final name.

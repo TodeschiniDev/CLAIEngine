@@ -7,7 +7,9 @@ States: DECIDED, DEFERRED (why), DROPPED, OPEN. Planning ends with no OPEN. Deta
 | Phase 1, 23 areas | DECIDED | languages, platforms, determinism, scene, C++/Lua, video/window/sound/pad, physics, saves+migration, engine version per game, reference machine, game conversation, log+replay, identical test photos, glTF+reload, Win+Linux CI, metrics, UI/fonts/translation, animation, navigation, 3D sound, viewer, licenses. Prototypes 1-4 |
 | Multiplayer | DEFERRED | owner 09/12/2026: online later; determinism kept |
 | Base resources | DECIDED | produced by the base's own buildings + studies stolen from others (`visao-bases.md`); numbers at plan step 4 |
-| Being invaded | OPEN | owner leans to real loss with a cap; who invades without a server (`visao-bases.md`) |
+| Being invaded | OPEN | loss with cap decided; who attacks offline, how production counts time open (`visao-bases.md`) |
+| Online: bases, seasons, factions, cosmetics | DEFERRED | Steam first, server when trust demands; after invading is fun (`visao-bases.md`) |
+| Base buildings | DECIDED | six for the first base (`predios-da-base.md`) |
 | Real Steam Deck test | DEFERRED | owner may borrow one; Linux CI closest until then |
 | Packing art for release | DEFERRED | when a game ships |
 | Engine license | DEFERRED | only if shared |
@@ -25,7 +27,7 @@ Owner direction: stealth, player bases (`visao-bases.md`); single player; owner 
 | Asset pipeline | DECIDED | FBX/.glb outside git; missing → blockout; sources in `docs/assets.md` |
 | Target machine, perf budget | DECIDED | Steam Deck, ≥ 30 fps (33 ms); perf tests in p5 |
 | Gameplay bots | DECIDED | `robot{}` script + queued commands |
-| Chunked world, terrain, far coordinates | DECIDED | p5: chunks, deterministic Win × Linux; ~4 km without origin shift |
+| Chunked world, terrain, far coordinates | DECIDED | game no longer open world (lots, 15/12/2026); kept in the engine. p5: chunks, deterministic Win × Linux; ~4 km without origin shift |
 | 3rd-person rendering at scale | OPEN | batching, culling, textures, shadows, `_N`, `_R`, sky light (`materiais.md`); urban area not measured |
 | Buildings, interiors light | OPEN | plan in `predios.md` (slice steps 3-5) |
 | Night, lamps, day cycle | DONE (v0.9.66) | `noite-e-luz.md`; weak GPUs not measured; lamp out draws soldiers, lit seen farther (game) |

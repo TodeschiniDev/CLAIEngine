@@ -1,9 +1,9 @@
 # Slice 2 plan: build a base with limits, invade a base from a file (approved 11/12/2026)
 
-Vision: `visao-bases.md`. Lives in the Fatia1 repo (it is the game). Slice-1 step C (mission) is absorbed: invading = get the keycard, leave by the lot edge.
+Vision: `visao-bases.md`, buildings: `predios-da-base.md`. Lives in the ProjetoFOB repo (was Fatia1, 15/12/2026) (it is the game). Slice-1 step C (mission) is absorbed: invading = get the keycard, leave by the lot edge.
 
 ## Decided (owner, 11/12/2026)
-- **Lots:** every player starts with one lot; more resources buy more lots (one base each). Player never edits terrain; terrain is the same for everyone. Start: flat square lot.
+- **Lots:** every player starts with one lot; more resources buy more lots (one base each). Player never edits terrain; terrain is the same for everyone. Lot in steps with ramps (`predios-da-base.md`).
 - **Objectives:** a list. One mandatory default (keycard + leave by the edge); the builder may add others. Invader picks one or tries several at once. Slice 2: only the default, but the file holds a list.
 - **Fail** = death only (combat exists; seen is not failure; owner OK 15/12/2026).
 - **Dev bases:** the game ships bases made by the owner (themed, events). Event bases later need a server.
@@ -12,7 +12,7 @@ Vision: `visao-bases.md`. Lives in the Fatia1 repo (it is the game). Slice-1 ste
 - **Proof of win** (owner, 11/12/2026): a base counts as beatable only after a real win with every match test switch off (`state.switches` all false for the whole recording). Builder must beat own base to publish; the winning recording is saved as proof (replay checks it).
 
 ## Steps (order agreed 15/12/2026: invade before builder; each shippable, owner tests by playing)
-Step 0, test tools: done. Building and economy content below added after the owner's 15/12 vision, awaiting his OK.
+Step 0, test tools: done. Before step 1: valley terrain + first base in blocks, to walk in and measure.
 1. **Base file** (engine): data-only text `.base` (version; lot size; hour; loose pieces archetype/x/y/z/yaw, lamps included; buildings type/level/x/z/yaw; patrols with points, waits, grade; objectives list; entry edge). Strict C++ reader/writer, clear errors, migration by version. Building = group of pieces per level, made by the owner in the editor, shipped with the game: file names it, never holds its pieces. Player's stock lives in his save, not here. Fatia1 test area -> `bases/base_0.base`. Tests: round trip, bad lines rejected, Lua never run.
 2. **Invade:** menu "Invadir base" lists `bases/*.base`; match built on an empty lot; player at the edge; win = objective + edge; fail = death; result screen.
 3. **Three owner bases**, very different, made in today's editor; 2-3 outside people play. Is invading fun?
@@ -26,4 +26,4 @@ Network/server/signing, drivable vehicles and aircraft (hangar, airstrip = scene
 ## Risks
 - Builder UI is the big cost; keep it the editor + filters first.
 - Two formats (`placed.lua` for the owner's levels, `.base` for bases): keep the editor able to write both; one reader per format.
-- Engine version vs base version: migration from day 1.
+- Engine version vs base version: migration from day 1. File has fields for season, faction, look.
