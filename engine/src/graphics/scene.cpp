@@ -127,6 +127,7 @@ std::string player_command(const PlayerInput& c, const View& v, bool& walking, d
     if (c.reload) return "reload";
     if (c.attack) return "attack";
     if (c.thrown) return "throw";
+    if (c.cover) return "cover";
     float forward = float(c.forward) - float(c.backward), side = float(c.right) - float(c.left);
     const bool analog = c.stick[0] != 0 || c.stick[1] != 0;
     if (analog) side = c.stick[0], forward = c.stick[1];

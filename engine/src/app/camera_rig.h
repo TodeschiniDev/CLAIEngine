@@ -31,6 +31,7 @@ private:
     void open(View& view, const World& w, const Object& o, const float body[3], float dt);
 
     float lower = 0;  // meters down, from the value "camera_lower" (crouched)
+    float peek[2] = {0, 0};  // meters x, z the head moves, from the values "camera_peek_x" / "_z" (around a corner)
     float aimed = 0;  // 0 to 1: how far in for aiming (value "aiming", camera{ aim_distance })
     void kick(const Object& o, float dt, float pulled);
     double shots = -1;     // the value "shots" last seen: one more = a shot, the view jumps (values "kick", "kick_side": degrees)

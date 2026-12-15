@@ -129,7 +129,9 @@ void Puppets::update(Video& video, const World& w, const Smoothing* smooth, std:
         auto facing = o.values.find("facing");  // standing still, the game may say where it looks (radians, 0 = +z)
         auto pitch = o.values.find("aim_pitch");  // aiming (radians up): faces "facing" also while it walks
         const bool aiming = pitch != o.values.end() && !pitch->second.text;
-        const bool told = (speed <= STILL || aiming) && facing != o.values.end() && !facing->second.text;
+        auto held = o.values.find("hold_facing");  // the game keeps it turned while it moves (back to a wall): sideways clips
+        const bool keep = aiming || (held != o.values.end() && !held->second.text && held->second.number != 0);
+        const bool told = (speed <= STILL || keep) && facing != o.values.end() && !facing->second.text;
         if (speed > STILL || told) {  // face where it moves (or where the game says), turning smoothly
             const float aim = told ? float(facing->second.number) : std::atan2(float(v.x), float(v.z));
             float diff = aim - b.yaw;
@@ -148,7 +150,7 @@ void Puppets::update(Video& video, const World& w, const Smoothing* smooth, std:
         };
         auto pose_rate = o.values.find("pose_rate");
         const float rate = pose_rate != o.values.end() && !pose_rate->second.text ? float(pose_rate->second.number) : 1.0f;
-        const ClipChoice choice = b.locomotion.choose(a->second, b.clips, Motion{speed, float(v.y), b.air, b.air > 0 ? float(w.physics.ground_gap(o.body, o.half_height, 2)) : 0.0f, dt, armed, text("stance"), text("pose"), rate, aiming,
+        const ClipChoice choice = b.locomotion.choose(a->second, b.clips, Motion{speed, float(v.y), b.air, b.air > 0 ? float(w.physics.ground_gap(o.body, o.half_height, 2)) : 0.0f, dt, armed, text("stance"), text("pose"), rate, keep,
                    std::atan2(float(v.z) * std::sin(b.yaw) - float(v.x) * std::cos(b.yaw), float(v.x) * std::sin(b.yaw) + float(v.z) * std::cos(b.yaw))});
         b.anim->play(choice.clip, choice.loop, 0.2f, choice.from);
         // "upper": a pose for the upper body over the legs' clip (aiming, reloading).

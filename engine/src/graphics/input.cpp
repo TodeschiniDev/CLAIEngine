@@ -68,6 +68,7 @@ Controls Video::controls() {
         if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && e.gbutton.button == SDL_GAMEPAD_BUTTON_DPAD_RIGHT) c.player[1].action = true;
         if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && e.gbutton.button == SDL_GAMEPAD_BUTTON_EAST) c.player[1].crouch = true;
         if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && e.gbutton.button == SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER) c.player[1].attack = true;
+        if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && e.gbutton.button == SDL_GAMEPAD_BUTTON_NORTH) c.player[1].cover = true;
         if (tab && e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat) c.edit_toggle = drop = true;  // even while typing
         if (e.type != SDL_EVENT_KEY_DOWN || e.key.repeat || (ui_keys && !flying)) continue;
         const bool ctrl = (e.key.mod & SDL_KMOD_CTRL) != 0;
@@ -89,6 +90,7 @@ Controls Video::controls() {
             case SDLK_DOWN: case SDLK_S: c.menu_down = true; break;
             case SDLK_F: c.player[0].action = true; break;
             case SDLK_C: c.player[0].crouch = true; break;
+            case SDLK_Q: c.player[0].cover = true; break;
             case SDLK_RSHIFT: c.player[1].action = true; break;
             case SDLK_P: c.toggle_pause = true; break;
             case SDLK_R: c.restart = c.player[0].reload = true; break;

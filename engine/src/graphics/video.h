@@ -85,6 +85,7 @@ struct PlayerInput {
     bool action = false;  // pegar, soltar, usar (vale um passo, como o pulo)
     bool crouch = false, attack = false;  // pressed this frame: C / B (circle); left click / RB
     bool reload = false;  // pressed: R / X (square), when the level has controls{ aim = true }
+    bool cover = false;   // pressed: Q / Y (north): "cover"
     bool toss = false;    // held: G / LB: shows the throw ("toss" each step); let go: "throw"
     bool thrown = false;  // set by PlayerKeys when the toss is let go (not cancelled)
     float lift = 0;       // while tossing: mouse wheel / d-pad up and down, the arc higher (+) or lower (-)

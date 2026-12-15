@@ -44,7 +44,7 @@ Turned turned(const Controls& c, const World& w, float dt, float aimed) {
     };
     const float mouse = slow("mouse_aim", s.mouse_aim), pad = slow("pad_aim", s.pad_aim) * dt * 0.0174533f;
     Turned t;
-    t.right = mouse * (c.mouse_dx * 0.004f * number(w, "mouse_turn", s.mouse_turn) + dt * 1.8f * (float(c.turn_right) - float(c.turn_left))) +
+    t.right = mouse * c.mouse_dx * 0.004f * number(w, "mouse_turn", s.mouse_turn) +  // Q / E: not here (Q is cover)
               pad * number(w, "pad_turn", s.pad_turn) * c.turn;
     t.down = mouse * c.mouse_dy * 0.003f * number(w, "mouse_tilt", s.mouse_tilt) + pad * number(w, "pad_tilt", s.pad_tilt) * c.look;
     return t;

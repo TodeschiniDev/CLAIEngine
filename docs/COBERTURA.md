@@ -38,6 +38,7 @@ Owner direction: stealth, player bases (`visao-bases.md`); single player; owner 
 | UI: HUD, map, menus | OPEN | Clay when menus grow |
 | Recorded sounds, walls muffling | DONE (v0.9.67) | `som.md` |
 | Distraction: thrown stone | DONE (v0.9.69) | `pedra.md`; aimed arc + height; throw animation not done |
+| Player cover (wall, low barrier) | DONE (v0.9.70) | `cobertura.md`; no back-to-wall pose yet |
 | See-through drawing in the world | DONE (v0.9.69) | `veu.md`; glass DEFERRED by owner (15/12): needs Glass material from modeler + sorting |
 | Music, room echo | OPEN | packs have little music; decide with the owner |
 | Measuring the experiment (AI engine × Unity) | DECIDED | owner compares by experience |

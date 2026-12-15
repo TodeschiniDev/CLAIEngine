@@ -51,6 +51,7 @@ One line per decision + cost to reverse (Low/Med/High). Detail: `docs/decisoes/<
 - Animation, sound, UI only read the world; player action = queued input; sim never reads bones. High.
 - Sound: miniaudio; `sound{}` recipes + recorded files, walls muffle (`som.md`); bought sounds only in game assets. Med.
 - Stone: hold G shows exact arc, let go throws; noise/dark lamp draws soldiers (`pedra.md`). Low. Veil: see-through world triangles; Claude's test game silent, no owner input (`veu.md`). Low.
+- Player cover: Q/Y, glued slide, peek at ends, aim leans out (`cobertura.md`); Q/E no longer turn camera. Low.
 - UI: Lua vocabulary + Clay (later); stb_truetype; `panel{}`; translation by key. Med.
 
 - Mouse and pad steer with separate numbers (turn, tilt, aiming, pad dead zones, curve): `controls{ mouse, pad }` (`controles.md`). Low.

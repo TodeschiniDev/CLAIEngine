@@ -206,7 +206,7 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
                 if (!aims[k].empty()) j->queue.push_back({0, k + 1, aims[k]});
                 if (commands[k].empty()) continue;
                 j->queue.push_back({0, k + 1, commands[k]});
-                if (c.player[k].jump || c.player[k].action || c.player[k].crouch || c.player[k].attack || c.player[k].reload || c.player[k].thrown) commands[k].clear();  // vale um passo so
+                if (c.player[k].jump || c.player[k].action || c.player[k].crouch || c.player[k].attack || c.player[k].reload || c.player[k].thrown || c.player[k].cover) commands[k].clear();  // vale um passo so
             }
             try {
                 step_once(*j);

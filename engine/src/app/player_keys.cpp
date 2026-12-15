@@ -19,7 +19,7 @@ std::array<std::string, 2> PlayerKeys::gather(Controls& c, bool aims) {
         if (p.aim) p.attack = false;  // the trigger, not the blow
         p.jump = q.jump = p.jump || q.jump, p.action = q.action = p.action || q.action;
         p.crouch = q.crouch = p.crouch || q.crouch, p.reload = q.reload = p.reload || q.reload;
-        p.attack = q.attack = p.attack || q.attack, p.toss = q.toss = p.toss || q.toss;
+        p.attack = q.attack = p.attack || q.attack, p.cover = q.cover = p.cover || q.cover;
         p.fire = p.fire || q.fire, q.fire = p.aim && p.fire;
         commands[k] = p.toss && !cancelled[k] ? toss_command(seen, lift[k]) : aim_command(p, seen);
     }

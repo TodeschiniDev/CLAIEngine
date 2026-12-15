@@ -138,7 +138,7 @@ bool CameraRig::update(View& view, const World& w, const Controls& c, float dt, 
     // Never higher than 'top' over the head: tilting up brings it closer instead (no view over a wall).
     auto reach = [&](float t) { return t > 0.01f ? std::max(0.4f, std::min(far, top / std::sin(t))) : far; };
 
-    // 1. Right (stick, E, mouse) turns the view clockwise, as seen from above.
+    // 1. Right (stick, mouse) turns the view clockwise, as seen from above.
     view.yaw -= hand.right;
     if (tilt < -5) tilt = view.tilt;
     kick(*o, dt, hand.down);
@@ -147,7 +147,18 @@ bool CameraRig::update(View& view, const World& w, const Controls& c, float dt, 
     tilt = std::clamp(tilt + hand.down, -number(w, "tilt_down", cfg.tilt_down) * 0.0174533f, up_most);
 
     // 2. The head: on the body's axis, so the ball starts free of the walls the character leans on.
-    const Vector3 p = smooth ? smooth->position(w, *o) : w.physics.position(o->body);
+    Vector3 p = smooth ? smooth->position(w, *o) : w.physics.position(o->body);
+    float len = 0;  // a peek around a corner: the head moves there, smoothly, as far as it is free
+    for (int i = 0; i < 2; i++) {
+        auto v = o->values.find(i ? "camera_peek_z" : "camera_peek_x");
+        peek[i] += ((v != o->values.end() && !v->second.text ? float(v->second.number) : 0) - peek[i]) * std::min(1.0f, dt * 6);
+        len += peek[i] * peek[i];
+    }
+    if ((len = std::sqrt(len)) > 0.01f) {
+        const float from[3] = {float(p.x), float(p.y) + number(w, "height", cfg.height) - lower, float(p.z)};
+        const float dir[3] = {peek[0] / len, 0, peek[1] / len}, free = clear(w, from, dir, len, o->body);
+        p.x += dir[0] * free, p.z += dir[2] * free;
+    }
     const bool posing = hips && !text(*o, "pose").empty();
     const float risen = posing ? std::max(0.0f, hips[1] - float(p.y)) : 0.0f;  // the hips stand at the body's middle
     const float stand = float(p.y) + height;
