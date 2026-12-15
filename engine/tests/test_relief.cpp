@@ -1,8 +1,10 @@
 // Relief maps (_N) bend the light on a flat surface, without changing its shape; shine maps (_R) reflect the sun;
 // the general light depends on where the surface faces (sky above, ground below).
 #include <array>
+#include <cmath>
 
 #include "image.h"
+#include "meshes.h"
 #include "support.h"
 #include "terrain.h"
 #include "video.h"
@@ -104,5 +106,20 @@ void tests_relief() {
         const float grass[3] = {0.32f, 0.42f, 0.25f}, street[3] = {0.3f, 0.3f, 0.32f};
         const auto g = facing_photo(0, -1, 0, grass), a = facing_photo(0, -1, 0, street);
         check(g[1] - g[2] > a[1] - a[2] + 5, "verde por baixo " + std::to_string(g[1] - g[2]) + " rua " + std::to_string(a[1] - a[2]));
+    });
+    test("curvas de nivel: aparecem na ladeira, o chao plano fica igual", [] {
+        auto photo = [&](float slant, bool lines) {
+            const float at[3] = {0, 0, 0}, q[4] = {std::sin(slant / 2), 0, 0, std::cos(slant / 2)};
+            DrawItem ground;
+            Mat4 wide;
+            wide.m[0] = wide.m[10] = 30, wide.m[5] = 0.01f;
+            static const int sheet = shared_test_video().upload(cube());
+            ground.mesh = sheet, ground.model = Mat4::object(at, q, 1) * wide, ground.contours = lines;
+            View v;
+            v.target[0] = v.target[1] = v.target[2] = 0, v.tilt = 1, v.distance = 25;
+            return shared_test_video().photo(160, 100, v, {ground}, Lighting{}, Overlay{}, {}).rgba;
+        };
+        check(photo(0.4f, true) != photo(0.4f, false), "ladeira sem linhas");
+        check(photo(0, true) == photo(0, false), "linhas no plano");
     });
 }

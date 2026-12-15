@@ -1,12 +1,13 @@
 """Claude's game test cycle, the same way every time (docs/decisoes/ferramentas-de-teste.md).
 
 python tools/game_test.py [--game ../ProjetoFOB] <command>
-  up [--no-engine] [--map test_area]   refuse if a game is open; copy game/; engine files -> submodule; build; tests; open on port 7788
+  up [--no-engine] [--map valley]   refuse if a game is open; copy game/; engine files -> submodule; build; tests; open on port 7788, on the lab map when the game has one
   ask "<line>" ...   questions to that game only (its process is checked first)
-  down               close it; say which files of game/ changed since the copy
+  down [--keep]      close it; say which files of game/ changed since the copy. Opened on the lab: the lab and
+                     tuning.lua go back to the copy (--keep: they stay)
   status             what is open, where the copy is
   pin <commit>       submodule exactly at a pushed engine commit (throws away files copied by 'up')
-Copies stay in <game>/.copias_teste (last 20). Nothing is restored by itself: what was tested stays for the owner.
+Copies stay in <game>/.copias_teste (last 20). On any other map nothing is restored by itself: what was tested stays for the owner.
 """
 import argparse
 import csv
@@ -22,6 +23,7 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PORT = 7788  # the owner's game uses 7777
 KEEP = 20
+LAB = "lab"  # the map to change at will (game/maps/lab)
 CMAKE = (r"C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools\Common7\IDE\CommonExtensions"
          r"\Microsoft\CMake\CMake\bin\cmake.exe")
 GAMES = {"projetofob.exe", "p5world.exe"}  # two games on the same files overwrite each other's edits
@@ -66,6 +68,18 @@ def backup(game, folder):
     for d in dated[:-KEEP]:
         shutil.rmtree(os.path.join(folder, d))
     return to
+
+
+def put_back(copy, game):
+    """The lab and the tuning as they were in the copy (the lab's knobs write in the tuning all maps share)."""
+    lab = os.path.join(game, "maps", LAB)
+    done = [f for f in changes(copy, game) if f[2:] == "tuning.lua" or f[2:].startswith(f"maps/{LAB}/")]
+    shutil.rmtree(lab, ignore_errors=True)
+    if os.path.isdir(os.path.join(copy, "maps", LAB)):
+        shutil.copytree(os.path.join(copy, "maps", LAB), lab)
+    if os.path.exists(os.path.join(copy, "tuning.lua")):
+        shutil.copy2(os.path.join(copy, "tuning.lua"), os.path.join(game, "tuning.lua"))
+    return done
 
 
 def sync_engine(source, target):
@@ -121,6 +135,8 @@ class Cycle:
             return None
 
     def up(self, with_engine, map_name=None):
+        if not map_name and os.path.isdir(os.path.join(self.game, "game", "maps", LAB)):
+            map_name = LAB
         if games := open_games():
             whose = "meu, use down" if self.state().get("pid") in games else "do dono: pedir para fechar"
             sys.exit(f"recusado, jogo aberto: {games} ({whose})")
@@ -145,13 +161,13 @@ class Cycle:
             p = subprocess.Popen([self.exe, "--port", str(PORT)] + (["--map", map_name] if map_name else []), cwd=self.game, stdin=subprocess.DEVNULL,
                                  stdout=out, stderr=subprocess.STDOUT)
         with open(self.state_file, "w", encoding="utf-8") as f:
-            json.dump({"pid": p.pid, "copy": copy}, f)
+            json.dump({"pid": p.pid, "copy": copy, "map": map_name}, f)
         for _ in range(120):
             if p.poll() is not None:
                 with open(os.path.join(self.game, "build", "jogo_teste.log"), errors="replace") as f:
                     sys.exit("o jogo fechou ao abrir: " + f.read()[-800:])
             if self.mine():
-                return print(f"aberto: pid {p.pid}, porta {PORT}")
+                return print(f"aberto: pid {p.pid}, porta {PORT}, mapa {map_name or 'do jogo'}")
             time.sleep(0.5)
         sys.exit(f"o jogo abriu (pid {p.pid}) mas nao responde")
 
@@ -161,7 +177,7 @@ class Cycle:
         for line in lines:
             print(question(line))
 
-    def down(self):
+    def down(self, keep=False):
         state = self.state()
         pid = self.mine()
         if pid:
@@ -175,6 +191,9 @@ class Cycle:
         elif state.get("pid") in open_games():
             sys.exit(f"pid {state['pid']} aberto e sem responder; confira antes de fechar")
         print("fechado" if pid else "ja estava fechado")
+        if pid and not keep and state.get("map") == LAB and os.path.isdir(state.get("copy", "")):
+            if back := put_back(state["copy"], os.path.join(self.game, "game")):
+                print(f"mapa de testes e ajustes como antes ({len(back)} arquivos)")
         if os.path.isdir(state.get("copy", "")):
             found = changes(state["copy"], os.path.join(self.game, "game"))
             print("game/ igual a copia" if not found else f"game/ mudou desde a copia {state['copy']}:")
@@ -208,7 +227,7 @@ def main():
     up.add_argument("--no-engine", action="store_true")
     up.add_argument("--map")
     sub.add_parser("ask").add_argument("lines", nargs="+")
-    sub.add_parser("down")
+    sub.add_parser("down").add_argument("--keep", action="store_true")
     sub.add_parser("status")
     sub.add_parser("pin").add_argument("commit")
     a = p.parse_args()
@@ -217,6 +236,8 @@ def main():
         c.up(not a.no_engine, a.map)
     elif a.command == "ask":
         c.ask(a.lines)
+    elif a.command == "down":
+        c.down(a.keep)
     elif a.command == "pin":
         c.pin(a.commit)
     else:

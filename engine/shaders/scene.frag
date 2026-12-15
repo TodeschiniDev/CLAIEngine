@@ -45,6 +45,7 @@ bool opened() {
 // Height lines on the ground: one per 'step' meters, 'wide' pixels; gone where they would touch each other (far,
 // or a cliff) and where the ground is flat (a whole yard exactly at 12 m is not a line).
 float height_line(float h, float per_pixel, float slope, float step, float wide) {
+  h -= 0.5;  // flat places are made at whole meters: their edges would be nothing but line
   float off = abs(fract(h / step + 0.5) - 0.5) * step / max(per_pixel, 1e-6);  // pixels to the nearest line
   return (1.0 - smoothstep(wide * 0.5, wide * 0.5 + 1.0, off)) * smoothstep(3.0, 9.0, step / max(per_pixel, 1e-6)) * smoothstep(0.008, 0.02, slope);
 }

@@ -1,5 +1,6 @@
 """Tests of game_test.py (no game, no build): copies, engine sync, refusals."""
 import os
+import shutil
 import tempfile
 
 import clip_paths
@@ -36,6 +37,16 @@ with tempfile.TemporaryDirectory() as t:
     write(os.path.join(game, "game", "novo.lua"), "n")
     os.remove(os.path.join(game, "game", "roads", "r.txt"))
     assert g.changes(copy, os.path.join(game, "game")) == ["+ novo.lua", "* placed.lua", "- roads/r.txt"]
+
+    inside = os.path.join(game, "game")
+    for f in ("maps/lab/placed.lua", "maps/valley/placed.lua", "tuning.lua"):
+        write(os.path.join(inside, f), "antes")
+    copy = os.path.join(t, "copia")
+    shutil.copytree(inside, copy)
+    for f in ("maps/lab/placed.lua", "maps/lab/roads/x.road", "maps/valley/placed.lua", "tuning.lua"):
+        write(os.path.join(inside, f), "depois")
+    assert len(g.put_back(copy, inside)) == 3
+    assert g.changes(copy, inside) == ["* maps/valley/placed.lua"]  # only the lab and the tuning go back
 
     a, b = os.path.join(t, "motor"), os.path.join(t, "sub")
     for part in g.SYNC:
