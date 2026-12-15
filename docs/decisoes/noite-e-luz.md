@@ -14,7 +14,7 @@ Gameplay first: dark hides, lamps/torches give away. Picture and match read the 
 - `meter` (conversation): F3 text + lamps on screen.
 - Cost (RTX 4080 Super, yard, 12 lamps): 60 fps kept, +4 W. Weak GPUs NOT measured.
 
-## Fatia1 (`game/night.lua`)
+## ProjetoFOB (`game/night.lua`)
 - Value `lit` each step + bar "Luz em você"; own shots light the player. Sight range × DARK_RANGE..1, noticing × DARK_NOTICE..1; bodies by their light.
 - Torches at night (value `torch`, way `torch_way` turns smoothly). Shot at a bulb: `broken`, sound `bulb`. Aim picks the bulb on the line (else parallax misses it against the sky).
 - CAMERA_TILT_DOWN 20 → 50 (could not aim at lamps from near).

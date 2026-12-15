@@ -5,5 +5,5 @@
 - Engine: values `camera_peek_x/_z` (world m) move the follow camera's head, smoothed (dt*6), clamped by a ball cast (`camera_rig.cpp`).
 - Game `cover.lua`: feel wall along dir_x/z at body-middle -0.35 m within WALL_REACH; normal from 2 side feelers; low = nothing at +0.55 m -> crouch (restored on leave). Glued at 0.4 m by velocity each step; move projected on the wall (WALL_SPEED); end = side feeler 0.3 m misses -> stop + peek WALL_PEEK. Leave: Q, move away (dot > 0.7), jump (low: crossing over it), crossing, death.
 - Aim in cover: state 2, anchor kept; at an end leans WALL_LEAN out, in the middle of a low one stands up; back to anchor on release.
-- Knobs WALL_* (COVER_* taken by soldier tactics). Tests `Fatia1/tests/test_cover.cpp`.
+- Knobs WALL_* (COVER_* taken by soldier tactics). Tests `ProjetoFOB/tests/test_cover.cpp`.
 - Not done: back-to-wall pose (uses idle facing out; modeler request if owner dislikes), cover-to-cover moves, blind fire.

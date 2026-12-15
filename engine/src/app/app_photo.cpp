@@ -12,7 +12,7 @@ int test_photo(const GameConfig& cfg, const std::string& out, long steps, int wi
     Drawer drawer(v, assets_folder(cfg.folder));
     drawer.wait_for_terrain = true;
     std::string error;
-    auto j = new_match(cfg.folder, error);
+    auto j = new_match(cfg.folder, error, cfg.map);
     if (!j) throw std::runtime_error(error);
     for (long i = 0; i < steps; i++) {
         step_once(*j);

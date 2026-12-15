@@ -121,10 +121,10 @@ Overlay build_overlay(const World& m, int width, int height, const View* view) {
     return t;
 }
 
-std::unique_ptr<Game> new_match(const std::string& folder, std::string& error) {
+std::unique_ptr<Game> new_match(const std::string& folder, std::string& error, const std::string& map) {
     auto j = std::make_unique<Game>();
     try {
-        load(*j, folder);
+        load(*j, folder, map);
     } catch (const std::exception& e) {
         error = e.what();
         return nullptr;

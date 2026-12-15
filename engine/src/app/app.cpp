@@ -31,7 +31,7 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
     load_engine_shaders(v);
     Drawer drawer(v, assets_folder(cfg.folder));
     std::string error;
-    auto j = new_match(cfg.folder, error);
+    auto j = new_match(cfg.folder, error, cfg.map);
     if (!j) throw std::runtime_error(error);
     j->world.state.robot.active = robot;
     Conversation conversation(cfg.port, own_port);  // --port (a test of Claude's): an error when it is taken
@@ -45,8 +45,10 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
            "(alavanca e A) ou setas e Enter. Mouse gira, roda aproxima, P/Esc/Start pausa, R recomeca, F12 foto.");
     const std::string photos_dir = cfg.folder + "/../screenshots";
     FileWatcher watcher;
-    for (const char* a : {"/level.lua", "/behaviors.lua", "/tuning.lua", "/placed.lua"}) watcher.watch(cfg.folder + a);
-    for (const auto& [name, text] : j->world.used) watcher.watch(cfg.folder + "/" + name + ".lua");
+    for (const char* a : {"/level.lua", "/behaviors.lua", "/tuning.lua"}) watcher.watch(cfg.folder + a);
+    const std::string here = j->world.map_folder;  // what the editor writes goes to the map's folder
+    watcher.watch(here + "/placed.lua");
+    for (const auto& [name, text] : j->world.used) watcher.watch(used_file(j->world, name));
     View view;
     bool walking[2] = {false, false};
     PlayerKeys keys;
@@ -64,7 +66,7 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
     };
     auto restart = [&](const char* reason, bool with_menu) {
         std::string e;
-        auto fresh = new_match(cfg.folder, e);
+        auto fresh = new_match(cfg.folder, e, cfg.map);
         if (!fresh) return notify("erro na fase (mantida a anterior): " + e);
         j = std::move(fresh);
         editor.player_start(j->world);  // the starting place chosen in the editor
@@ -98,7 +100,7 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
     std::unique_ptr<FrameLayer> panels;
     Thumbnails thumbs(cfg.folder);
     std::vector<std::string> panel_commands;
-    editor.assets = assets_folder(cfg.folder), editor.folder = cfg.folder;
+    editor.assets = assets_folder(cfg.folder), editor.folder = here;
     editor.player_start(j->world);  // kept from an earlier opening
     connect_models(editor, v, drawer.models, [&]() -> World& { return j->world; });
     editor.drawn = [&](const std::string& who, float at[3]) { return drawer.puppets.joint_at(who, "Hips", at); };
@@ -120,8 +122,8 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
         if (!note.empty()) r.message += " (" + note + ")";
         if (!r.ok) return r.message;
         if (command.rfind("tune", 0) == 0 && history.back) watch.redo = true;
-        std::ofstream(cfg.folder + "/placed.lua", std::ios::binary) << editor.edits.to_lua();
-        editor.edits.save_terrain(cfg.folder), editor.edits.save_roads(cfg.folder), editor.edits.save_patrols(cfg.folder);
+        std::ofstream(here + "/placed.lua", std::ios::binary) << editor.edits.to_lua();
+        editor.edits.save_terrain(here), editor.edits.save_roads(here), editor.edits.save_patrols(here);
         if (editor.tuning_changed) std::ofstream(cfg.folder + "/tuning.lua", std::ios::binary) << tuning_file(j->world), editor.tuning_changed = false;
         watcher.changed();  // written by us: not a reason to start again
         if (r.restart) restart(r.message.c_str(), false);

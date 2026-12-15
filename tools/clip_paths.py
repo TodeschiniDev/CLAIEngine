@@ -1,7 +1,7 @@
 """The path of the body in each crossing and where the piece falls in it, from the animation into the game's
 crossing.lua (<clips> block).
 
-python tools/clip_paths.py [--game ../Fatia1] [--check]
+python tools/clip_paths.py [--game ../ProjetoFOB] [--check]
 Each line of the block names its file and where the clip begins: "-- <file under assets/> from <s>".
 The second half, where the piece's middle falls (engine/tools/crossing_fit.cpp, a few seconds each):
 "-- <piece> at <m along it> until <release s> [wall <height it was made for> <4 times of the fit>]".
@@ -79,7 +79,7 @@ def update_middles(text, game, character, find=find_middle):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--game", default=os.path.join(ROOT, "..", "Fatia1"))
+    p.add_argument("--game", default=os.path.join(ROOT, "..", "ProjetoFOB"))
     p.add_argument("--character", default="player/ybot.fbx", help="under assets/")
     p.add_argument("--check", action="store_true")
     a = p.parse_args()

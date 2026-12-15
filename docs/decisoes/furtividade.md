@@ -1,4 +1,4 @@
-# Stealth player (Fatia1 step B, 10/12/2026, v0.9.34–36)
+# Stealth player (ProjetoFOB step B, 10/12/2026, v0.9.34–36)
 
 ## Engine × game
 - **Engine:** new keys become commands; clip choice knows stance and pose; sight accepts a lower target. No game rules.
@@ -7,7 +7,7 @@
   - Value `pose` (text): plays that clip once and holds the end (downed soldier). Pose clips in `poses = { down = "..." }` in `archetype{}` (any name; `animations` keeps a closed list against typos).
   - `indicator { fill = "<value>" }`: a ball grows with the value (0–1; 0 hidden) inside a dotted full-size globe (owner, v0.9.36); no value = full.
   - `game.sight(..., stature)`: 1 = whole target; 0.5 = half height (crouched: 0.88 m wall hides).
-- **Game (Fatia1):**
+- **Game (ProjetoFOB):**
   - Noise by gait, not speed: walking heard at 2 m; running 8 m; crouched none.
   - Crouched in the open (v0.9.36): seen at 60% range, noticed at half speed.
   - All numbers are knobs (`ajustes-no-editor.md`).

@@ -20,22 +20,6 @@ std::string hex(uint64_t v) {
     return buf;
 }
 
-std::string read_text_file(const std::string& path) {
-    std::ifstream f(path, std::ios::binary);
-    if (!f) throw std::runtime_error("arquivo nao encontrado: " + path);
-    std::stringstream ss;
-    ss << f.rdbuf();
-    std::string text = ss.str();
-    // Windows line ends (\r\n) become \n: Notepad edits don't change the level fingerprint.
-    text.erase(std::remove(text.begin(), text.end(), '\r'), text.end());
-    return text;
-}
-
-uint64_t fingerprint_text(uint64_t h, const std::string& s) {
-    for (unsigned char c : s) h = (h ^ c) * 1099511628211ull;
-    return h;
-}
-
 std::string where(Game& j, const std::string& name) {
     Object* o = find_object(j.world, name);
     if (!o) return "erro: nao ha objeto '" + name + "'. Use 'objetos' para ver a lista";
@@ -115,87 +99,6 @@ std::string record_replay(Game& j, const std::string& name) {
 
 }  // namespace
 
-void load(Game& j, const std::string& folder) {
-    j.folder = folder;
-    j.world.folder = folder;
-    // tuning.lua (optional): numbers the owner changes; loaded first so other files see them.
-    const std::string tuning_path = folder + "/tuning.lua";
-    std::string tuning = std::filesystem::exists(tuning_path) ? read_text_file(tuning_path) : "";
-    std::string behaviors = read_text_file(folder + "/behaviors.lua");
-    std::string level = read_text_file(folder + "/level.lua");
-    // placed.lua (optional): what the editor placed and adjusted; after the level, whose archetypes it uses.
-    const std::string placed_path = folder + "/placed.lua";
-    std::string placed = std::filesystem::exists(placed_path) ? read_text_file(placed_path) : "";
-    j.recording.level = fingerprint_text(fingerprint_text(1469598103934665603ull, behaviors), level);
-    if (!tuning.empty()) {
-        j.recording.level = fingerprint_text(j.recording.level, tuning);  // replay sabe se os ajustes mudaram
-        j.scripts.run_text(tuning, "tuning.lua", j.world);
-    }
-    j.scripts.run_text(behaviors, "behaviors.lua", j.world);
-    j.scripts.run_text(level, "level.lua", j.world);
-    for (const auto& [name, text] : j.world.used) j.recording.level = fingerprint_text(j.recording.level, text);
-    if (j.world.terrain.enabled && std::filesystem::is_directory(folder + "/terrain")) {  // the owner's sculpting
-        auto layer = std::make_shared<TerrainLayer>();
-        layer->points = j.world.terrain.samples - 1;
-        std::vector<std::filesystem::path> files;
-        for (const auto& f : std::filesystem::directory_iterator(folder + "/terrain")) files.push_back(f.path());
-        std::sort(files.begin(), files.end());  // the same order everywhere (fingerprint)
-        for (const auto& path : files) {
-            TileKey k;
-            if (!tile_of(path.filename().string(), k)) continue;
-            const std::string text = read_text_file(path.string());
-            auto t = std::make_shared<TerrainTile>();
-            if (const std::string problem = read_tile(text, layer->points, *t); !problem.empty())
-                throw std::runtime_error(path.string() + ": " + problem);
-            t->version = uint32_t(layer->tiles.size() + 1);
-            layer->tiles[k] = t;
-            j.recording.level = fingerprint_text(j.recording.level, text);
-        }
-        if (!layer->tiles.empty()) j.world.terrain.layer = layer;
-    }
-    if (j.world.terrain.enabled && std::filesystem::is_directory(folder + "/roads")) {  // roads drawn in the editor
-        std::vector<std::filesystem::path> files;
-        for (const auto& f : std::filesystem::directory_iterator(folder + "/roads"))
-            if (f.path().extension() == ".road") files.push_back(f.path());
-        std::sort(files.begin(), files.end());  // the order the roads are built in (a later one on top)
-        std::vector<Road> roads;
-        for (const auto& path : files) {
-            const std::string text = read_text_file(path.string());
-            Road r;
-            r.name = path.stem().string();
-            if (const std::string problem = read_road(text, r); !problem.empty()) throw std::runtime_error(path.string() + ": " + problem);
-            roads.push_back(r);
-            j.recording.level = fingerprint_text(j.recording.level, text);
-        }
-        set_roads(j.world, roads);
-    }
-    if (std::filesystem::is_directory(folder + "/patrols")) {  // soldiers' routes drawn in the editor
-        std::vector<std::filesystem::path> files;
-        for (const auto& f : std::filesystem::directory_iterator(folder + "/patrols"))
-            if (f.path().extension() == ".patrol") files.push_back(f.path());
-        std::sort(files.begin(), files.end());  // the soldiers are made in name order
-        for (const auto& path : files) {
-            const std::string text = read_text_file(path.string());
-            Patrol p;
-            p.name = path.stem().string();
-            if (const std::string problem = read_patrol(text, p); !problem.empty()) throw std::runtime_error(path.string() + ": " + problem);
-            j.world.patrols.push_back(p);
-            j.recording.level = fingerprint_text(j.recording.level, text);
-        }
-    }
-    if (!placed.empty()) {
-        j.recording.level = fingerprint_text(j.recording.level, placed);
-        j.scripts.run_text(placed, "placed.lua", j.world);
-        for (const auto& [name, c] : j.world.collisions)  // the replay knows if a collision file changed
-            j.recording.level = fingerprint_text(j.recording.level, write_collision(*c, name));
-    }
-    sync_patrol_soldiers(j.world);  // one soldier per route (patrols{} of the level)
-    j.world.loading = false;
-    update_terrain(j.world, true);
-    build_navigation(j.world);
-    j.world.events.add(0, "fase carregada: " + std::to_string(j.world.state.objects.size()) + " objetos");
-}
-
 void step_once(Game& j) {
     State& e = j.world.state;
     e.inputs.clear();
@@ -212,9 +115,9 @@ void step_once(Game& j) {
     if (e.step % Recording::CHECKPOINT_EVERY == 0) j.recording.checkpoints.push_back({e.step, fingerprint(j.world)});
 }
 
-std::string verify(const Recording& g, const std::string& folder) {
+std::string verify(const Recording& g, const std::string& folder, const std::string& map) {
     Game r;
-    load(r, folder);
+    load(r, folder, map);
     if (r.recording.level != g.level)
         return "replay nao confere: a fase mudou desde a gravacao (fase " + hex(g.level) + ", agora " +
                hex(r.recording.level) + ")";
@@ -276,7 +179,7 @@ std::string respond(Game& j, const std::string& line) {
         if (cmd == "record_replay") { in >> arg; return record_replay(j, arg); }
         if (cmd == "replay") {
             in >> arg;
-            return verify(from_text(read_text_file(replay_path(j, arg))), j.folder);
+            return verify(from_text(read_text_file(replay_path(j, arg))), j.folder, j.map);
         }
         if (cmd == "quit") { j.quit = true; return "tchau"; }
         if (cmd == "help" || cmd.empty()) return HELP_TEXT;

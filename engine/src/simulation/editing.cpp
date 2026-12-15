@@ -64,6 +64,8 @@ const CollisionMesh* collision_for(World& w, const std::string& archetype) {
 Object placed_object(World& w, const Placement& p) {
     Object o;
     o.name = p.name, o.archetype = p.archetype, o.movable = false;
+    if (auto a = w.archetypes.find(p.archetype); a != w.archetypes.end())
+        for (int i = 0; i < 3; i++) o.color[i] = a->second.color[i];
     o.shape = collision_for(w, p.archetype) ? ShapeKind::mesh : ShapeKind::box;
     o.half_x = p.box[0], o.half_height = p.box[1], o.half_z = p.box[2];
     o.origin = {p.x, p.y + p.box[1], p.z};

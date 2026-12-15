@@ -121,6 +121,7 @@ struct World {
     std::map<std::string, Kit> kits;               // kit{} of the level, by name
     std::map<std::string, std::string> used;       // use(): the game's other Lua files, name -> text
     std::string folder;                            // the game folder (collision files are in folder/collision)
+    std::string map_folder;                        // the map's: folder/maps/<map>, or the same as folder
     std::map<std::string, std::shared_ptr<const CollisionMesh>> collisions;  // archetype -> its model's triangles (read when first used)
     std::vector<Placement> placed;          // place{} (placed.lua, written by the editor), in order
     std::vector<Road> roads;                // game/roads/*.road (drawn in the editor); the shapes are in terrain.roads

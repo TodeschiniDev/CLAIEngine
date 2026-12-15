@@ -13,6 +13,8 @@ bool kit_archetype(const World& w, const std::string& name, Archetype& a);
 // The model's triangles of an archetype, from folder/collision/<archetype>.col (read once); null = none (a box).
 const CollisionMesh* collision_for(World& w, const std::string& archetype);
 // Where that file is.
+// The file of use("name"): the map's own (map_folder), else the game's.
+std::string used_file(const World& w, const std::string& name);
 std::string collision_path(const std::string& game_folder, const std::string& archetype);
 
 // The still object of a place{}: a box standing on (x, y, z), turned by yaw, the archetype's model on it; it

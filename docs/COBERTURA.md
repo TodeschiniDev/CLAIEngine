@@ -4,24 +4,25 @@ States: DECIDED, DEFERRED (why), DROPPED, OPEN. Planning ends with no OPEN. Deta
 
 | Area | State | Summary |
 |---|---|---|
-| Phase 1, 23 areas | DECIDED | languages, platforms, determinism, scene, C++/Lua, video/window/sound/pad, physics, saves+migration, engine version per game, reference machine, game conversation, log+replay, identical test photos, glTF+reload, Win+Linux CI, metrics, UI/fonts/translation, animation, navigation, 3D sound, viewer, licenses. Prototypes 1-4 |
+| Phase 1, 23 areas | DECIDED | `fundacao.md` and the topics of `DECISOES.md`; prototypes 1-4 |
 | Multiplayer | DEFERRED | owner 09/12/2026: online later; determinism kept |
 | Base resources | DECIDED | produced by the base's own buildings + studies stolen from others (`visao-bases.md`); numbers at plan step 4 |
 | Being invaded | OPEN | loss with cap decided; who attacks offline, how production counts time open (`visao-bases.md`) |
 | Online: bases, seasons, factions, cosmetics | DEFERRED | Steam first, server when trust demands; after invading is fun (`visao-bases.md`) |
 | Base buildings | DECIDED | six for the first base (`predios-da-base.md`) |
 | Real Steam Deck test | DEFERRED | owner may borrow one; Linux CI closest until then |
+| Backup | DONE | GitHub (code, maps) + `tools/backup.py` to OneDrive (art, originals) |
 | Packing art for release | DEFERRED | when a game ships |
 | Engine license | DEFERRED | only if shared |
 | Mods | DEFERRED | `tuning.lua` is a first step; decide on release |
 | Consoles | DROPPED | cheap care kept |
 
-## Phase 2: stealth in an open world, player bases (since 07/12/2026)
-Owner direction: stealth, player bases (`visao-bases.md`); single player; owner assets. Priority: playable slice (`fatia-1.md`).
+## Phase 2: stealth, player bases (since 07/12/2026)
+Direction: `visao-bases.md`; order: `plano-bases.md`.
 
 | Area | State | Summary |
 |---|---|---|
-| English names in code | DECIDED | done `v0.6`; comments as files are touched |
+| Steep ground | OPEN | player walks up any bank, soldiers stop at 45 deg; owner to feel it in the valley |
 | Units, archetypes (blockout → final asset) | DECIDED | 1 unit = 1 m; `archetype{}`, `kit{}` |
 | Text-command tools + visual editor | DECIDED | `editor.md`; brush, roads, panels done; buildings to do |
 | Asset pipeline | DECIDED | FBX/.glb outside git; missing → blockout; sources in `docs/assets.md` |
@@ -36,8 +37,8 @@ Owner direction: stealth, player bases (`visao-bases.md`); single player; owner 
 | Motion matching | DEFERRED | needs hours of licensed capture |
 | Vehicles | OPEN | Jolt has deterministic car |
 | Combat, shooting | DECIDED | 4 stages done, keycard mission done (`combate.md`, `missao.md`); other weapons, grenades when asked |
-| Enemies: perception, behavior, big-world paths | OPEN | done for the slice (`soldados.md`, `combate-soldados.md`); tiled world nav deferred |
-| Open-world save | OPEN | versioning decided; what to save missing |
+| Enemies: perception, behavior | DONE | `soldados.md`, `combate-soldados.md`; tiled world nav deferred |
+| Player save (base, stock, studies) | OPEN | versioning decided; contents at plan step 4 |
 | UI: HUD, map, menus | OPEN | Clay when menus grow |
 | Recorded sounds, walls muffling | DONE (v0.9.67) | `som.md` |
 | Distraction: thrown stone | DONE (v0.9.69) | `pedra.md`; aimed arc + height; throw animation not done |

@@ -87,7 +87,7 @@ void climb() {
     float before[3] = {0, 0, 0}, eye[3], longest = 0, least = 9, steepest = 0, opened = 0;
     int off = 0;
     bool ignored = false;
-    for (int i = -90; i < 360; i++) {  // 1.4 s of climb as measured in Fatia1: up in 0.6, down by 1.3
+    for (int i = -90; i < 360; i++) {  // 1.4 s of climb as measured in ProjetoFOB: up in 0.6, down by 1.3
         const float t = float(i) / 60;
         auto ease = [](float x) { return x = std::fmin(1.0f, std::fmax(0.0f, x)), x * x * (3 - 2 * x); };
         const float up = 2.6f * (ease(t / 0.7f) - ease((t - 0.75f) / 0.55f)), z = -1.0f * ease((t - 0.4f) / 0.8f) - 2 * std::fmax(0.0f, t - 2.5f);

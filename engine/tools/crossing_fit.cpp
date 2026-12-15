@@ -40,7 +40,7 @@ float ahead(const std::vector<float>& path, float t) {
 
 float ease(float a) { return a = std::clamp(a, 0.0f, 1.0f), a * a * (3 - 2 * a); }
 
-// As the game moves the body (Fatia1: crossing_step, fit_weight).
+// As the game moves the body (ProjetoFOB: crossing_step, fit_weight).
 Mat4 placed(const Crossing& c, float t, float middle) {
     float dip = 0;
     if (c.fit[0] > 0) {

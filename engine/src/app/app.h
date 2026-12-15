@@ -4,6 +4,7 @@
 // Entry point of a CLAIEngine game. The game's main fills this in and calls run().
 struct GameConfig {
     std::string folder;   // pasta com level.lua e behaviors.lua
+    std::string map;      // which of folder/maps/ opens ("" = the game has only one); --map changes it
     std::string title;  // titulo da janela
     int port = 7777;    // conversa com o Claude (so nesta maquina)
     bool editor = true; // Tab opens the editor (false in the shipped game)
@@ -11,6 +12,7 @@ struct GameConfig {
 
 // Sem argumentos: janela (placa de verdade), fase rodando, conversa aberta, recarga ao editar.
 // --photo out.png N: test photo (software GPU) of the level at step N, then exit.
+// --map NAME: that map of the game instead.
 // --robot: the level's robot{} plays. --port N: conversation there instead (Claude's tests, tools/game_test.py).
 int run(const GameConfig& config, int argc, char** argv);
 

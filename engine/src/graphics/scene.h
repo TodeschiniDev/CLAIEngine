@@ -22,7 +22,7 @@ Overlay build_overlay(const World& m, int width, int height, const View* view = 
 void add_hurt(const World& m, int width, int height, const View& v, Overlay& o);
 
 // New match from the folder's files. Level error: returns empty and explains in the error string.
-std::unique_ptr<Game> new_match(const std::string& folder, std::string& error);
+std::unique_ptr<Game> new_match(const std::string& folder, std::string& error, const std::string& map = "");
 
 // Player command from the keys, relative to the camera (W = away from it).
 // Empty = none. The walking flag remembers it was moving (to send "move 0 0" on release).

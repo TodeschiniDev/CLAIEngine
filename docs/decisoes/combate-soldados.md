@@ -3,7 +3,7 @@
 The rest: `combate.md`.
 
 ## Stage 2 (13/12/2026)
-- `game/fight.lua` (Fatia1). Alert + sees the player within 25 m: stands, aims, 0.9 s, bursts of 3, pause ~1.1 s, comes up to KEEP_AWAY between bursts. Losing sight resets the reaction time. Holds fire with a comrade or a wall between; its bullets do not hurt comrades. No ammo count for soldiers.
+- `game/fight.lua` (ProjetoFOB). Alert + sees the player within 25 m: stands, aims, 0.9 s, bursts of 3, pause ~1.1 s, comes up to KEEP_AWAY between bursts. Losing sight resets the reaction time. Holds fire with a comrade or a wall between; its bullets do not hurt comrades. No ammo count for soldiers.
 - Same `fire()`/`bullet()` as the player. Spread 2.5 deg, x1.5 first burst, x1.6 player running. Crouched: nothing over CROUCH_STATURE x 1.8 m is hit (capsule stays tall), so low cover protects.
 - Player 100 health, 10 a hit, back 15/s after 5 s without hits. Dead: falls (after a crossing, if in one), soldiers stand guard, 3 s, `game.finish("you_died")`, menu restarts.
 - Engine `hurt{}`: red edges + arc on the side of the shooter (`build_overlay` takes the View).
@@ -11,7 +11,7 @@ The rest: `combate.md`.
 - Switch NO_DEATH ("Você não perde vida").
 
 ## Stage 3 (14/12/2026)
-- `game/tactics.lua` + `game/legs.lua` (walk, stand) in Fatia1. No cover points in the editor: 31 rays fan out from the player toward the soldier, the far side of what they hit is the candidate. Works in any map or player base.
+- `game/tactics.lua` + `game/legs.lua` (walk, stand) in ProjetoFOB. No cover points in the editor: 31 rays fan out from the player toward the soldier, the far side of what they hit is the candidate. Works in any map or player base.
 - Low piece (clear at 1.4 m): kneels, stands to shoot. Tall: needs a corner within 1.3 m, steps out. Cycle: hide ~1.5 s, out, 0.9 s aiming, 2 bursts, hide. Player goes around it: leaves it. Shot while out: hides. Shot while hidden: other place.
 - Whoever sees the player tells alert soldiers within CALL. 6 s with nobody seeing: they come to look.
 - Flank: a third of the alert team (FLANK_PART) goes 80 deg around at 13 m, others hold. Side = shorter way, 15 m penalty if a comrade took it. Same soldier again after 25 s. Then fights from there 8 s before looking for cover.

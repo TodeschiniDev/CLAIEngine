@@ -3,7 +3,7 @@
 One line per decision + cost to reverse (Low/Med/High). Detail: `docs/decisoes/<topic>.md` (read only the topic at hand). Terse English for Claude; owner never reads docs (11/12/2026).
 
 ## Foundation — `fundacao.md`
-- Engine for Claude to make games in text; 3rd-person open-world action, owner's assets; generic core + specialized layer; one repo per game. Med.
+- Engine for Claude to make games in text; 3rd-person action, owner's assets; generic core + specialized layer; one repo per game. Med.
 - C++ core; Lua 5.4 locked for logic; no own language; content vocabulary inside Lua. High.
 - PC/Steam (Win, Linux, Steam Deck; Proton = plan B); no consoles; Steam Deck = reference machine. Med.
 - Single player; multiplayer deferred (09/12/2026); sim separate from picture, copyable state. High.
@@ -11,6 +11,7 @@ One line per decision + cost to reverse (Low/Med/High). Detail: `docs/decisoes/<
 - Game (15/12/2026, working name ProjetoFOB): invading is the core; lots instead of open world; modular defenses + ready-made buildings that level up and make the resources; robbed up to a cap; studies in parts; two equal factions, seasons, cosmetics; Steam holds bases before any server (`visao-bases.md`, `predios-da-base.md`, `plano-bases.md`). Med.
 - Full determinism, kept without multiplayer (bots, bug repro, rewind); components; data in C++, stateless Lua. High.
 - SDL3 (window, pad, sound, video); Jolt (physics); permissive licenses only. High.
+- Maps (v0.9.72): rules in `game/`, each place in `game/maps/<name>/` (`map.lua`, placed, terrain, roads, patrols); `--map` (`mapas.md`). Low.
 - Saves and levels versioned + migrated; each game pins engine version. High.
 - Deferred: engine license; official mods.
 
@@ -70,7 +71,7 @@ One line per decision + cost to reverse (Low/Med/High). Detail: `docs/decisoes/<
 
 ## Navigation, first game — `navegacao.md`, `primeiro-jogo.md`
 - Recast/Detour 1.6.0; navmesh built at load, stable order; Win × Linux. Low.
-- Faroleiros done 12/11/2026 (`v0.5`), own repo, engine submodule at tag. Med.
+- Faroleiros done (`v0.5`), own repo, engine submodule at tag. Med.
 
 ## Open world (phase 2) — `mundo-aberto.md`
 - Perf: max possible; never < 30 fps on Steam Deck (33 ms). High.

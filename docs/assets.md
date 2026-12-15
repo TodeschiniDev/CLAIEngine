@@ -31,6 +31,9 @@ Packs in inbox (08/12/2026):
 
 License sources: MEZ `MODEL_LICENSES.md` (08/12/2026) and owner answers.
 
+## Only what is used stays in the game (owner, 15/12/2026)
+ProjetoFOB `assets/` holds only models in use; 260 FBX out (257 city -> 12). Need one: copy it from the Studio library, `inbox/REQ-NN/` or the backup, with its textures (names inside the FBX).
+
 ## Studio library (`CasaDoPaoDeQueijoAssets/dados/biblioteca`, 09/12/2026)
 Read only: copy into the game's `assets/`, never touch Studio. 277 items, ~270 MB, FBX with loose JPG/PNG (`_Albedo`, `_Normal`), each with `item.json` (size, bones), many with `README.txt` (fitting).
 - **"MEZ City Kit"** (`SM_*`): exterior/interior walls (door, window, shopfront), corners, floors, roofs, stairs, sidewalks, streets, rails; 2 m grid, 3 m floor, 90° turns; pivot at piece corner (door: hinge). Interiors, furniture, items (key, card, medkit, ammo), 15 prop cars.

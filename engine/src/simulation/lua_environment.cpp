@@ -161,6 +161,7 @@ int l_archetype(lua_State* L) {
     a.visual = field_text(L, "visual");
     a.scale = field_num(L, "scale", 1);
     a.texture = field_text(L, "texture");
+    read_color(L, a.color);
     a.walk_speed = field_num(L, "walk_speed", a.walk_speed);
     a.run_speed = field_num(L, "run_speed", a.run_speed);
     a.armed_from = field_text(L, "armed_from", a.armed_from);

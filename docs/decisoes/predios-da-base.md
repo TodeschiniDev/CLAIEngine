@@ -23,4 +23,10 @@ Later: laboratory (genetics; injection), infirmary, radio (cut = no reinforcemen
 - Lot 80x80 m + 40 m around to watch from. Fence starts ~50x50.
 - Three steps joined by ramps: low 0 m (gate, depot, generator), middle +2.5 (greenhouse, dorm), high +5 (mine, command). Between steps: a wide watched way and a narrow hidden one.
 - Around: road south, woods west (hidden), ravine east (hard, few guards), hill north (view, exposed).
-- 5-6 soldiers.
+- 6 soldiers.
+
+## Made 15/12/2026 (ProjetoFOB `game/maps/valley`, blocks; `tools/make_valley.py`, once)
+- Fence 76x78 m, not 50x50: the six reserved footprints do not fit in less. 3 m, climbable; gate south, holes west (woods) and east (ravine). Buildings on flat pads of the terrain; when the player places them freely, a foundation is needed.
+- `test_valley.cpp`: by each way in the robot takes the card and leaves (soldiers frozen); every soldier does his whole route; every interior reachable; climbs the fence and enters by windows.
+- Measured: the player walks up the 45-60 deg banks between steps as if flat (no slope limit); soldiers cannot (path map 45 deg). Ramps are optional for him. Owner to feel it; options: slower on steep ground, retaining walls.
+- Doors are holes; pines are blocks; watch towers not climbed yet.

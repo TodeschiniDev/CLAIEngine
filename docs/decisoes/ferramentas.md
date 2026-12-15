@@ -15,6 +15,10 @@ Decided 11/11/2026.
 - Level files: line endings normalized before fingerprinting (Notepad edits don't break replays). Low.
 - Engine passes C++20 and `-ffp-contract=off` to the game.
 
+## Backup (15/12/2026, owner: OneDrive)
+- `python tools/backup.py`: game `assets/`, `game/` and `inbox/` -> `OneDrive/Backup_ProjetoFOB/atual/`; what was changed or deleted goes to `antigos/<date>/`, so a deletion never reaches the only copy. Each copied file compared. By hand for now: run when art changes. Project folder never inside OneDrive (locks files while compiling). Nothing deletes `antigos/`: look at its size sometimes.
+- Studio library (`CasaDoPaoDeQueijoAssets/dados/`) is out of its git too and not in this backup.
+
 ## Faster CI (12/11/2026, owner)
 - Was ~11 min rebuilding everything (Jolt, SDL, Lua, Recast, five projects).
 - `build/` and `.downloads/` cached (`actions/cache`). Checkout stamps "now"; `tools/cache_dates.py` sets an old fixed date on all files and now only on those changed since the cached build, so only those rebuild. Also inside the game's engine submodule (18/11/2026; tested by `tools/test_cache_dates.py`).

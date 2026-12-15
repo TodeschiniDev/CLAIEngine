@@ -1,7 +1,7 @@
 """Claude's game test cycle, the same way every time (docs/decisoes/ferramentas-de-teste.md).
 
-python tools/game_test.py [--game ../Fatia1] <command>
-  up [--no-engine]   refuse if a game is open; copy game/; engine files -> submodule; build; tests; open on port 7788
+python tools/game_test.py [--game ../ProjetoFOB] <command>
+  up [--no-engine] [--map test_area]   refuse if a game is open; copy game/; engine files -> submodule; build; tests; open on port 7788
   ask "<line>" ...   questions to that game only (its process is checked first)
   down               close it; say which files of game/ changed since the copy
   status             what is open, where the copy is
@@ -24,7 +24,7 @@ PORT = 7788  # the owner's game uses 7777
 KEEP = 20
 CMAKE = (r"C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools\Common7\IDE\CommonExtensions"
          r"\Microsoft\CMake\CMake\bin\cmake.exe")
-GAMES = {"fatia1.exe", "p5world.exe"}  # two games on the same files overwrite each other's edits
+GAMES = {"projetofob.exe", "p5world.exe"}  # two games on the same files overwrite each other's edits
 SYNC = ["engine/src", "engine/shaders", "engine/CMakeLists.txt"]
 
 
@@ -120,7 +120,7 @@ class Cycle:
         except OSError:
             return None
 
-    def up(self, with_engine):
+    def up(self, with_engine, map_name=None):
         if games := open_games():
             whose = "meu, use down" if self.state().get("pid") in games else "do dono: pedir para fechar"
             sys.exit(f"recusado, jogo aberto: {games} ({whose})")
@@ -142,7 +142,7 @@ class Cycle:
         if games := open_games():  # the build takes minutes: the owner may have opened his
             sys.exit(f"recusado, jogo aberto durante a compilacao: {games}")
         with open(os.path.join(self.game, "build", "jogo_teste.log"), "w") as out:
-            p = subprocess.Popen([self.exe, "--port", str(PORT)], cwd=self.game, stdin=subprocess.DEVNULL,
+            p = subprocess.Popen([self.exe, "--port", str(PORT)] + (["--map", map_name] if map_name else []), cwd=self.game, stdin=subprocess.DEVNULL,
                                  stdout=out, stderr=subprocess.STDOUT)
         with open(self.state_file, "w", encoding="utf-8") as f:
             json.dump({"pid": p.pid, "copy": copy}, f)
@@ -198,9 +198,11 @@ class Cycle:
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--game", default=os.path.join(ROOT, "..", "Fatia1"))
+    p.add_argument("--game", default=os.path.join(ROOT, "..", "ProjetoFOB"))
     sub = p.add_subparsers(dest="command", required=True)
-    sub.add_parser("up").add_argument("--no-engine", action="store_true")
+    up = sub.add_parser("up")
+    up.add_argument("--no-engine", action="store_true")
+    up.add_argument("--map")
     sub.add_parser("ask").add_argument("lines", nargs="+")
     sub.add_parser("down")
     sub.add_parser("status")
@@ -208,7 +210,7 @@ def main():
     a = p.parse_args()
     c = Cycle(a.game)
     if a.command == "up":
-        c.up(not a.no_engine)
+        c.up(not a.no_engine, a.map)
     elif a.command == "ask":
         c.ask(a.lines)
     elif a.command == "pin":

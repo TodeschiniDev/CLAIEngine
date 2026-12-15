@@ -7,13 +7,18 @@
 
 int run(const GameConfig& cfg, int argc, char** argv) {
     bool own_port = false;
+    GameConfig mine = cfg;
+    for (int a = 1; a + 1 < argc; a++)  // --map NAME, anywhere: taken out of the line
+        if (std::string(argv[a]) == "--map") {
+            mine.map = argv[a + 1], argc -= 2;
+            for (int b = a--; b < argc; b++) argv[b] = argv[b + 2];
+        }
     try {
         std::string mode = argc > 1 ? argv[1] : "";
         if (mode == "--photo")
-            return test_photo(cfg, argc > 2 ? argv[2] : "photo.png", argc > 3 ? std::stol(argv[3]) : 0,
+            return test_photo(mine, argc > 2 ? argv[2] : "photo.png", argc > 3 ? std::stol(argv[3]) : 0,
                               argc > 4 ? std::stoi(argv[4]) : 320, argc > 5 ? std::stoi(argv[5]) : 200,
                               argc > 6 ? std::stof(argv[6]) : View{}.yaw);
-        GameConfig mine = cfg;
         bool robot = false;
         for (int a = 1; a < argc; a++)
             if (std::string(argv[a]) == "--robot") robot = true;

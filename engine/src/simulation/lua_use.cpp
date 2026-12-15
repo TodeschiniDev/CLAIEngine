@@ -1,5 +1,7 @@
 // use("combat"): runs game/combat.lua once and gives what it returns, so a game's rules are not one long file.
+// A map may have its own file of the same name (maps/valley/map.lua): it comes first.
 // The file returns a table of functions and constants; the game gets it locked (no state hidden in it).
+#include "editing.h"
 #include "lua_support.h"
 #include <fstream>
 #include <sstream>
@@ -21,7 +23,7 @@ int l_use(lua_State* L) {
         if (!isalnum((unsigned char)c) && c != '_') luaL_error(L, "use(\"%s\"): so letras, numeros e _ (o arquivo fica na pasta do jogo)", name.c_str());
     bool good = false;
     {
-        std::ifstream f(m.folder + "/" + name + ".lua", std::ios::binary);
+        std::ifstream f(used_file(m, name), std::ios::binary);
         std::stringstream text;
         if (f) text << f.rdbuf(), m.used[name] = text.str(), good = true;
     }

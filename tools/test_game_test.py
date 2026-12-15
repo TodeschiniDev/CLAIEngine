@@ -46,7 +46,7 @@ with tempfile.TemporaryDirectory() as t:
     assert g.sync_engine(a, b) == 2 and g.sync_engine(a, b) == 0
     assert not os.path.exists(os.path.join(b, "engine/src/old.cpp"))
 
-    g.open_games = lambda: {42: "fatia1.exe"}
+    g.open_games = lambda: {42: "projetofob.exe"}
     before = len(os.listdir(c.copies))
     assert "do dono" in refused(lambda: c.up(True)) and len(os.listdir(c.copies)) == before
     assert "recusado" in refused(lambda: c.ask(["where player"]))  # his game is never asked

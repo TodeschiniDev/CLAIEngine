@@ -4,7 +4,7 @@
 - Game computes the path every held step (`stone.plan`): lift = launch angle THROW_LOW 10° .. THROW_HIGH 70° (raised if target too high), speed solved; path followed by 0.05 s ray segments, first hit ends it. Values arc_x/y/z, arc_vx/vy/vz, arc_t -> `gizmo{ shape="arc" }` (always on) draws ribbon + ring. `throw` launches exactly that. Hand: +0.55 m standing, +0.05 crouched.
 - Landing precision measured live: <= 0.15 m (needs zero Jolt linear damping on small loose bodies; landing kills 85% horizontal speed).
 - Key G also = editor grid (editor only; Ctrl+G not sent).
-- Game (`Fatia1/game/stone.lua`): target = camera ray hit within THROW_RANGE (25 m); sky -> ground under the far point. Start: right hand. Flight time = horizontal dist / THROW_SPEED (13 m/s), clamp 0.25–2 s; vy solved for gravity.
+- Game (`ProjetoFOB/game/stone.lua`): target = camera ray hit within THROW_RANGE (25 m); sky -> ground under the far point. Start: right hand. Flight time = horizontal dist / THROW_SPEED (13 m/s), clamp 0.25–2 s; vy solved for gravity.
 - Stone = `game.create("sphere", r 0.06, behavior "stone")`; velocity set on its first step via impulse (create has no velocity field).
 - Landing = first velocity jump > 2 m/s vs free fall -> sound "stone" + soldiers within NOISE_STONE (14 m), halved per wall (`game.walls`), get `distract_x/z`. After landing: friction impulse. Removed after 30 s.
 - Soldier: distract -> suspicious (state 1), goes to the spot; repeats if already suspicious; ignored in alert. Status "ouviu um barulho".
