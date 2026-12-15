@@ -1,5 +1,12 @@
 # Follow camera (`v0.9.51`, 13/12/2026)
 
+## Through the character, never over it (`v0.9.73`, 15/12/2026, owner, MGSV video)
+Owner: indoors and by walls the camera got in the way; it went up over the head. MGSV: angle stays the player's, eye comes in, character fades, eye passes through.
+- Gone: tilting up for lack of room (`TIGHT`), aiming at the chest when close, shoulder shrinking when close. `view.tilt` = player's tilt always, except crossings (`camera_over`, pose).
+- `View::solid`: 1 from 1.15 m between eye and body axis, 0 at 0.45 m. `DrawItem::ghost` / `SkinnedItem::ghost` mark the followed one and what it holds; `ghost_gpu.cpp`: depth first, then color blended by a constant (no grain, no insides). Shadow stays.
+- `test_camera.cpp`: tilt never changes by itself (< 0.1 deg); on screen only required when the eye is > 1 m back. Largest jump 0.35 -> 0.25 m. Mix measured in `test_graphics.cpp`.
+- Old rules below about < 1.2 m of room and < 2 m no longer hold.
+
 Rewritten: rules had piled up (rays, side push, separate tilt search) and new sweep tests broke them (wall/corridor/corner: room 0.00 m, hips off screen in 1491 of 6480 frames, jumps 0.9 m/frame).
 - `app/camera_rig.cpp`, one principle: the eye is a ball (ROOM 0.27 m, `PhysicsWorld::spherecast`) going head axis -> shoulder -> back; it stops at what it touches. Nothing else places the eye. Ball already touching (window frame while crossing): thin ray instead.
 - Order in `update`: turn/tilt; head (rises with a pose) + which shoulder; tilt over what is in the way (pose, `camera_over` piece, < 1.2 m of room); sideways; back; aim.
@@ -7,7 +14,7 @@ Rewritten: rules had piled up (rays, side push, separate tilt search) and new sw
 - In at once, out gently (6/s). Under 2 m: shoulder shrinks, aim goes down to the chest (eye does not move).
 - Tests `test_camera.cpp` (headless; `CAMERA_NUMBERS=1` prints): open, wall 5 cm from the body, corridor 2 m, corner; 6 tilts x 360 deg. Rules: room >= 0.25, never over `top`, belly on screen, nothing between, <= 0.35 m per frame. Change the camera only with these passing.
 - Measured in ProjetoFOB by a kit wall: 108 views, 0 bad, least room 0.27; climb: hips on screen throughout.
-- Known: back flat against a wall looking out = near top-down (no room behind); cuts in when the wall comes between (landing after a climb).
+- Known: cuts in when the wall comes between (landing after a climb).
 - Conversation: `camera` (eye room, hips on screen), `camera giro`, `camera inclina`.
 
 ## Height cap, MGS style (`v0.9.49`)

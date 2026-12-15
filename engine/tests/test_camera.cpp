@@ -1,6 +1,6 @@
 // Third person camera (camera_rig.h): every side and tilt beside walls, in a corridor, in a corner, in the open.
-// Rules: the eye keeps off the walls, nothing between it and the character, the character on screen, never higher
-// than the game allows, no jumps from one frame to the next.
+// Rules: the eye keeps off the walls, nothing between it and the character, the character on screen or
+// faded (the eye right by it), the player's own tilt kept, never higher than the game allows, no jumps from one frame to the next.
 #include "camera_rig.h"
 #include "collision_mesh.h"
 #include "support.h"
@@ -35,8 +35,8 @@ void sweep(const std::vector<Wall>& walls, const char* where) {
     place(j, walls);
     const Object* hero = find_object(j.world, "hero");
     const Vector3 p = j.world.physics.position(hero->body);
-    const float hips[3] = {float(p.x), float(p.y), float(p.z)}, belly[3] = {hips[0], hips[1] + 0.15f, hips[2]};
-    float least_room = 9, highest = -9, longest = 0;
+    const float hips[3] = {float(p.x), float(p.y), float(p.z)};
+    float least_room = 9, highest = -9, longest = 0, tilted = 0;
     int off = 0, frames = 0, between = 0;
     for (int deg = -15; deg <= 70; deg += 17) {
         CameraRig rig;
@@ -52,17 +52,24 @@ void sweep(const std::vector<Wall>& walls, const char* where) {
             const std::string room = camera_room(view, j.world);
             least_room = std::fmin(least_room, std::strtof(room.c_str() + room.find("(sem tras) ") + 11, nullptr));
             between += contains(room, "ALGO ENTRE");
-            off += !contains(describe_view(view, belly, 1280, 720), "(dentro)");
+            tilted = std::fmax(tilted, std::fabs(view.tilt * 57.2958f - float(deg)));
+            bool seen = false;  // a shoulder, the neck or the head
+            for (float s : {-0.25f, 0.0f, 0.25f})
+                for (float up : {0.45f, 0.8f}) {
+                    const float part[3] = {hips[0] + s * std::cos(view.yaw), hips[1] + up, hips[2] - s * std::sin(view.yaw)};
+                    seen = seen || contains(describe_view(view, part, 1280, 720), "(dentro)");
+                }
+            off += view.distance > 1 && !seen;  // closer than that it may be beside the picture
             highest = std::fmax(highest, eye[1] - float(p.y) - HEIGHT);
             longest = std::fmax(longest, std::hypot(eye[0] - before[0], eye[1] - before[1], eye[2] - before[2]));
             for (int k = 0; k < 3; k++) before[k] = eye[k];
         }
     }
     char b[200];
-    std::snprintf(b, sizeof b, "%s: folga %.2f, acima %.2f, maior salto %.2f, fora da tela %d, algo entre %d, de %d", where,
-                  least_room, highest, longest, off, between, frames);
+    std::snprintf(b, sizeof b, "%s: folga %.2f, acima %.2f, maior salto %.2f, fora da tela %d, algo entre %d, de %d, inclinou sozinha %.1f", where,
+                  least_room, highest, longest, off, between, frames, tilted);
     if (std::getenv("CAMERA_NUMBERS")) std::printf("%s\n", b);
-    check(least_room >= 0.25f && highest <= TOP + 0.01f && longest <= 0.35f && off == 0 && between == 0, b);
+    check(least_room >= 0.25f && highest <= TOP + 0.01f && longest <= 0.35f && off == 0 && between == 0 && tilted < 0.1f, b);
 }
 
 // Up a wall, over it, down, a second standing against it, then away: the eye stays behind at the same distance and

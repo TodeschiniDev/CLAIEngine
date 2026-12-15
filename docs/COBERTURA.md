@@ -22,7 +22,7 @@ Direction: `visao-bases.md`; order: `plano-bases.md`.
 
 | Area | State | Summary |
 |---|---|---|
-| Steep ground | OPEN | player walks up any bank, soldiers stop at 45 deg; owner to feel it in the valley |
+| Steep ground | OPEN | player slower uphill, no launch at the top (`predios-da-base.md`); soldiers stop at 45 deg; owner to say if banks should block |
 | Units, archetypes (blockout → final asset) | DECIDED | 1 unit = 1 m; `archetype{}`, `kit{}` |
 | Text-command tools + visual editor | DECIDED | `editor.md`; brush, roads, panels done; buildings to do |
 | Asset pipeline | DECIDED | FBX/.glb outside git; missing → blockout; sources in `docs/assets.md` |

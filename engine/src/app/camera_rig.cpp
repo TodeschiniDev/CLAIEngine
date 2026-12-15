@@ -16,9 +16,8 @@ const Object* find(const World& w, const std::string& name) {
 constexpr float ROOM = 0.27f;  // the eye is a ball: the picture starts 0.25 m ahead of it and is about that wide
 constexpr float SKIN = 0.02f;  // over the shoulder, stop this short of touching: the way back starts there
 constexpr float SIDEWAYS = 0.14f;  // radians: how far ahead of a turn the room is looked at
-constexpr float TIGHT = 1.2f;  // less room than this behind the character: the eye goes up
 constexpr float RIDE = 9.0f, FALL = 12.0f;  // 1/s: how tightly the eye follows the body up and down a wall it goes through
-constexpr float CLOSE = 2.0f;  // closer than this: less over the shoulder, and aiming lower, to keep the body in view
+constexpr float SOLID = 1.15f, GONE = 0.45f;  // meters from the eye to the body's axis: drawn whole from the first, not at all from the second
 
 // The eye's own right and up (unit), from where it looks.
 void axes(const View& view, const float eye[3], float side[3], float up[3]) {
@@ -116,7 +115,7 @@ void CameraRig::open(View& view, const World& w, const Object& o, const float bo
 }
 
 // The order: 1 the player's turn and tilt; 2 the head (rises with a climb) and which shoulder; 3 over what is in the way, when the
-// game or the lack of room asks; 4 over the shoulder; 5 back from there; 6 aim. Only 'clear' says where the eye
+// game asks; 4 over the shoulder; 5 back from there; 6 aim. Only 'clear' says where the eye
 // may be, so every place between the head and the eye is free by construction.
 bool CameraRig::update(View& view, const World& w, const Controls& c, float dt, const Smoothing* smooth, const float* hips) {
     const FollowCamera& cfg = w.camera;
@@ -211,18 +210,18 @@ bool CameraRig::update(View& view, const World& w, const Controls& c, float dt, 
     if (back < 0) side = place, back = far;  // first frame: in place at once
 
     // 3. Over a wall: during a pose (climbing it), after it while the piece the game names in the value "camera_over"
-    // is in the way, and with a wall right behind. Measured from the standing head, so it starts rising in time.
+    // is in the way. Measured from the standing head, so it starts rising in time. Never for a wall just behind (owner,
+    // as MGSV): the player's tilt stays, the eye comes in and goes through the body, see-through (6).
     beside(side, 0, at);
     uint32_t blocker = PhysicsWorld::NO_BODY;
     const Object* over_it = find(w, text(*o, "camera_over"));
     const float room = back_from(at, tilt, &blocker);
-    const bool cramped = room < std::min(TIGHT, reach(tilt) - 0.01f);
     float best = room, best_t = tilt;  // nothing clear (a tall wall right behind): the most room there is
-    if (room < reach(tilt) - 0.01f && ((posing && !through) || (over_it && blocker == over_it->body) || cramped))
+    if (room < reach(tilt) - 0.01f && ((posing && !through) || (over_it && blocker == over_it->body)))
         for (float t = tilt + 0.05f; t <= up_most; t += 0.05f) {
             const float r = back_from(at, t);
             if (r > best + 0.05f) best = r, best_t = t;
-            if (cramped && !posing ? r >= std::min(reach(t), TIGHT + 0.5f) : r >= reach(t)) {
+            if (r >= reach(t)) {
                 best_t = t;
                 break;
             }
@@ -232,19 +231,20 @@ bool CameraRig::update(View& view, const World& w, const Controls& c, float dt, 
 
     // 4 and 5. Coming in is at once (never behind a wall); going out again is gentle.
     const float gently = std::min(1.0f, dt * 6);
-    side = std::clamp(side + (place * std::min(1.0f, back / CLOSE) - side) * gently, -room_left, room_right);
+    side = std::clamp(side + (place - side) * gently, -room_left, room_right);
     beside(side, lift, at);
     const float free = back_from(at, t);
     back = std::min(free, back + (free - back) * gently);
 
-    // 6. The eye stays where it is; very close it looks at the chest, not over the head.
-    const float near = 1 - std::clamp((back - 0.4f) / (CLOSE - 0.4f), 0.0f, 1.0f);
-    const float across = back * std::cos(t), above = back * std::sin(t) + near * 0.6f * height;
+    // 6. Same angle however close; near the body it fades, and the eye may pass through it.
     for (int k = 0; k < 3; k++) view.target[k] = at[k];
-    view.target[1] -= near * 0.6f * height;
-    view.distance = std::max(0.05f, std::sqrt(across * across + above * above));
-    view.tilt = std::atan2(above, across);
+    view.distance = std::max(0.05f, back), view.tilt = t;
     const float body[3] = {float(p.x), float(p.y) + risen, float(p.z)};
+    view.eye(eye);
+    const float over_body = std::max(0.0f, std::fabs(eye[1] - body[1]) - 0.6f);  // its axis: from the knees to the neck
+    const float apart = std::sqrt((eye[0] - body[0]) * (eye[0] - body[0]) + over_body * over_body + (eye[2] - body[2]) * (eye[2] - body[2]));
+    const float f = std::clamp((apart - GONE) / (SOLID - GONE), 0.0f, 1.0f);
+    view.solid = f * f * (3 - 2 * f);
     open(view, w, *o, body, dt);
     return true;
 }

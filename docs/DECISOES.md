@@ -11,6 +11,7 @@ One line per decision + cost to reverse (Low/Med/High). Detail: `docs/decisoes/<
 - Game (15/12/2026, working name ProjetoFOB): invading is the core; lots instead of open world; modular defenses + ready-made buildings that level up and make the resources; robbed up to a cap; studies in parts; two equal factions, seasons, cosmetics; Steam holds bases before any server (`visao-bases.md`, `predios-da-base.md`, `plano-bases.md`). Med.
 - Full determinism, kept without multiplayer (bots, bug repro, rewind); components; data in C++, stateless Lua. High.
 - SDL3 (window, pad, sound, video); Jolt (physics); permissive licenses only. High.
+- Camera: near walls keeps the player's angle and goes through the faded character, as MGSV (v0.9.73, `camera.md`). Low.
 - Maps (v0.9.72): rules in `game/`, each place in `game/maps/<name>/` (`map.lua`, placed, terrain, roads, patrols); `--map` (`mapas.md`). Low.
 - Saves and levels versioned + migrated; each game pins engine version. High.
 - Deferred: engine license; official mods.

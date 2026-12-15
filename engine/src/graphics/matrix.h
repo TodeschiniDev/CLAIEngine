@@ -49,6 +49,13 @@ struct Mat4 {
         return r;
     }
 
+    // The most it stretches anything: its longest side (a long thin wall is as big as it is long, whichever side that is).
+    float longest() const {
+        float most = 0;
+        for (int c = 0; c < 3; c++) most = std::fmax(most, m[c * 4] * m[c * 4] + m[c * 4 + 1] * m[c * 4 + 1] + m[c * 4 + 2] * m[c * 4 + 2]);
+        return std::sqrt(most);
+    }
+
     // Posicao + rotacao (quaternio x,y,z,w) + escala uniforme.
     static Mat4 object(const float p[3], const float q[4], float scale) {
         float x = q[0], y = q[1], z = q[2], w = q[3];
@@ -81,6 +88,7 @@ struct View {
     // An opening in the pieces marked 'cut' (DrawItem) where they hide what is at 'cut_at': 0 = none, 1 = open;
     // half sizes in meters there, soft border (camera_rig.h).
     float cut = 0, cut_at[3] = {0, 0, 0}, cut_wide = 1, cut_tall = 1;
+    float solid = 1;  // what is marked 'ghost' (the followed character): 1 = solid, less = see-through, 0 = not drawn
 
     void eye(float r[3]) const {
         r[0] = target[0] + distance * std::cos(tilt) * std::sin(yaw);

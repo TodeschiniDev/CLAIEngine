@@ -40,6 +40,7 @@ std::vector<DrawItem> Drawer::scene(Video& video, const World& w, const Smoothin
             const Vector3 now = w.physics.position(o.body), at = smooth->position(w, o);
             s[i].model.m[12] += float(at.x - now.x), s[i].model.m[13] += float(at.y - now.y), s[i].model.m[14] += float(at.z - now.z);
         }
+    for (size_t i = 0; i < w.state.objects.size() && i < s.size() && !ghost.empty(); i++) s[i].ghost = w.state.objects[i].name == ghost;
     // build_scene puts one item per object first, in the same order: swap the blockout for the model (its first
     // part there, the other parts at the end).
     std::vector<DrawItem> more;

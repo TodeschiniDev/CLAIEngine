@@ -167,6 +167,10 @@ void tests_controls() {
         bool inside = s.size() > 60 && s.size() % 3 == 0;
         for (const VeilVertex& p : s) inside = inside && std::hypot(p.pos[0] - 50, p.pos[2]) < 2.01f;
         check(inside, "circulo cheio fora do lugar (" + std::to_string(s.size()) + " cantos)");
+        m.gizmos[0].shape = "ring", s.clear(), add_gizmos(m, eye, s);
+        bool edge = !s.empty();
+        for (const VeilVertex& p : s) edge = edge && std::hypot(p.pos[0] - 50, p.pos[2]) > 1.8f;
+        check(edge, "ring: so a borda");
     });
     test("gizmo arc: o caminho de uma coisa jogada termina onde a conta diz", [] {
         World m;

@@ -105,7 +105,7 @@ struct TestSwitch {
 
 // gizmo { switch = "SHOW_SIGHT", shape = "cone", behavior = "soldier", range = "sight_range", angle = "sight_angle",
 //         facing = "facing", color = { 1, 1, 0 } }: a see-through filled shape with a brighter rim on the ground around
-// each object with that behavior while the switch is on (no switch: always). x, z: values with another center for it (then on the ground there). cone: values range (m), angle (degrees to each side), facing (radians, 0 = +z). circle: range = radius.
+// each object with that behavior while the switch is on (no switch: always). x, z: values with another center for it (then on the ground there). cone: values range (m), angle (degrees to each side), facing (radians, 0 = +z). circle: range = radius; ring: only its edge.
 // shape = "arc": a thrown thing's path, values x, y, z
 // (start), speed = { "vx", "vy", "vz" } (m/s), range = seconds in the air; a ring where it ends.
 struct Gizmo {

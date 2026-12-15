@@ -36,6 +36,8 @@ void pipeline(SDL_GPUDevice* dev, VeilGpu& t, SDL_GPUTextureFormat format, SDL_G
     pi.depth_stencil_state.compare_op = SDL_GPU_COMPAREOP_LESS_OR_EQUAL;
     pi.depth_stencil_state.enable_depth_test = true;
     pi.depth_stencil_state.enable_depth_write = false;
+    // Toward the eye a little: lying exactly on a floor it wins everywhere instead of flickering in stripes.
+    pi.rasterizer_state.enable_depth_bias = true, pi.rasterizer_state.depth_bias_constant_factor = -16, pi.rasterizer_state.depth_bias_slope_factor = -2;
     pi.target_info.color_target_descriptions = &color;
     pi.target_info.num_color_targets = 1;
     pi.target_info.has_depth_stencil_target = true;

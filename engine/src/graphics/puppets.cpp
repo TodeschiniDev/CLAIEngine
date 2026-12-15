@@ -210,12 +210,12 @@ void Puppets::update(Video& video, const World& w, const Smoothing* smooth, std:
         }
         SkinnedItem it;
         it.mesh = k.mesh, it.texture = k.texture, it.bones = b.anim->skin();
-        it.model = b.model;
+        it.model = b.model, it.ghost = scene[i].ghost;
         characters.push_back(std::move(it));
         scene[i].mesh = -1;  // hide the blockout
         if (armed && k.held_mesh >= 0 && b.hand >= 0) {
             DrawItem held;
-            held.mesh = k.held_mesh;
+            held.mesh = k.held_mesh, held.ghost = characters.back().ghost;
             held.model = characters.back().model * item;
             scene.push_back(held);
             apply(held.model, k.tip, b.tip);

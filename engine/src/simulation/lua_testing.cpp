@@ -42,7 +42,7 @@ int l_gizmo(lua_State* L) {
     g.color = {c[0], c[1], c[2]};
     if (g.behavior.empty() || g.range.empty())
         luaL_error(L, "gizmo{} precisa de behavior e range. Exemplo: gizmo { switch = \"SHOW_NOISE\", shape = \"circle\", behavior = \"player\", range = \"noise\" }");
-    if (g.shape != "circle" && g.shape != "cone" && g.shape != "arc") luaL_error(L, "gizmo{}: shape e \"circle\", \"cone\" ou \"arc\"");
+    if (g.shape != "circle" && g.shape != "ring" && g.shape != "cone" && g.shape != "arc") luaL_error(L, "gizmo{}: shape e \"circle\", \"ring\", \"cone\" ou \"arc\"");
     if (g.shape == "arc" && (g.x.empty() || g.y.empty() || g.z.empty() || g.vz.empty()))
         luaL_error(L, "gizmo{}: arc precisa de x, y, z e speed = { \"vx\", \"vy\", \"vz\" }");
     if (g.shape == "cone" && g.angle.empty()) luaL_error(L, "gizmo{}: cone precisa de angle (valor em graus para cada lado)");

@@ -29,4 +29,8 @@ Later: laboratory (genetics; injection), infirmary, radio (cut = no reinforcemen
 - Fence 76x78 m, not 50x50: the six reserved footprints do not fit in less. 3 m, climbable; gate south, holes west (woods) and east (ravine). Buildings on flat pads of the terrain; when the player places them freely, a foundation is needed.
 - `test_valley.cpp`: by each way in the robot takes the card and leaves (soldiers frozen); every soldier does his whole route; every interior reachable; climbs the fence and enters by windows.
 - Measured: the player walks up the 45-60 deg banks between steps as if flat (no slope limit); soldiers cannot (path map 45 deg). Ramps are optional for him. Owner to feel it; options: slower on steep ground, retaining walls.
+- Owner's first play (15/12/2026): "already some infiltration feel"; camera bad indoors, wall vanishing, flicker, launched by the bank. Fixed `v0.9.73`:
+  - Wall vanishing: culling took a box's size from its x side only; long thin blocks along z dropped (also from shadows). `Mat4::longest()`.
+  - Flicker: mission area circle, filled, 6 cm over the terrain = floor top (6 cm). Now `gizmo { shape = "ring" }` (edge only); see-through shapes get a depth bias.
+  - Bank: running up threw him 3.4 m over the top. `legs.lua`: `keep_down` (no rise without a jump), `jump` (does not add to the rise), `uphill` (speed along the slope). Now 0.3 m; test in `test_valley.cpp`.
 - Doors are holes; pines are blocks; watch towers not climbed yet.

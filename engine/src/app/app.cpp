@@ -279,6 +279,8 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
         }
         if (!look) keys.seen = view;  // the player keeps aiming through its own camera
         if (look && !aim(*look, j->world, view)) look.reset();
+        if (look || !following) view.solid = 1;
+        drawer.ghost = view.solid < 1 ? j->world.camera.follow : "";
         drawer.terrain.around = editor.on, drawer.terrain.around_x = view.target[0], drawer.terrain.around_z = view.target[2];
         const auto scene_began = Clock::now();
         std::vector<DrawItem> scene = drawer.scene(v, j->world, &smooth);

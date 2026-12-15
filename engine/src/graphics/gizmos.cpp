@@ -25,7 +25,7 @@ void triangle(std::vector<VeilVertex>& out, const float a[3], const float b[3], 
 
 // A flat piece of a circle around (cx, cz) from angle 'from' to 'to' (0 = +z), on the ground: height(x, z).
 template <class Height>
-void wedge(std::vector<VeilVertex>& out, float cx, float cz, float range, float from, float to, const float rgb[3], Height height) {
+void wedge(std::vector<VeilVertex>& out, float cx, float cz, float range, float from, float to, const float rgb[3], Height height, bool filled = true) {
     const int rings = std::clamp(int(range / 1.5f), 1, 24), arc = std::clamp(int((to - from) * range / 1.2f), 6, 96);
     const float rim = std::min(0.12f, range * 0.2f);
     auto at = [&](float r, float a, float* p) {
@@ -33,7 +33,7 @@ void wedge(std::vector<VeilVertex>& out, float cx, float cz, float range, float 
     };
     for (int k = 0; k < arc; k++) {
         const float a0 = from + (to - from) * float(k) / float(arc), a1 = from + (to - from) * float(k + 1) / float(arc);
-        for (int i = 0; i < rings; i++) {
+        for (int i = 0; i < rings && filled; i++) {
             const float r0 = (range - rim) * float(i) / float(rings), r1 = (range - rim) * float(i + 1) / float(rings);
             float p[4][3];
             at(r0, a0, p[0]), at(r1, a0, p[1]), at(r1, a1, p[2]), at(r0, a1, p[3]);
@@ -115,7 +115,7 @@ void add_gizmos(const World& m, const float eye[3], std::vector<VeilVertex>& out
                 const float facing = float(number(o, g.facing, 0)), half = float(number(o, g.angle, 0)) * 3.14159265f / 180;
                 from = facing - half, to = facing + half;
             }
-            wedge(out, float(p.x), float(p.z), range, from, to, rgb, height);
+            wedge(out, float(p.x), float(p.z), range, from, to, rgb, height, g.shape != "ring");
         }
     }
 }

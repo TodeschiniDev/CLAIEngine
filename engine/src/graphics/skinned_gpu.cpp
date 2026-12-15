@@ -57,9 +57,11 @@ SDL_GPUTexture* make_texture(SDL_GPUDevice* dev, const Image& img) {
     return tex;
 }
 
+}  // namespace
+
 // 'format' INVALID: depth only, pushed back a little (the shadow map).
-SDL_GPUGraphicsPipeline* make_pipeline(SDL_GPUDevice* dev, SDL_GPUShader* vs, SDL_GPUShader* fs, SDL_GPUTextureFormat format,
-                                       SDL_GPUTextureFormat depth_format) {
+SDL_GPUGraphicsPipeline* skinned_pipeline(SDL_GPUDevice* dev, SDL_GPUShader* vs, SDL_GPUShader* fs, SDL_GPUTextureFormat format,
+                                          SDL_GPUTextureFormat depth_format, Pass pass) {
     SDL_GPUVertexBufferDescription vbd{0, sizeof(SkinnedVertex), SDL_GPU_VERTEXINPUTRATE_VERTEX, 0};
     SDL_GPUVertexAttribute atr[5] = {{0, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3, 0},
                                      {1, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3, 12},
@@ -76,6 +78,7 @@ SDL_GPUGraphicsPipeline* make_pipeline(SDL_GPUDevice* dev, SDL_GPUShader* vs, SD
     pi.depth_stencil_state.compare_op = SDL_GPU_COMPAREOP_LESS;
     pi.depth_stencil_state.enable_depth_test = true;
     pi.depth_stencil_state.enable_depth_write = true;
+    as_ghost(pi, color, pass);
     const bool shadow = format == SDL_GPU_TEXTUREFORMAT_INVALID;
     if (shadow) {
         pi.rasterizer_state.enable_depth_bias = true, pi.rasterizer_state.enable_depth_clip = true;  // clip: what is nearer than the lamp's skip is left out, not flattened
@@ -90,20 +93,27 @@ SDL_GPUGraphicsPipeline* make_pipeline(SDL_GPUDevice* dev, SDL_GPUShader* vs, SD
     return p;
 }
 
+namespace {
+
 void pipeline(SDL_GPUDevice* dev, SkinnedGpu& g, SDL_GPUTextureFormat format, SDL_GPUTextureFormat depth_format) {
     if (g.pipe && format == g.pipe_format) return;
     if (g.pipe) SDL_ReleaseGPUGraphicsPipeline(dev, g.pipe);
-    g.pipe = make_pipeline(dev, g.vs, g.fs, format, depth_format);
+    g.pipe = skinned_pipeline(dev, g.vs, g.fs, format, depth_format);
     g.pipe_format = format;
 }
 
-// Every character, with 'vp'; 'shadow' null: depth only (no images).
-void draw_items(SDL_GPURenderPass* rp, SDL_GPUCommandBuffer* cmd, SkinnedGpu& g, const std::vector<SkinnedItem>& items,
-                const Mat4& vp, const SDL_GPUTextureSamplerBinding* shadow) {
+}  // namespace
+
+void draw_characters(SDL_GPURenderPass* rp, SDL_GPUCommandBuffer* cmd, SkinnedGpu& g, const std::vector<SkinnedItem>& items,
+                     const Mat4& vp, const SDL_GPUTextureSamplerBinding* shadow, Which which) {
     SDL_BindGPUVertexStorageBuffers(rp, 0, &g.bones, 1);
     Uint32 first = 0;
     for (const SkinnedItem& it : items) {
         if (it.mesh < 0 || it.mesh >= int(g.meshes.size()) || it.bones.empty()) continue;
+        if (which != Which::all && it.ghost != (which == Which::ghost)) {
+            first += Uint32(it.bones.size());
+            continue;
+        }
         const GpuMesh& mg = g.meshes[size_t(it.mesh)];
         CharacterUniforms u{};
         std::memcpy(u.vp, vp.m, sizeof u.vp);
@@ -123,8 +133,6 @@ void draw_items(SDL_GPURenderPass* rp, SDL_GPUCommandBuffer* cmd, SkinnedGpu& g,
         first += Uint32(it.bones.size());
     }
 }
-
-}  // namespace
 
 void load_skinned_gpu(SDL_GPUDevice* dev, SkinnedGpu& g, const std::vector<unsigned char>& vert,
                       const std::vector<unsigned char>& frag) {
@@ -209,18 +217,18 @@ Uint32 prepare_skinned(SDL_GPUDevice* dev, SDL_GPUCommandBuffer* cmd, SkinnedGpu
 
 void draw_skinned(SDL_GPUDevice* dev, SDL_GPURenderPass* rp, SDL_GPUCommandBuffer* cmd, SkinnedGpu& g,
                   const std::vector<SkinnedItem>& items, const Mat4& vp, const LightUniforms& light,
-                  SDL_GPUTextureFormat format, SDL_GPUTextureFormat depth_format, const SDL_GPUTextureSamplerBinding& shadow) {
+                  SDL_GPUTextureFormat format, SDL_GPUTextureFormat depth_format, const SDL_GPUTextureSamplerBinding& shadow, Which which) {
     pipeline(dev, g, format, depth_format);
     SDL_BindGPUGraphicsPipeline(rp, g.pipe);
     SDL_PushGPUFragmentUniformData(cmd, 0, &light, sizeof light);
-    draw_items(rp, cmd, g, items, vp, &shadow);
+    draw_characters(rp, cmd, g, items, vp, &shadow, which);
 }
 
 void draw_skinned_shadow(SDL_GPUDevice* dev, SDL_GPURenderPass* rp, SDL_GPUCommandBuffer* cmd, SkinnedGpu& g,
                          const std::vector<SkinnedItem>& items, const Mat4& vp, SDL_GPUShader* fs, SDL_GPUTextureFormat depth_format) {
-    if (!g.shadow_pipe) g.shadow_pipe = make_pipeline(dev, g.vs, fs, SDL_GPU_TEXTUREFORMAT_INVALID, depth_format);
+    if (!g.shadow_pipe) g.shadow_pipe = skinned_pipeline(dev, g.vs, fs, SDL_GPU_TEXTUREFORMAT_INVALID, depth_format);
     SDL_BindGPUGraphicsPipeline(rp, g.shadow_pipe);
-    draw_items(rp, cmd, g, items, vp, nullptr);
+    draw_characters(rp, cmd, g, items, vp, nullptr, Which::all);
 }
 
 void release_skinned_gpu(SDL_GPUDevice* dev, SkinnedGpu& g) {

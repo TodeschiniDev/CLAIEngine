@@ -14,6 +14,7 @@ struct DrawItem {
     Mat4 model;
     float color[3] = {1, 1, 1};
     bool cut = false;  // opens where it hides the character (View::cut)
+    bool ghost = false;  // of the followed character: as see-through as View::solid says
     bool shadow = true;  // false: light itself (a shot's streak), no shadow
     float glow = 0;  // 0 = so reflete a luz; 1 = brilha sozinho (lampada, lanterna)
 };
@@ -25,6 +26,7 @@ struct SkinnedItem {
     Mat4 model;
     std::vector<std::array<float, 16>> bones;
     float tint[3] = {1, 1, 1};
+    bool ghost = false;  // as DrawItem
 };
 
 // Scene light for a frame (world positions). Default: bright day, no fog.

@@ -263,6 +263,36 @@ void tests_graphics() {
         step_once(*j);
         check(std::abs(j->world.physics.velocity(c).x) < 0.2, "nao parou");
     });
+    test("parede comprida e fina com o meio fora da tela continua desenhada", [] {
+        const float at[3] = {0, 1, 14}, q[4] = {0, 0, 0, 1};  // thin across, 40 m along the view; its middle behind the eye
+        DrawItem wall;
+        Mat4 sides;
+        sides.m[0] = 0.1f, sides.m[5] = 3, sides.m[10] = 20;
+        wall.mesh = camera().meshes.cube, wall.model = Mat4::object(at, q, 1) * sides;
+        View v;
+        v.target[0] = 1.5f, v.target[1] = 1, v.yaw = 0, v.tilt = 0, v.distance = 6;
+        const Image with = camera().video.photo(64, 64, v, {wall}, Lighting{}, Overlay{}, {}), without = camera().video.photo(64, 64, v, {}, Lighting{}, Overlay{}, {});
+        check(with.rgba != without.rgba, "a parede sumiu");
+    });
+    test("personagem transparente: mistura com o fundo, sem ele por dentro; solid 0 nao desenha", [] {
+        View v;
+        v.target[0] = 1.5f, v.target[1] = 1, v.distance = 6;
+        DrawItem held;  // and a thing it holds, beside it
+        const float at[3] = {2.6f, 1, 0}, q[4] = {0, 0, 0, 1};
+        SkinnedItem bar = skinned_bar(0);
+        held.mesh = camera().meshes.cube, held.model = Mat4::object(at, q, 0.3f), held.ghost = bar.ghost = true;
+        auto shot = [&](float solid) {
+            v.solid = solid;
+            return camera().video.photo(160, 100, v, {held}, Lighting{}, Overlay{}, {bar});
+        };
+        const Image full = shot(1), half = shot(0.5f), none = shot(0);
+        int mixed = 0, wrong = 0, changed = 0;
+        for (size_t i = 0; i < full.rgba.size(); i++) {
+            const int a = full.rgba[i], b = none.rgba[i], m = half.rgba[i];
+            changed += a != b, mixed += a != b && std::abs(m - (a + b) / 2) <= 3, wrong += std::abs(m - (a + b) / 2) > 3;
+        }
+        check(changed > 1000 && wrong < changed / 50, "mudaram " + std::to_string(changed) + ", na mistura certa " + std::to_string(mixed) + ", fora " + std::to_string(wrong));
+    });
     for (const auto& f : PHOTOS)
         test((std::string("foto confere: ") + f.name).c_str(), [&] { check_photo(f.name, f.step, f.scene); });
 

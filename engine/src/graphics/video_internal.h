@@ -32,8 +32,10 @@ struct SceneBatch {
     std::vector<std::pair<int, Uint32>> groups;  // mesh, instance count (in buffer order)
     Uint32 drawn = 0, culled = 0;
 };
+enum class Pass { normal, ghost_depth, ghost };  // what a pipeline is for (ghost_gpu.cpp: a see-through character)
+enum class Which { all, solid, ghost };           // which items: those marked 'ghost', the others, all
 SceneBatch prepare_scene(SDL_GPUDevice* dev, SDL_GPUCommandBuffer* cmd, SceneGpu& g, const std::vector<GpuMesh>& meshes,
-                         const Mat4& vp, const std::vector<DrawItem>& scene);
+                         const Mat4& vp, const std::vector<DrawItem>& scene, Which which = Which::all);
 struct SkinnedGpu;
 // 'textures': where the meshes' textures are (with the characters' ones).
 // 'textures' null: only depth (the shadow map), no samplers bound.
@@ -41,7 +43,7 @@ void draw_scene(SDL_GPURenderPass* rp, SDL_GPUCommandBuffer* cmd, const SceneGpu
                 const SceneBatch& b, const Mat4& vp, const SkinnedGpu* textures, const SDL_GPUTextureSamplerBinding* shadow);
 // Pipeline for the scene's vertices. 'color' INVALID: depth only, pushed back a little (the shadow map).
 SDL_GPUGraphicsPipeline* scene_pipeline(SDL_GPUDevice* dev, SDL_GPUShader* vs, SDL_GPUShader* fs, SDL_GPUTextureFormat color,
-                                        SDL_GPUTextureFormat depth);
+                                        SDL_GPUTextureFormat depth, Pass pass = Pass::normal);
 void release_scene_gpu(SDL_GPUDevice* dev, SceneGpu& g);
 Uint32 instance_stride();
 
@@ -70,7 +72,12 @@ Uint32 prepare_skinned(SDL_GPUDevice* dev, SDL_GPUCommandBuffer* cmd, SkinnedGpu
 // Inside the scene's render pass (same depth). 'light' is pushed again for this pipeline.
 void draw_skinned(SDL_GPUDevice* dev, SDL_GPURenderPass* rp, SDL_GPUCommandBuffer* cmd, SkinnedGpu& g,
                   const std::vector<SkinnedItem>& items, const Mat4& vp, const LightUniforms& light,
-                  SDL_GPUTextureFormat format, SDL_GPUTextureFormat depth_format, const SDL_GPUTextureSamplerBinding& shadow);
+                  SDL_GPUTextureFormat format, SDL_GPUTextureFormat depth_format, const SDL_GPUTextureSamplerBinding& shadow, Which which);
+// The characters' pipeline ('format' INVALID: depth only) and their drawing with the pipeline bound ('shadow' null: no images).
+SDL_GPUGraphicsPipeline* skinned_pipeline(SDL_GPUDevice* dev, SDL_GPUShader* vs, SDL_GPUShader* fs, SDL_GPUTextureFormat format,
+                                          SDL_GPUTextureFormat depth, Pass pass = Pass::normal);
+void draw_characters(SDL_GPURenderPass* rp, SDL_GPUCommandBuffer* cmd, SkinnedGpu& g, const std::vector<SkinnedItem>& items,
+                     const Mat4& vp, const SDL_GPUTextureSamplerBinding* shadow, Which which);
 // Inside the shadow map's pass: the characters' depth seen from the sun ('fs': the shadow shader).
 void draw_skinned_shadow(SDL_GPUDevice* dev, SDL_GPURenderPass* rp, SDL_GPUCommandBuffer* cmd, SkinnedGpu& g,
                          const std::vector<SkinnedItem>& items, const Mat4& vp, SDL_GPUShader* fs, SDL_GPUTextureFormat depth_format);
@@ -135,6 +142,20 @@ void draw_veil(SDL_GPUDevice* dev, SDL_GPURenderPass* rp, SDL_GPUCommandBuffer* 
                const Mat4& vp, SDL_GPUTextureFormat format, SDL_GPUTextureFormat depth);
 void release_veil_gpu(SDL_GPUDevice* dev, VeilGpu& t);
 
+// The followed character see-through (ghost_gpu.cpp): after everything solid. 'batch': its things of the scene, in g.instances.
+struct GhostGpu {
+    SDL_GPUGraphicsPipeline *scene_pipe[2] = {nullptr, nullptr}, *skinned_pipe[2] = {nullptr, nullptr};  // depth, then color
+    SDL_GPUTextureFormat format = SDL_GPU_TEXTUREFORMAT_INVALID;
+    SDL_GPUShader *scene_vs = nullptr, *skinned_vs = nullptr;  // what the pipelines were made with
+    SceneGpu instances;
+};
+void as_ghost(SDL_GPUGraphicsPipelineCreateInfo& pi, SDL_GPUColorTargetDescription& color, Pass pass);
+void draw_ghost(SDL_GPUDevice* dev, SDL_GPURenderPass* rp, SDL_GPUCommandBuffer* cmd, GhostGpu& g, float solid, SDL_GPUShader* scene_vs,
+                SDL_GPUShader* scene_fs, const std::vector<GpuMesh>& meshes, const SceneBatch& batch, SkinnedGpu& skinned,
+                const std::vector<SkinnedItem>& items, const Mat4& vp, const LightUniforms& light, SDL_GPUTextureFormat format,
+                SDL_GPUTextureFormat depth, const SDL_GPUTextureSamplerBinding& shadow);
+void release_ghost_gpu(SDL_GPUDevice* dev, GhostGpu& g, bool all = true);
+
 struct Video::Impl {
     SDL_GPUDevice* dev = nullptr;
     SDL_Window* window = nullptr;
@@ -149,6 +170,7 @@ struct Video::Impl {
     SceneGpu scene_gpu;
     SkinnedGpu skinned_gpu;
     ShadowGpu shadow;
+    GhostGpu ghost;
     FrameStats stats;
     Font font;
     FrameLayer* layer = nullptr;
@@ -188,7 +210,10 @@ struct Video::Impl {
         float eye[3];
         v.eye(eye);
         Mat4 vp = Mat4::perspective(FIELD_OF_VIEW, float(l) / float(a), 0.25f, 300.0f) * Mat4::look_at(eye, v.target);
-        SceneBatch batch = prepare_scene(dev, cmd, scene_gpu, meshes, vp, scene);  // before the render pass
+        const Which whole = v.solid < 1 ? Which::solid : Which::all;
+        SceneBatch batch = prepare_scene(dev, cmd, scene_gpu, meshes, vp, scene, whole);  // before the render pass
+        const bool see_through = v.solid < 1 && v.solid > 0.02f;  // less than that: only its shadow
+        const SceneBatch ghosts = see_through ? prepare_scene(dev, cmd, ghost.instances, meshes, vp, scene, Which::ghost) : SceneBatch{};
         const Uint32 characters = skinned_gpu.vs ? prepare_skinned(dev, cmd, skinned_gpu, skinned) : 0;
         const Uint32 veiled = prepare_veil(dev, cmd, veil_gpu, overlay.veil);
         SDL_GPUTextureSamplerBinding sun{};
@@ -215,7 +240,8 @@ struct Video::Impl {
         }
         SDL_PushGPUFragmentUniformData(cmd, 0, &ul, sizeof ul);
         draw_scene(rp, cmd, scene_gpu, meshes, batch, vp, &skinned_gpu, &sun);
-        if (characters) draw_skinned(dev, rp, cmd, skinned_gpu, skinned, vp, ul, format, depth_format(), sun);
+        if (characters) draw_skinned(dev, rp, cmd, skinned_gpu, skinned, vp, ul, format, depth_format(), sun, whole);
+        if (see_through) draw_ghost(dev, rp, cmd, ghost, v.solid, vs, fs, meshes, ghosts, skinned_gpu, skinned, vp, ul, format, depth_format(), sun);
         draw_veil(dev, rp, cmd, veil_gpu, veiled, vp, format, depth_format());
         SDL_EndGPURenderPass(rp);
         if (!overlay.empty() && overlay_gpu.vs) draw_overlay(dev, cmd, overlay_gpu, target, format, l, a, overlay, font);

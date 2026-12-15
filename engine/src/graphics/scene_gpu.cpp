@@ -41,7 +41,7 @@ bool visible(const float planes[5][4], const float c[3], float radius) {
 }  // namespace
 
 SceneBatch prepare_scene(SDL_GPUDevice* dev, SDL_GPUCommandBuffer* cmd, SceneGpu& g, const std::vector<GpuMesh>& meshes,
-                         const Mat4& vp, const std::vector<DrawItem>& scene) {
+                         const Mat4& vp, const std::vector<DrawItem>& scene, Which which) {
     SceneBatch b;
     float planes[5][4];
     view_planes(vp, planes);
@@ -49,11 +49,11 @@ SceneBatch prepare_scene(SDL_GPUDevice* dev, SDL_GPUCommandBuffer* cmd, SceneGpu
     keep.reserve(scene.size());
     for (size_t i = 0; i < scene.size(); i++) {
         const DrawItem& d = scene[i];
+        if (which != Which::all && d.ghost != (which == Which::ghost)) continue;
         if (d.mesh < 0 || d.mesh >= int(meshes.size()) || !meshes[size_t(d.mesh)].vb) continue;
         const float* m = d.model.m;
-        const float scale = std::sqrt(m[0] * m[0] + m[1] * m[1] + m[2] * m[2]);
         const float center[3] = {m[12], m[13], m[14]};
-        if (visible(planes, center, meshes[size_t(d.mesh)].radius * scale)) keep.push_back(i);
+        if (visible(planes, center, meshes[size_t(d.mesh)].radius * d.model.longest())) keep.push_back(i);
         else b.culled++;
     }
     std::stable_sort(keep.begin(), keep.end(), [&](size_t a, size_t c) { return scene[a].mesh < scene[c].mesh; });
@@ -113,7 +113,7 @@ void draw_scene(SDL_GPURenderPass* rp, SDL_GPUCommandBuffer* cmd, const SceneGpu
 }
 
 SDL_GPUGraphicsPipeline* scene_pipeline(SDL_GPUDevice* dev, SDL_GPUShader* vs, SDL_GPUShader* fs, SDL_GPUTextureFormat color,
-                                        SDL_GPUTextureFormat depth) {
+                                        SDL_GPUTextureFormat depth, Pass pass) {
     SDL_GPUVertexBufferDescription vbd[2] = {{0, sizeof(Vertex), SDL_GPU_VERTEXINPUTRATE_VERTEX, 0},
                                              {1, instance_stride(), SDL_GPU_VERTEXINPUTRATE_INSTANCE, 0}};
     const auto f3 = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3, f4 = SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4;
@@ -131,6 +131,7 @@ SDL_GPUGraphicsPipeline* scene_pipeline(SDL_GPUDevice* dev, SDL_GPUShader* vs, S
     pi.depth_stencil_state.compare_op = SDL_GPU_COMPAREOP_LESS;
     pi.depth_stencil_state.enable_depth_test = true;
     pi.depth_stencil_state.enable_depth_write = true;
+    as_ghost(pi, target, pass);
     const bool shadow = color == SDL_GPU_TEXTUREFORMAT_INVALID;
     if (shadow) {  // pushed back a little more where the surface slants: no shadow of a surface on itself
         pi.rasterizer_state.enable_depth_bias = true, pi.rasterizer_state.enable_depth_clip = true;  // clip: what is nearer than the lamp's skip is left out, not flattened
