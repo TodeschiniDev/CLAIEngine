@@ -118,4 +118,14 @@ void tests_place() {
         advance(j, 100);
         check(fingerprint(j.world) == a, "volta no tempo deu outro resultado");
     });
+    test("pedra pequena e rapida nao atravessa o chao", [] {
+        Game j;
+        j.scripts.run_text("box { name = 'floor', y = -0.05, size = 0.05, fixed = true }\n"
+                           "sphere { name = 's', y = 1, radius = 0.05 }", "f.lua", j.world);
+        j.world.loading = false;
+        Object& o = *find_object(j.world, "s");
+        j.world.physics.impulse(o.body, {0, -40, 0});
+        advance(j, 30);
+        check(j.world.physics.position(o.body).y > -0.1, "atravessou: y " + num(j.world.physics.position(o.body).y));
+    });
 }

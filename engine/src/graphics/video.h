@@ -79,6 +79,7 @@ struct PlayerInput {
     bool action = false;  // pegar, soltar, usar (vale um passo, como o pulo)
     bool crouch = false, attack = false;  // pressed this frame: C / B (circle); left click / RB
     bool reload = false;  // pressed: R / X (square), when the level has controls{ aim = true }
+    bool toss = false;    // pressed: G / LB: "throw" with where the camera looks
     bool aim = false, fire = false;  // held: right and left mouse button / LT and RT
     bool run = false;     // held (Left Shift): the keys at full speed (else the level's controls{ walk })
     float stick[2] = {0, 0};  // analog stick (side, forward), length 0 to 1; 0 = use the directions above

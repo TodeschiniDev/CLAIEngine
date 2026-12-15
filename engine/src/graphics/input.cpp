@@ -68,13 +68,14 @@ Controls Video::controls() {
         if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && e.gbutton.button == SDL_GAMEPAD_BUTTON_DPAD_RIGHT) c.player[1].action = true;
         if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && e.gbutton.button == SDL_GAMEPAD_BUTTON_EAST) c.player[1].crouch = true;
         if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && e.gbutton.button == SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER) c.player[1].attack = true;
+        if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && e.gbutton.button == SDL_GAMEPAD_BUTTON_LEFT_SHOULDER) c.player[1].toss = true;
         if (tab && e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat) c.edit_toggle = drop = true;  // even while typing
         if (e.type != SDL_EVENT_KEY_DOWN || e.key.repeat || (ui_keys && !flying)) continue;
         const bool ctrl = (e.key.mod & SDL_KMOD_CTRL) != 0;
         if (e.key.key == SDLK_DELETE) c.erase = true;
         if (e.key.key == SDLK_Q) c.rotate_left = true;
         if (e.key.key == SDLK_E) c.rotate_right = true;
-        if (e.key.key == SDLK_G) c.grid_toggle = true;
+        if (e.key.key == SDLK_G) c.grid_toggle = true, c.player[0].toss = !ctrl;
         if (e.key.key == SDLK_PAGEUP) c.raise = true;
         if (e.key.key == SDLK_PAGEDOWN) c.lower = true;
         if (ctrl && e.key.key == SDLK_Z) c.undo = true;

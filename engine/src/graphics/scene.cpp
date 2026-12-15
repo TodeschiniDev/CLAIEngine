@@ -122,6 +122,15 @@ std::string player_command(const PlayerInput& c, const View& v, bool& walking, d
     if (c.crouch) return "crouch";
     if (c.reload) return "reload";
     if (c.attack) return "attack";
+    if (c.toss) {  // "throw" and where the camera looks: from its eye, which way (length 1)
+        float eye[3], d[3], n = 0;
+        v.eye(eye);
+        for (int i = 0; i < 3; i++) d[i] = v.target[i] - eye[i], n += d[i] * d[i];
+        n = std::sqrt(n);
+        char b[128];
+        std::snprintf(b, sizeof b, "throw %.3f %.3f %.3f %.5f %.5f %.5f", eye[0], eye[1], eye[2], d[0] / n, d[1] / n, d[2] / n);
+        return b;
+    }
     float forward = float(c.forward) - float(c.backward), side = float(c.right) - float(c.left);
     const bool analog = c.stick[0] != 0 || c.stick[1] != 0;
     if (analog) side = c.stick[0], forward = c.stick[1];
