@@ -23,6 +23,7 @@ public:
     std::vector<std::string> chosen;
     std::string inside;           // the building gone into
     bool many() const { return chosen.size() > 1; }
+    std::string chosen_building() const;  // its name, when that and nothing else is chosen
     void choose_all();  // Ctrl+A: every placed piece
     void choose(const std::string& name, bool alone = false);  // alone: only this piece, also in a building
     void choose_set(std::vector<std::string> names);

@@ -39,6 +39,11 @@ void Editor::choose_set(std::vector<std::string> names) {
     if (std::find(chosen.begin(), chosen.end(), selected) == chosen.end()) selected = chosen[0];
 }
 
+std::string Editor::chosen_building() const {
+    const Placement* p = many() && edits.set_text(chosen)[0] == '@' ? edits.find(selected) : nullptr;
+    return p ? p->group : "";
+}
+
 void Editor::choose_all() {
     std::vector<std::string> names;
     for (const Placement& p : edits.placed()) names.push_back(p.name);

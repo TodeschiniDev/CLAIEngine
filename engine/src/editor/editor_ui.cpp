@@ -37,7 +37,7 @@ void editor_ui(Editor& e, World& w, Thumbnails& thumbs, std::vector<std::string>
     }
     const bool piece = !e.placing() && e.edits.find(e.selected);
     if (t == Tool::brush || t == Tool::road || t == Tool::patrol || piece) {
-        const std::string building = e.many() ? e.edits.find(e.selected)->group : "";
+        const std::string building = e.chosen_building();
         const std::string title = t == Tool::brush ? "Terreno" : t == Tool::road ? "Estrada" : t == Tool::patrol ? "Patrulha"
                                   : e.many() ? (building.empty() ? std::string("Várias peças") : building)
                                   : piece_name(e.edits.find(e.selected)->archetype);

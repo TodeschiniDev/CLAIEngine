@@ -41,9 +41,10 @@ void objects_panel(Editor& e, std::vector<std::string>& commands) {
             ImGui::EndPopup();
         }
     };
+    const std::string whole = e.chosen_building();
     auto building = [&](const std::string& g) {
         const std::vector<std::string> them = e.edits.pieces_of(g);
-        const bool is = e.many() && e.edits.find(e.selected)->group == g;
+        const bool is = whole == g;
         if (ImGui::Selectable((std::string(ICON_BUILDING " ") + g + "##predio").c_str(), is, ImGuiSelectableFlags_AllowDoubleClick)) {
             e.use_tool(Tool::pick), e.choose_set(them), e.open.objects = true;
             if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) e.frame_selected = true;

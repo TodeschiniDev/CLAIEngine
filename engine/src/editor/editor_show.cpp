@@ -1,5 +1,5 @@
 // The editor by conversation, to see it without a hand on the mouse: "tool pick|place|brush|road|patrol",
-// "hand <piece>", "choose <piece, @Building or *>", "panel objects|tuning|time|models|help|versions", "point <x> <y> [click|ctrl]" (ctrl = Ctrl+click; parts of the window, 0 to 1) and
+// "hand <piece>", "choose <piece, @Building or *>", "frame" (as F), "panel objects|tuning|time|models|help|versions", "point <x> <y> [click|ctrl]" (ctrl = Ctrl+click; parts of the window, 0 to 1) and
 // "point off". Nothing here changes the map (a click does, as the mouse's).
 #include "editor.h"
 #include <sstream>
@@ -32,6 +32,7 @@ std::string Editor::show_command(const std::string& command) {
         if (!edits.find(what)) return "choose <peca>, @Predio ou * (tudo)";
         return use_tool(Tool::pick), choose(what, true), "escolhida: " + what;
     }
+    if (verb == "frame") return frame_selected = true, "camera na escolha (como F)";
     if (verb == "hand") return use_tool(Tool::place), place_archetype = what, "na mao: " + what;
     if (verb == "panel") {
         bool* const which = what == "objects" ? &open.objects : what == "tuning" ? &open.tuning : what == "time" ? &open.time
