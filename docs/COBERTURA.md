@@ -6,7 +6,8 @@ States: DECIDED, DEFERRED (why), DROPPED, OPEN. Planning ends with no OPEN. Deta
 |---|---|---|
 | Phase 1, 23 areas | DECIDED | languages, platforms, determinism, scene, C++/Lua, video/window/sound/pad, physics, saves+migration, engine version per game, reference machine, game conversation, log+replay, identical test photos, glTF+reload, Win+Linux CI, metrics, UI/fonts/translation, animation, navigation, 3D sound, viewer, licenses. Prototypes 1-4 |
 | Multiplayer | DEFERRED | owner 09/12/2026: online later; determinism kept |
-| Resources and invasions | OPEN | owner: how resources are earned; what the invaded base owner gains/loses (`visao-bases.md`) |
+| Base resources | DECIDED | produced by the base's own buildings + studies stolen from others (`visao-bases.md`); numbers at plan step 4 |
+| Being invaded | OPEN | owner leans to real loss with a cap; who invades without a server (`visao-bases.md`) |
 | Real Steam Deck test | DEFERRED | owner may borrow one; Linux CI closest until then |
 | Packing art for release | DEFERRED | when a game ships |
 | Engine license | DEFERRED | only if shared |
