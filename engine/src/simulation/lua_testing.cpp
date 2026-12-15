@@ -29,13 +29,22 @@ int l_gizmo(lua_State* L) {
     Gizmo g;
     g.on = field_text(L, "switch"), g.shape = field_text(L, "shape", "circle"), g.behavior = field_text(L, "behavior");
     g.range = field_text(L, "range"), g.angle = field_text(L, "angle"), g.facing = field_text(L, "facing", "facing");
-    g.x = field_text(L, "x"), g.z = field_text(L, "z");
+    g.x = field_text(L, "x"), g.y = field_text(L, "y"), g.z = field_text(L, "z");
+    if (lua_getfield(L, 1, "speed") == LUA_TTABLE)
+        for (int i = 0; i < 3; i++) {
+            lua_rawgeti(L, -1, i + 1);
+            if (lua_isstring(L, -1)) (i == 0 ? g.vx : i == 1 ? g.vy : g.vz) = lua_tostring(L, -1);
+            lua_pop(L, 1);
+        }
+    lua_pop(L, 1);
     float c[3] = {g.color[0], g.color[1], g.color[2]};
     read_color(L, c);
     g.color = {c[0], c[1], c[2]};
     if (g.behavior.empty() || g.range.empty())
         luaL_error(L, "gizmo{} precisa de behavior e range. Exemplo: gizmo { switch = \"SHOW_NOISE\", shape = \"circle\", behavior = \"player\", range = \"noise\" }");
-    if (g.shape != "circle" && g.shape != "cone") luaL_error(L, "gizmo{}: shape e \"circle\" ou \"cone\"");
+    if (g.shape != "circle" && g.shape != "cone" && g.shape != "arc") luaL_error(L, "gizmo{}: shape e \"circle\", \"cone\" ou \"arc\"");
+    if (g.shape == "arc" && (g.x.empty() || g.y.empty() || g.z.empty() || g.vz.empty()))
+        luaL_error(L, "gizmo{}: arc precisa de x, y, z e speed = { \"vx\", \"vy\", \"vz\" }");
     if (g.shape == "cone" && g.angle.empty()) luaL_error(L, "gizmo{}: cone precisa de angle (valor em graus para cada lado)");
     m.gizmos.push_back(g);
     return 0;

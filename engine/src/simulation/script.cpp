@@ -95,7 +95,7 @@ int l_name(lua_State* L) {
 int l_command(lua_State* L) {
     lua_Integer player = luaL_checkinteger(L, 1);
     for (const InputEntry& e : world(L).state.inputs)
-        if (e.player == player && e.command.rfind("aim ", 0) != 0) {  // aiming comes beside the others: game.aim
+        if (e.player == player && e.command.rfind("aim ", 0) != 0 && e.command.rfind("toss ", 0) != 0) {  // held ones: game.aim, game.toss
             lua_pushstring(L, e.command.c_str());
             return 1;
         }

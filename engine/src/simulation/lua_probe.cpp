@@ -60,6 +60,19 @@ int l_aim(lua_State* L) {
     return lua_pushnil(L), 1;
 }
 
+// game.toss(player) -> ex, ey, ez, dx, dy, dz, lift while the player holds the throw (G / LB): the camera's eye,
+// where it looks, the arc's height 0 to 1; nil otherwise. Letting go sends the command "throw".
+int l_toss(lua_State* L) {
+    const lua_Integer player = luaL_checkinteger(L, 1);
+    for (const InputEntry& e : world(L).state.inputs) {
+        double v[7];
+        if (e.player != player || std::sscanf(e.command.c_str(), "toss %lf %lf %lf %lf %lf %lf %lf", v, v + 1, v + 2, v + 3, v + 4, v + 5, v + 6) != 7) continue;
+        for (double x : v) lua_pushnumber(L, x);
+        return 7;
+    }
+    return lua_pushnil(L), 1;
+}
+
 // game.trace(x1, y1, z1, x2, y2, z2, seconds, thickness, r, g, b [, object [, light]]): a shot's streak, a spark. Picture only.
 // object: leaves from the tip of what it holds, as drawn (the gun's muzzle), not from x1, y1, z1. light: also lights
 // what is around, up to that many meters.
@@ -103,6 +116,7 @@ void install_probe(lua_State* L) {
     lua_getglobal(L, "game");
     lua_pushcfunction(L, l_ray), lua_setfield(L, -2, "ray");
     lua_pushcfunction(L, l_aim), lua_setfield(L, -2, "aim");
+    lua_pushcfunction(L, l_toss), lua_setfield(L, -2, "toss");
     lua_pushcfunction(L, l_trace), lua_setfield(L, -2, "trace");
     lua_pushcfunction(L, l_mark), lua_setfield(L, -2, "mark");
     lua_pushcfunction(L, l_solid), lua_setfield(L, -2, "solid");

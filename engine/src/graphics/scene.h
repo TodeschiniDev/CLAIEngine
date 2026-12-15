@@ -11,8 +11,8 @@ struct SceneMeshes {
     int cube = 0, sphere = 0, capsule = 0;
 };
 std::vector<DrawItem> build_scene(const World& m, const SceneMeshes& meshes);
-// The test shapes (gizmo{}) whose switch is on, added to the scene (gizmos.cpp).
-void add_gizmos(const World& m, const SceneMeshes& meshes, std::vector<DrawItem>& scene);
+// The test shapes (gizmo{}) whose switch is on, as see-through triangles (gizmos.cpp; build_overlay calls it).
+void add_gizmos(const World& m, const float eye[3], std::vector<VeilVertex>& out);
 // Luzes da fase nas posicoes de agora; o feixe do farol gira conforme o passo.
 Lighting build_lighting(const World& m, const float* near_to = nullptr);  // near_to: only so many lamps shine, the nearest to it (lighting.cpp)
 void add_bulbs(const World& m, const SceneMeshes& meshes, std::vector<DrawItem>& scene);  // the glowing balls of lamp{}
@@ -28,6 +28,8 @@ std::unique_ptr<Game> new_match(const std::string& folder, std::string& error);
 // Vazio = nenhum. 'andando' lembra se o heroi estava andando (para mandar "move 0 0" ao soltar).
 // "aim <eye x y z> <direction x y z> <trigger 0 or 1>": the line through the middle of the screen ("" = not aiming).
 std::string aim_command(const PlayerInput& c, const View& v);
+// "toss ex ey ez dx dy dz lift" while G / LB is held: the camera's eye, where it looks, the arc's height 0 to 1.
+std::string toss_command(const View& v, float lift);
 // The crosshair (crosshair{}) and the traces (game.trace): hud.cpp.
 void add_crosshair(const World& m, int width, int height, Overlay& o);
 // tip: where the tip of what an object holds was drawn (false: it holds nothing). After the characters are posed.

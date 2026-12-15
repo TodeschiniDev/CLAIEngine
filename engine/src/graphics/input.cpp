@@ -68,14 +68,13 @@ Controls Video::controls() {
         if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && e.gbutton.button == SDL_GAMEPAD_BUTTON_DPAD_RIGHT) c.player[1].action = true;
         if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && e.gbutton.button == SDL_GAMEPAD_BUTTON_EAST) c.player[1].crouch = true;
         if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && e.gbutton.button == SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER) c.player[1].attack = true;
-        if (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && e.gbutton.button == SDL_GAMEPAD_BUTTON_LEFT_SHOULDER) c.player[1].toss = true;
         if (tab && e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat) c.edit_toggle = drop = true;  // even while typing
         if (e.type != SDL_EVENT_KEY_DOWN || e.key.repeat || (ui_keys && !flying)) continue;
         const bool ctrl = (e.key.mod & SDL_KMOD_CTRL) != 0;
         if (e.key.key == SDLK_DELETE) c.erase = true;
         if (e.key.key == SDLK_Q) c.rotate_left = true;
         if (e.key.key == SDLK_E) c.rotate_right = true;
-        if (e.key.key == SDLK_G) c.grid_toggle = true, c.player[0].toss = !ctrl;
+        if (e.key.key == SDLK_G) c.grid_toggle = true;
         if (e.key.key == SDLK_PAGEUP) c.raise = true;
         if (e.key.key == SDLK_PAGEDOWN) c.lower = true;
         if (ctrl && e.key.key == SDLK_Z) c.undo = true;
@@ -116,6 +115,8 @@ Controls Video::controls() {
     j1.forward = t[SDL_SCANCODE_W], j1.backward = t[SDL_SCANCODE_S], j1.left = t[SDL_SCANCODE_A], j1.right = t[SDL_SCANCODE_D];
     j1.run = t[SDL_SCANCODE_LSHIFT], j1.attack = c.mouse_left_down;
     j1.aim = c.mouse_right, j1.fire = c.mouse_left || c.mouse_left_down;
+    j1.toss = t[SDL_SCANCODE_G] && !c.ctrl && !ui_keys;
+    if (j1.toss) j1.lift = c.wheel, c.wheel = 0;  // the wheel shapes the arc instead of moving the camera
     PlayerInput& j2 = c.player[1];
     c.gamepad_connected = gamepad != nullptr;
     if (gamepad) {
@@ -123,6 +124,8 @@ Controls Video::controls() {
         c.pad_left[0] = axis(SDL_GAMEPAD_AXIS_LEFTX), c.pad_left[1] = axis(SDL_GAMEPAD_AXIS_LEFTY);
         c.pad_right[0] = axis(SDL_GAMEPAD_AXIS_RIGHTX), c.pad_right[1] = axis(SDL_GAMEPAD_AXIS_RIGHTY);
         j2.aim = axis(SDL_GAMEPAD_AXIS_LEFT_TRIGGER) > 0.25f, j2.fire = axis(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) > 0.25f;
+        j2.toss = SDL_GetGamepadButton(gamepad, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER);
+        if (j2.toss) j2.lift = float(c.menu_up) - float(c.menu_down);  // the d-pad while LB is held
     } else {
         j2.forward = t[SDL_SCANCODE_UP], j2.backward = t[SDL_SCANCODE_DOWN], j2.left = t[SDL_SCANCODE_LEFT], j2.right = t[SDL_SCANCODE_RIGHT];
     }

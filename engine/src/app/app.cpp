@@ -36,10 +36,11 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
     j->world.state.robot.active = robot;
     Conversation conversation(cfg.port, own_port);  // --port (a test of Claude's): an error when it is taken
     if (!conversation.problem.empty()) notify("conversa desligada: " + conversation.problem);
-    Audio sound;
-    if (std::string e = sound.open(); !e.empty()) notify("som desligado: " + e);
+    Audio sound;  // a test of Claude's (--port) is silent: the owner may be playing or listening to something else
+    if (own_port) notify("teste do Claude: sem som, sem teclado, mouse e controle");
+    else if (std::string e = sound.open(); !e.empty()) notify("som desligado: " + e);
     if (std::string e = sound.recipes(j->world.sound_recipes, assets_folder(cfg.folder)); !e.empty()) notify(e);
-    v.open_window(1024, 640, cfg.title);
+    v.open_window(1024, 640, cfg.title, own_port);
     notify("janela aberta (placa: " + v.gpu_name() + "). Jogador 1: WASD e Espaco. Jogador 2: controle "
            "(alavanca e A) ou setas e Enter. Q/E gira, roda aproxima, P/Esc/Start pausa, R recomeca, F12 foto.");
     const std::string photos_dir = cfg.folder + "/../screenshots";
@@ -152,6 +153,7 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
     const auto began = Clock::now();
     for (;;) {
         Controls c = v.controls();
+        if (own_port) c = Controls{.close = c.close};  // Claude's test: the owner's keys, mouse and pad stay his
         read_sticks(c, j->world);
         if (c.close) return 0;
         auto now = Clock::now();
@@ -175,7 +177,7 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
             view.yaw += float(dt) * 1.5f * (float(c.turn_right) - float(c.turn_left) + c.turn);
             view.distance = std::fmax(3.0f, std::fmin(80.0f, view.distance * std::pow(0.9f, c.wheel)));
         }
-        if (bool want = following && !menus.is_open(); want != captured) v.capture_mouse(captured = want);
+        if (bool want = following && !menus.is_open() && !own_port; want != captured) v.capture_mouse(captured = want);
         if (menus.is_open()) {
             if (!act(menus.handle(c))) return 0;
         } else if (c.toggle_pause) {
@@ -204,7 +206,7 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
                 if (!aims[k].empty()) j->queue.push_back({0, k + 1, aims[k]});
                 if (commands[k].empty()) continue;
                 j->queue.push_back({0, k + 1, commands[k]});
-                if (c.player[k].jump || c.player[k].action || c.player[k].crouch || c.player[k].attack || c.player[k].reload || c.player[k].toss) commands[k].clear();  // vale um passo so
+                if (c.player[k].jump || c.player[k].action || c.player[k].crouch || c.player[k].attack || c.player[k].reload || c.player[k].thrown) commands[k].clear();  // vale um passo so
             }
             try {
                 step_once(*j);

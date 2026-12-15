@@ -37,7 +37,8 @@ Owner direction: stealth, player bases (`visao-bases.md`); single player; owner 
 | Open-world save | OPEN | versioning decided; what to save missing |
 | UI: HUD, map, menus | OPEN | Clay when menus grow |
 | Recorded sounds, walls muffling | DONE (v0.9.67) | `som.md` |
-| Distraction: thrown stone | DONE (v0.9.68) | `pedra.md`; throw animation, arc preview not done |
+| Distraction: thrown stone | DONE (v0.9.69) | `pedra.md`; aimed arc + height; throw animation not done |
+| See-through drawing in the world | DONE (v0.9.69) | `veu.md`; gizmos, arc; glass/water need sorting later |
 | Music, room echo | OPEN | packs have little music; decide with the owner |
 | Measuring the experiment (AI engine × Unity) | DECIDED | owner compares by experience |
 

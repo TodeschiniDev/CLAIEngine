@@ -5,6 +5,7 @@ void load_engine_shaders(Video& v) {
     v.load_shaders(CLAI_SHADERS_BIN "/scene.vert.spv", CLAI_SHADERS_BIN "/scene.frag.spv");
     v.load_overlay(CLAI_SHADERS_BIN "/overlay.vert.spv", CLAI_SHADERS_BIN "/overlay.frag.spv", CLAI_FONT);
     v.load_skinned_shaders(CLAI_SHADERS_BIN "/skinned.vert.spv", CLAI_SHADERS_BIN "/skinned.frag.spv");
+    v.load_veil(CLAI_SHADERS_BIN "/veil.vert.spv", CLAI_SHADERS_BIN "/veil.frag.spv");
 }
 
 Drawer::Drawer(Video& video, const std::string& assets) : models(assets), puppets(assets) {

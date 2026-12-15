@@ -115,6 +115,20 @@ void draw_overlay(SDL_GPUDevice* dev, SDL_GPUCommandBuffer* cmd, OverlayGpu& t, 
                    SDL_GPUTextureFormat format, Uint32 l, Uint32 a, const Overlay& overlay, const Font& font);
 void release_overlay_gpu(SDL_GPUDevice* dev, OverlayGpu& t);
 
+// See-through triangles in the world (veil_gpu.cpp): copied before the scene's pass, drawn last in it.
+struct VeilGpu {
+    SDL_GPUShader *vs = nullptr, *fs = nullptr;
+    SDL_GPUGraphicsPipeline* pipe = nullptr;
+    SDL_GPUTextureFormat pipe_format = SDL_GPU_TEXTUREFORMAT_INVALID;
+    SDL_GPUBuffer* vb = nullptr;
+    Uint32 vb_size = 0;
+};
+void load_veil_gpu(SDL_GPUDevice* dev, VeilGpu& t, const std::vector<unsigned char>& vert, const std::vector<unsigned char>& frag);
+Uint32 prepare_veil(SDL_GPUDevice* dev, SDL_GPUCommandBuffer* cmd, VeilGpu& t, const std::vector<VeilVertex>& v);
+void draw_veil(SDL_GPUDevice* dev, SDL_GPURenderPass* rp, SDL_GPUCommandBuffer* cmd, VeilGpu& t, Uint32 count,
+               const Mat4& vp, SDL_GPUTextureFormat format, SDL_GPUTextureFormat depth);
+void release_veil_gpu(SDL_GPUDevice* dev, VeilGpu& t);
+
 struct Video::Impl {
     SDL_GPUDevice* dev = nullptr;
     SDL_Window* window = nullptr;
@@ -125,6 +139,7 @@ struct Video::Impl {
     SDL_GPUTexture* depth = nullptr;
     Uint32 depth_w = 0, depth_h = 0;
     OverlayGpu overlay_gpu;
+    VeilGpu veil_gpu;
     SceneGpu scene_gpu;
     SkinnedGpu skinned_gpu;
     ShadowGpu shadow;
@@ -169,6 +184,7 @@ struct Video::Impl {
         Mat4 vp = Mat4::perspective(FIELD_OF_VIEW, float(l) / float(a), 0.25f, 300.0f) * Mat4::look_at(eye, v.target);
         SceneBatch batch = prepare_scene(dev, cmd, scene_gpu, meshes, vp, scene);  // before the render pass
         const Uint32 characters = skinned_gpu.vs ? prepare_skinned(dev, cmd, skinned_gpu, skinned) : 0;
+        const Uint32 veiled = prepare_veil(dev, cmd, veil_gpu, overlay.veil);
         SDL_GPUTextureSamplerBinding sun{};
         if (shadow.fs) sun = draw_shadows(dev, cmd, shadow, vs, meshes, scene, skinned_gpu, skinned, characters > 0, v.target, light);
         stats.drawn = batch.drawn + characters, stats.culled = batch.culled;
@@ -194,6 +210,7 @@ struct Video::Impl {
         SDL_PushGPUFragmentUniformData(cmd, 0, &ul, sizeof ul);
         draw_scene(rp, cmd, scene_gpu, meshes, batch, vp, &skinned_gpu, &sun);
         if (characters) draw_skinned(dev, rp, cmd, skinned_gpu, skinned, vp, ul, format, depth_format(), sun);
+        draw_veil(dev, rp, cmd, veil_gpu, veiled, vp, format, depth_format());
         SDL_EndGPURenderPass(rp);
         if (!overlay.empty() && overlay_gpu.vs) draw_overlay(dev, cmd, overlay_gpu, target, format, l, a, overlay, font);
     }

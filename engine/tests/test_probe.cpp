@@ -82,13 +82,14 @@ void tests_probe() {
     test("chaves de teste: a da partida passa pela fila (replay repete); a de desenho vale na hora e mostra o circulo", [] {
         auto j = probe_match(false);
         step_once(*j);
-        const size_t plain = build_scene(j->world, SceneMeshes{}).size();
+        const View seen;
+        const size_t plain = build_overlay(j->world, 640, 400, &seen).veil.size();
         check(toggle_switch(*j, "FREEZE") == "Congelar: ligado", "mensagem");
         check(find_object(j->world, "player")->values.at("frozen").number == 0, "antes do passo");
         step_once(*j);
         check(find_object(j->world, "player")->values.at("frozen").number == 1, "depois do passo");
         check(toggle_switch(*j, "SHOW") == "Ver: ligado" && switch_is_on(j->world, "SHOW"), "desenho na hora");
-        check(build_scene(j->world, SceneMeshes{}).size() > plain + 20, "circulo de pontos");
+        check(build_overlay(j->world, 640, 400, &seen).veil.size() > plain + 60, "circulo transparente");
         check(toggle_switch(*j, "NADA").rfind("erro", 0) == 0, "chave que nao existe");
     });
     test("voltar no tempo: mostra o passo pedido; refazer com os mesmos comandos chega ao mesmo mundo", [] {

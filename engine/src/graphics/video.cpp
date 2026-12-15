@@ -52,6 +52,7 @@ Video::~Video() {
         if (d->depth) SDL_ReleaseGPUTexture(d->dev, d->depth);
         if (d->pipe) SDL_ReleaseGPUGraphicsPipeline(d->dev, d->pipe);
         release_overlay_gpu(d->dev, d->overlay_gpu);
+        release_veil_gpu(d->dev, d->veil_gpu);
         for (SDL_GPUShader* s : {d->vs, d->fs})
             if (s) SDL_ReleaseGPUShader(d->dev, s);
         if (d->window) SDL_ReleaseWindowFromGPUDevice(d->dev, d->window);
@@ -171,8 +172,9 @@ Image Video::photo(int width, int height, const View& v, const std::vector<DrawI
     return img;
 }
 
-void Video::open_window(int width, int height, const std::string& title) {
-    d->window = SDL_CreateWindow(title.c_str(), width, height, SDL_WINDOW_RESIZABLE | SDL_WINDOW_MAXIMIZED);
+void Video::open_window(int width, int height, const std::string& title, bool background) {
+    SDL_WindowFlags flags = SDL_WINDOW_RESIZABLE | (background ? SDL_WINDOW_NOT_FOCUSABLE : SDL_WINDOW_MAXIMIZED);
+    d->window = SDL_CreateWindow(title.c_str(), width, height, flags);
     require(d->window, "janela");
     require(SDL_ClaimWindowForGPUDevice(d->dev, d->window), "ligar janela ao video");
 }
@@ -191,6 +193,10 @@ void Video::frame(const View& v, const std::vector<DrawItem>& scene, const Light
 void Video::load_overlay(const std::string& vert_spv, const std::string& frag_spv, const std::string& font_ttf) {
     d->font.load(font_ttf);
     load_overlay_gpu(d->dev, d->overlay_gpu, read_file(vert_spv), read_file(frag_spv), d->font);
+}
+
+void Video::load_veil(const std::string& vert_spv, const std::string& frag_spv) {
+    load_veil_gpu(d->dev, d->veil_gpu, read_file(vert_spv), read_file(frag_spv));
 }
 
 const Font& Video::font() const { return d->font; }

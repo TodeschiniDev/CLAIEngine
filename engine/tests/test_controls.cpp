@@ -157,12 +157,32 @@ void tests_controls() {
         step(sc, m);
         check(m.state.objects[0].values["found"].str == "c", "achou '" + m.state.objects[0].values["found"].str + "'");
         check(m.state.finish == "won" && m.state.finish_detail == "time 0:01", "resumo: " + m.state.finish_detail);
-        std::vector<DrawItem> s;
-        add_gizmos(m, SceneMeshes{}, s);
+        std::vector<VeilVertex> s;
+        const float eye[3] = {0, 10, -10};
+        add_gizmos(m, eye, s);
         check(s.empty(), "circulo sem tamanho");
         auto& v = m.state.objects[0].values;
         v["area"].number = 2, v["ax"].number = 50, v["az"].number = 0;
-        add_gizmos(m, SceneMeshes{}, s);
-        check(s.size() > 20 && std::fabs(s[0].model.m[12] - 50) < 2.1f, "circulo fora do lugar");
+        add_gizmos(m, eye, s);
+        bool inside = s.size() > 60 && s.size() % 3 == 0;
+        for (const VeilVertex& p : s) inside = inside && std::hypot(p.pos[0] - 50, p.pos[2]) < 2.01f;
+        check(inside, "circulo cheio fora do lugar (" + std::to_string(s.size()) + " cantos)");
+    });
+    test("gizmo arc: o caminho de uma coisa jogada termina onde a conta diz", [] {
+        World m;
+        Scripts sc;
+        m.loading = true;
+        sc.run_text("behavior('p', function(self) end)", "behaviors.lua", m);
+        sc.run_text("character { name = 'p', position = {0, 5, 0}, behavior = 'p' }"
+                    " gizmo { shape = 'arc', behavior = 'p', range = 't', x = 'sx', y = 'sy', z = 'sz', speed = { 'vx', 'vy', 'vz' } }", "level.lua", m);
+        m.loading = false;
+        auto& v = m.state.objects[0].values;
+        v["t"].number = 1, v["sx"].number = 0, v["sy"].number = 2, v["sz"].number = 0, v["vx"].number = 0, v["vy"].number = 4.905, v["vz"].number = 10;
+        std::vector<VeilVertex> s;
+        const float eye[3] = {0, 4, -6};
+        add_gizmos(m, eye, s);
+        double far = 0, high = 0;  // after 1 s: 10 m ahead, back at 2 m high; highest 1.23 m over the start
+        for (const VeilVertex& p : s) far = std::max(far, double(p.pos[2])), high = std::max(high, double(p.pos[1]));
+        check(std::fabs(far - 10.4) < 0.1 && std::fabs(high - 3.25) < 0.1, "longe " + std::to_string(far) + " alto " + std::to_string(high));
     });
 }

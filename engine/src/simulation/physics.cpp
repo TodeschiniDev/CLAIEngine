@@ -111,8 +111,9 @@ uint32_t PhysicsWorld::create(ShapeKind f, double size, Vector3 p, bool movable,
         s.mAllowedDOFs = JPH::EAllowedDOFs::TranslationX | JPH::EAllowedDOFs::TranslationY | JPH::EAllowedDOFs::TranslationZ;
         s.mFriction = 0.1f;
     }
-    // Small and loose (a thrown stone): checked along its whole way each step, or it goes through thin ground.
-    if (movable && f != ShapeKind::capsule && t < 0.15f) s.mMotionQuality = JPH::EMotionQuality::LinearCast;
+    // Small and loose (a thrown stone): checked along its whole way each step, or it goes through thin ground;
+    if (movable && f != ShapeKind::capsule && t < 0.15f)  // no air drag either: it lands where the shown path ends
+        s.mMotionQuality = JPH::EMotionQuality::LinearCast, s.mLinearDamping = 0;
     JPH::BodyInterface& bi = d->reference_fn.GetBodyInterface();
     JPH::Body* body = bi.CreateBodyWithID(JPH::BodyID(index), s);
     if (!body) throw std::runtime_error("corpo " + std::to_string(index) + " ja existe ou passou do limite");

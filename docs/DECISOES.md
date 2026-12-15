@@ -50,7 +50,8 @@ One line per decision + cost to reverse (Low/Med/High). Detail: `docs/decisoes/<
 ## Presentation — `apresentacao.md`
 - Animation, sound, UI only read the world; player action = queued input; sim never reads bones. High.
 - Sound: miniaudio (testable without speakers). Med. Code sounds: `sound{}` recipes (layers), `game.sound`, with a place. Med. Recorded files + walls muffling (`som.md`); bought sounds only in the game's assets, never here. Low.
-- Throw stone to distract: G/LB command with camera ray, game-side arc + noise; small loose bodies get continuous collision (`pedra.md`). Low.
+- Throw stone to distract: G/LB command with camera ray, game-side arc + noise; small loose bodies get continuous collision (`pedra.md`). Low. Held G shows the exact arc (lift = angle), let go throws. Low.
+- See-through world triangles (`Overlay::veil`) for gizmos and the throw arc (`veu.md`). Low. Claude's test game: silent, ignores owner input, never takes focus. Low.
 - UI: Lua vocabulary + Clay (later); stb_truetype; `panel{}`; translation by key. Med.
 
 - Mouse and pad steer with separate numbers (turn, tilt, aiming, pad dead zones, curve): `controls{ mouse, pad }` (`controles.md`). Low.

@@ -59,6 +59,11 @@ struct FrameStats {
 };
 
 // Desenho por cima da cena (texto e barras), em pixels a partir do canto de cima a esquerda.
+// A corner of a see-through triangle in the world: meters, color with transparency (a).
+struct VeilVertex {
+    float pos[3] = {0, 0, 0}, color[4] = {1, 1, 1, 0.3f};
+};
+
 struct Overlay {
     struct Text {
         float x = 0, y = 0, size = 20, color[4] = {1, 1, 1, 1};
@@ -69,6 +74,7 @@ struct Overlay {
     };
     std::vector<Rect> rects;  // desenhados antes dos textos
     std::vector<Text> texts;
+    std::vector<VeilVertex> veil;  // see-through triangles in the world, 3 vertices each (gizmos, throw arc)
     bool empty() const { return rects.empty() && texts.empty(); }
 };
 
@@ -79,7 +85,9 @@ struct PlayerInput {
     bool action = false;  // pegar, soltar, usar (vale um passo, como o pulo)
     bool crouch = false, attack = false;  // pressed this frame: C / B (circle); left click / RB
     bool reload = false;  // pressed: R / X (square), when the level has controls{ aim = true }
-    bool toss = false;    // pressed: G / LB: "throw" with where the camera looks
+    bool toss = false;    // held: G / LB: shows the throw ("toss" each step); let go: "throw"
+    bool thrown = false;  // set by PlayerKeys when the toss is let go (not cancelled)
+    float lift = 0;       // while tossing: mouse wheel / d-pad up and down, the arc higher (+) or lower (-)
     bool aim = false, fire = false;  // held: right and left mouse button / LT and RT
     bool run = false;     // held (Left Shift): the keys at full speed (else the level's controls{ walk })
     float stick[2] = {0, 0};  // analog stick (side, forward), length 0 to 1; 0 = use the directions above
@@ -144,6 +152,7 @@ public:
     FrameStats stats() const;
     // Shaders da tela (overlay.vert/frag) e a fonte: sem isto, a Tela nao e desenhada.
     void load_overlay(const std::string& vert_spv, const std::string& frag_spv, const std::string& font_ttf);
+    void load_veil(const std::string& vert_spv, const std::string& frag_spv);  // Overlay::veil
     const Font& font() const;
     // Animated characters (skinned.vert/frag): without these shaders, SkinnedItems are not drawn.
     void load_skinned_shaders(const std::string& vert_spv, const std::string& frag_spv);
@@ -153,7 +162,8 @@ public:
     Image photo(int width, int height, const View& v, const std::vector<DrawItem>& scene,
                 const Lighting& light = Lighting{}, const Overlay& overlay = Overlay{},
                 const std::vector<SkinnedItem>& skinned = {});
-    void open_window(int width, int height, const std::string& title);
+    // background: never takes the keyboard or comes in front (a test of Claude's beside the owner's work).
+    void open_window(int width, int height, const std::string& title, bool background = false);
     void window_size(int& width, int& height) const;
     void capture_mouse(bool on);  // mouse hidden and moving the camera (third person)  // em pixels
     void frame(const View& v, const std::vector<DrawItem>& scene, const Lighting& light = Lighting{},

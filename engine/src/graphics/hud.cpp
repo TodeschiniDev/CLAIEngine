@@ -12,6 +12,16 @@ double number(const Object& o, const std::string& name) {
 
 }  // namespace
 
+std::string toss_command(const View& v, float lift) {
+    float eye[3], d[3], n = 0;
+    v.eye(eye);
+    for (int i = 0; i < 3; i++) d[i] = v.target[i] - eye[i], n += d[i] * d[i];
+    n = std::sqrt(n);
+    char b[160];
+    std::snprintf(b, sizeof b, "toss %.3f %.3f %.3f %.5f %.5f %.5f %.2f", eye[0], eye[1], eye[2], d[0] / n, d[1] / n, d[2] / n, lift);
+    return b;
+}
+
 std::string aim_command(const PlayerInput& c, const View& v) {
     if (!c.aim) return "";
     float eye[3], d[3], n = 0;
