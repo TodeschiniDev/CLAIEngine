@@ -1,7 +1,7 @@
 #pragma once
 
 // Matematica propria: so soma, subtracao, multiplicacao, divisao e raiz (exatas pelo padrao IEEE),
-// entao o resultado e identico em qualquer sistema. As da biblioteca do sistema (std::sin...) nao sao.
+// so the result is identical on every system. The system library's (std::sin...) are not.
 namespace mat {
 
 constexpr double PI = 3.14159265358979311600e+00;

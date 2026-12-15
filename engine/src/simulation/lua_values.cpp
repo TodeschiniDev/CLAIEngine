@@ -1,6 +1,6 @@
 // Valores guardados nos objetos: game.value(eu, "oleo"), game.set(eu, "oleo", 80), e valores = {...} na criacao.
 // Ajustes do jogo: tuning{...} (arquivo tuning.lua) e game.tuning("NOME").
-// E onde mora o que o comportamento precisa lembrar (o Lua nao guarda estado proprio).
+// Where behaviors keep what they must remember (Lua keeps no state of its own).
 #include "lua_support.h"
 
 namespace {
@@ -13,7 +13,7 @@ Value read_value(lua_State* L, int i, const char* key) {
     return v;
 }
 
-// game.value(eu, nome [, padrao]) -> numero, texto, ou o padrao (nil se nao houver).
+// game.value(self, name [, default]) -> number, text, or the default (nil if none).
 int l_value(lua_State* L) {
     Object& o = object_arg(L, 1);
     auto it = o.values.find(luaL_checkstring(L, 2));
@@ -70,7 +70,7 @@ int l_tunable(lua_State* L) {
     return 0;
 }
 
-// game.tuning("NOME") -> o valor do tuning.lua. Nome que nao existe e erro (pega erro de digitacao).
+// game.tuning("NAME") -> tuning value. Unknown name is an error (catches typos).
 int l_tuning(lua_State* L) {
     World& m = world(L);
     const char* name = luaL_checkstring(L, 1);
@@ -83,7 +83,7 @@ int l_tuning(lua_State* L) {
 
 }  // namespace
 
-// Le o campo valores = { oleo = 100, dono = "x" } da tabela no indice 1 (criacao de objeto).
+// Reads values = { oil = 100, owner = "x" } from the table at index 1 (object creation).
 void read_values(lua_State* L, Object& o) {
     if (lua_getfield(L, 1, "values") == LUA_TTABLE) {
         const int t = lua_gettop(L);

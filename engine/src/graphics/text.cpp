@@ -9,9 +9,9 @@
 
 namespace {
 
-constexpr int FIRST_CHAR = 32, CHAR_COUNT = 224;  // Latin-1: espaco ate o y com trema
+constexpr int FIRST_CHAR = 32, CHAR_COUNT = 224;  // Latin-1: space to y-diaeresis
 
-// Proxima letra do texto em UTF-8 (so ate 255; o resto vira '?').
+// Next UTF-8 character (up to 255; others become '?').
 int next(const std::string& s, size_t& i) {
     unsigned char c = static_cast<unsigned char>(s[i++]);
     if (c < 0x80) return c;

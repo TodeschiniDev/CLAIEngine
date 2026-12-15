@@ -1,7 +1,7 @@
 #pragma once
 #include <cmath>
 
-// Matriz 4x4 em colunas (como o GLSL espera). So para imagem: nao entra na simulacao.
+// 4x4 column-major matrix (as GLSL expects). Graphics only: not in the simulation.
 struct Mat4 {
     float m[16] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
 
@@ -70,7 +70,7 @@ private:
     }
 };
 
-// Camera que gira em volta de um alvo. giro e inclinacao em radianos.
+// Camera orbiting a target. Turn and tilt in radians.
 constexpr float FIELD_OF_VIEW = 0.8f;  // vertical, radians (the camera of every frame)
 
 struct View {

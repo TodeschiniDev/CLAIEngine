@@ -6,7 +6,7 @@
 #include <string>
 #include <vector>
 
-// Um jogo carregado: mundo, scripts, gravacao da partida e o que a conversa precisa.
+// A loaded game: world, scripts, match recording and what the conversation needs.
 struct Game {
     World world;
     Scripts scripts;
@@ -25,10 +25,10 @@ void load(Game& j, const std::string& folder);
 // Um passo: aplica a fila de entradas, grava, roda comportamentos e fisica, poe marcas.
 void step_once(Game& j);
 
-// Reproduz uma gravacao num jogo novo e diz se deu igual (ou onde divergiu). Uma linha.
+// Replays a recording in a new game and says if it matched (or where it diverged). One line.
 std::string verify(const Recording& g, const std::string& folder);
 
-// Responde a uma linha de comando com uma resposta curta (uma linha).
+// Answers one command line with a short one-line reply.
 std::string respond(Game& j, const std::string& line);
 // A test switch on or off (test_switches.cpp); the message says which and how it is now.
 std::string toggle_switch(Game& j, const std::string& name);

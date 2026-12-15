@@ -1,4 +1,4 @@
-// math do Lua com a matematica propria (igual em qualquer sistema) e sem sorteio proprio.
+// Lua math with our own functions (same on every system), no random of its own.
 #include "lauxlib.h"
 #include "lua.h"
 #include "detmath.h"

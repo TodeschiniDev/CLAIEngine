@@ -1,4 +1,4 @@
-// Vocabulario de espaco: navigation{} na fase; game.heading(), game.nearby() e game.in_beam() nos comportamentos.
+// Space vocabulary: navigation{} in the level; game.heading(), game.nearby(), game.in_beam() in behaviors.
 #include "lua_support.h"
 #include "detmath.h"
 #include <cmath>
@@ -25,8 +25,8 @@ int l_navigation(lua_State* L) {
     return 0;
 }
 
-// game.heading(eu, x, y, z) -> dx, dz, falta: direcao (no chao, tamanho 1) para seguir o caminho ate x, y, z
-// e quantos metros faltam. Ja chegou: 0, 0, 0. Sem caminho (ou fase sem navigation{}): nil.
+// game.heading(self, x, y, z) -> dx, dz, left: ground direction (unit) along the path to x, y, z and meters
+// left. Arrived: 0, 0, 0. No path (or no navigation{}): nil.
 int l_heading(lua_State* L) {
     World& m = world(L);
     Object& o = object_arg(L, 1);
@@ -35,7 +35,7 @@ int l_heading(lua_State* L) {
     Vector3 here = m.physics.position(o.body);
     std::vector<Vector3> pts = m.navigation.path(here, target);
     if (pts.empty()) return 0;
-    // Distancia no chao, a partir de onde o objeto esta (o primeiro ponto e o chao embaixo dele)
+    // Ground distance from where the object is (the first point is the ground under it)
     auto planar = [](Vector3 a, Vector3 b) { return std::sqrt((b.x - a.x) * (b.x - a.x) + (b.z - a.z) * (b.z - a.z)); };
     constexpr double NEAR_ENOUGH = 0.1;
     size_t next_idx = 1;
@@ -53,7 +53,7 @@ int l_heading(lua_State* L) {
     return 3;
 }
 
-// game.nearby(eu, raio) -> lista dos objetos (menos eu) com o centro a ate 'raio' metros, na ordem fixa dos objetos.
+// game.nearby(self, radius) -> objects (not self) with center within radius m, in fixed object order.
 int l_nearby(lua_State* L) {
     World& m = world(L);
     Object& self = object_arg(L, 1);
@@ -71,9 +71,9 @@ int l_nearby(lua_State* L) {
     return 1;
 }
 
-// game.in_beam(eu) -> true se o feixe do beacon{} esta passando pelo objeto neste passo.
-// Muda a partida, entao usa a matematica propria (igual em toda maquina), nao a conta do desenho.
-// Vale o miolo do feixe (onde ele aparece claro), nao a beirada esmaecida. Nao olha o combustivel.
+// game.in_beam(self) -> true if the beacon{} beam is on the object this step.
+// Changes the match, so uses own math (same everywhere), not the drawing math.
+// Counts the bright core, not the faded edge. Ignores fuel.
 int l_in_beam(lua_State* L) {
     World& m = world(L);
     Object& o = object_arg(L, 1);

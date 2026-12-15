@@ -1,4 +1,4 @@
-// Iluminacao no formato que o shader de fragmento espera (uso interno de video.cpp).
+// Lighting in the fragment shader's layout (internal to video.cpp).
 #pragma once
 #include "video.h"
 #include <cmath>

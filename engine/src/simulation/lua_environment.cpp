@@ -1,15 +1,10 @@
-// Vocabulario de apresentacao na fase: environment{}, light{}, beacon{}, panel{}. Nao muda a partida.
+// Level presentation vocabulary: environment{}, light{}, beacon{}, archetype{}, camera{}, controls{}. Never changes the match.
 #include "lua_support.h"
 #include <algorithm>
 #include <cstring>
 #include <tuple>
 
 namespace {
-
-void require_loading(lua_State* L, const char* desc) {
-    if (!world(L).loading) luaL_error(L, "%s{} so pode aparecer na fase (ao carregar)", desc);
-    luaL_checktype(L, 1, LUA_TTABLE);
-}
 
 // environment { ceu = {r,g,b}, nevoa = {r,g,b}, nevoa_inicio = 8, nevoa_fim = 30, luz_geral = 0.1, sol = 0 }
 int l_environment(lua_State* L) {
@@ -242,51 +237,12 @@ int l_attachment(lua_State* L) {
     return 0;
 }
 
-// panel { objeto = "farol_lampada", valor = "oleo", rotulo = "Oleo", maximo = 100, x, y, largura, cor }
-int l_panel(lua_State* L) {
-    require_loading(L, "panel");
-    Panel p;
-    p.object = field_text(L, "object");
-    p.value = field_text(L, "value");
-    if (p.object.empty() || p.value.empty())
-        luaL_error(L, "panel{} precisa de objeto e valor. Exemplo: panel { object = \"farol\", value = \"oleo\" }");
-    p.label = field_text(L, "label");
-    p.max_value = field_num(L, "max", p.max_value);
-    p.x = field_num(L, "x", p.x);
-    p.y = field_num(L, "y", p.y);
-    p.width = field_num(L, "width", p.width);
-    read_color(L, p.color);
-    lua_getfield(L, 1, "text");
-    p.text = lua_toboolean(L, -1);
-    lua_pop(L, 1);
-    if (p.max_value <= 0) luaL_error(L, "panel{}: maximo precisa ser maior que zero");
-    world(L).panels.push_back(p);
-    return 0;
-}
-
-// crosshair { object = "player", value = "aiming", spread = "spread", hit = "hit" }
-int l_crosshair(lua_State* L) {
-    require_loading(L, "crosshair");
-    world(L).crosshair = {field_text(L, "object"), field_text(L, "value"), field_text(L, "spread"), field_text(L, "hit")};
-    return 0;
-}
-
-// hurt { object = "player", value = "hurt", x = "hurt_x", z = "hurt_z" }
-int l_hurt(lua_State* L) {
-    require_loading(L, "hurt");
-    world(L).hurt = {field_text(L, "object"), field_text(L, "value"), field_text(L, "x"), field_text(L, "z")};
-    return 0;
-}
-
 }  // namespace
 
 void install_environment(lua_State* L) {
     lua_register(L, "environment", l_environment);
     lua_register(L, "light", l_light);
     lua_register(L, "beacon", l_beacon);
-    lua_register(L, "panel", l_panel);
-    lua_register(L, "crosshair", l_crosshair);
-    lua_register(L, "hurt", l_hurt);
     lua_register(L, "attachment", l_attachment);
     lua_register(L, "camera", l_camera);
     lua_register(L, "controls", l_controls);

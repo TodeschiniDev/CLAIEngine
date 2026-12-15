@@ -35,7 +35,7 @@ Camera& camera() {
     return c;
 }
 
-// Noite de teste: escuro, nevoa, luz presa a uma esfera e um farol girando.
+// Test night: dark, fog, a light on a sphere and a turning beacon.
 const char* NIGHT = R"(
 environment { sky = { 0.02, 0.03, 0.06 }, fog_start = 6, fog_end = 28, ambient = 0.06, sun = 0.04 }
 ground { color = { 0.1, 0.14, 0.2 } }
@@ -47,7 +47,7 @@ light { object = "lanterna", range = 5, intensity = 1.5 }
 beacon { y = 3.2, range = 30, intensity = 3, spin = 0.8 }
 )";
 
-// Painel com acento, sobre a noite: o tanque fica escondido debaixo do chao.
+// Panel with accents over the night: the tank is hidden under the ground.
 const char* PANEL = R"(
 box { name = "tanque", y = -5, fixed = true, values = { oleo = 60 } }
 panel { object = "tanque", value = "oleo", label = "Óleo do farol", max = 100 }

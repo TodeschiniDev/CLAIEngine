@@ -14,9 +14,7 @@ One line per decision + cost to reverse (Low/Med/High). Detail: `docs/decisoes/<
 - Deferred: engine license; official mods.
 
 ## Lua — `lua.md`
-- Compiled as C++, fixed hash seed, no os/io/require/load/coroutines, locked globals. Med.
-- Stateless behaviors checked at load (upvalues: _ENV or functions only); errors that teach. Med.
-- Border: object = number, `game.*` functions, behaviors by name. Med.
+- Compiled as C++, fixed hash seed, no os/io/require/load/coroutines, locked globals; stateless behaviors checked at load; object = number, `game.*`. Med.
 
 ## Determinism, physics — `determinismo.md`
 - Object values (`game.value`/`game.set`, number or text) are state; Lua memory lives there. Med.
@@ -32,10 +30,8 @@ One line per decision + cost to reverse (Low/Med/High). Detail: `docs/decisoes/<
 - Claude's eyes: `look`, `frames`, `limbs` by conversation (`olhos-do-claude.md`). Low.
 
 ## Picture — `imagem.md`
-- SDL3 + SDL_GPU, Vulkan only for now; only graphics sees SDL (metrics list). Low.
+- SDL3 GPU, Vulkan only; only graphics sees SDL; glTF/FBX; GLSL→SPIR-V; live reload. Low.
 - Test photos via lavapipe: identical on owner PC, Win, Linux. Med.
-- `attachment{}` (draw-only, may glow), `light{ edge }`, `game.in_beam`. Low.
-- glTF 2.0 (cgltf); GLSL→SPIR-V (glslang); live reload of models and shaders. Low.
 
 ## Viewer — `visualizador.md`
 - Window runs the level on real physics; owner plays via input queue; reloads on edit. Low.
@@ -50,11 +46,11 @@ One line per decision + cost to reverse (Low/Med/High). Detail: `docs/decisoes/<
 ## Presentation — `apresentacao.md`
 - Animation, sound, UI only read the world; player action = queued input; sim never reads bones. High.
 - Sound: miniaudio; `sound{}` recipes + recorded files, walls muffle (`som.md`); bought sounds only in game assets. Med.
-- Stone: hold G shows exact arc, let go throws; noise/dark lamp draws soldiers (`pedra.md`). Low. Veil: see-through world triangles; Claude's test game silent, no owner input (`veu.md`). Low.
-- Player cover: Q/Y, glued slide, peek at ends, aim leans out (`cobertura.md`); Q/E no longer turn camera. Low.
 - HUD pictures `icon{}`; visibility eye (light × crouch × body shown) replaces the light bar (`indicador.md`). Low.
+- Veil: see-through world triangles (gizmos, arc); Claude's test game silent, no owner input (`veu.md`). Low.
 - UI: Lua vocabulary + Clay (later); stb_truetype; `panel{}`; translation by key. Med.
 
+## Controls, night — `controles.md`, `noite-e-luz.md`
 - Mouse and pad steer with separate numbers (turn, tilt, aiming, pad dead zones, curve): `controls{ mouse, pad }` (`controles.md`). Low.
 - Night: the hour and the lamps feed picture and match alike (`game.light` 0..1); 12 lamps with own shadows per frame, no baking yet (`noite-e-luz.md`). Med.
 
@@ -71,11 +67,9 @@ One line per decision + cost to reverse (Low/Med/High). Detail: `docs/decisoes/<
 - Picture and sound (flash, marks, recoil) never use the sim's random; recoil enters only through the aim command. Low.
 - Mission: take the keycard, leave the circle alive. Low.
 
-## Navigation — `navegacao.md`
-- Recast/Detour 1.6.0; navmesh built at load, stable order; compared Win × Linux. Low.
-
-## First game — `primeiro-jogo.md`
-- Faroleiros (owner): melancholic, simple shapes + light, ~10 min night. Own repo, engine submodule at tag; done 12/11/2026 (`v0.5`). Med.
+## Navigation, first game — `navegacao.md`, `primeiro-jogo.md`
+- Recast/Detour 1.6.0; navmesh built at load, stable order; Win × Linux. Low.
+- Faroleiros done 12/11/2026 (`v0.5`), own repo, engine submodule at tag. Med.
 
 ## Open world (phase 2) — `mundo-aberto.md`
 - Perf: max possible; never < 30 fps on Steam Deck (33 ms). High.
@@ -102,6 +96,8 @@ One line per decision + cost to reverse (Low/Med/High). Detail: `docs/decisoes/<
 
 ## Stealth player — `furtividade.md`
 - Keys → commands; stance/pose pick animation; low-target sight; rules in Lua. Low.
+- Stone: hold G shows exact arc, let go throws; noise/dark lamp draws soldiers (`pedra.md`). Low.
+- Cover: Q/Y, glued slide, peek at ends, aim leans out; Q/E no longer turn camera (`cobertura.md`). Low.
 
 ## Buildings, interiors, light — `predios.md`
 - Building generator over modular kit with curves; decals; many interiors by resident story; generate once, owner retouches. High.
@@ -115,5 +111,4 @@ One line per decision + cost to reverse (Low/Med/High). Detail: `docs/decisoes/<
 - CMake + MSVC/gcc; `compilar.bat` for owner; libs in `third_party/`, big ones via `tools/download.py`. Low.
 - GitHub public (CI: Win × Linux + determinism). Push, never wait; read last run before next push; tag green ones in the next delivery. Low.
 - Metrics with limits; raise a limit only with written reason. Low.
-- Engine in `engine/` with tags; games use it by submodule. Med.
-- Prototypes stay as executable proof. Low. Event-driven cleanup (`FAXINA.md`). Low.
+- Engine in `engine/` with tags, games by submodule (Med); prototypes kept as proof; event-driven cleanup (`FAXINA.md`). Low.

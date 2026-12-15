@@ -6,7 +6,7 @@ namespace {
 
 constexpr double PI = 3.14159265358979323846;
 
-// Ruido branco com semente fixa (o mesmo som em toda maquina; nao entra na simulacao).
+// White noise with a fixed seed (same sound on every machine; not part of the simulation).
 struct NoiseSource {
     uint64_t s = 0x9E3779B97F4A7C15ull;
     float next() {
@@ -44,7 +44,7 @@ std::vector<float> synthesize(const SoundRecipe& r, int rate) {
     }
     // Ruido abafado: filtro simples (quanto mais "suave", mais grave). Normaliza e aplica o envelope.
     NoiseSource c;
-    const size_t f = r.loop ? size_t(rate / 2) : 0;  // meio segundo extra para emendar o laco sem estalo
+    const size_t f = r.loop ? size_t(rate / 2) : 0;  // half a second extra to join the loop without a click
     std::vector<double> b(n + f);
     double y = 0, sum = 0;
     for (double& v : b) y += (1 - r.smooth) * (c.next() - y), v = y, sum += y * y;

@@ -1,4 +1,4 @@
-// Vocabulario da partida: strings{} (por idioma), change_environment{} (ceu que muda com o tempo), game.finish(chave).
+// Match vocabulary: strings{} (per language), change_environment{} (sky over time), game.finish(key).
 #include "lua_support.h"
 
 namespace {
@@ -46,7 +46,7 @@ int l_change_environment(lua_State* L) {
 }
 
 // game.finish(chave [, detalhe]): encerra a partida (vale a primeira vez). A chave vira texto na tela de fim; detalhe:
-// linhas embaixo dela, cada uma "chave valor" ("time 3:12"), a chave tambem de strings{}.
+// lines under it, each "key value" ("time 3:12"), the key also from strings{}.
 int l_finish(lua_State* L) {
     World& m = world(L);
     const char* key = luaL_checkstring(L, 1);

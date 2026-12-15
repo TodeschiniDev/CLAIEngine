@@ -5,7 +5,7 @@
 #include <utility>
 #include <vector>
 
-// Gravacao de uma partida: impressao da fase, entradas dos jogadores e marcas (impressao do mundo
+// Match recording: level fingerprint, player inputs and marks (world fingerprint
 // a cada MARCA_A_CADA passos). Reproduzir = carregar a mesma fase e aplicar as mesmas entradas.
 struct Recording {
     static constexpr int VERSION = 1;
@@ -15,7 +15,7 @@ struct Recording {
     std::vector<std::pair<uint64_t, uint64_t>> checkpoints;  // (passo, impressao)
     uint64_t finish = 0;                              // ultimo passo gravado
 
-    // Volta a gravacao para o passo dado (usado ao restaurar uma foto).
+    // Cuts the recording back to the given step (when restoring a snapshot).
     void truncate(uint64_t step);
 };
 

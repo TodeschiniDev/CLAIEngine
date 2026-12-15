@@ -100,7 +100,7 @@ void update_terrain(World& m, bool all_now) {
     }
 }
 
-// Recria a fisica exatamente com os corpos da foto (objetos criados depois somem, destruidos voltam),
+// Rebuilds physics with exactly the snapshot's bodies (later-created objects vanish, destroyed ones return),
 // sempre do mesmo jeito: quem restaurar a mesma foto fica com a mesma fisica.
 void restore(World& m, const Snapshot& f) {
     m.state = f.state;

@@ -2,12 +2,12 @@
 #include <string>
 #include <vector>
 
-// Fonte de letra (stb_truetype): as letras de 32 a 255 (portugues com acentos) desenhadas uma vez numa
-// imagem (atlas). Sem placa de video: so prepara os retangulos de cada letra, testavel sozinho.
+// Font (stb_truetype): characters 32-255 (Portuguese accents) drawn once into an atlas image.
+// No GPU needed: only prepares each letter's rectangles, testable alone.
 class Font {
 public:
     static constexpr int ATLAS_SIZE = 512;          // atlas quadrado, 1 byte por pixel
-    static constexpr float PIXELS = 32;       // altura com que as letras sao desenhadas no atlas
+    static constexpr float PIXELS = 32;       // letter height in the atlas
     static constexpr int WHITE_STRIP = 504;  // linhas daqui para baixo: branco (para barras)
 
     // Le o arquivo .ttf; erro vira excecao.
@@ -19,7 +19,7 @@ public:
     struct Vertex {
         float x, y, u, v, color[4];
     };
-    // Acrescenta o texto (UTF-8) com o canto de cima a esquerda em x, y e altura 'tamanho' em pixels.
+    // Appends the UTF-8 text with its top-left corner at x, y and the given height in pixels.
     void write(std::vector<Vertex>& out, const std::string& text, float x, float y, float size,
                   const float color[4]) const;
     // Retangulo solido (usa a faixa branca do atlas).

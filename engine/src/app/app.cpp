@@ -42,7 +42,7 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
     if (std::string e = sound.recipes(j->world.sound_recipes, assets_folder(cfg.folder)); !e.empty()) notify(e);
     v.open_window(1024, 640, cfg.title, own_port);
     notify("janela aberta (placa: " + v.gpu_name() + "). Jogador 1: WASD e Espaco. Jogador 2: controle "
-           "(alavanca e A) ou setas e Enter. Q/E gira, roda aproxima, P/Esc/Start pausa, R recomeca, F12 foto.");
+           "(alavanca e A) ou setas e Enter. Mouse gira, roda aproxima, P/Esc/Start pausa, R recomeca, F12 foto.");
     const std::string photos_dir = cfg.folder + "/../screenshots";
     FileWatcher watcher;
     for (const char* a : {"/level.lua", "/behaviors.lua", "/tuning.lua", "/placed.lua"}) watcher.watch(cfg.folder + a);
@@ -57,7 +57,7 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
 
     Menus menus;
     Editor editor;
-    std::string choice;  // ultima opcao do menu inicial (ex.: "jogadores 1"): recomecar volta com ela
+    std::string choice;  // last start menu choice (e.g. "players 1"): restarting reuses it
     auto start = [&](bool with_menu) {
         if (with_menu || choice.empty()) menus.show_start(j->world.start_menu);
         else menus.close(), j->queue.push_back({0, 0, choice});
@@ -74,7 +74,7 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
         start(with_menu);
         notify(std::string(reason) + ": fase recomecada" + editor.player_where(j->world));
     };
-    // Acao vinda do menu (teclas, controle ou conversa). Devolve false para fechar o jogo.
+    // Action from the menu (keys, pad or conversation). Returns false to close the game.
     auto act = [&](const std::string& a) {
         if (a == "quit") return false;
         if (a == "restart") restart("menu", false);
@@ -192,7 +192,7 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
         const std::array<std::string, 2> aims = keys.gather(c, j->world.aim_controls);
         std::string commands[2] = {player_command(c.player[0], view, walking[0], j->world.key_walk),
                                    player_command(c.player[1], view, walking[1], j->world.key_walk)};
-        accumulator = std::fmin(accumulator + dt, 0.25);  // nao tenta recuperar travadas longas
+        accumulator = std::fmin(accumulator + dt, 0.25);  // don't try to catch up long stalls
         const auto sim_began = Clock::now();
         while (accumulator >= STEP_SECONDS) {
             accumulator -= STEP_SECONDS;
@@ -206,7 +206,7 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
                 if (!aims[k].empty()) j->queue.push_back({0, k + 1, aims[k]});
                 if (commands[k].empty()) continue;
                 j->queue.push_back({0, k + 1, commands[k]});
-                if (c.player[k].jump || c.player[k].action || c.player[k].crouch || c.player[k].attack || c.player[k].reload || c.player[k].thrown || c.player[k].cover) commands[k].clear();  // vale um passo so
+                if (c.player[k].pressed()) commands[k].clear();  // a press counts for one step only
             }
             try {
                 step_once(*j);
@@ -254,7 +254,7 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
             if (line == "edit on" || line == "edit off")  // the same as Tab
                 return editor.on == (line == "edit on") ? std::string("ja estava assim") : toggle_editor();
             if (line.rfind("edit ", 0) == 0) return edit(line.substr(5));  // edit <command of the editor>
-            if (line.rfind("menu ", 0) == 0) {  // menu <n>: escolhe a opcao n (comeca em 1)
+            if (line.rfind("menu ", 0) == 0) {  // menu <n>: picks option n (from 1)
                 std::string a = menus.choose(size_t(std::atoi(line.c_str() + 5)));
                 if (a.empty()) return std::string("erro: nao ha menu aberto ou opcao ") + line.substr(5);
                 if (!act(a)) j->quit = true;

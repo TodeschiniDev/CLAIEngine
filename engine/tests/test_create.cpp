@@ -1,11 +1,11 @@
-// Testes de criar e destruir objetos durante a partida (inclusive voltando no tempo).
+// Creating and destroying objects mid-match (including rewinding).
 #include "support.h"
 #include <algorithm>
 #include <cmath>
 
 namespace {
 
-// Uma "fabrica" solta esferas de tempos em tempos; cada esfera some sozinha depois de pousar.
+// A "factory" drops spheres now and then; each removes itself after landing.
 const char* FACTORY = R"(
 behavior("fabrica", function(eu)
   local p = game.step()
@@ -40,7 +40,7 @@ uint64_t without_rewind(int steps) {
 
 }  // namespace
 
-// Usada no --fingerprint: Windows e Linux precisam dar o mesmo numero.
+// Used by --fingerprint: Windows and Linux must give the same number.
 uint64_t fingerprint_create() { return without_rewind(600); }
 
 void tests_create() {

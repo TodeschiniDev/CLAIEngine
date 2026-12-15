@@ -6,27 +6,27 @@
 #include <string>
 #include <vector>
 
-// Luz pontual: presa a um objeto (segue ele) ou parada em x, y, z.
+// Point light: on an object (follows it) or fixed at x, y, z.
 struct Light {
     std::string object;
     Vector3 pos;
     float color[3] = {1, 0.85f, 0.6f};
     double range = 5, intensity = 1;
-    double edge = 0;  // 0 = esmaece aos poucos; ex. 0.2 = forte ate os ultimos 20% do alcance (disco nitido)
-    // Opcional: nome de um valor do objeto (ex.: "oleo"). Abaixo de 'reserva' a luz enfraquece; em 0, apaga.
+    double edge = 0;  // 0 = fades gradually; e.g. 0.2 = full until the last 20% of range (sharp disk)
+    // Optional: an object value name (e.g. "oil"). Below the reserve the light weakens; at 0 it's off.
     std::string fuel;
     double low_fuel = 20;
 };
-// Enfeite: peca so de desenho (sem fisica), presa a um objeto. Ex.: a lanterna na mao do faroleiro.
+// Attachment: draw-only piece (no physics) on an object. E.g. the keeper's lantern.
 struct Attachment {
     std::string object;
     ShapeKind shape = ShapeKind::box;
     double size = 0.1;  // metade da aresta ou raio
-    Vector3 offset;          // posicao em relacao ao centro do objeto (nao gira com ele)
+    Vector3 offset;          // position from the object's center (doesn't turn with it)
     float color[3] = {1, 1, 1};
     double glow = 0;     // 1 = brilha sozinho
 };
-// Farol: feixe que gira em volta do eixo vertical. Angulo vem do passo (igual em todas as maquinas).
+// Beacon: beam turning about the vertical axis. Angle from the step (same on every machine).
 struct Beacon {
     bool exists = false;
     std::string object;
@@ -36,7 +36,7 @@ struct Beacon {
     std::string fuel;  // como na Luz
     double low_fuel = 20;
 };
-// Painel na tela: rotulo e barra de um valor de um objeto (ex.: o oleo da lampada). Posicao em fracao da tela.
+// Screen panel: label and bar (or text) of an object value. Position in parts of the screen.
 struct Panel {
     std::string object, value, label;
     double max_value = 100, x = 0.03, y = 0.04, width = 0.22;
@@ -85,7 +85,7 @@ struct PendingSound {
     bool placed = false;
     Vector3 at;
 };
-// Receita de som, definida na fase com sound{} (o som e gerado, nao gravado). Apresentacao: nao muda a partida.
+// Sound recipe from sound{} (generated, or a recorded file). Presentation: doesn't change the match.
 // indicator { value = "alert", height = 0.5, colors = { [1] = {1, 1, 0}, [2] = {1, 0, 0} } }: a ball over the
 // head of any object whose value 'value' is a number with a color in the list (e.g. a soldier's state).
 struct Indicator {
@@ -104,9 +104,9 @@ struct TestSwitch {
 };
 
 // gizmo { switch = "SHOW_SIGHT", shape = "cone", behavior = "soldier", range = "sight_range", angle = "sight_angle",
-//         facing = "facing", color = { 1, 1, 0 } }: dots on the ground around each object with that behavior while the
-// switch is on (no switch: always). x, z: values with another center for it (then on the ground there). cone: values range (m), angle (degrees to each side), facing (radians, 0 = +z). circle: range = radius.
-// Drawn as see-through filled shapes with a brighter rim. shape = "arc": a thrown thing's path, values x, y, z
+//         facing = "facing", color = { 1, 1, 0 } }: a see-through filled shape with a brighter rim on the ground around
+// each object with that behavior while the switch is on (no switch: always). x, z: values with another center for it (then on the ground there). cone: values range (m), angle (degrees to each side), facing (radians, 0 = +z). circle: range = radius.
+// shape = "arc": a thrown thing's path, values x, y, z
 // (start), speed = { "vx", "vy", "vz" } (m/s), range = seconds in the air; a ring where it ends.
 struct Gizmo {
     std::string on, shape, behavior, range, angle, facing, x, y, z, vx, vy, vz;
@@ -115,10 +115,10 @@ struct Gizmo {
 
 struct SoundRecipe {
     std::string name;
-    std::string kind = "tone";  // "tom" (nota que se apaga) ou "ruido" (mar, vento, sopro)
+    std::string kind = "tone";  // "tone" (a fading note) or "noise" (sea, wind, breath)
     double frequency = 220, duration = 0.5, volume = 0.1, attack = 0.01;
-    double smooth = 0.5;    // ruido: 0 = chiado, perto de 1 = grave e abafado
-    bool loop = false;  // toca em laco desde o comeco da partida (ambiente)
+    double smooth = 0.5;    // noise: 0 = hiss, near 1 = low and muffled
+    bool loop = false;  // loops from the match start (ambience)
     double slide = 0;   // tone: the note goes to this frequency by the end (0 = stays)
     double reach = 12;  // m: with a place, half as loud at this distance
     double at = 0;      // as a part of another: when it starts (s)
@@ -126,7 +126,7 @@ struct SoundRecipe {
     double vary = 0;    // recorded: each time a little higher or lower (0.05 = up to 5%)
     std::vector<SoundRecipe> parts;  // a sound made of several (a shot: crack, boom, echo); its volume scales them
 };
-// Ceu que muda com o tempo (ex.: amanhecer): de 'de' ate 'ate' segundos, vai do environment{} para este.
+// Sky changing over time (e.g. dawn): between two times (s), blends from environment{} to this.
 struct EnvironmentChange {
     bool exists = false;
     double from = 0, to = 0;
@@ -142,17 +142,17 @@ struct Environment {
 };
 
 
-// Textos por chave e idioma: strings { pt = { amanheceu = "Amanheceu" }, en = { ... } }. Falta no idioma: usa o pt.
+// Texts by key and language: strings { pt = { dawn = "Amanheceu" }, en = { ... } }. Missing: falls back to pt.
 struct Strings {
-    Strings();  // ja vem com os textos dos menus da engine (pausado, continuar...); strings{} pode trocar
+    Strings();  // starts with the engine menu texts; strings{} may replace them
     std::string language = "pt";
     std::map<std::string, std::map<std::string, std::string>> by_language;
-    // Texto da chave; se nao houver, a propria chave (assim rotulos escritos direto continuam valendo).
+    // The key's text; if none, the key itself (so plain labels still work).
     std::string operator()(const std::string& key) const;
     bool has(const std::string& key) const;
 };
 
-// Menu do comeco da partida: cada opcao manda um comando do "jogador 0" no passo 0 (ex.: "jogadores 1").
+// Start menu: each option sends a player-0 command at step 0 (e.g. "players 1").
 struct StartMenu {
     bool exists = false;
     std::string title;                                       // chave de texto

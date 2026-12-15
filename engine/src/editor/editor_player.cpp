@@ -1,6 +1,6 @@
-// "Posicao inicial" (pedido do dono): o botao arma, o proximo clique no chao leva o jogador
-// para la. Fica guardado em player_start.txt na pasta do jogo: recomecar a fase (R, ou um arquivo dela mudado)
-// e abrir o jogo de novo comecam la, ate mudar de novo ("player_reset" pela conversa apaga o arquivo).
+// "Start position" (owner): the button arms, the next ground click moves the player there. Kept in
+// player_start.txt in the game folder: restarting (R, or a level file changed) and reopening the game start
+// there until changed ("player_reset" by conversation deletes the file).
 #include "editor.h"
 #include <cstdio>
 #include <filesystem>

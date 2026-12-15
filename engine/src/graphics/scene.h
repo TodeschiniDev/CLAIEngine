@@ -13,19 +13,19 @@ struct SceneMeshes {
 std::vector<DrawItem> build_scene(const World& m, const SceneMeshes& meshes);
 // The test shapes (gizmo{}) whose switch is on, as see-through triangles (gizmos.cpp; build_overlay calls it).
 void add_gizmos(const World& m, const float eye[3], std::vector<VeilVertex>& out);
-// Luzes da fase nas posicoes de agora; o feixe do farol gira conforme o passo.
+// The level's lights at current positions; the beacon turns with the step.
 Lighting build_lighting(const World& m, const float* near_to = nullptr);  // near_to: only so many lamps shine, the nearest to it (lighting.cpp)
 void add_bulbs(const World& m, const SceneMeshes& meshes, std::vector<DrawItem>& scene);  // the glowing balls of lamp{}
-// Paineis da fase (texto e barra) para uma tela deste tamanho.
+// The level's HUD (panels, icons, crosshair...) for a screen of this size.
 // view: the camera, for what points somewhere on the screen (hurt{}); without it, only the rest.
 Overlay build_overlay(const World& m, int width, int height, const View* view = nullptr);
 void add_hurt(const World& m, int width, int height, const View& v, Overlay& o);
 
-// Partida nova a partir dos arquivos da pasta. Erro na fase: devolve vazio e explica em 'erro'.
+// New match from the folder's files. Level error: returns empty and explains in the error string.
 std::unique_ptr<Game> new_match(const std::string& folder, std::string& error);
 
-// Comando do jogador 1 a partir das teclas, relativo a camera (W = para longe da camera).
-// Vazio = nenhum. 'andando' lembra se o heroi estava andando (para mandar "move 0 0" ao soltar).
+// Player command from the keys, relative to the camera (W = away from it).
+// Empty = none. The walking flag remembers it was moving (to send "move 0 0" on release).
 // "aim <eye x y z> <direction x y z> <trigger 0 or 1>": the line through the middle of the screen ("" = not aiming).
 std::string aim_command(const PlayerInput& c, const View& v);
 // "toss ex ey ez dx dy dz lift" while G / LB is held: the camera's eye, where it looks, the arc's height 0 to 1.

@@ -11,7 +11,7 @@ namespace {
 
 void simulate(Game& j, const char* source) { j.scripts.run_text(source, "t.lua", j.world); }
 
-// Pasta de jogo de mentira, com ou sem tuning.lua.
+// Fake game folder, with or without tuning.lua.
 std::string game_folder(const char* name, const char* tuning) {
     std::string p = std::string(CLAI_FAILED_PHOTOS) + "/" + name;
     std::filesystem::create_directories(p);
@@ -108,7 +108,7 @@ void tests_match() {
         check(m.handle(c) == "play jogadores 2" && !m.is_open(), "escolha do inicio");
         m.show_pause();
         c = Controls{}, c.menu_up = true;
-        m.handle(c);  // volta do primeiro para o ultimo
+        m.handle(c);  // wraps from first to last
         check(m.describe(j.world.strings) == "Pausado: Continuar Recomeçar [Sair]", m.describe(j.world.strings));
         c = Controls{}, c.toggle_pause = true;
         check(m.handle(c) == "resume" && !m.is_open(), "pausa nao fechou com a mesma tecla");

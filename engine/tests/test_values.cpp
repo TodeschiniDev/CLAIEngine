@@ -3,7 +3,7 @@
 
 namespace {
 
-// O tanque gasta 1 de oleo por passo e anota quando secar.
+// The tank uses 1 oil per step and notes when it runs dry.
 const char* TANK = R"(
 behavior("tanque", function(eu)
   local oleo = game.value(eu, "oleo")

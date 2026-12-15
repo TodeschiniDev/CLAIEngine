@@ -1,4 +1,4 @@
-// Teclado, mouse e controle (parte do Video que le o jogador). So apresentacao: nao entra na simulacao.
+// Keyboard, mouse and pad (the part of Video that reads the player). Presentation: not in the simulation.
 #include "video.h"
 #include "video_internal.h"
 #include <SDL3/SDL.h>
@@ -8,7 +8,7 @@
 
 namespace {
 SDL_Gamepad* gamepad = nullptr;  // o SDL fecha ao encerrar (SDL_Quit)
-int menu_stick = 0;            // -1 cima, 0 meio, 1 baixo (para andar no menu uma vez por empurrao)
+int menu_stick = 0;            // -1 up, 0 middle, 1 down (one menu move per push)
 bool flying = false;           // right button held on the world: WASD fly the camera, never type into a field
 }
 
@@ -37,7 +37,7 @@ Controls Video::controls() {
             gamepad = SDL_OpenGamepad(e.gdevice.which);
             c.notice += std::string("controle conectado: ") + (gamepad ? SDL_GetGamepadName(gamepad) : SDL_GetError()) + "\n";
         }
-        // Aparelho que o SDL ve como joystick, mas nao sabe usar como controle (falta "mapeamento").
+        // A device SDL sees as a joystick but can't use as a gamepad (no mapping).
         if (e.type == SDL_EVENT_JOYSTICK_ADDED && !SDL_IsGamepad(e.jdevice.which)) {
             const char* name = SDL_GetJoystickNameForID(e.jdevice.which);
             char guid[64];
@@ -58,7 +58,7 @@ Controls Video::controls() {
                 default: break;
             }
         }
-        // Alavanca esquerda tambem anda no menu: conta quando passa do meio para cima ou para baixo.
+        // Left stick also moves in menus: counts when it crosses from the middle up or down.
         if (e.type == SDL_EVENT_GAMEPAD_AXIS_MOTION && e.gaxis.axis == SDL_GAMEPAD_AXIS_LEFTY) {
             int now = e.gaxis.value < -20000 ? -1 : (e.gaxis.value > 20000 ? 1 : 0);
             if (now != menu_stick) c.menu_up = c.menu_up || now < 0, c.menu_down = c.menu_down || now > 0;

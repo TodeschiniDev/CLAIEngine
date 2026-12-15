@@ -1,4 +1,4 @@
-// Testes da CLAIEngine, sem tela. Saida curta: "N ok" quando passa; so as falhas quando falha.
+// CLAIEngine tests, headless. Short output: "N ok" on pass; only failures on fail.
 // --fingerprint: numeros que Windows e Linux precisam repetir.  --measure: custo por passo.
 #include "support.h"
 #include "detmath.h"
@@ -53,7 +53,7 @@ void record_example();  // test_replay.cpp
 
 namespace {
 
-// Erro relativo (ou absoluto perto de zero) entre a nossa funcao e a do sistema.
+// Relative error (absolute near zero) between our function and the system's.
 void compare(const char* name, double (*ours)(double), double (*reference_fn)(double), double from, double to,
               double tolerance) {
     for (int i = 0; i <= 20000; i++) {

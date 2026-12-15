@@ -1,4 +1,4 @@
-// Testes de som sem caixa de som: receitas, sons gerados (medidos em numeros) e game.sound.
+// Sound tests without a device: recipes, generated sounds (measured in numbers), game.sound.
 #include "support.h"
 #include "synth.h"
 #include "audio.h"
@@ -16,7 +16,7 @@ ground {}
 box { name = "s", y = 0.5, fixed = true, behavior = "sineiro" }
 )";
 
-// Quanto o som "treme" de uma amostra para a outra (agudo treme mais), relativo ao volume.
+// How much the sound "shakes" sample to sample (high pitch shakes more), relative to volume.
 double roughness(const std::vector<float>& a) {
     double s = 0;
     for (size_t i = 1; i < a.size(); i++) s += std::fabs(double(a[i]) - a[i - 1]);

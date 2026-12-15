@@ -1,6 +1,6 @@
-// Incluido a forca antes de cada arquivo do Recast/Detour (como o lua_config.h no Lua).
-// O qsort nao e estavel e cada sistema o implementa de um jeito: com itens empatados, Windows e Linux
-// sairiam em ordens diferentes (mapa de caminhos diferente). Aqui ele vira uma ordenacao estavel e igual em todos.
+// Force-included before every Recast/Detour file (like lua_config.h for Lua).
+// qsort is unstable and differs per system: tied items would come out in different orders on Windows and
+// Linux (different navmesh). Here it becomes a stable sort, the same everywhere.
 #pragma once
 #include <stdlib.h>
 #include <string.h>

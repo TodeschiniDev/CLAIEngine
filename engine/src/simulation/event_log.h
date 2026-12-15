@@ -4,7 +4,7 @@
 #include <string>
 
 // Registros do jogo (log) em memoria: so as ultimas linhas. O Claude pergunta ("registros 5")
-// em vez de ler um arquivo enorme. Nao faz parte do estado: nao afeta a simulacao.
+// instead of reading a huge file. Not part of the state: doesn't affect the simulation.
 class EventLog {
 public:
     void add(uint64_t step, const std::string& text) {

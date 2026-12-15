@@ -16,7 +16,7 @@
 struct Audio::Impl {
     ma_device device{};
     bool is_open = false;
-    std::mutex mtx;  // a caixa de som le em outra linha de execucao
+    std::mutex mtx;  // the sound device reads on another thread
     struct StoredSound {
         std::vector<std::vector<float>> takes;  // a recorded sound: one per file
         bool loop = false;

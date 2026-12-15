@@ -1,20 +1,19 @@
-# Imagem: vídeo, fotos de teste, modelos 3D, recarga
+# Graphics: video, test photos, 3D models, reload
 
-Provado no protótipo 3 (11/11/2026, `prototipos/p3-imagem/`).
+Proven in prototype 3 (11/11/2026, `prototipos/p3-imagem/`).
 
-- Vídeo: SDL3 3.4.18 com SDL_GPU, só Vulkan por enquanto (Windows, Linux e Steam Deck têm). DirectX 12/Metal ficam para depois: exigiriam converter shaders (SDL_shadercross). Só `video.cpp` e `input.cpp` (teclado e controle, separado em 12/11/2026 por tamanho) veem o SDL (regra nas métricas). Custo: baixo.
-- Fotos de teste com placa simulada (lavapipe, do Mesa), sem janela (vídeo "offscreen" do SDL). O modo teste confere que a placa é mesmo a simulada ("llvmpipe") e falha se não for. Custo: médio.
-- Prova: robô de 96 triângulos fotografado de dois ângulos; foto idêntica pixel a pixel no PC do dono (Windows, Mesa 26.2.5), no Windows e no Linux do GitHub (Mesa do Ubuntu). No teste inicial (um triângulo), a placa de verdade (RTX 4080) deu diferença de 1 tom em 78% dos pixels: por isso as fotos de teste nunca usam a placa.
-- Comparação com tolerância de 2 tons em até 0,5% dos pixels, só como margem para quando o Ubuntu atualizar o Mesa (medido: 0 pixels). `testes --diferencas` mede; foto que não confere grava a atual e um mapa da diferença em `build/fotos_falhas/`. Mudança de propósito: `testes --atualizar-fotos`.
-- Shaders em GLSL, compilados para SPIR-V pelo glslang 16.6 na compilação e de novo pelo jogo quando mudam. Erro de shader mantém o anterior e mostra a linha.
-- Modelos 3D em glTF 2.0 (cgltf 1.15): todas as malhas da cena na posição do mundo; cor por vértice ou do material. Erros explicam o que falta. Modelo de teste gerado por script (arte própria).
-- Recarregar sem fechar: o jogo vigia a data dos arquivos (modelo e shaders) a cada meio segundo. Testado com a janela aberta.
-- Armadilhas achadas: o carregador do Vulkan no Windows não aceita `/` no caminho; ignora `VK_DRIVER_FILES` em programa de administrador (no GitHub o lavapipe é registrado no registro do Windows); o nome do arquivo do lavapipe muda entre distribuições Linux.
-- Dependências grandes (SDL3 16 MB, Mesa 66 MB, glslang) fora do git: `tools/download.py` baixa e confere a assinatura. As pequenas (cgltf, stb) ficam em `third_party/`. Custo: baixo.
-- Ainda não decidido: empacotar a arte para o jogo final (formato compacto, texturas). Fica para quando houver jogo para distribuir.
+- Video: SDL3 3.4.18 SDL_GPU, Vulkan only for now (Win, Linux, Deck). DX12/Metal later (need SDL_shadercross). Only `video.cpp` and `input.cpp` see SDL (metrics rule). Low.
+- Test photos on a software GPU (lavapipe/Mesa), no window (SDL offscreen). Test mode checks the device is "llvmpipe", fails otherwise. Med.
+- Proof: 96-triangle robot from two angles, pixel-identical on owner PC (Mesa 26.2.5), GitHub Windows and Linux (Ubuntu Mesa). Real GPU (RTX 4080) differed by 1 tone in 78% of pixels: test photos never use the GPU.
+- Compare tolerance: 2 tones on ≤ 0.5% of pixels (margin for Mesa updates; measured 0). `testes --diferencas` measures; failing photo saves current + diff mask in `build/fotos_falhas/`. Intended change: `testes --atualizar-fotos`.
+- Shaders GLSL → SPIR-V by glslang 16.6 at build, and by the game when they change. Shader error keeps the old one and shows the line.
+- glTF 2.0 via cgltf 1.15 (and FBX, `animacao.md`). Errors explain what's missing.
+- Live reload: game watches file dates (models, shaders) every 0.5 s.
+- Traps: Vulkan loader on Windows rejects `/` in paths; ignores `VK_DRIVER_FILES` in admin programs (CI registers lavapipe in the registry); lavapipe file name differs between Linux distros.
+- Big deps (SDL3 16 MB, Mesa 66 MB, glslang) out of git: `tools/download.py` downloads and checks hashes. Small ones (cgltf, stb) in `third_party/`. Low.
+- Undecided: packaging art for the shipped game. When there is a game to ship.
 
-## Enfeites, brilho e borda da luz (12/11/2026, pedido do dono: a lanterna precisava "fazer sentido")
-- `attachment { object, shape, size, x, y, z, color, glow }`: peça só de desenho, presa a um objeto, sem física (some com ele). `glow = 1` faz a peça brilhar sozinha (o shader mistura a cor pura com a iluminada pelo quarto número da cor).
-- `light { edge = 0.2 }`: a luz fica forte até os últimos 20% do alcance e só então cai; aparece um disco nítido no chão. Serve para a regra do jogo ("dentro da luz") ser visível. Sem `edge`, a luz esmaece aos poucos, como antes.
-- Fotos antigas idênticas (0 pixels): o padrão não mudou.
-- `game.in_beam(self)`: o feixe do `beacon{}` passa pelo objeto neste passo? Como muda a partida, usa a matemática própria (não a conta do desenho) e vale o miolo claro do feixe. Não olha o combustível: o jogo decide.
+## Attachments, glow, light edge (12/11/2026, owner: lantern had to "make sense")
+- `attachment { object, shape, size, x, y, z, color, glow }`: draw-only piece on an object, no physics. `glow = 1` self-lit (4th color number mixes pure and lit color).
+- `light { edge = 0.2 }`: full strength until the last 20% of range, then falls: sharp ground disk, so "inside the light" rules are visible. No edge = smooth falloff.
+- `game.in_beam(self)`: is the `beacon{}` beam on the object this step? Uses own math (changes the match), bright core only; fuel is the game's business.

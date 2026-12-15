@@ -33,7 +33,7 @@ namespace {
 
 const char* BEHAVIORS_KEY = "clai.comportamentos";
 
-// Comportamento sem estado: so pode usar de fora _ENV, outras funcoes que tambem obedecem e o que use() devolve.
+// Stateless behavior: may only use _ENV, other functions that also comply, and what use() returns.
 void check_stateless(lua_State* L, int idx, const char* name, int ensure_depth) {
     if (ensure_depth > 20) return;
     for (int i = 1;; i++) {
@@ -69,7 +69,7 @@ int l_behavior(lua_State* L) {
     return 0;
 }
 
-// --- API do jogo para os comportamentos ---
+// --- Game API for behaviors ---
 int l_position(lua_State* L) { return push_vector(L, world(L).physics.position(object_arg(L, 1).body)); }
 int l_velocity(lua_State* L) { return push_vector(L, world(L).physics.velocity(object_arg(L, 1).body)); }
 int l_impulse(lua_State* L) {
@@ -152,7 +152,7 @@ Scripts::Scripts() : L(luaL_newstate()) {
     open(L, LUA_TABLIBNAME, luaopen_table);
     open(L, LUA_MATHLIBNAME, luaopen_math);
     open(L, LUA_UTF8LIBNAME, luaopen_utf8);
-    // Fora: os, io, package, debug e corrotinas (corrotina guarda estado que nao da para copiar).
+    // Removed: os, io, package, debug, coroutines (a coroutine holds state that can't be copied).
     for (const char* f : {"dofile", "loadfile", "load", "collectgarbage", "print", "rawset"}) set(L, "_G", f, nullptr);
     install_math(L);  // lua_math.cpp
 

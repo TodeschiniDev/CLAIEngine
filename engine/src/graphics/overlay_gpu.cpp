@@ -1,4 +1,4 @@
-// Texto e barras por cima da cena: segundo passo de desenho, 2D, com transparencia, letras vindas do atlas.
+// Text, bars and pictures over the scene: second 2D pass with transparency, letters from the atlas.
 #include "video_internal.h"
 #include "image.h"
 #include <cstring>
@@ -145,7 +145,7 @@ void draw_overlay(SDL_GPUDevice* dev, SDL_GPUCommandBuffer* cmd, OverlayGpu& t, 
     SDL_GPUBufferRegion to{t.vb, 0, len};
     SDL_UploadToGPUBuffer(cp, &from, &to, true);
     SDL_EndGPUCopyPass(cp);
-    SDL_ReleaseGPUTransferBuffer(dev, tb);  // o SDL so solta depois que a placa usar
+    SDL_ReleaseGPUTransferBuffer(dev, tb);  // SDL frees it only after the GPU used it
 
     SDL_GPUColorTargetInfo ct{};
     ct.texture = target, ct.load_op = SDL_GPU_LOADOP_LOAD, ct.store_op = SDL_GPU_STOREOP_STORE;

@@ -33,7 +33,7 @@ Object read_object(lua_State* L, ShapeKind f, const char* example, bool name_req
     return o;
 }
 
-// Erro do C++ vira erro do Lua (com arquivo e linha), em vez de atravessar o Lua.
+// A C++ error becomes a Lua error (with file and line) instead of crossing Lua.
 void add_or_error(lua_State* L, World& m, const Object& o) {
     std::string error;
     try {
@@ -79,7 +79,7 @@ int l_ground(lua_State* L) {
     return 0;
 }
 
-// game.create("caixa" | "esfera", { ... }) -> nome. Na partida, o objeto nasce no fim do passo.
+// game.create("box" | "sphere", { ... }) -> name. During a match, born at the end of the step.
 int l_create(lua_State* L) {
     std::string kind = luaL_checkstring(L, 1);
     if (kind != "box" && kind != "sphere") luaL_error(L, "game.create aceita \"box\" ou \"sphere\", veio \"%s\"", kind.c_str());
@@ -102,7 +102,7 @@ int l_create(lua_State* L) {
     return 1;
 }
 
-// game.destroy(eu): o objeto some no fim do passo.
+// game.destroy(self): the object is removed at the end of the step.
 int l_destroy(lua_State* L) {
     World& m = world(L);
     const std::string name = object_arg(L, 1).name;
@@ -147,7 +147,7 @@ int l_seed(lua_State* L) {
 
 }  // namespace
 
-// Registra o vocabulario (antes de trancar as tabelas).
+// Registers the vocabulary (before the tables are locked).
 void install_objects(lua_State* L) {
     lua_register(L, "box", l_box);
     lua_register(L, "sphere", l_sphere);

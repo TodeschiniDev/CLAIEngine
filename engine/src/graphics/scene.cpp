@@ -23,7 +23,7 @@ std::vector<DrawItem> build_scene(const World& m, const SceneMeshes& meshes) {
         for (int i = 0; i < 3; i++) d.color[i] = o.color[i];
         scene.push_back(d);
     }
-    for (const Attachment& e : m.attachments) {  // pecas so de desenho, presas a um objeto (somem com ele)
+    for (const Attachment& e : m.attachments) {  // draw-only pieces on an object (gone with it)
         for (const Object& o : m.state.objects) {
             if (o.name != e.object) continue;
             DrawItem d;
@@ -149,7 +149,7 @@ std::string player_command(const PlayerInput& c, const View& v, bool& walking, d
         return "move 0 0";
     }
     walking = true;
-    // Camera em (sin giro, cos giro) a partir do alvo: "frente" e o sentido oposto.
+    // Camera at (sin turn, cos turn) from the target: "forward" is the opposite way.
     float fx = -std::sin(v.yaw), fz = -std::cos(v.yaw), dx = std::cos(v.yaw), dz = -std::sin(v.yaw);
     float x = fx * forward + dx * side, z = fz * forward + dz * side;
     float n = std::sqrt(x * x + z * z);

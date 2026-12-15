@@ -27,7 +27,7 @@ struct SkinnedVertex {
     float weights[4];
 };
 
-// Cubo de meia aresta 1 (de -1 a 1), uma normal por face.
+// Cube of half edge 1 (-1 to 1), one normal per face.
 inline Mesh cube() {
     Mesh m;
     const float n[6][3] = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
@@ -46,7 +46,7 @@ inline Mesh cube() {
     return m;
 }
 
-// Esfera de raio 1, em faixas (latitude) e gomos (longitude).
+// Sphere of radius 1, in bands (latitude) and segments (longitude).
 inline Mesh sphere(int strips = 12, int segments = 18) {
     Mesh m;
     const float pi = 3.14159265f;

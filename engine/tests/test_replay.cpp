@@ -82,7 +82,7 @@ void tests_replay() {
 
 }
 
-// Grava data/replays/example.txt (rodar no Windows; o Linux do GitHub precisa reproduzir igual).
+// Writes data/replays/example.txt (run on Windows; CI Linux must replay it identically).
 void record_example() {
     Game j;
     load_default(j);

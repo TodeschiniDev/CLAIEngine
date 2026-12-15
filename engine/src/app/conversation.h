@@ -3,7 +3,7 @@
 #include <memory>
 #include <string>
 
-// Conversa com o Claude por TCP so nesta maquina: uma linha de pergunta, uma de resposta,
+// Conversation with Claude over localhost TCP: one line in, one line out,
 // uma pergunta por conexao (tools/game_test.py ask). "who" responde aqui mesmo: o processo deste jogo.
 class Conversation {
 public:
@@ -11,7 +11,7 @@ public:
     explicit Conversation(int port, bool must = true);
     std::string problem;
     ~Conversation();
-    // Espera ate 'ms' por uma pergunta; se vier, responde com 'responder'.
+    // Waits up to 'ms' for a question; if one comes, answers it with the handler.
     void serve(long ms, const std::function<std::string(const std::string&)>& respond);
 
 private:

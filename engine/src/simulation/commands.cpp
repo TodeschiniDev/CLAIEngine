@@ -26,7 +26,7 @@ std::string read_text_file(const std::string& path) {
     std::stringstream ss;
     ss << f.rdbuf();
     std::string text = ss.str();
-    // Fim de linha do Windows (\r\n) vira \n: editar no Bloco de Notas nao muda a impressao da fase.
+    // Windows line ends (\r\n) become \n: Notepad edits don't change the level fingerprint.
     text.erase(std::remove(text.begin(), text.end(), '\r'), text.end());
     return text;
 }
@@ -52,7 +52,7 @@ std::string where(Game& j, const std::string& name) {
     return r;
 }
 
-// Pontos de virada do caminho do objeto ate x y z (so x e z, que o y segue o chao).
+// Turning points of the object's path to x y z (x and z only; y follows the ground).
 std::string path(Game& j, std::istringstream& in) {
     std::string name;
     Vector3 target;
@@ -95,7 +95,7 @@ std::string entry(Game& j, std::istringstream& remainder) {
     return "input do jogador " + std::to_string(e.player) + " vale no passo " + std::to_string(j.world.state.step);
 }
 
-// Nome de replay: so letras, numeros, _ e -. Fica em <pasta>/replays/<nome>.txt
+// Replay name: letters, digits, _ and - only. Stored in <folder>/replays/<name>.txt
 std::string replay_path(const Game& j, const std::string& name) {
     if (name.empty()) throw std::runtime_error("diga o nome do replay. Exemplo: gravar_replay teste1");
     for (char c : name)
@@ -118,7 +118,7 @@ std::string record_replay(Game& j, const std::string& name) {
 void load(Game& j, const std::string& folder) {
     j.folder = folder;
     j.world.folder = folder;
-    // tuning.lua (opcional): numeros que o dono muda; vem antes, para os outros arquivos ja os verem.
+    // tuning.lua (optional): numbers the owner changes; loaded first so other files see them.
     const std::string tuning_path = folder + "/tuning.lua";
     std::string tuning = std::filesystem::exists(tuning_path) ? read_text_file(tuning_path) : "";
     std::string behaviors = read_text_file(folder + "/behaviors.lua");

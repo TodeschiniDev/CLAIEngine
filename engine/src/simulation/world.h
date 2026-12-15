@@ -28,13 +28,13 @@ struct Tunable {
 
 struct Object {
     std::string name;
-    uint32_t body = 0;          // componente de fisica (numero do corpo no Jolt)
+    uint32_t body = 0;          // physics component (body number)
     double half_height = 0;
     double radius = 0;           // capsule only (characters)
     double half_x = 0, half_z = 0;  // box only: half sides along x and z (0 = a cube of half_height)
     std::string archetype;       // what it is (drawn with the archetype's model when there is one)
     std::string behavior;   // nome do comportamento em Lua; vazio = nenhum
-    ShapeKind shape = ShapeKind::box;  // para desenhar e para recriar o corpo
+    ShapeKind shape = ShapeKind::box;  // for drawing and recreating the body
     float color[3] = {0.8f, 0.8f, 0.8f};
     bool movable = true;
     Vector3 origin;                 // onde nasceu (recriar corpos parados ao restaurar)
@@ -42,7 +42,7 @@ struct Object {
     std::map<std::string, Value> values;  // game.value / game.set (ordem fixa: por nome)
 };
 
-// Entrada de um jogador, valida em um passo. Junto com a semente, e o que decide a partida.
+// One player input, valid for one step. With the seed, it decides the match.
 struct InputEntry {
     uint64_t step = 0;
     int player = 1;
@@ -53,9 +53,9 @@ struct InputEntry {
 struct State {
     uint64_t step = 0;
     Rng rng;
-    std::vector<Object> objects;   // ordem fixa: e nela que tudo e processado
+    std::vector<Object> objects;   // fixed order: everything is processed in it
     std::vector<InputEntry> inputs;  // so as do passo em andamento
-    // Numeros dos corpos da fisica: escolhidos aqui (e nao pelo Jolt) para a foto recriar os mesmos.
+    // Physics body numbers: chosen here (not by Jolt) so a snapshot recreates the same ones.
     uint32_t next_body = 0;
     std::vector<uint32_t> free_bodies;
     uint64_t created = 0;  // para dar nome a objeto criado sem nome
@@ -128,8 +128,8 @@ struct World {
     PatrolSoldier patrol_soldier;           // patrols{} of the level: what walks each route
     std::vector<Indicator> indicators;      // indicator{} of the level
     std::vector<Adjustment> adjustments;    // adjust{} (placed.lua)
-    // Numeros do jogo que o dono muda sem programar (tuning.lua; o editor muda na hora). tunable{} declara os
-    // que aparecem no painel Ajustes do jogo (tuning.cpp).
+    // Game numbers the owner changes without code (tuning.lua; the editor changes them live). tunable{}
+    // declares those shown in the game's tuning panel (tuning.cpp).
     std::map<std::string, Value> tuning;
     std::vector<Tunable> tunables;
     std::vector<TestSwitch> test_switches;  // test_switch{}: the owner's test tools (test_switches.h)
@@ -140,7 +140,7 @@ struct World {
     std::vector<SoundRecipe> sound_recipes;
     std::vector<PendingSound> pending_sounds;                     // game.sound(): a aplicacao toca e limpa
     std::vector<std::pair<uint64_t, std::string>> played_sounds;  // ultimos 50 (passo, nome), para a conversa
-    // Mapa de caminhos: feito ao fim do carregamento, com os objetos parados (nao muda depois).
+    // Navmesh: built at load end from static geometry (rebuilt by the editor).
     NavConfig nav_config;
     Navigation navigation;
     bool loading = true;  // fase sendo carregada: box{} e sphere{} criam na hora
@@ -162,13 +162,13 @@ void restore(World& m, const Snapshot& f);
 uint64_t fingerprint(const World& m);  // resume o mundo inteiro num numero
 Object* find_object(World& m, const std::string& name);
 
-// Cria o objeto (e o corpo dele) agora. Use durante o carregamento; na partida, via a_criar.
+// Creates the object (and its body) now. Use while loading; during a match, via create requests.
 void add_object(World& m, Object o);
 // The physics body of an object (number 'index'): its shape, or its model's triangles (ShapeKind::mesh).
 uint32_t create_body(World& m, const Object& o, uint32_t index);
 // Is that test switch (test_switch{}) on? View switches in 'views', the others in the state (test_switches.cpp).
 bool switch_is_on(const World& w, const std::string& name);
-// Faz o mapa de caminhos, se a fase pediu navigation{}. Erro vira excecao. Again after the editor moves pieces.
+// Builds the navmesh if the level has navigation{}. Errors throw. Again after the editor moves pieces.
 void build_navigation(World& m);
 // tuning.cpp: every tunable back to the game's number (the game's tests: the owner's tuning.lua does not count);
 // one number changed ("" = done, else why not); the owner's tuning.lua text (only what differs from the game).
@@ -177,7 +177,7 @@ std::string set_tuning(World& m, const std::string& name, double value);
 std::string tuning_file(const World& m);
 // The triangles the map is made from: the ground, sidewalks and still objects inside the map's square.
 void navigation_input(const World& m, std::vector<float>& v, std::vector<int>& t);
-// Aplica os pedidos do passo: primeiro destruir, depois criar, na ordem em que foram feitos.
+// Applies the step's requests: destroy first, then create, in request order.
 void apply_requests(World& m);
 
 // Terrain: creates and destroys chunks around the focus object (at most terrain.loads_per_step per call,

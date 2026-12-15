@@ -10,9 +10,9 @@ struct Image {
 };
 
 bool save_png(const std::string& path, const Image& img);
-Image read_png(const std::string& path);  // PNG or JPG; vazia se nao der para ler
+Image read_png(const std::string& path);  // PNG or JPG; empty if unreadable
 
-// Pixels em que algum canal difere mais que 'tolerancia' (0 a 255). Tamanhos diferentes: todos.
+// Pixels where some channel differs by more than the tolerance (0-255). Different sizes: all.
 struct ImageDiff {
     int pixels = 0;      // quantos passam da tolerancia
     int largest = 0;       // maior diferenca de canal encontrada

@@ -1,10 +1,10 @@
-// Testes de caminhos (navigation{} e game.heading): contornar um muro, repetir igual, voltar no tempo.
+// Path tests (navigation{}, game.heading): around a wall, repeatable, rewind.
 #include "support.h"
 #include <cmath>
 
 namespace {
 
-// Um muro de caixas paradas entre o andarilho e o destino: ele precisa dar a volta.
+// A wall of static boxes between walker and goal: it must go around.
 const char* WALL = R"(
 behavior("andarilho", function(eu)
   local dx, dz, falta = game.heading(eu, 3, 0.5, 0)
@@ -33,7 +33,7 @@ Vector3 where(Game& j, const char* name) { return j.world.physics.position(find_
 
 }  // namespace
 
-// Usada no --fingerprint: o mapa e a caminhada precisam dar o mesmo numero em Windows e Linux.
+// Used by --fingerprint: mesh and walk must give the same number on Windows and Linux.
 uint64_t fingerprint_navigation() {
     Game j;
     prepare(j);
@@ -96,10 +96,10 @@ void tests_navigation() {
                     "ground {} beacon { y = 5, range = 30, spin = 1, aperture = 0.3, tilt = -0.6 } "
                     "sphere { name = 'alvo', x = 7, y = 0.5, z = 0, fixed = true, behavior = 'alvo' } "
                     "sphere { name = 'longe', x = 60, y = 0.5, z = 0, fixed = true, behavior = 'alvo' }");
-        step_once(j);  // passo 0: o feixe aponta para +x, descendo: pega o alvo a 7 m
+        step_once(j);  // step 0: beam points +x, downward: hits the target at 7 m
         check(find_object(j.world, "alvo")->values["light"].number == 1, "feixe apontado para o alvo nao acertou");
         check(find_object(j.world, "longe")->values["light"].number == 0, "acertou alem do alcance");
-        advance(j, 180);  // 3 s a 1 rad/s: o feixe virou para o outro lado
+        advance(j, 180);  // 3 s at 1 rad/s: the beam turned the other way
         check(find_object(j.world, "alvo")->values["light"].number == 0, "feixe virado para o outro lado ainda acerta");
     });
     test("game.in_beam: farol preso a objeto, uma volta inteira pega o alvo uma vez", [] {

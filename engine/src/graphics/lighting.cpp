@@ -5,7 +5,7 @@
 #include <cmath>
 
 namespace {
-// Posicao de uma luz: a do objeto que ela segue ou a fixa. Devolve false se o objeto seguido sumiu.
+// A light's position: its object's or its fixed one. False if the followed object is gone.
 bool light_position(const World& m, const std::string& object, const Vector3& fixed, float r[3]) {
     Vector3 p = fixed;
     bool found = object.empty();
@@ -14,7 +14,7 @@ bool light_position(const World& m, const std::string& object, const Vector3& fi
     r[0] = float(p.x), r[1] = float(p.y), r[2] = float(p.z);
     return found;
 }
-// Forca da luz pelo combustivel do objeto: 1 com folga, cai abaixo da reserva, 0 sem combustivel.
+// Light strength by the object's fuel: 1 with plenty, falls below the reserve, 0 when empty.
 float strength(const World& m, const std::string& object, const std::string& fuel, double low_fuel) {
     if (fuel.empty()) return 1;
     for (const Object& o : m.state.objects) {
@@ -78,7 +78,7 @@ Lighting build_lighting(const World& m, const float* near_to) {
     for (int i = 0; i < 3; i++) l.sky[i] = a.sky[i], l.fog[i] = a.fog[i];
     l.ambient_light = float(a.ambient_light), l.sun = float(a.sun);
     l.fog_start = float(a.fog_start), l.fog_end = float(a.fog_end);
-    if (a.change.exists) {  // ceu que muda com o tempo (ex.: amanhecer)
+    if (a.change.exists) {  // sky changing over time (e.g. dawn)
         const EnvironmentChange& x = a.change;
         float t = float((double(m.state.step) * STEP_SECONDS - x.from) / (x.to - x.from));
         t = t < 0 ? 0 : (t > 1 ? 1 : t);

@@ -1,7 +1,7 @@
 #pragma once
 #include <cstdint>
 
-// Sorteio com seed (splitmix64). Faz parte do estado: copiar o estado copia o sorteio.
+// Seeded random (splitmix64). Part of the state: copying the state copies it.
 struct Rng {
     uint64_t s = 1;
 

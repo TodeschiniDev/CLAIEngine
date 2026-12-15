@@ -1,29 +1,29 @@
-# Primeiro jogo: Faroleiros
+# First game: Faroleiros
 
-Escolhido pelo dono em 11/11/2026 entre quatro ideias. Puxou as peças da engine na ordem certa (regra: algo só entra na engine quando um jogo precisa). Os quatro marcos foram entregues em 12/11/2026, com a engine `v0.5`. O passo a passo de cada entrega está no git; aqui fica o que vale hoje.
+Owner chose 11/11/2026 from four ideas. Pulled engine pieces in the right order (engine gets what a game needs). Four milestones delivered 12/11/2026, engine v0.5. Steps in git; current truth here.
 
-## O jogo (decisões do dono)
-- Dois faroleiros numa ilhota durante uma noite. Sombras saem do mar e andam até o farol para apagar a luz. Os jogadores carregam barris de óleo para manter o farol aceso e espantam as sombras com lanternas. O dia nasce: fim.
-- Tom: melancólico. Solidão, mar escuro, névoa, quase silêncio (pedido do dono: sons bem baixos). Tenso, sem sustos.
-- Visual: formas simples, quase tudo escuro; a luz do farol e das lanternas faz o clima. Arte e sons gerados por script.
-- A dois na mesma tela (teclado e controle) ou sozinho (pedido do dono). Rede pela Steam: adiada (a engine é para um jogador; multijogador adiado em 09/12/2026).
-- Óleo zerado: 0,5 s para despejar um barril antes da derrota. Não é chance de reagir: é para "vencer no último instante", como o pulo logo depois da beirada.
-- O dono achou fácil no marco 3 e passou a regular a dificuldade ele mesmo, pelo `game/tuning.lua`.
+## Game (owner)
+- Two lighthouse keepers on an islet for one night. Shadows rise from the sea and walk to put out the light. Players carry oil barrels to keep it lit and scare shadows with lanterns. Dawn ends it.
+- Tone melancholic: dark sea, fog, near silence (owner: very low sounds). Tense, no jump scares.
+- Simple dark shapes; lighthouse and lantern light make the mood. Art and sound script-generated.
+- Two on one screen (keyboard + pad) or solo (owner). Steam network deferred (engine single player).
+- Oil at zero: 0.5 s to pour a barrel before losing — "win at the last instant", like coyote time.
+- Owner found it easy at milestone 3; tunes difficulty himself in `game/tuning.lua`.
 
-## Organização (custo: médio)
-- Repositório próprio (`TodeschiniDev/Faroleiros`, privado), com a engine como submódulo git preso a uma versão marcada. Atualizar a engine no jogo é uma decisão consciente. Os testes do jogo no GitHub leem a engine por chave só de leitura (autorizada pelo dono).
-- Números do jogo em `game/tuning.lua` (do dono); os testes usam `testes/tuning.lua`, com números fixos.
+## Organization (Med)
+- Own repo (`TodeschiniDev/Faroleiros`, private), engine as submodule pinned to a tag; updating is deliberate. Game CI reads the engine with a read-only key (owner authorized).
+- Numbers in `game/tuning.lua` (owner's); tests use fixed `testes/tuning.lua`.
 
-## Como está (regras em `game/behaviors.lua`, números nos ajustes)
-- Noite de 10 min com barra; no último minuto o céu clareia; amanhecer é vitória.
-- Óleo na lâmpada: baixa sozinho, cada sombra que chega bebe, barril despejado perto do farol enche; o barril vazio volta ao depósito e demora para encher. Sem óleo, feixe e lâmpada enfraquecem e apagam.
-- Sombras: nascem no mar em levas que crescem ao longo da noite, com calmaria no meio; seguem o mapa de caminhos até o farol e contornam caixotes e barris.
-- Lanterna: bolinha acesa ao lado do faroleiro e disco de luz de borda nítida no chão, do tamanho exato da zona que espanta (o dono notou que sem isso a regra não fazia sentido). Dentro do disco a sombra foge e ganha medo; com medo demais se desfaz. Fora, o medo passa 4 vezes mais devagar.
-- Feixe do farol atordoa (decisão do dono): a sombra para enquanto o feixe passa por ela e mais `BEAM_STUN` segundos; sem óleo, não atordoa. Não desfaz, para a lanterna continuar necessária.
-- Feixe do farol: inclinação e abertura nos ajustes, para alcançar perto da ilha. É um cone redondo: alargar para perto alarga para os lados. Feixe fino e alto pede mudança pequena no shader da engine.
-- Menu inicial (Sozinho / Dois faroleiros), pausa e fim; textos em pt e en. Sozinho: levas menores e mais espaçadas, e o faroleiro amarelo obedece ao teclado e ao controle.
+## Current rules (`game/behaviors.lua`, numbers in tuning)
+- 10 min night with bar; sky lightens in the last minute; dawn = win.
+- Lamp oil: drains alone, each arriving shadow drinks, barrel poured near lighthouse refills; empty barrel returns to depot, refills slowly. No oil: beam and lamp fade out.
+- Shadows: spawn at sea in growing waves, lull mid-night; follow path map to lighthouse, avoid crates and barrels.
+- Lantern: lit ball beside the keeper + sharp-edged ground disk exactly the scare zone (owner: rule made no sense without it). Inside, shadow flees and gains fear; too much = dissolves. Outside, fear fades 4× slower.
+- Beam stuns (owner): shadow stops while lit + `BEAM_STUN` s; no oil = no stun. Doesn't dissolve (lantern stays needed).
+- Beam tilt/width in tuning to reach near the islet. Round cone: wider near = wider sideways; thin tall beam needs a small engine shader change.
+- Start menu (Solo / Two keepers), pause, end; pt and en texts. Solo: smaller, sparser waves; yellow keeper takes keyboard and pad.
 
-## Ficou de fora ou para depois
-- "Empurrar caixotes para fechar caminhos" (ideia original): não entrou. As sombras contornam os caixotes; fechar de verdade pede mapa de caminhos que se atualiza (ver `navegacao.md`).
-- Pedido do dono, sem pressa: névoa com o feixe do farol visível no ar (hoje só aparece onde bate).
-- Próximo passo escolhido pelo dono (07/12/2026): segundo jogo, de ação em terceira pessoa em mundo aberto; ver `COBERTURA.md`, fase 2. O Faroleiros fica como está (sem rede).
+## Out / later
+- "Push crates to block paths" (original idea): not in. Shadows go around; true blocking needs a live path map (`navegacao.md`).
+- Owner, no rush: fog with visible beam in the air (now only where it hits).
+- Next (owner 07/12/2026): second game, 3rd-person open world; `COBERTURA.md` phase 2. Faroleiros stays as is.

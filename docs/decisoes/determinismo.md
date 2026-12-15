@@ -1,21 +1,19 @@
-# Determinismo e física
+# Determinism and physics
 
-Provado nos protótipos 1 e 2 (11/11/2026). Teste a cada envio: Windows (MSVC) e Linux (gcc) precisam dar a mesma impressão digital.
+Proven in prototypes 1–2 (11/11/2026). Each push: Windows (MSVC) and Linux (gcc) must give the same fingerprint.
 
-- Prova atual: 1200 passos de uma pilha de 45 caixas com 12 bolas caindo e uma bola que pula por sorteio; 90 mil resultados de funções matemáticas; replay gravado no Windows reproduzido no Linux. Tudo idêntico.
-- gcc/clang com `-ffp-contract=off` (não fundir contas de ponto flutuante); MSVC não funde por padrão. Custo: baixo.
-- Matemática própria em double (seno, cosseno, tangente, arcos, exp, log, potência), feita só de soma, multiplicação, divisão e raiz (exatas pelo IEEE). Erro menor que 1e-13 comparado à do sistema. Custo: médio.
-- Furo achado: no protótipo 1, `math.sin` e `^` do Lua usavam a biblioteca do sistema (difere entre Windows e Linux). Corrigido no 2; o 1 fica como está.
-- Jolt 5.6.0 em modo determinístico entre plataformas (ele mesmo desliga FMA). Uma única porta de entrada (`physics.cpp`); o resto não vê o Jolt (regra verificada pelas métricas). Física em um núcleo só por enquanto. Custo: médio.
-- Foto do mundo = estado do jogo + estado salvo do Jolt (`SaveState`). Restaurar e continuar dá resultado idêntico. 203 KB, salva em 0,3 a 1 ms. Custo: alto.
-- Criar e destruir objetos durante a partida (engine, 11/11/2026): `game.create`/`game.destroy` valem no fim do passo, em ordem fixa; os números dos corpos são da engine (no estado), não do Jolt; restaurar uma foto recria a física do zero com os corpos da foto. Prova: voltar para antes de criar ou de destruir e refazer dá a mesma impressão que jogar sem voltar; mesma foto restaurada por histórias diferentes dá a mesma física. Custo: alto.
-- Ainda não testado: física em vários núcleos.
-- Custo da física: 500 objetos, 0,6 ms por passo (1,36 ms no GitHub), de 16,7 ms disponíveis.
-- Jolt exige processador com AVX2 (padrão dele; o Steam Deck tem). É uma opção de compilação. Custo: baixo.
+- Proof: 1200 steps of a 45-box stack with 12 falling balls and a random-jumping ball; 90k math results; replay recorded on Windows replayed on Linux. Identical.
+- gcc/clang `-ffp-contract=off` (no fused math); MSVC doesn't fuse by default. Low.
+- Own double math (sin, cos, tan, arcs, exp, log, pow) from +, ×, ÷, sqrt only (IEEE-exact). Error < 1e-13 vs system. Med.
+- Lua `math.*` and `^` use it (`^` via `luai_numpow` → `clai_pow` in `lua_config.h`). Prototype 1 still used system math (frozen).
+- Jolt 5.6.0 cross-platform deterministic mode (disables FMA itself). One entry (`physics.cpp`); nothing else sees Jolt (metrics rule). Single-core physics for now. Med.
+- World snapshot = game state + Jolt `SaveState`. Restore and continue = identical. 203 KB, 0.3–1 ms. High.
+- Create/destroy mid-match: `game.create`/`game.destroy` apply at step end, fixed order; body ids are the engine's (in state), not Jolt's; restoring rebuilds physics from scratch with the snapshot's bodies. Proof: rewinding before a create/destroy and replaying = same fingerprint; same snapshot via different histories = same physics. High.
+- Not tested: multi-core physics.
+- Cost: 500 objects 0.6–0.73 ms/step (1.36 ms on CI) of 16.7 ms.
+- Jolt needs AVX2 (Deck has it). Build option. Low.
 
-## Valores nos objetos (12/11/2026). Custo: médio.
-- Cada objeto tem `values` (nome → número ou texto), em ordem fixa por nome. Fazem parte do estado: entram na foto, no restaurar e na impressão.
-- No Lua: `game.value(self, name [, padrão])`, `game.set(self, name, value)` (nil apaga) e `values = { ... }` ao criar. Com isso o comportamento continua sem estado próprio.
-- Usos no Faroleiros: óleo do farol, quem carrega qual barril, medo das sombras. A luz (`light{}`/`beacon{}` com `fuel`) e o `panel{}` só leem esses valores.
-
-- Custo medido: 500 objetos a 0,73 ms por passo, de 16,7 ms.
+## Object values (12/11/2026). Med.
+- Each object has `values` (name → number or text), fixed name order. Part of state: snapshot, restore, fingerprint.
+- Lua: `game.value(self, name [, default])`, `game.set(self, name, value)` (nil deletes), `values = {...}` at creation. Behaviors stay stateless.
+- Presentation (`light{}`, `beacon{}` fuel, `panel{}`, `icon{}`) only reads them.

@@ -4,8 +4,8 @@
 #include <string>
 #include <vector>
 
-// Caixa de sound (miniaudio). Unica porta de entrada para ele: nada fora de audio.cpp inclui o miniaudio.
-// Sem caixa de sound (ou nos testes): abrir() devolve o motivo e tocar() nao faz nada.
+// Sound device (miniaudio). Only door to it: nothing outside audio.cpp includes miniaudio.
+// No device (or in tests): open returns the reason and play does nothing.
 class Audio {
 public:
     Audio();

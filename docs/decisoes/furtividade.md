@@ -1,22 +1,22 @@
-# Jogador furtivo (passo B da Fatia1, 10/12/2026, `v0.9.34` e `v0.9.35`)
+# Stealth player (Fatia1 step B, 10/12/2026, v0.9.34–36)
 
-## Divisão engine × jogo
-- **Engine:** teclas novas viram comandos; a escolha de animação conhece postura e pose; a visão aceita um alvo mais baixo. Nenhuma regra de jogo.
-  - Teclado (dono, `v0.9.35`): as teclas andam e Shift esquerdo segurado corre. `controls { walk = 0.45 }` na fase diz o tamanho do `move` sem Shift (sem `controls{}`, sempre 1, como antes). C = `crouch`; clique esquerdo = `attack`. Controle: alavanca pouco empurrada anda; B/bola = `crouch`, RB = `attack`.
-  - Valor `stance` (texto) no objeto: as animações `<postura>_<estado>` vêm primeiro (`crouch_idle`, `armed_crouch_walk`); sem o clipe, a normal.
-  - Valor `pose` (texto): toca aquele clipe uma vez e fica no fim (soldado caído). Clipes de pose vão em `poses = { down = "..." }` no `archetype{}` (qualquer nome; `animations` segue com a lista fechada, contra erro de digitação).
-  - `indicator { fill = "<valor>" }`: uma bolinha cresce com esse valor (0 a 1; 0 some) dentro de um globo de pontinhos do tamanho da cheia (dono, `v0.9.36`: dá para ver quanto falta); sem o valor, cheia.
-  - `game.sight(..., stature)`: 1 = o alvo inteiro; 0,5 = como se tivesse metade da altura (agachado: a mureta de 0,88 m esconde).
-- **Jogo (`behaviors.lua` da Fatia1):**
-  - Barulho pelo jeito de andar (não pela velocidade): andando, ouvido a 2 m; correndo (Shift ou alavanca no fim), a 8 m; agachado, nada.
-  - Agachado também em campo aberto (`v0.9.36`): visto de 60% da distância e percebido na metade da rapidez.
-  - Todos esses números no painel Ajustes do jogo (`ajustes-no-editor.md`).
-  - Perceber leva tempo (dono, `v0.9.35`): de 0 a 1 em 1,5 s + 0,12 s por metro vendo o jogador inteiro (7 m: 2,3 s); amarelo na metade (vai olhar), vermelho no fim. A bolinha cresce branca enquanto percebe e amarela rumo ao vermelho; som grave ao ficar amarelo, agudo ao ficar vermelho.
-  - Agachar (C) liga e desliga `stance = "crouch"` e `stature = 0.5`; pular levanta.
-  - Golpe (clique): soldado a até 1,6 m, sem estar em alerta, com o jogador atrás dele (mais de ~105° de onde olha). Ele fica caído (`down`, pose `down`) e não acorda.
-  - Soldado que vê um caído (ainda não achado): ele e os que estiverem a 30 m procuram em volta (laranja). Esbarrar agora é a menos de 0,9 m (antes 1,5), para dar para chegar por trás.
-- Custo de voltar: baixo.
+## Engine × game
+- **Engine:** new keys become commands; clip choice knows stance and pose; sight accepts a lower target. No game rules.
+  - Keyboard (owner, v0.9.35): keys walk, left Shift held runs. `controls { walk = 0.45 }` = `move` size without Shift (no `controls{}` = 1). C = `crouch`; left click = `attack`. Pad: light stick walks; B = `crouch`, RB = `attack`. Later keys: G throw (`pedra.md`), Q/Y cover (`cobertura.md`).
+  - Value `stance` (text): `<stance>_<state>` clips first (`crouch_idle`, `armed_crouch_walk`); missing clip = normal.
+  - Value `pose` (text): plays that clip once and holds the end (downed soldier). Pose clips in `poses = { down = "..." }` in `archetype{}` (any name; `animations` keeps a closed list against typos).
+  - `indicator { fill = "<value>" }`: a ball grows with the value (0–1; 0 hidden) inside a dotted full-size globe (owner, v0.9.36); no value = full.
+  - `game.sight(..., stature)`: 1 = whole target; 0.5 = half height (crouched: 0.88 m wall hides).
+- **Game (Fatia1):**
+  - Noise by gait, not speed: walking heard at 2 m; running 8 m; crouched none.
+  - Crouched in the open (v0.9.36): seen at 60% range, noticed at half speed.
+  - All numbers are knobs (`ajustes-no-editor.md`).
+  - Noticing takes time (owner, v0.9.35): 0→1 in 1.5 s + 0.12 s/m seeing the whole player (7 m: 2.3 s); yellow at half (goes to look), red at the end. Ball white while noticing, yellow toward red; low sound at yellow, high at red.
+  - C toggles `stance = "crouch"` and `stature = 0.5`; jump stands up.
+  - Takedown (click): soldier ≤ 1.6 m, not alert, player behind (> ~105° from his facing). Stays down (`down`, pose `down`), never wakes.
+  - Soldier seeing an unfound downed one: he and those within 30 m search around (orange). Bump distance 0.9 m (was 1.5) to allow approach from behind.
+- Reverse: Low.
 
-## Ainda não
-- O caído continua com o corpo de pé na física (atrapalha a passagem, e esconde atrás dele como uma pessoa). Trocar o corpo exige criar/destruir pela engine: quando atrapalhar.
-- Sem animação de agachar desarmado (fica em pé visualmente); distrair (jogar objeto) e encostar na cobertura: depois, se fizerem falta.
+## Not yet
+- Downed body still an upright capsule in physics (blocks passage, hides like a person). Changing needs engine create/destroy: when it bothers.
+- No unarmed crouch animation (stands visually).

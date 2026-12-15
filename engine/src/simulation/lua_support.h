@@ -1,4 +1,4 @@
-// Apoio comum aos arquivos que falam com o Lua (script.cpp e os lua_*.cpp).
+// Shared helpers for files that talk to Lua (script.cpp and lua_*.cpp).
 #pragma once
 #include "world.h"
 #include "lauxlib.h"
@@ -29,7 +29,7 @@ inline int push_vector(lua_State* L, Vector3 v) {
     return 3;
 }
 
-// Lista de 3 numeros (0 a 1) num campo da tabela do indice 1, opcional. Ex.: ceu = { 0.1, 0.1, 0.2 }
+// Optional list of 3 numbers (0-1) in a field of the table at index 1. E.g. sky = { 0.1, 0.1, 0.2 }
 inline void read_color_field(lua_State* L, const char* field, float color[3]) {
     if (lua_getfield(L, 1, field) == LUA_TTABLE) {
         for (int i = 0; i < 3; i++) {
@@ -46,10 +46,16 @@ inline void read_color_field(lua_State* L, const char* field, float color[3]) {
 // cor = { r, g, b } (0 a 1), opcional
 inline void read_color(lua_State* L, float color[3]) { read_color_field(L, "color", color); }
 
-// Texto num campo da tabela do indice 1; sem o campo, o padrao.
+// Text in a field of the table at index 1; missing field = the default.
 inline std::string field_text(lua_State* L, const char* name, const std::string& fallback = "") {
     lua_getfield(L, 1, name);
     std::string r = lua_isstring(L, -1) ? lua_tostring(L, -1) : fallback;
     lua_pop(L, 1);
     return r;
+}
+
+// Level-only vocabulary: error outside loading; argument 1 must be a table.
+inline void require_loading(lua_State* L, const char* desc) {
+    if (!world(L).loading) luaL_error(L, "%s{} so pode aparecer na fase (ao carregar)", desc);
+    luaL_checktype(L, 1, LUA_TTABLE);
 }

@@ -1,14 +1,13 @@
-# Pedidos de modelos 3D (REQ)
+# 3D model requests (REQ)
 
-Decisão do dono em 10/12/2026: os modelos e texturas que pedem precisão (peças de prédios, superfícies das ruas, objetos de rua) são feitos por um chat separado, o **modelador**. Assets baixados continuam entrando pelo `inbox/` (`mundo-aberto.md`). Custo: baixo (só texto; o formato pode mudar).
+Owner 10/12/2026: precise models and textures (building pieces, road surfaces, street props) come from a separate chat, the **modeler**. Downloads still enter via `inbox/` (`mundo-aberto.md`). Low (text only).
 
-- **Pasta compartilhada (pedido do dono):** `docs/pedidos/`. O modelador só olha ali se há pedido novo, sem o dono levar arquivo. O `LEIAME.md` da pasta é para o modelador: o fluxo, as regras da engine (medidas, nomes, pivô, formatos, só a cor por enquanto) e o modelo de pedido. Assim cada REQ fala só do que é dele.
-- **Estados** escritos no próprio REQ: aberto → em andamento (ou dúvida) → entregue → aceito ou refazer. O modelador escreve só em Perguntas, Entrega e na linha Estado; o Claude escreve o resto. Entrega em `inbox/REQ-NN/` (fora do git, como os assets do dono).
-- **Conferência:** o Claude mede (nomes, tamanhos, pivô, emenda das texturas repetidas 3 × 3, triângulos) e vê no jogo antes de aceitar. Só depois copia para os assets do jogo.
-- **Formato feito do zero para esta engine** (decisão do dono: não copiar o do outro projeto).
-- **Direção de arte (dono com o modelador, 10/12/2026): a engine é puxada para o realista**, para ser bem desenvolvida (luz, materiais, relevo); com essa base, artes mais estilizadas vêm depois. Custo de voltar: médio (o que for feito para o realista continua servindo).
-- **Pedidos ao contrário (`ENG-NN.md`, na mesma pasta):** o modelador pede à engine, o Claude decide como e responde no arquivo. ENG-01: a **vitrine** (`engine/tools/vitrine.cpp`, `v0.9.27`), fotos sem janela de texturas de rua ou de um modelo, com números em texto, para o modelador conferir antes de entregar.
-- **Estilo (dono, 10/12/2026): cidade moderna e realista.** Troca o "estilizado" do começo: o modelador estilizado não ficou bom, e há muitas texturas de foto livres. Só licença CC0, com a origem escrita na Entrega; os originais ficam em `inbox/REQ-NN/fonte/`.
-- **REQ-01: superfícies das ruas**, aceito em 10/12/2026 (fotos CC0 do ambientCG, mais mapas `_N`). A forma das ruas continua da engine. **No jogo desde `v0.9.25`** (`road_look.cpp`): as imagens ficam em `assets/roads/` do jogo (fora do git; sem elas, a cor de antes). Repetem em metros do mundo: asfalto e terra a cada 4 m ao longo da rua (nos encontros, na grade do mundo), calçada de **bloquinhos** a cada 2 m na grade do mundo (as juntas do concreto ficariam tortas nas ruas em diagonal), meio-fio em pé a cada 1 m. Falta: mistura dos dois asfaltos, faixas pintadas (a engine ainda não desenha transparência) e os mapas `_N` (relevo).
-- **REQ-02: objetos de rua** (poste, semáforo, placas sem texto, lixeira, banco, hidrante, balizador, bueiro, abrigo de ônibus), aberto em 10/12/2026.
-- **Depois:** o kit de prédios (`predios.md`), já no estilo moderno.
+- Shared folder `docs/pedidos/` (owner): modeler checks for new requests there. Its `LEIAME.md` is for the modeler: flow, engine rules (sizes, names, pivot, formats), request template.
+- States in each REQ: open → in progress (or question) → delivered → accepted or redo. Modeler writes only Questions, Delivery and the State line; Claude the rest. Delivery in `inbox/REQ-NN/` (out of git).
+- Check: Claude measures (names, sizes, pivot, 3×3 tiling seams, triangles) and sees it in game before accepting; only then copies to game assets.
+- Format made from scratch for this engine (owner: don't copy the other project's).
+- **Art direction (owner with modeler, 10/12/2026): realistic**, to develop the engine well (light, materials, relief); stylized later on that base. Med. Style: modern realistic city; only CC0 photo textures, origin in Delivery, originals in `inbox/REQ-NN/fonte/`. Prototype art, fast and swappable (gameplay first).
+- Reverse requests `ENG-NN.md`: modeler asks the engine, Claude decides and answers there. ENG-01: **showcase** (`engine/tools/vitrine.cpp`, v0.9.27): windowless photos of road textures or a model with text numbers.
+- **REQ-01 road surfaces**, accepted 10/12/2026 (ambientCG CC0 + `_N`). In game since v0.9.25 (`road_look.cpp`), images in game `assets/roads/` (out of git; without = old color). World-meter tiling: asphalt and dirt every 4 m along the road (junctions on world grid), **paver** sidewalk every 2 m on the world grid (joints would skew on diagonal roads), curb every 1 m. Missing: two-asphalt blend, painted lines (need transparency).
+- **REQ-02 street props** (lamp post, traffic light, blank signs, bin, bench, hydrant, bollard, drain, bus shelter), opened 10/12/2026.
+- Later: building kit (`predios.md`), modern style. Glass material for windows (owner deferred glass transparency, 15/12/2026).

@@ -1,4 +1,4 @@
-// Partes internas do Video, divididas entre video.cpp (cena 3D) e overlay_gpu.cpp (texto e barras por cima).
+// Video internals, shared by video.cpp (3D scene) and the *_gpu.cpp files.
 // So estes arquivos veem o SDL.
 #pragma once
 #include "light_gpu.h"
@@ -115,7 +115,7 @@ struct OverlayGpu {
 };
 void load_overlay_gpu(SDL_GPUDevice* dev, OverlayGpu& t, const std::vector<unsigned char>& vert,
                        const std::vector<unsigned char>& frag, const Font& font);
-// Desenha por cima do que ja esta no alvo. Antes do passo de desenho: copia os vertices para a placa.
+// Draws over what is already in the target. Before the render pass: copies vertices to the GPU.
 void draw_overlay(SDL_GPUDevice* dev, SDL_GPUCommandBuffer* cmd, OverlayGpu& t, SDL_GPUTexture* target,
                    SDL_GPUTextureFormat format, Uint32 l, Uint32 a, const Overlay& overlay, const Font& font);
 void load_picture_gpu(SDL_GPUDevice* dev, OverlayGpu& t, const std::vector<unsigned char>& frag, const std::string& folder);

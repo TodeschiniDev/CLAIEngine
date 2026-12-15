@@ -27,7 +27,7 @@
 
 namespace {
 
-// Duas camadas: parado (chao, paredes) e movel. Parado nao colide com parado. GHOST: a mover body that
+// Two layers: static (ground, walls) and moving. Static doesn't collide with static. GHOST: a mover body that
 // collides with nothing for a while (a character climbing over a barrier); rays still hit it.
 constexpr JPH::ObjectLayer NON_MOVING = 0, MOVING = 1, GHOST = 2;
 

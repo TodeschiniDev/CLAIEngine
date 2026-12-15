@@ -1,33 +1,30 @@
-# Animação de personagens
+# Character animation
 
-Regra comum da apresentação em `apresentacao.md`: animação só lê o mundo; a simulação nunca lê ossos.
+Shared presentation rule in `apresentacao.md`: animation only reads the world; simulation never reads bones.
 
-## Biblioteca: ozz-animation 0.17 (MIT) + ufbx 0.24 (domínio público ou MIT). Custo: médio.
-- Por quê: ozz é maduro e rápido, com mistura de clipes, mistura por osso e IK. Descartado: escrever do zero.
-- Os assets do dono vêm em **FBX** (Mixamo, Tripo), então o ufbx lê o FBX ao carregar (metros, Y para cima, pé em y = 0) e monta o esqueleto e os clipes do ozz na hora. Sem `gltf2ozz` nem formato próprio do ozz (voltar a eles se carregar ficar lento: custo baixo).
-- Fronteira (métricas): só `character_asset`, `retarget`, `fbx_import.h` e a ferramenta `asset_info` veem o ufbx; só eles e `animator*` veem o ozz.
-- Pele deformada **na placa** (`skinned.vert/frag`, `skinned_gpu.cpp`): ossos de todos os personagens num só buffer; luz da cena (`lighting.glsl`).
+## Library: ozz-animation 0.17 (MIT) + ufbx 0.24 (PD/MIT). Med.
+- ozz: mature, fast, blending, per-bone masks, IK. Dropped: own from scratch.
+- Owner assets are **FBX** (Mixamo, Tripo): ufbx reads at load (meters, Y up, feet at y=0) and builds ozz skeleton + clips on the fly. No `gltf2ozz` or ozz files (back to them if loading gets slow: Low).
+- Boundary (metrics): only `character_asset`, `retarget`, `fbx_import.h`, tool `asset_info` see ufbx; only they + `animator*` see ozz.
+- Skin on the **GPU** (`skinned.vert/frag`, `skinned_gpu.cpp`): all bones in one buffer; scene light (`lighting.glsl`).
 
-## Vocabulário (`archetype{}`)
-- `visual` (FBX com pele, uma ou várias malhas), `texture` (opcional: material sem textura usa a própria cor, numa imagem gerada de quadrados de 32 px), `scale`.
-- `animations = { idle, walk, run, sprint, jump | jump_up, jump_loop, jump_land, armed_<estado>, armed }`: arquivo ou `{ file, loop }`. `walk_speed`, `run_speed` (quando o clipe não mede a própria velocidade).
-- `hold = { visual, texture, bone, support, support_at, support_turn, x, y, z, turn_x, turn_y, turn_z, scale }`: objeto na mão; com `support`, de duas mãos.
+## Vocabulary (`archetype{}`)
+- `visual` (skinned FBX, one or more meshes), `texture` (optional; untextured material uses its color in a generated 32 px swatch image), `scale`.
+- `animations = { idle, walk, run, sprint, jump | jump_up, jump_loop, jump_land, armed_<state>, armed }`: file or `{ file, loop }`. `walk_speed`, `run_speed` (when the clip can't measure its own speed).
+- `hold = { visual, texture, bone, support, support_at, support_turn, x, y, z, turn_x/y/z, scale }`: object in hand; with `support`, two-handed.
 
-## Como funciona
-- `Puppets` (graphics) cuida de cada personagem; tempo da animação = passos da simulação + fração da suavização (fotos no mesmo passo saem iguais). O modelo fica da altura da cápsula e vira para onde anda.
-- Escolha do clipe (`locomotion.cpp`, sem arquivos, testado em qualquer máquina): parado, ou o passo cujo ritmo medido no clipe está mais perto da velocidade do corpo (pé escorrega menos; ritmo 0,6× a 1,6×); no ar só depois de 0,25 s (desnível não é pulo) e com os pés a mais de 30 cm do chão (`v0.9.22`); e desde `v0.9.24` a física não dá mais o pulinho: a quina do meio-fio jogava o personagem 52 cm para cima, e agora o que o contato acrescenta de velocidade para cima fica limitado a 0,5 m/s por passo (`bumps.cpp`; o pulo do script e a subida de morro não mudam); pulo em 3 partes ou um clipe esticado até a aterrissagem; correndo, sai da aterrissagem. Clipes "no lugar": a física move o corpo. Troca com mistura de 0,2 s.
-- Armado (o jogo guarda o valor "armed"; 0 = arma guardada e escondida): clipes `armed_<estado>` de corpo inteiro (p5: Pro Rifle Pack); sem eles, `armed` só no tronco (do osso `armed_from` para cima), por cima das pernas.
-- Arma de duas mãos: vai da mão que segura em direção à outra, topo para cima. Mão de apoio: palma em `support_at` (metros, no objeto), com o ângulo que o clipe dá a ela, girado por `support_turn`. A mão vira, o braço dobra até o pulso ficar no lugar (IK de dois ossos do ozz, cotovelo do lado em que está), a mão vira de novo e metade da torção nova vai para o antebraço. Impor um ângulo fixo torcia o pulso e deformava o braço (visto pelo dono em 08/12/2026).
-- Esqueletos diferentes (pedido do dono, como o Humanoid do Unity): ossos ligados pelo papel (`humanoid.cpp`: "mixamorig:LeftForeArm" = "Left_LowerArm"); a pose de descanso de cada osso é alinhada à do clipe (pose A × pose T); o quadril segue na escala da altura (`retarget.cpp`). Faltam os nomes do Unreal (para o pacote de travessia).
+## How
+- `Puppets` (graphics) per character; animation time = sim steps + smoothing fraction (photos at the same step match). Model scaled to capsule height, turns to where it walks.
+- Clip choice (`locomotion.cpp`, no files, testable anywhere): idle, or the gait whose measured clip pace is nearest body speed (less foot slide; 0.6×–1.6×); airborne only after 0.25 s and feet > 30 cm up (v0.9.22). Since v0.9.24 contact's added upward speed capped at 0.5 m/s per step (`bumps.cpp`; curb edge threw the body 52 cm; script jump and hill climbs unchanged). Jump in 3 parts or one clip stretched to landing; running leaves the landing. In-place clips: physics moves the body. 0.2 s blend.
+- Armed (game value `armed`; 0 = gun stowed and hidden): full-body `armed_<state>` clips (p5: Pro Rifle Pack); without them `armed` upper body only (from `armed_from` bone up) over the legs.
+- Two-handed gun: from holding hand toward the other, top up. Support palm at `support_at` (m, in object) with clip's angle turned by `support_turn`. Hand turns, arm bends until the wrist is there (ozz two-bone IK, elbow on its side), hand turns again, half the new twist to the forearm. Fixed angle twisted wrist and deformed the arm (owner saw, 08/12/2026).
+- Different skeletons (owner, like Unity Humanoid): bones matched by role (`humanoid.cpp`: "mixamorig:LeftForeArm" = "Left_LowerArm"); rest pose aligned to the clip's (A × T pose); hips scaled by height (`retarget.cpp`). Unreal names: see `travessia.md`.
+- Body facing (v0.9.70): `facing` kept while moving when aiming or value `hold_facing` (sideways clips) — `cobertura.md`.
 
-## Testes
-- Sem assets (GitHub): foto de uma barra com 2 ossos e textura xadrez; escolha do clipe (`test_locomotion.cpp`).
-- Com os assets do dono em `inbox/` (só na máquina dele): Tripo e Y Bot de pé, 1,8 m, pés no chão, andar no lugar; braço alcança o ponto; mão segura com o ângulo do clipe; na fase: parado → correndo → no ar, rifle em escala 1, arma guardada some, arma aponta para a frente.
+## Tests
+- No assets (GitHub): photo of a 2-bone bar with checker texture; clip choice (`test_locomotion.cpp`).
+- With owner assets in `inbox/` (his machine only): Tripo and Y Bot standing, 1.8 m, feet down, walk in place; arm reaches point; hand keeps clip angle; in level: idle → run → air, rifle at scale 1, stowed gun hidden, gun points forward.
 
-## Adiados
-- IK de pé (pé no chão em rampa).
-- Motion matching e a versão "learned" (pedido do dono, 08/12/2026): precisa de horas de captura com licença comercial (a LaFAN1 da Ubisoft não serve para jogo vendido, até onde se sabe). Antes: inertialization na troca de clipes.
-
-## Adiados
-- Motion matching (e a versão "learned", Holden et al. 2020): precisa de horas de captura com licença comercial; temos clipes curtos da Mixamo.
-- Travessia: animações na inbox (Universal Traversal, esqueleto do Unreal); falta detectar a borda e prender o corpo nela.
+## Deferred
+- Foot IK (feet on slopes).
+- Motion matching / learned (owner, 08/12/2026; Holden et al. 2020): needs hours of commercially licensed capture (LaFAN1 not for sold games, as far as known); we have short Mixamo clips. First: inertialization on clip changes.

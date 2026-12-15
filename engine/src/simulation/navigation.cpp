@@ -1,6 +1,5 @@
 // Caminhos (Recast & Detour 1.6.0, zlib). Mapa feito ao carregar a fase; consultas dentro do passo.
-// Determinismo: o mapa so tem caixas alinhadas aos eixos (o cosf do Recast nao muda o resultado), o qsort
-// do Recast/Detour foi trocado por uma ordenacao estavel (recast_config.h) e o teste compara Windows x Linux.
+// Determinism: Recast/Detour qsort replaced by a stable sort (recast_config.h); CI compares Windows x Linux.
 #include "navigation.h"
 #include "DetourNavMesh.h"
 #include "DetourNavMeshBuilder.h"
@@ -13,7 +12,7 @@ namespace {
 constexpr int MAX_PATH_POLYS = 256;
 constexpr int MAX_POINTS = 64;
 
-// Uma caixa vira 8 cantos e 12 triangulos (virados para fora: o de cima conta como chao).
+// A box becomes 8 corners and 12 outward triangles (the top counts as floor).
 uint64_t fnv(const unsigned char* p, int n) {
     uint64_t h = 1469598103934665603ull;
     for (int i = 0; i < n; i++) h = (h ^ p[i]) * 1099511628211ull;
@@ -109,7 +108,7 @@ std::string Navigation::build(const std::vector<float>& v, const std::vector<int
     rcFreePolyMesh(pm), rcFreePolyMeshDetail(dm);
     if (!error.empty()) return error;
 
-    d->fingerprint = fnv(data, len);  // antes do init, que liga os poligonos dentro dos mesmos bytes
+    d->fingerprint = fnv(data, len);  // before init, which links polygons inside the same bytes
     d->mask = dtAllocNavMesh();
     d->query = dtAllocNavMeshQuery();
     if (dtStatusFailed(d->mask->init(data, len, DT_TILE_FREE_DATA)) || dtStatusFailed(d->query->init(d->mask, 2048))) {
@@ -123,7 +122,7 @@ std::vector<Vector3> Navigation::path(Vector3 from, Vector3 to) const {
     std::vector<Vector3> r;
     if (!ready()) return r;
     const float a[3] = {float(from.x), float(from.y), float(from.z)}, b[3] = {float(to.x), float(to.y), float(to.z)};
-    const float extents[3] = {2, 4, 2};  // quanto procurar em volta do ponto pelo chao mais perto
+    const float extents[3] = {2, 4, 2};  // how far around the point to look for the nearest floor
     dtPolyRef ra = 0, rb = 0;
     float pa[3], pb[3];
     d->query->findNearestPoly(a, extents, &d->filter, &ra, pa);

@@ -4,7 +4,7 @@
 #include <system_error>
 #include <vector>
 
-// Percebe arquivos alterados (pela data de modificacao). Para recarregar sem fechar o jogo.
+// Notices changed files (by modification date), to reload without closing the game.
 class FileWatcher {
 public:
     void watch(const std::string& path) { items.push_back({path, data(path)}); }

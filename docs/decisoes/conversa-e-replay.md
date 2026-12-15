@@ -1,11 +1,11 @@
-# Conversa com o jogo, registros e replay
+# Conversation with the game, logs, replay
 
-Provado nos protótipos 1 e 2 (11/11/2026).
+Proven in prototypes 1–2 (11/11/2026).
 
-- Conversa: TCP só nesta máquina (127.0.0.1, porta 7777), uma linha de pergunta e uma de resposta, uma pergunta por conexão (`tools/game_test.py ask`). Comandos: `where`, `objects`, `step`, `entry`, `registros`, `toggle_pause`, `continuar`, `save`, `restore`, `fingerprint`, `record_replay`, `replay`, `sair`. Erro de script pausa o jogo e explica. Custo: baixo.
-- Impressão digital: um número que resume o mundo inteiro (inclui o estado do Jolt), para comparar partidas sem despejar o estado. Custo: baixo.
-- Entradas dos jogadores (até 8) entram numa fila e valem no passo seguinte; só entradas + fase + semente decidem a partida. É o caminho do multijogador (adiado em 09/12/2026); continua o caminho dos replays e dos robôs que jogam. Custo: alto.
-- Toda partida é gravada desde o início. Replay em texto legível: versão, impressão da fase, entradas, marca (impressão do mundo) a cada 60 passos, fim. Ao reproduzir: "ok", "divergiu entre os passos X e Y" ou "a fase mudou". Restaurar uma foto corta a gravação naquele passo. Custo: médio.
-- Uso pelo dono: viu algo estranho, `record_replay name` e passa o nome ao Claude. Na engine: atalho no controle.
-- Registros (log) em memória, últimas 1000 linhas com o número do passo; o Lua anota com `game.log`; consulta com `registros 5`. Não fazem parte do estado. Custo: baixo.
-- Limites conhecidos: registros só em memória (somem se o jogo travar); na engine, entradas serão o estado do controle a cada passo, então o replay deve gravar só as mudanças.
+- Conversation: TCP localhost (127.0.0.1, port 7777; Claude's test game 7788 via `tools/game_test.py`), one line in, one out, one question per connection. Script error pauses the game and explains. Low.
+- Fingerprint: one number summarizing the whole world (incl. Jolt state) to compare matches without dumping state. Low.
+- Player inputs (≤ 8) go to a queue, apply next step; only inputs + level + seed decide the match. Multiplayer path (deferred), replay and robot path. One command per player per step. High.
+- Every match recorded from start. Readable text replay: version, level fingerprint, inputs, world fingerprint every 60 steps, end. Replaying: "ok", "diverged between steps X and Y" or "level changed". Restoring a snapshot cuts the recording there. Med.
+- Owner: saw something odd → `record_replay name`, gives Claude the name.
+- In-memory log, last 1000 lines with step number; Lua writes `game.log`; query `log 5`. Not state. Low.
+- Limits: log memory-only (lost on crash); held inputs per step make replays big (record changes only).

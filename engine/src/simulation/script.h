@@ -5,8 +5,8 @@
 struct lua_State;
 
 // Lua "trancado": sem relogio, arquivos, sorteio proprio, corrotinas nem variaveis globais novas;
-// math.sin/cos/... e o operador ^ usam a matematica propria (iguais em qualquer sistema).
-// O Lua nao guarda estado: os dados ficam no Mundo (C++); o Lua so define comportamento.
+// math.sin/cos/... and ^ use our own math (same on every system).
+// Lua keeps no state: data lives in the World (C++); Lua only defines behavior.
 class Scripts {
 public:
     Scripts();
@@ -17,7 +17,7 @@ public:
     // Roda codigo Lua. Na fase: seed(n), ground{}, box{...}, sphere{...}.
     void run_text(const std::string& source, const std::string& name, World& m);
 
-    // Chama o comportamento de cada objeto, na ordem do estado.
+    // Calls each object's behavior, in state order.
     void run(World& m);
 
 private:

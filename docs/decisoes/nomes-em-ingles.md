@@ -1,34 +1,10 @@
-# Nomes em inglês no código
+# English names in code
 
-Decidido pelo dono em 07/12/2026 (motivo dele: padrão da indústria; uma equipe contratada, por exemplo para levar o jogo a consoles, precisa ler o código). Feito na engine `v0.6` e no Faroleiros.
+Owner 07/12/2026 (industry standard; a hired team, e.g. for console ports, must read the code). Done in engine v0.6 and Faroleiros.
 
-## O que ficou em inglês
-- Pastas e arquivos de código: `engine/src/simulation`, `graphics`, `audio`, `app`, `engine/tests`; na raiz `tools/`, `third_party/`, `.downloads/`. No jogo: `game/`, `tests/`, `src/main.cpp`, e a engine no submódulo `claiengine/`.
-- Tipos, funções e variáveis do C++ (`World`, `Object`, `PhysicsWorld`, `build_scene`...).
-- Vocabulário Lua das fases e a tabela `game.*`; arquivos do jogo `level.lua`, `behaviors.lua`, `tuning.lua`.
-- Comandos da conversa (`where`, `objects`, `path`, `step`, `input`, `log`, `sounds`, `screen`, `menu`, `photo`...), formato do replay e modos dos testes (`--fingerprint`, `--differences`, `--update-photos`, `--record-example`, `--measure`).
-- Nomes de objetos, comportamentos, valores, sons e ajustes do Faroleiros (`keeper_1`, `lighthouse_lamp`, `oil`, `FADE_TIME`...).
-
-## O que continua em português
-- Documentos (`docs/`, `CLAUDE.md`, READMEs), conversa com o dono, mensagens de commit.
-- Textos do jogo (passam por `strings{}`, com pt e en) e os comentários do `tuning.lua`, que o dono lê.
-- Por enquanto: comentários do código, mensagens de erro e as ferramentas em Python por dentro. Viram inglês quando o arquivo for mexido (faxina confere).
-- Scripts que o dono roda: `compilar.bat`, `jogar.bat`, `ajustar.bat`.
-- Protótipos (`prototipos/`): prova congelada; só os caminhos das pastas renomeadas mudaram.
-
-## Glossário (principais)
-| Antes | Agora | | Antes | Agora |
-|---|---|---|---|---|
-| fase | level | | impressão | fingerprint |
-| comportamento | behavior | | foto (do mundo) | snapshot |
-| passo | step | | foto (imagem) | photo |
-| objeto | object | | gravação | recording |
-| mundo | world | | registro | events / log |
-| física | physics (`PhysicsWorld`) | | ajustes | tuning |
-| caixa, esfera, chão | box, sphere, ground | | farol (feixe) | beacon |
-| luz | light | | painel | panel |
-| enfeite | attachment | | tela (camada 2D) | overlay |
-| entrada | input | | sorteio | rng / random |
-| valor | value | | rumo / perto | heading / nearby |
-
-Impressões da física mudaram (os nomes dos objetos entram nelas); a matemática e as fotos ficaram idênticas.
+- English: code folders/files (`engine/src/simulation|graphics|audio|app`, `engine/tests`, `tools/`, `third_party/`, `.downloads/`; game `game/`, `tests/`, `src/main.cpp`, submodule `claiengine/`); C++ types/functions/variables; Lua level vocabulary and `game.*`; game files `level.lua`, `behaviors.lua`, `tuning.lua`; conversation commands, replay format, test modes; object/behavior/value/sound/knob names.
+- Portuguese: talk with owner, commit messages, game texts (`strings{}` pt + en), knob descriptions the owner reads, owner scripts (`compilar.bat`, `jogar.bat`, `ajustar.bat`), owner/modeler docs (`docs/pedidos/`, `inbox/LEIAME.md`).
+- Direction docs: terse English (owner never reads them, 11/12/2026).
+- Old code comments, error messages, Python internals: English when the file is touched (cleanups check). Player-facing error messages stay Portuguese.
+- Prototypes: frozen proofs; only renamed folder paths changed.
+- Physics fingerprints changed (object names enter them); math and photos identical.

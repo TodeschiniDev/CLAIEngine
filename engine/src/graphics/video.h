@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-// Um objeto a desenhar: qual malha, onde (matriz) e de que cor.
+// One object to draw: which mesh, where (matrix), what color.
 struct DrawItem {
     int mesh = 0;
     Mat4 model;
@@ -27,7 +27,7 @@ struct SkinnedItem {
     float tint[3] = {1, 1, 1};
 };
 
-// Luz da cena num quadro (ja em posicoes do mundo). Padrao: dia claro, sem nevoa (como antes).
+// Scene light for a frame (world positions). Default: bright day, no fog.
 struct Lighting {
     float sky[3] = {0.55f, 0.7f, 0.85f};
     float ambient_light = 0.35f, sun = 0.65f;
@@ -36,7 +36,7 @@ struct Lighting {
     float ground[3] = {0.5f, 0.45f, 0.375f};  // color of the ground around (the light from below takes its tint)
     struct Point {
         float pos[3], range, color[3], intensity;
-        float edge = 0;  // 0 = esmaece aos poucos; ex. 0.2 = forte ate os ultimos 20% do alcance
+        float edge = 0;  // 0 = fades gradually; e.g. 0.2 = full until the last 20% of range
     };
     Point points[8];
     int point_count = 0;
@@ -58,7 +58,7 @@ struct FrameStats {
     unsigned drawn = 0, culled = 0, batches = 0;  // objects drawn, objects outside the view, draw calls
 };
 
-// Desenho por cima da cena (texto e barras), em pixels a partir do canto de cima a esquerda.
+// Drawing over the scene (text, bars, pictures), in pixels from the top-left corner.
 // A corner of a see-through triangle in the world: meters, color with transparency (a).
 struct VeilVertex {
     float pos[3] = {0, 0, 0}, color[4] = {1, 1, 1, 0.3f};
@@ -87,7 +87,7 @@ struct Overlay {
 struct PlayerInput {
     bool forward = false, backward = false, left = false, right = false;
     bool jump = false;
-    bool action = false;  // pegar, soltar, usar (vale um passo, como o pulo)
+    bool action = false;  // take, drop, use (one step, like the jump)
     bool crouch = false, attack = false;  // pressed this frame: C / B (circle); left click / RB
     bool reload = false;  // pressed: R / X (square), when the level has controls{ aim = true }
     bool cover = false;   // pressed: Q / Y (north): "cover"
@@ -97,6 +97,8 @@ struct PlayerInput {
     bool aim = false, fire = false;  // held: right and left mouse button / LT and RT
     bool run = false;     // held (Left Shift): the keys at full speed (else the level's controls{ walk })
     float stick[2] = {0, 0};  // analog stick (side, forward), length 0 to 1; 0 = use the directions above
+    // A press this frame: its command goes to one step only, not every step of the frame (app.cpp).
+    bool pressed() const { return jump || action || crouch || attack || reload || thrown || cover; }
 };
 
 // Teclado, mouse e controle desde o ultimo quadro.
@@ -141,7 +143,7 @@ public:
     virtual void draw(void* command_buffer, void* target) = 0;
 };
 
-// Unica porta para o SDL3/SDL_GPU (so video.cpp, overlay_gpu.cpp, video_internal.h e input.cpp incluem o SDL).
+// Only door to SDL3/SDL_GPU (only video.cpp, the *_gpu.cpp files, video_internal.h and input.cpp include SDL).
 // Modo teste: placa simulada (lavapipe), sem janela. Modo janela: placa de verdade.
 class Video {
 public:
@@ -156,7 +158,7 @@ public:
     int upload(const Mesh& m);  // devolve o numero da malha
     void release_mesh(int mesh);  // frees a mesh (the number may be reused by the next upload)
     FrameStats stats() const;
-    // Shaders da tela (overlay.vert/frag) e a fonte: sem isto, a Tela nao e desenhada.
+    // Overlay shaders (overlay.vert/frag) and the font: without them the overlay is not drawn.
     void load_overlay(const std::string& vert_spv, const std::string& frag_spv, const std::string& font_ttf);
     void load_veil(const std::string& vert_spv, const std::string& frag_spv);  // Overlay::veil
     // Overlay::Picture: its shader, and the folder its files are read from (each once, when first drawn).

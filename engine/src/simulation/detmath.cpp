@@ -4,7 +4,7 @@
 #include <limits>
 
 // Regras: nada de std::sin/exp/log/pow. Permitidos: + - * / sqrt nearbyint frexp ldexp floor
-// (todos exatos ou de resultado unico pelo IEEE 754). Constantes de reducao como no fdlibm.
+// (all exact or uniquely rounded by IEEE 754). Reduction constants as in fdlibm.
 namespace {
 
 const double NAN_ = std::numeric_limits<double>::quiet_NaN();
@@ -16,7 +16,7 @@ const double LN2_A = 6.93147180369123816490e-01;   // ln 2 em duas partes
 const double LN2_B = 1.90821492927058770002e-10;
 const double SQRT_HALF = 7.07106781186547524401e-01;
 
-// Polinomios de Taylor em Horner para |r| <= pi/4.
+// Taylor polynomials in Horner form for |r| <= pi/4.
 double sin_small(double r) {
     double r2 = r * r, p = 1.0 / 355687428096000.0;  // 1/17!
     const double c[] = {-1.0 / 1307674368000.0, 1.0 / 6227020800.0, -1.0 / 39916800.0, 1.0 / 362880.0,
@@ -33,7 +33,7 @@ double cos_small(double r) {
     return 1.0 - r2 * p;  // p ja inclui 1/2 - r2/24 + ...
 }
 
-// Reduz x para r em [-pi/4, pi/4] e o quadrante (0..3).
+// Reduces x to r in [-pi/4, pi/4] and the quadrant (0..3).
 double reduce(double x, int& quadrant) {
     double k = std::nearbyint(x * TWO_OVER_PI);
     quadrant = int(int64_t(k) & 3);

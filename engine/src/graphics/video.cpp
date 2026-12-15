@@ -12,7 +12,7 @@ namespace {
 void set_env(const char* name, std::string value) {
 #ifdef _WIN32
     for (char& c : value)
-        if (c == '/') c = '\\';  // o carregador do Vulkan no Windows nao aceita '/' no caminho
+        if (c == '/') c = '\\';  // the Vulkan loader on Windows rejects '/' in paths
     _putenv_s(name, value.c_str());
 #else
     setenv(name, value.c_str(), 1);

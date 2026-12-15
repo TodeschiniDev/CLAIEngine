@@ -17,5 +17,6 @@ Steps (in order; note changes in the commit):
 9. Close: commit "Faxina N" tagged `faxina-N` (resets the count) + one history line below.
 
 ## History (older in git: `git log --grep Faxina`)
+- Faxina 10 (15/12/2026, owner asked "geral e profunda"): all 22 Portuguese decision docs + `assets.md` to terse English, stale facts fixed (public repo/CI, Q/E, stone/cover done, `_R` used); DECISOES regrouped under size limit; memory converted, stale camera item dropped; engine code comments to English (~170 lines), HUD vocabulary to `lua_hud.cpp`, `PlayerInput::pressed()`; Fatia1 `tactics.lua` 305 → 233 (`flank.lua`), CLAUDE.md file map. No dead code found. Risks: `app.cpp` (295, one long `window()` loop), `camera_rig.cpp` 290, `commands.cpp` 289 near the 300 limit: split on next growth.
 - Faxina 9 (14/12/2026, 30 commits: combat 1-4, mission, editor UX, camera, time bar, crossings): `app.cpp` 296 → 282 (`eyes.cpp`); Fatia1 split (`soldier.lua`, tests in 3 files); unused functions out; `combate-soldados.md`; DECISOES shorter, combat section; Fatia1 CLAUDE.md rewritten (it still said to put copies back); p5 README without the old editor manual. Old Portuguese details (25 files) still converted only when touched. Risks: none urgent.
 - Faxina 8 (11/12/2026): direction docs in terse English; CI rule (push, don't wait).

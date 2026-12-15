@@ -4,8 +4,8 @@
 #include <string>
 #include <vector>
 
-// Menus da janela: inicio (start_menu{} da fase), pausa e fim de partida. So apresentacao: a escolha
-// que muda a partida vira entrada na fila (comando do "jogador 0"). Testavel sem tela.
+// Window menus: start (level's start_menu{}), pause, match end. Presentation only: a choice that changes
+// the match becomes a queued input (player 0 command). Testable without a screen.
 class Menus {
 public:
     enum class Mode { playing, initial, pause, finish };
@@ -18,10 +18,10 @@ public:
     void show_finish(const std::string& key, const std::string& detail = "");
     void close() { state = Mode::playing; }
 
-    // Le os controles com o menu aberto. Devolve o que fazer: "" (nada), "continuar", "recomecar",
+    // Reads controls with the menu open. Returns what to do: "" (nothing), "continuar", "recomecar",
     // "sair", "inicio" (partida nova pelo menu inicial) ou "play <comando>".
     std::string handle(const Controls& c);
-    std::string choose(size_t n);  // opcao n (1 = primeira), como se confirmasse; "" se nao houver
+    std::string choose(size_t n);  // option n (1 = first) as if confirmed; "" if none
 
     Overlay draw(const Strings& t, const Font& f, int width, int height) const;
     std::string describe(const Strings& t) const;  // para a conversa: "Pausado: [Continuar] Recomeçar Sair"

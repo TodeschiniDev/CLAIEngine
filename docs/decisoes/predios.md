@@ -1,49 +1,44 @@
-# Prédios, interiores e luz
+# Buildings, interiors, light
 
-Conversado com o dono em 09/12/2026. Plano, não implementado; entra pelas etapas da fatia (`fatia-1.md`).
+Owner talk 09/12/2026. Plan, not implemented; enters by slice stages (`fatia-1.md`).
 
-## Decisões do dono
-- **Prédios pelo gerador sobre um kit modular** (como no Unity), mas com arquitetura mais interessante: paredes curvas, quinas arredondadas, torres, 45°, recuos, janelas salientes, arcos. O kit atual foi feito pelo Claude no Studio e pode ser refeito. Custo: médio.
-- **Decalques** (sujeira, manchas, rachaduras, placas) são parte importante. Custo: médio.
-- **Mundo menor com muitos interiores** em vez de grande só de fachada. Custo: alto.
-- **Luz pré-calculada (baking)** e **ciclo de dia e noite contínuo**. Custo: alto.
-- **Ferramenta, não geração procedural:** o gerador roda uma vez no editor, o resultado é salvo e o dono dá o toque final. A partida não gera nada; entre partidas variam só itens e inimigos. Custo: baixo.
-- **Engine para uma pessoa e para equipes:** nada novo pode supor um autor só. Custo: médio.
+## Owner decisions
+- **Buildings by generator over a modular kit** (as in Unity) with richer architecture: curved walls, rounded corners, towers, 45°, setbacks, bay windows, arches. Current kit made by Claude in Studio; can be redone. Med.
+- **Decals** (dirt, stains, cracks, signs) matter. Med.
+- **Smaller world, many interiors** rather than big facade-only. High.
+- **Baked light** + **continuous day/night**. High.
+- **Tool, not procedural:** generator runs once in the editor, result saved, owner finishes by hand. Match generates nothing; only items and enemies vary. Low.
+- **Engine for one person and teams:** nothing new may assume a single author. Med.
 
-## Prédios
-- O dono desenha a planta no chão: trechos retos e curvos (raios de 2, 4 e 6 m, pontas sempre na grade de 2 m). Escolhe estilo, andares e semente; o gerador põe as peças (térreo com loja, andares variando janela e varanda, recuo no topo, telhado com coisas), com cor e sujeira próprias do prédio.
-- O resultado são peças comuns, editáveis uma a uma. O prédio guarda as escolhas (estilo, semente); "gerar de novo" refaz só o que o dono não mexeu à mão.
-- Peça curva: a colisão fatia a curva em caixas retas.
-- Ficha do kit novo para o Studio antes de qualquer código: lista de peças, medidas, pivô no canto, variantes por estilo.
+## Buildings
+- Owner draws the footprint: straight and curved runs (radius 2/4/6 m, ends on 2 m grid); picks style, floors, seed; generator places pieces (shop ground floor, varied windows/balconies, top setback, roof clutter), per-building color and dirt.
+- Output = plain pieces, editable one by one. Building keeps choices (style, seed); "regenerate" redoes only what the owner didn't touch.
+- Curved piece: collision slices the curve into boxes.
+- Kit spec for Studio before any code: piece list, sizes, corner pivot, style variants.
 
-## Interiores
-Primeiro se escolhe **quem mora e o que aconteceu**; o interior sai disso (coerente, conta uma história). Tabela inicial, aberta a mudanças do dono:
-- **Uso:** moradia, loja, bar, farmácia, escritório, clínica, depósito.
-- **Renda:** pobre, média, rica. **Época:** antigo, anos 70, moderno.
-- **Quem mora:** sozinho, casal, família com crianças, idoso, estudantes. **Interesses:** músico, leitor, mecânico, artista, gamer.
-- **Jeito:** caprichoso, normal, desleixado, acumulador.
-- **O que aconteceu:** habitado, fuga às pressas, saqueado, abrigo improvisado, ataque, abandonado.
+## Interiors
+Pick **who lives there and what happened** first; interior follows (coherent, tells a story). Starting table, owner may change:
+- Use: home, shop, bar, pharmacy, office, clinic, storage. Income: poor/middle/rich. Era: old/70s/modern.
+- Dweller: alone, couple, family with kids, elderly, students. Interests: musician, reader, mechanic, artist, gamer. Habit: tidy/normal/messy/hoarder.
+- Event: lived in, fled in a hurry, looted, makeshift shelter, attack, abandoned.
 
-Montagem em camadas: planta (cômodos por uso e renda) → móveis principais (regras de bom senso: cama na parede, sofá de frente para a TV, porta livre) → móveis secundários → miudezas (quantidade pelo jeito) → 1 a 3 objetos de história → camada do que aconteceu (bagunça, dano, saque, decalques, lâmpadas queimadas).
+Layers: plan (rooms by use/income) → main furniture (common sense: bed on wall, sofa facing TV, door clear) → secondary → clutter (by habit) → 1–3 story objects → event layer (mess, damage, loot, decals, dead bulbs).
 
-Contra a repetição: assets com etiquetas (renda, estado, estilo); vizinhos evitam o mesmo modelo e a mesma disposição; mesmo modelo com outra cor ou material; raridades. **Medido, não achado:** uma ferramenta gera 100 interiores e diz em texto quanto se repetiu.
+Against repetition: tagged assets (income, state, style); neighbors avoid same model and layout; recolor/rematerial; rarities. **Measured:** a tool generates 100 interiors and reports repetition in text.
 
-Ligação com o jogo: itens pelo morador (médico, remédios); abrigos e cobertura para inimigos.
+Game link: items by dweller (doctor → medicine); shelters and cover for enemies.
 
-## Desenho e desempenho
-- Esconder o que não se vê: na rua, interiores não são desenhados; dentro, o cômodo e os vizinhos pela porta (cômodos e passagens).
-- Interior carregado perto da porta, aos poucos, sem travar.
-- Muitas peças por rua: desenho em lote, medir no Steam Deck.
+## Drawing and performance
+- Hide unseen: outside, no interiors drawn; inside, the room + neighbors through doors (rooms and portals).
+- Interior streamed near its door, gradually.
+- Many pieces per street: batch drawing; measure on Steam Deck.
 
-## Luz em camadas (ciclo contínuo)
-- Sol direto e sombras: na hora (já existe).
-- Luz do céu: guarda quanto céu cada ponto vê; vezes a cor do céu da hora.
-- Sol que entra e rebate: calculado para ~6 horários, misturado conforme o relógio.
-- Lâmpadas: camada própria, acesa à noite (queimadas no abandonado).
-- Lanterna do jogador: luz na hora.
-- A engine gera o segundo mapa de textura das peças (para guardar a luz); o Studio não muda o jeito de trabalhar.
+## Layered light (continuous cycle)
+- Sun + shadows: live (exists). Sky light: stored sky visibility per point × hour's sky color.
+- Bounced sun: baked for ~6 hours, blended by clock. Lamps: own layer, on at night (dead in abandoned). Player torch: live.
+- Engine generates pieces' second UV set (lightmaps); Studio workflow unchanged.
 
-## Equipe
-- Conteúdo em arquivos por área ou por prédio (não um `placed.lua` único): duas pessoas não brigam no git.
-- Luz pré-calculada e outros arquivos grandes gerados: fora do git, feitos por uma máquina ou ao montar o jogo.
-- Guia do editor para pessoas (hoje a documentação é para o Claude).
+## Team
+- Content in files per area or building (not one `placed.lua`): no git fights.
+- Baked light and big generated files: out of git, built by a machine or at packaging.
+- Editor guide for people (today docs are for Claude).
