@@ -16,6 +16,7 @@ public:
     void play(const std::string& clip, bool loop, float fade_seconds = 0.2f, float from = 0);  // from: seconds in
     // Upper body (from the 'from' bone up, by name or humanoid role, e.g. "Spine") plays 'clip' over whatever the
     // legs play: holding a rifle while walking or running. Empty clip = off. Fades in and out.
+    // "LeftShoulder+RightShoulder": from those two up (the arms only).
     void upper_body(const std::string& clip, const std::string& from, bool loop, float fade_seconds = 0.25f);
     void update(float dt, float rate = 1);
     // The playing clip at exactly 'time' seconds, faded in by 'weight' (0..1): the game says where a pose is, so

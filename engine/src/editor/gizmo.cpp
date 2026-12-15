@@ -47,7 +47,7 @@ bool ring_angle(const float c[3], const float from[3], const float dir[3], float
 }  // namespace
 
 bool Editor::gizmo_input(const View& view, const Controls& c, int width, int height, std::vector<std::string>& out) {
-    gizmo_lines.clear(), gizmo_labels.clear();
+    gizmo_lines.clear(), gizmo_labels.clear(), moved.on = false;
     const Placement* p = edits.find(selected);
     if (!p || brush != none || road_tool || patrol_tool || placing() || player_pick) {
         gizmo_drag = gizmo_hover = 0;
@@ -57,7 +57,9 @@ bool Editor::gizmo_input(const View& view, const Controls& c, int width, int hei
     view.ray(c.mouse_x, c.mouse_y, width, height, from, dir);
     view.eye(eye);
     const float* now = gizmo_drag ? gizmo_now : nullptr;
-    const float at[3] = {now ? now[0] : float(p->x), now ? now[1] : float(p->y), now ? now[2] : float(p->z)};
+    float home[4] = {float(p->x), float(p->y), float(p->z), float(p->yaw)};
+    if (many()) set_middle(home), home[3] = 0;  // several: from the middle of their base
+    const float at[3] = {now ? now[0] : home[0], now ? now[1] : home[1], now ? now[2] : home[2]};
     const float size = std::clamp(0.18f * std::hypot(at[0] - eye[0], at[1] - eye[1], at[2] - eye[2]), 0.5f, 50.0f);
     if (gizmo_drag) {  // follow the mouse; let go: one command
         if (float t; gizmo_drag <= 3 && along_axis(gizmo_from, AXES[gizmo_drag - 1], from, dir, t)) {
@@ -65,12 +67,25 @@ bool Editor::gizmo_input(const View& view, const Controls& c, int width, int hei
             float v = gizmo_from[k] + t - gizmo_grab;
             const float step = k == 1 ? (grid ? 0.25f : 0.05f) : (grid ? grid_step : 0.05f);
             gizmo_now[k] = std::round(v / step) * step;
+            if (many()) {  // a building keeps its own lines: whole steps from where it is
+                const float s = k == 1 ? 0.25f : 0.5f, near = grid ? s : 0.05f;
+                gizmo_now[k] = gizmo_from[k] + std::round((v - gizmo_from[k]) / near) * near;
+            }
         } else if (float a; gizmo_drag == 4 && ring_angle(gizmo_from, from, dir, a)) {
             const float step = grid ? 15.0f : 1.0f;
             gizmo_now[3] = std::round((gizmo_from[3] + a - gizmo_grab) / step) * step;
         }
+        moved = {true, {gizmo_now[0] - gizmo_from[0], gizmo_now[1] - gizmo_from[1], gizmo_now[2] - gizmo_from[2]}, gizmo_now[3] - gizmo_from[3],
+                 {gizmo_from[0], gizmo_from[1], gizmo_from[2]}};
+        if (!c.mouse_left && many()) {
+            const std::string who = edits.set_text(chosen);
+            if (gizmo_drag == 4 && moved.turn != 0) out.push_back("spin " + who + " " + fixed(moved.turn) + " " + fixed(gizmo_from[0]) + " " + fixed(gizmo_from[2]));
+            if (gizmo_drag <= 3 && (moved.by[0] != 0 || moved.by[1] != 0 || moved.by[2] != 0))
+                out.push_back("shift " + who + " " + fixed(moved.by[0]) + " " + fixed(moved.by[1]) + " " + fixed(moved.by[2]));
+            gizmo_drag = 0;
+        }
         if (!c.mouse_left) {
-            if (gizmo_drag <= 3 && (gizmo_now[0] != gizmo_from[0] || gizmo_now[1] != gizmo_from[1] || gizmo_now[2] != gizmo_from[2]))
+            if (gizmo_drag && gizmo_drag <= 3 && (gizmo_now[0] != gizmo_from[0] || gizmo_now[1] != gizmo_from[1] || gizmo_now[2] != gizmo_from[2]))
                 out.push_back("move " + selected + " " + fixed(gizmo_now[0]) + " " + fixed(gizmo_now[1]) + " " + fixed(gizmo_now[2]));
             if (gizmo_drag == 4 && gizmo_now[3] != gizmo_from[3]) out.push_back("turn " + selected + " " + fixed(gizmo_now[3]));
             gizmo_drag = 0;
@@ -111,8 +126,7 @@ bool Editor::gizmo_input(const View& view, const Controls& c, int width, int hei
         }
     if (c.mouse_left_down && gizmo_hover && !gizmo_drag) {  // grab it
         gizmo_drag = gizmo_hover;
-        gizmo_from[0] = gizmo_now[0] = float(p->x), gizmo_from[1] = gizmo_now[1] = float(p->y), gizmo_from[2] = gizmo_now[2] = float(p->z);
-        gizmo_from[3] = gizmo_now[3] = float(p->yaw);
+        for (int i = 0; i < 4; i++) gizmo_from[i] = gizmo_now[i] = home[i];
         if (gizmo_drag <= 3) {
             float t = 0;
             along_axis(gizmo_from, AXES[gizmo_drag - 1], from, dir, t);

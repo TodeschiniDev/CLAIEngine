@@ -47,5 +47,12 @@ bool tile_of(const std::string& file_name, TileKey& out);
 // 'problem' = done.
 std::vector<TileKey> sculpt(TerrainTiles& tiles, const TerrainConfig& rules, const std::string& mode, double x, double z,
                             double radius, double amount, double level, uint32_t& version, std::string& problem);
+// Flat ground at 'level' under these rectangles (yaw in radians, turned as placed pieces) and 'margin' around
+// them, going back to what it was over 'blend' more meters. Returns the chunks whose ground changed.
+struct GroundBox {
+    double x, z, yaw, half_x, half_z;
+};
+std::vector<TileKey> level_ground(TerrainTiles& tiles, const TerrainConfig& rules, const std::vector<GroundBox>& boxes, double level,
+                                  double margin, double blend, uint32_t& version);
 // Chunks whose ground differs between two sets of tiles (for undo and redo).
 std::vector<TileKey> changed_chunks(const TerrainTiles& a, const TerrainTiles& b);

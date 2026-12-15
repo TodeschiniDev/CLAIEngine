@@ -34,6 +34,10 @@ void note(const char* text);
 
 // Numbers of the chosen piece and of the models (editor_ui_numbers.cpp).
 void selected_panel(Editor& e, std::vector<std::string>& commands);
+// Several pieces at once or a building, a piece of a building, and the saved versions (editor_ui_groups.cpp).
+void building_panel(Editor& e, const World& w, std::vector<std::string>& commands);
+void piece_of_building(Editor& e, const Placement& p, std::vector<std::string>& commands);
+void versions_menu(const World& w, std::vector<std::string>& commands);
 void models_panel(World& w, std::vector<std::string>& commands);
 // The brush's, the road tool's and the patrol tool's settings (editor_ui_tools.cpp).
 void terrain_panel(Editor& e);

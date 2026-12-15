@@ -14,6 +14,13 @@ Decided with owner 08/12/2026 ("Sim, como recomendou").
 - Panels: Dear ImGui 1.93.0 (MIT) via `tools/download.py`; only editor files see it (metrics rule).
 - UI style: `editor-interface.md`; owner tweaks: `ajustes-no-editor.md`.
 
+## Buildings and several pieces (`v0.9.74`, 15/12/2026, owner: "mover um prédio inteiro")
+- `Placement::group` (`place{ group = "Dormitório" }`) = building. Commands take a set (names with commas, or `@Name_With_Underscores`): `shift`, `spin`, `copy_set`, `delete_set`, `group`, `ungroup`, `level_set`. `edits_groups.cpp`, one undo each. Med.
+- Mouse (`group_tool.cpp`): click = whole building; double click = inside it, one piece at a time until a click outside; Shift+click in/out; Shift+drag rectangle. Drag keeps the height over the ground at its middle; steps of 0.5 m with the grid. What is dragged is drawn where it will land (`DrawItem::object`), single pieces too.
+- Patrol points over its floors/roofs (`slab`: both halves >= 0.9, half height <= 0.5) go along. A loose piece placed or dragged over a slab joins the building; leaving is by hand ("Tirar esta peça").
+- `level_set`: ground flat at the floor's top - 6 cm, 1.5 m around, 2 m back to what it was (`level_ground`). By button, never by itself. The old flat place stays flat.
+- Not done: buildings saved as a reusable piece for other maps (comes with ready-made buildings with levels).
+
 ## Terrain = rules + edits (owner 09/12/2026)
 - Height = rules (seed) + edits, same math for drawing and physics (deterministic). Changing an edit rebuilds only touched chunks, no restart.
 - **Mixed relief (owner):** rules give the base, owner edits freely. **Brush** (raise, lower, smooth, flatten; v0.9.7) is a main tool. Strokes stored as an **adjust layer** (height-diff grid per chunk, cm, one file per chunk in `game/terrain/`; team: different areas, different files), not a stroke list (thousands would be slow). One stroke = one undo. Med.

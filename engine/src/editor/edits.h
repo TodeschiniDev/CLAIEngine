@@ -14,6 +14,7 @@ struct EditResult {
     bool objects = false;  // placements changed: apply_placements on the running world (no restart)
     bool restart = false;  // an undo/redo took an archetype number back: read the level again
     std::string placed;    // the object a place / copy made (to select it)
+    std::vector<std::string> set;  // the pieces a command on several left (to select them)
     std::vector<std::pair<int, int>> terrain;  // chunks whose ground changed (sculpt, or its undo / redo)
     bool roads = false;                        // the roads changed: build them again
     std::string road;                          // the road a command made or changed (to select it), and its point
@@ -40,7 +41,18 @@ public:
     // road_ring <ring> <radius> | road_sidewalk <road> <width 0..2.5>
     // patrol_new <x> <z> | patrol_add <route> <x> <z> | patrol_insert <route> <before> <x> <z> |
     // patrol_move <route> <i> <x> <z> | patrol_wait <route> <i> <seconds> | patrol_erase <route> <i> | patrol_delete <route>
+    // Several at once (edits_groups.cpp). <set>: names with commas, or @Building (spaces as _):
+    // shift <set> <dx> <dy> <dz> | spin <set> <degrees> [x z] | copy_set <set> <dx> <dy> <dz> | delete_set <set> |
+    // group <set> <name of the building> | ungroup <set> | level_set <set> (flat ground under it)
     EditResult run(const std::string& command);
+    // Everything as that world has it (a saved version of the map), as one command: undo brings back what was.
+    EditResult replace(const World& w);
+    // Buildings: pieces with the same 'group'. Names of its pieces; every building, in order; a set's text.
+    std::vector<std::string> pieces_of(const std::string& group) const;
+    std::vector<std::string> groups() const;
+    std::string set_text(const std::vector<std::string>& names) const;
+    struct Bounds { double x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9; };
+    Bounds bounds(const std::vector<std::string>& names) const;
     std::string to_lua() const;  // the whole placed.lua
     // The sculpting as the terrain should use it now (null = none).
     std::shared_ptr<const TerrainLayer> layer() const;
@@ -72,6 +84,9 @@ private:
     std::vector<Patrol> saved_patrols;
     EditResult road_command(const std::string& verb, std::istringstream& in);
     EditResult patrol_command(const std::string& verb, std::istringstream& in);  // edits_patrols.cpp
+    EditResult set_command(const std::string& verb, std::istringstream& in);  // edits_groups.cpp
+    void join(Placement& p) const;  // a loose piece put inside a building becomes part of it
+    EditResult changed_from(const Doc& before) const;
     TerrainConfig rules;            // the level's terrain without the sculpting (for smooth and flatten)
     uint32_t version = 1000000;     // above the numbers the tiles got when read from the files
     TerrainTiles saved;             // the tiles as the files have them

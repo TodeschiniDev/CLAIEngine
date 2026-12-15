@@ -17,6 +17,15 @@ public:
     std::string refresh_paths(World& w);  // remakes them if stale; "" or what went wrong
     Edits edits;
     std::string selected;         // name of the selected placed object ("" = none)
+    // Several at once (group_tool.cpp): a click on a piece of a building chooses the whole building; a double
+    // click goes inside it (clicks then choose one piece, until one lands outside). Shift+click adds or takes
+    // out; Shift+drag: everything in the rectangle. Holds 'selected' too; empty with one piece or none.
+    std::vector<std::string> chosen;
+    std::string inside;           // the building gone into
+    bool many() const { return chosen.size() > 1; }
+    void choose(const std::string& name, bool alone = false);  // alone: only this piece, also in a building
+    void choose_set(std::vector<std::string> names);
+    std::string copy_beside(const World& w) const;  // the command that copies them to their side
     // A click on a character (or on a patrol point: its soldier) opens a window with its game numbers.
     struct TimeBar { uint64_t first = 0, last = 0, now = 0; bool back = false, watching = false, slow = false; };  // the time bar (app's rewind): steps kept, shown
     TimeBar time;
@@ -32,6 +41,7 @@ public:
     void use_tool(Tool t);
     struct OpenPanels {  // the ones with an icon on the bar; all closed at first
         bool objects = false, tuning = false, time = false, models = false, help = false;
+        bool versions = false;  // by conversation: opens the menu once
     } open;
     bool placing() const;         // a piece is in the hand: clicks place it (Esc lets it go)
     bool ghost = false;           // it shows at ghost_at, turned by place_yaw (Q/E), place_lift over what holds it
@@ -155,6 +165,20 @@ private:
     void road_snap(const World& w, const View& view, int width, int height, const Controls& c, int anchor, int back, int self, float at[3]);
     int insert_at(const Road* r) const;
     float drag_at[3] = {0, 0, 0}, press_x = 0, press_y = 0;
+    // group_tool.cpp: the mouse picks and drags (one piece or several), the keys on several, and how far what is
+    // being dragged is from where it was (meters, degrees about 'middle').
+    void pick_input(const World& w, const Controls& c, float dt, const float from[3], const float dir[3], bool free_click, std::vector<std::string>& out);
+    bool set_keys(const World& w, const Controls& c, std::vector<std::string>& out);
+    void set_lines(const View& view, int width, int height);
+    void frame_pieces(const World& w, const View& view, const Controls& c, int width, int height);
+    EditResult version_command(const std::string& command, World& w);  // versions.cpp
+    void set_middle(float out[3]) const;
+    static float ground_at(const World& w, float x, float z);
+    struct Moved { bool on = false; float by[3] = {0, 0, 0}, turn = 0, middle[3] = {0, 0, 0}; } moved;
+    void show_moved(const World& w, std::vector<DrawItem>& scene) const;
+    bool set_drag = false, frame_drag = false;
+    float press_at[3] = {0, 0, 0}, since_press = 1;
+    std::string pressed;  // the piece of the last click (for the double click)
     // The gizmo (gizmo.cpp): 0 none, 1-3 arrow x/y/z, 4 ring. Returns true when the press was on it.
     int gizmo_hover = 0, gizmo_drag = 0;
     float gizmo_from[4] = {0, 0, 0, 0}, gizmo_now[4] = {0, 0, 0, 0}, gizmo_grab = 0;  // x y z yaw

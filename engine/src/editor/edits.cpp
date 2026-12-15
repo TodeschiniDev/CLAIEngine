@@ -36,6 +36,16 @@ std::string Edits::next_name() const {  // placed_N with N above every number in
     return "placed_" + std::to_string(top + 1);
 }
 
+EditResult Edits::changed_from(const Doc& before) const {
+    EditResult r;
+    r.objects = doc.placed != before.placed;
+    r.restart = doc.adjustments != before.adjustments;  // an archetype number goes back: read the level again
+    r.terrain = changed_chunks(doc.terrain, before.terrain);
+    r.roads = doc.roads != before.roads;
+    r.patrols = doc.patrols != before.patrols;
+    return r;
+}
+
 EditResult Edits::run(const std::string& command) {
     std::istringstream in(command);
     std::string verb;
@@ -47,12 +57,7 @@ EditResult Edits::run(const std::string& command) {
         to.push_back(doc);
         doc = from.back();
         from.pop_back();
-        EditResult r;
-        r.objects = doc.placed != to.back().placed;
-        r.restart = doc.adjustments != to.back().adjustments;  // an archetype number goes back: read the level again
-        r.terrain = changed_chunks(doc.terrain, to.back().terrain);
-        r.roads = doc.roads != to.back().roads;
-        r.patrols = doc.patrols != to.back().patrols;
+        EditResult r = changed_from(to.back());
         r.message = verb == "undo" ? "desfeito" : "refeito";
         return r;
     }
@@ -73,6 +78,9 @@ EditResult Edits::run(const std::string& command) {
     } else if (verb.rfind("patrol_", 0) == 0) {
         r = patrol_command(verb, in);
         if (!r.ok) return r;
+    } else if (verb == "shift" || verb == "spin" || verb == "copy_set" || verb == "delete_set" || verb == "group" || verb == "ungroup" || verb == "level_set") {
+        r = set_command(verb, in);
+        if (!r.ok) return r;
     } else if (verb == "sculpt" || verb == "sculpt+") {
         std::string mode;
         in >> mode;
@@ -92,9 +100,9 @@ EditResult Edits::run(const std::string& command) {
         double yaw;
         if (in >> yaw) p.yaw = yaw;
         if (!box(p)) return fail("caixa: 1 numero (cubo) ou 3 (metades x y z), maiores que zero");
-        p.name = next_name();
+        p.name = next_name(), join(p);
         doc.placed.push_back(p);
-        r.objects = true, r.placed = p.name, r.message = p.name + " colocado";
+        r.objects = true, r.placed = p.name, r.message = p.name + " colocado" + (p.group.empty() ? "" : " em " + p.group);
     } else if (verb == "move" || verb == "turn" || verb == "resize" || verb == "delete" || verb == "copy") {
         std::string name;
         in >> name;
@@ -111,7 +119,7 @@ EditResult Edits::run(const std::string& command) {
             r.placed = c.name;
         } else if (verb == "move") {
             if (!numbers(in, 3, v)) return fail("move <nome> <x> <y> <z>");
-            p->x = v[0], p->y = v[1], p->z = v[2];
+            p->x = v[0], p->y = v[1], p->z = v[2], join(*p);
         } else if (verb == "turn") {
             if (!numbers(in, 1, v)) return fail("turn <nome> <graus>");
             p->yaw = v[0];
@@ -137,7 +145,7 @@ EditResult Edits::run(const std::string& command) {
         r.archetype = a.archetype, r.field = a.field, r.values = a.values;
         r.message = a.archetype + "." + a.field + " ajustado";
     } else {
-        return fail("comando '" + verb + "' nao existe (place, move, turn, resize, copy, delete, adjust, sculpt, road_..., patrol_..., undo, redo)");
+        return fail("comando '" + verb + "' nao existe (place, move, turn, resize, copy, delete, shift, spin, copy_set, delete_set, group, ungroup, level_set, adjust, sculpt, road_..., patrol_..., undo, redo)");
     }
     past.push_back(before);
     future.clear();
@@ -182,7 +190,7 @@ std::string Edits::to_lua() const {
     for (const Placement& p : doc.placed)
         s += "place { name = \"" + p.name + "\", archetype = \"" + p.archetype + "\", x = " + num(p.x) + ", y = " +
              num(p.y) + ", z = " + num(p.z) + ", yaw = " + num(p.yaw) + ", box = { " + num(p.box[0]) + ", " +
-             num(p.box[1]) + ", " + num(p.box[2]) + " } }\n";
+             num(p.box[1]) + ", " + num(p.box[2]) + " }" + (p.group.empty() ? "" : ", group = \"" + p.group + "\"") + " }\n";
     for (const Adjustment& a : doc.adjustments) {
         s += "adjust { \"" + a.archetype + "\", \"" + a.field + "\"";
         for (double x : a.values) s += ", " + num(x);

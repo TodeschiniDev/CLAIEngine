@@ -48,6 +48,7 @@ std::vector<DrawItem> Drawer::scene(Video& video, const World& w, const Smoothin
         s[i].cut = std::find(cut.begin(), cut.end(), w.state.objects[i].body) != cut.end();
     for (size_t i = 0; i < w.state.objects.size() && i < s.size(); i++) {
         const Object& o = w.state.objects[i];
+        s[i].object = int(i);
         if (o.archetype.empty()) continue;
         const std::vector<int>& parts = models.parts_for(video, w, o.archetype);
         if (parts.empty()) continue;

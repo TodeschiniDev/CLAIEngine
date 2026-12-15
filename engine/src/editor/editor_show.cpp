@@ -1,5 +1,5 @@
 // The editor by conversation, to see it without a hand on the mouse: "tool pick|place|brush|road|patrol",
-// "hand <piece>", "panel objects|tuning|time|models|help", "point <x> <y> [click|ctrl]" (ctrl = Ctrl+click; parts of the window, 0 to 1) and
+// "hand <piece>", "choose <piece or @Building>", "panel objects|tuning|time|models|help|versions", "point <x> <y> [click|ctrl]" (ctrl = Ctrl+click; parts of the window, 0 to 1) and
 // "point off". Nothing here changes the map (a click does, as the mouse's).
 #include "editor.h"
 #include <sstream>
@@ -25,11 +25,17 @@ std::string Editor::show_command(const std::string& command) {
             if (what == NAMES[i]) return use_tool(Tool(i)), "ferramenta: " + what;
         return "ferramentas: pick, place, brush, road, patrol";
     }
+    if (verb == "choose") {  // a piece, or @Building (spaces as _)
+        for (const std::string& g : edits.groups())
+            if (edits.set_text(edits.pieces_of(g)) == what) return use_tool(Tool::pick), choose_set(edits.pieces_of(g)), "escolhido: " + g;
+        if (!edits.find(what)) return "choose <peca> ou @Predio";
+        return use_tool(Tool::pick), choose(what, true), "escolhida: " + what;
+    }
     if (verb == "hand") return use_tool(Tool::place), place_archetype = what, "na mao: " + what;
     if (verb == "panel") {
         bool* const which = what == "objects" ? &open.objects : what == "tuning" ? &open.tuning : what == "time" ? &open.time
-                            : what == "models" ? &open.models : what == "help" ? &open.help : nullptr;
-        if (!which) return "paineis: objects, tuning, time, models, help";
+                            : what == "models" ? &open.models : what == "help" ? &open.help : what == "versions" ? &open.versions : nullptr;
+        if (!which) return "paineis: objects, tuning, time, models, help, versions";
         *which = !*which;
         return what + (*which ? ": aberto" : ": fechado");
     }

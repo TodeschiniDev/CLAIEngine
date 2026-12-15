@@ -21,13 +21,14 @@ const std::string& Animator::playing() const { return d->now.clip; }
 void Animator::upper_body(const std::string& clip, const std::string& from, bool loop, float fade_seconds) {
     d->upper_fade = std::max(0.01f, fade_seconds);
     auto it = d->c.clips.find(clip);
-    const int root = clip.empty() ? -1 : find_joint(from);
+    const size_t plus = from.find('+');
+    const int root = clip.empty() ? -1 : find_joint(from.substr(0, plus)), second = plus == std::string::npos || root < 0 ? root : find_joint(from.substr(plus + 1));
     d->upper_on = it != d->c.clips.end() && root >= 0;
     if (!d->upper_on || clip == d->upper.clip) return;
     d->upper.clip = clip, d->upper.anim = it->second.get(), d->upper.time = 0, d->upper.loop = loop;
     const auto parents = d->c.skeleton->joint_parents();
     for (size_t j = 0; j < d->mask.size(); j++)  // parents come before children
-        d->mask[j] = int(j) == root || (parents[j] >= 0 && d->mask[size_t(parents[j])] > 0) ? 1.0f : 0.0f;
+        d->mask[j] = int(j) == root || int(j) == second || (parents[j] >= 0 && d->mask[size_t(parents[j])] > 0) ? 1.0f : 0.0f;
 }
 
 void Animator::pose_changed() {

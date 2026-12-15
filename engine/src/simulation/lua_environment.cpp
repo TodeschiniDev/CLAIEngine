@@ -74,7 +74,7 @@ std::string text_in(lua_State* L, const char* name, const std::string& fallback)
 }
 
 // animations = { idle = "idle.fbx", walk = ..., run = ..., jump = ..., armed = { file = "raise.fbx", loop = false } }
-// { file = ..., from = 0.45 }: starts that far into the clip.
+// { file = ..., from = 0.45 }: starts that far into the clip. arms = "walk": the arms are those of that animation.
 // poses = { down = "die.fbx" }: any name, played once and held while the value "pose" says it (field "poses").
 void read_animations(lua_State* L, Archetype& a, const char* field) {
     const bool poses = std::string(field) == "poses";
@@ -95,7 +95,7 @@ void read_animations(lua_State* L, Archetype& a, const char* field) {
             ClipFile clip;
             clip.loop = !poses && base != "jump" && base != "jump_up" && base != "jump_land";
             if (lua_istable(L, -1)) {
-                clip.file = text_in(L, "file", "");
+                clip.file = text_in(L, "file", ""), clip.arms = text_in(L, "arms", "");
                 lua_getfield(L, -1, "loop");
                 if (!lua_isnil(L, -1)) clip.loop = lua_toboolean(L, -1);
                 lua_pop(L, 1);

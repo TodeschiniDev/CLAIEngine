@@ -83,6 +83,7 @@ struct Placement {
     double x = 0, y = 0, z = 0;
     double yaw = 0;                    // degrees, about the vertical
     double box[3] = {0.5, 0.5, 0.5};  // half sides of the collision box (x, y, z); the model's size when known
+    std::string group;                 // the building it is part of ("Dormitório"; "" = none): the editor moves it whole
     bool operator==(const Placement&) const = default;
 };
 

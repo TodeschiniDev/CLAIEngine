@@ -178,7 +178,11 @@ class Cycle:
         if os.path.isdir(state.get("copy", "")):
             found = changes(state["copy"], os.path.join(self.game, "game"))
             print("game/ igual a copia" if not found else f"game/ mudou desde a copia {state['copy']}:")
-            print("\n".join(found))
+            whole = {}  # a saved version of a map: one line, not its 40 files
+            for f in found:
+                key = "/".join(f.split("/")[:4]) if "/versions/" in f else f
+                whole[key] = whole.get(key, 0) + 1
+            print("\n".join(k + (f" ({n} arquivos)" if n > 1 else "") for k, n in whole.items()))
 
     def status(self):
         print(f"abertos: {open_games() or 'nenhum'}; de teste: {self.mine() or 'nao'}; copia: {self.state().get('copy')}")

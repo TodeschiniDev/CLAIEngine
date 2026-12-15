@@ -87,7 +87,10 @@ std::vector<std::string> Editor::input(const World& w, View& view, const Control
     // Flying camera (as in Unity). Right button held: looks around (the eye stays, what it looks at turns), and
     // Q / E go straight down / up. W/S go where it looks (up and down too), A/D to the sides; faster when far,
     // and with Shift. Wheel: how far the eye is from the point it turns around.
-    if (const Placement* p = frame_selected ? edits.find(selected) : nullptr)  // F: look at it from where we look now
+    if (frame_selected && many()) {
+        const Edits::Bounds b = edits.bounds(chosen);
+        set_middle(view.target), view.distance = std::max(8.0f, float(std::max(b.x1 - b.x0, b.z1 - b.z0)) * 1.6f);
+    } else if (const Placement* p = frame_selected ? edits.find(selected) : nullptr)  // F: look at it from where we look now
         view.target[0] = float(p->x), view.target[1] = float(p->y + p->box[1]), view.target[2] = float(p->z),
         view.distance = std::max(6.0f, float(std::max({p->box[0], p->box[1], p->box[2]})) * 4);
     frame_selected = false;
@@ -125,18 +128,11 @@ std::vector<std::string> Editor::input(const World& w, View& view, const Control
     road_input(w, c, view, width, height, out);
     patrol_input(w, c, view, width, height, out);
     const bool took = player_input(w, c, from, dir, out);  // "Posicao inicial" armed: this click is its
-    if (brush == none && !road_tool && !patrol_tool && c.mouse_left_down && !on_gizmo && !took && !placing()) {  // a brush or the road tool: the left button is theirs
-        selected = pick(w, from, dir);
-        dragging = !selected.empty(), drag_hit = false;
-        press_x = c.mouse_x, press_y = c.mouse_y;
-    }
-    if (const Placement* p = dragging && c.mouse_left ? edits.find(selected) : nullptr) drag_hit = land(w, from, dir, p->archetype, selected, drag_at);
-    if (dragging && (c.mouse_left_up || !c.mouse_left)) {
-        const bool moved = std::fabs(c.mouse_x - press_x) + std::fabs(c.mouse_y - press_y) > 4;
-        if (moved && drag_hit) out.push_back("move " + selected + " " + fixed(drag_at[0]) + " " + fixed(drag_at[1]) + " " + fixed(drag_at[2]));
-        dragging = false;
-    }
-    if (const Placement* p = road_tool || patrol_tool || placing() ? nullptr : edits.find(selected)) {
+    // a brush or the road tool: the left button is theirs
+    pick_input(w, c, dt, from, dir, brush == none && !road_tool && !patrol_tool && !on_gizmo && !took && !placing(), out);
+    if (frame_drag) frame_pieces(w, view, c, width, height);
+    if (many()) set_lines(view, width, height);
+    if (const Placement* p = road_tool || patrol_tool || placing() || set_keys(w, c, out) ? nullptr : edits.find(selected)) {
         if (!c.mouse_right && (c.rotate_left || c.rotate_right)) {
             const float step = grid ? 90.0f : 15.0f, yaw = float(p->yaw) + (c.rotate_left ? step : -step);
             out.push_back("turn " + selected + " " + fixed(std::round(yaw / step) * step));
@@ -166,10 +162,11 @@ EditResult Editor::run(const std::string& command, World& w) {
         t.ok = true, t.message = said;
         return t;
     }
+    if (command.rfind("version_", 0) == 0 && command.rfind("version_load ", 0) != 0) return version_command(command, w);  // versions.cpp
     if (command == "player_here" || command == "player_reset" || command.rfind("player_at ", 0) == 0) return player_command(command, w);
     if (command.rfind("tune", 0) == 0 || command.rfind("inspect", 0) == 0) return tune_command(command, w);  // editor_tuning.cpp
-    EditResult r = edits.run(command);
-    message = r.ok && command != "undo" && command != "redo" ? "" : r.message;  // what went right shows by itself
+    EditResult r = command.rfind("version_load ", 0) == 0 ? version_command(command, w) : edits.run(command);
+    message = r.ok && command != "undo" && command != "redo" && command[0] != 'v' ? "" : r.message;  // what went right shows by itself
     if (r.ok && !r.archetype.empty()) {
         auto a = w.archetypes.find(r.archetype);
         if (a != w.archetypes.end()) adjust_archetype(a->second, r.field, r.values);
@@ -183,8 +180,12 @@ EditResult Editor::run(const std::string& command, World& w) {
         if (!on) r.message += refresh_paths(w);
     }
     if (r.patrols) w.patrols = edits.patrols(), sync_patrol_soldiers(w), patrol = r.patrol, patrol_point = r.patrol_point;
-    if (!r.placed.empty()) selected = r.placed;
+    if (!r.placed.empty()) choose(r.placed, true);
+    if (!r.set.empty()) choose_set(r.set);
     if (!edits.find(selected)) selected.clear();
+    std::erase_if(chosen, [&](const std::string& n) { return !edits.find(n); });
+    if (chosen.size() == 1) choose(chosen[0], true);
+    if (selected.empty()) chosen.clear();  // still inside the building, if it was
     return r;
 }
 
@@ -243,7 +244,8 @@ void collision_lines(const World& w, const std::string& name, int cube_mesh, std
 }  // namespace
 
 void Editor::markers(const World& w, int cube_mesh, std::vector<DrawItem>& scene) const {
-    if (on && !placing() && (tool() == Tool::pick || tool() == Tool::place)) collision_lines(w, selected, cube_mesh, scene);
+    if (moved.on) show_moved(w, scene);
+    if (on && !placing() && !many() && (tool() == Tool::pick || tool() == Tool::place)) collision_lines(w, selected, cube_mesh, scene);
     auto marker = [&](float x, float y, float z, float size, const float color[3]) {
         DrawItem d;
         d.mesh = cube_mesh;

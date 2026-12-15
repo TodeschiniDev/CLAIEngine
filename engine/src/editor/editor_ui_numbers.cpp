@@ -41,6 +41,7 @@ void selected_panel(Editor& e, std::vector<std::string>& commands) {
     if (icon_button(ICON_TRASH, "Apagar (Delete)")) commands.push_back("delete " + p->name);
     ImGui::SameLine();
     help_mark("Na cena: as setas movem (vermelha x, verde altura, azul z), o anel gira e arrastar a peça leva ela pelo chão ou para cima de outra.");
+    piece_of_building(e, *p, commands);
     ImGui::TextUnformatted("Posição x, y, z (m)");
     ImGui::SetNextItemWidth(-FLT_MIN);
     ImGui::DragFloat3("##posicao", v, 0.05f, 0, 0, "%.2f");

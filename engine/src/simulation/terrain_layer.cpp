@@ -105,6 +105,38 @@ std::string read_tile(const std::string& text, int points, TerrainTile& out) {
     return "";
 }
 
+namespace {
+
+struct Change {
+    int64_t gx, gz;
+    int16_t cm;
+};
+
+// Puts the new heights in copies of the touched tiles; returns the chunks whose ground changed.
+std::vector<TileKey> put_changes(TerrainTiles& tiles, int points, const std::vector<Change>& changes, uint32_t& version) {
+    std::map<TileKey, std::shared_ptr<TerrainTile>> fresh;  // copies of the touched tiles
+    std::set<TileKey> chunks;
+    for (const Change& c : changes) {
+        const TileKey k{int(floor_div(c.gx, points)), int(floor_div(c.gz, points))};
+        auto& t = fresh[k];
+        if (!t) {
+            auto it = tiles.find(k);
+            t = it == tiles.end() ? std::make_shared<TerrainTile>() : std::make_shared<TerrainTile>(*it->second);
+            if (t->cm.empty()) t->cm.assign(size_t(points) * size_t(points), 0);
+            t->version = ++version;
+        }
+        t->cm[size_t((c.gz - int64_t(k.second) * points) * points + (c.gx - int64_t(k.first) * points))] = c.cm;
+        chunks_of_point(points, c.gx, c.gz, chunks);
+    }
+    for (auto& [k, t] : fresh) {
+        if (std::all_of(t->cm.begin(), t->cm.end(), [](int16_t v) { return v == 0; })) tiles.erase(k);
+        else tiles[k] = t;
+    }
+    return {chunks.begin(), chunks.end()};
+}
+
+}  // namespace
+
 std::vector<TileKey> sculpt(TerrainTiles& tiles, const TerrainConfig& rules, const std::string& mode, double x, double z,
                             double radius, double amount, double level, uint32_t& version, std::string& problem) {
     problem.clear();
@@ -125,10 +157,6 @@ std::vector<TileKey> sculpt(TerrainTiles& tiles, const TerrainConfig& rules, con
     };
     const int64_t x0 = int64_t(std::floor((x - radius) / step)), x1 = int64_t(std::ceil((x + radius) / step));
     const int64_t z0 = int64_t(std::floor((z - radius) / step)), z1 = int64_t(std::ceil((z + radius) / step));
-    struct Change {
-        int64_t gx, gz;
-        int16_t cm;
-    };
     std::vector<Change> changes;  // all computed from the ground before this dab
     for (int64_t gz = z0; gz <= z1; gz++)
         for (int64_t gx = x0; gx <= x1; gx++) {
@@ -148,25 +176,39 @@ std::vector<TileKey> sculpt(TerrainTiles& tiles, const TerrainConfig& rules, con
             const int now = std::clamp(old + int(std::lround(delta * 100)), -32768, 32767);
             if (now != old) changes.push_back({gx, gz, int16_t(now)});
         }
-    std::map<TileKey, std::shared_ptr<TerrainTile>> fresh;  // copies of the touched tiles
-    std::set<TileKey> chunks;
-    for (const Change& c : changes) {
-        const TileKey k{int(floor_div(c.gx, points)), int(floor_div(c.gz, points))};
-        auto& t = fresh[k];
-        if (!t) {
-            auto it = tiles.find(k);
-            t = it == tiles.end() ? std::make_shared<TerrainTile>() : std::make_shared<TerrainTile>(*it->second);
-            if (t->cm.empty()) t->cm.assign(size_t(points) * size_t(points), 0);
-            t->version = ++version;
+    return put_changes(tiles, points, changes, version);
+}
+
+std::vector<TileKey> level_ground(TerrainTiles& tiles, const TerrainConfig& rules, const std::vector<GroundBox>& boxes, double level,
+                                  double margin, double blend, uint32_t& version) {
+    const int points = rules.samples - 1;
+    const double step = rules.chunk / points;
+    TerrainConfig bare = rules;
+    bare.layer = nullptr;
+    double x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+    for (const GroundBox& b : boxes) {
+        const double r = std::hypot(b.half_x, b.half_z) + margin + blend;
+        x0 = std::min(x0, b.x - r), x1 = std::max(x1, b.x + r), z0 = std::min(z0, b.z - r), z1 = std::max(z1, b.z + r);
+    }
+    std::vector<Change> changes;
+    if (boxes.empty()) return {};
+    for (int64_t gz = int64_t(std::floor(z0 / step)); gz <= int64_t(std::ceil(z1 / step)); gz++)
+        for (int64_t gx = int64_t(std::floor(x0 / step)); gx <= int64_t(std::ceil(x1 / step)); gx++) {
+            const double x = double(gx) * step, z = double(gz) * step;
+            double away = 1e9;
+            for (const GroundBox& b : boxes) {
+                const double c = std::cos(b.yaw), s = std::sin(b.yaw), dx = x - b.x, dz = z - b.z;
+                const double u = std::fabs(c * dx - s * dz) - b.half_x, v = std::fabs(s * dx + c * dz) - b.half_z;
+                away = std::min(away, std::hypot(std::max(u, 0.0), std::max(v, 0.0)));
+            }
+            const double t = std::clamp(1 - (away - margin) / blend, 0.0, 1.0), w = t * t * (3 - 2 * t);
+            if (w <= 0) continue;
+            const int old = cm_of(tiles, points, gx, gz);
+            const double h = terrain_height(bare, x, z) + old / 100.0;
+            const int now = std::clamp(old + int(std::lround((level - h) * w * 100)), -32768, 32767);
+            if (now != old) changes.push_back({gx, gz, int16_t(now)});
         }
-        t->cm[size_t((c.gz - int64_t(k.second) * points) * points + (c.gx - int64_t(k.first) * points))] = c.cm;
-        chunks_of_point(points, c.gx, c.gz, chunks);
-    }
-    for (auto& [k, t] : fresh) {
-        if (std::all_of(t->cm.begin(), t->cm.end(), [](int16_t v) { return v == 0; })) tiles.erase(k);
-        else tiles[k] = t;
-    }
-    return {chunks.begin(), chunks.end()};
+    return put_changes(tiles, points, changes, version);
 }
 
 std::vector<TileKey> changed_chunks(const TerrainTiles& a, const TerrainTiles& b) {

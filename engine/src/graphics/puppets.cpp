@@ -158,6 +158,8 @@ void Puppets::update(Video& video, const World& w, const Smoothing* smooth, std:
         if (armed && b.clips.count(upper)) b.anim->upper_body(upper, a->second.armed_from, b.clips[upper].loop, 0.15f);
         else if (armed && choice.clip.rfind("armed_", 0) != 0 && b.clips.count("armed"))
             b.anim->upper_body("armed", a->second.armed_from, b.clips["armed"].loop);
+        else if (auto own = a->second.animations.find(choice.clip); own != a->second.animations.end() && b.clips.count(own->second.arms))
+            b.anim->upper_body(own->second.arms, "LeftShoulder+RightShoulder", b.clips[own->second.arms].loop);
         else b.anim->upper_body("", "", false);
         if (auto at = o.values.find("pose_time"); !text("pose").empty() && at != o.values.end() && !at->second.text) {
             // The game says how far into its pose it is (clip seconds): exact frame, also when going back in time.

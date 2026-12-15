@@ -25,6 +25,6 @@ void Editor::inspect_click(const World& w, Controls& c, const float from[3], con
     float along = 1e9f;
     const std::string character = pick_character(w, from, dir, along);
     if (character.empty()) message = "Ctrl+clique: aponte para o jogador ou um soldado";
-    else inspected = character, inspected_point = -1, selected.clear();
+    else inspected = character, inspected_point = -1, choose("");
     c.mouse_left = c.mouse_left_down = false;
 }

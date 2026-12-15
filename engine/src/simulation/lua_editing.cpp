@@ -20,7 +20,7 @@ int l_place(lua_State* L) {
     p.name = field_text(L, "name", "placed_" + std::to_string(m.placed.size() + 1));
     p.x = field_num(L, "x", 0), p.z = field_num(L, "z", 0);
     p.y = field_num(L, "y", m.terrain.enabled ? terrain_height(m.terrain, p.x, p.z) : 0);
-    p.yaw = field_num(L, "yaw", 0);
+    p.yaw = field_num(L, "yaw", 0), p.group = field_text(L, "group", "");
     const double size = field_num(L, "size", 0.5);
     for (double& h : p.box) h = size;
     if (lua_getfield(L, 1, "box") == LUA_TTABLE)

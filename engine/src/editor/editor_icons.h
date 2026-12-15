@@ -28,6 +28,7 @@
 #define ICON_FLAG "\xee\x83\x91"  // flag
 #define ICON_OBJECTS "\xee\x90\x88"  // list-tree
 #define ICON_TUNING "\xee\x8a\x9a"  // sliders-horizontal
+#define ICON_BUILDING "\xee\x87\x8c"  // building
 #define ICON_TIME "\xee\x87\xb5"  // history
 #define ICON_TESTS "\xee\x83\x95"  // flask-conical
 #define ICON_MODELS "\xee\x87\x9d"  // palette

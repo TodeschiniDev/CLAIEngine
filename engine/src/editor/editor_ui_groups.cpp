@@ -1,0 +1,73 @@
+// Propriedades of a building (or of several pieces), and the menu of the map's saved versions.
+#include "editor_icons.h"
+#include "editor_ui.h"
+#include "imgui.h"
+#include "versions.h"
+
+void building_panel(Editor& e, const World& w, std::vector<std::string>& commands) {
+    const std::string who = e.edits.set_text(e.chosen), building = who[0] == '@' ? e.edits.find(e.selected)->group : "";
+    ImGui::TextDisabled("%zu peças", e.chosen.size());
+    if (icon_button(ICON_SEARCH, "Ir até lá (F)")) e.frame_selected = true;
+    ImGui::SameLine();
+    if (icon_button(ICON_COPY, "Duplicar ao lado (Ctrl+D)")) commands.push_back(e.copy_beside(w));
+    ImGui::SameLine();
+    if (w.terrain.enabled) {
+        if (icon_button(ICON_FLATTEN, "Aplainar o chão embaixo, na altura do piso")) commands.push_back("level_set " + who);
+        ImGui::SameLine();
+    }
+    if (!building.empty()) {
+        if (icon_button(ICON_UNLINK, "Desfazer o prédio: as peças ficam no lugar, soltas")) commands.push_back("ungroup " + who);
+        ImGui::SameLine();
+    }
+    if (icon_button(ICON_TRASH, "Apagar tudo (Delete)")) commands.push_back("delete_set " + who);
+    ImGui::SameLine();
+    help_mark("Arrastar leva tudo junto, e o anel ou Q / E gira. Os pontos de patrulha de dentro do prédio vão junto.\n"
+              "Clique duplo numa peça: mexer só nela.");
+    static char name[48] = "";
+    static std::string of = "?";
+    if (of != who) of = who, std::snprintf(name, sizeof name, "%s", building.c_str());
+    ImGui::TextUnformatted(building.empty() ? "Juntar num prédio" : "Nome do prédio");
+    ImGui::SetNextItemWidth(-FLT_MIN);
+    const bool enter = ImGui::InputTextWithHint("##predio", "nome", name, sizeof name, ImGuiInputTextFlags_EnterReturnsTrue);
+    if ((ImGui::Button(building.empty() ? "Juntar" : "Mudar o nome") || enter) && name[0] && building != name) commands.push_back("group " + who + " " + name);
+}
+
+void piece_of_building(Editor& e, const Placement& p, std::vector<std::string>& commands) {
+    if (p.group.empty()) return;
+    const std::string group = p.group, piece = p.name;
+    if (icon_button(ICON_BUILDING, "Escolher o prédio inteiro")) e.choose_set(e.edits.pieces_of(group));
+    ImGui::SameLine();
+    if (icon_button(ICON_UNLINK "##tirar", "Tirar esta peça do prédio")) commands.push_back("ungroup " + piece);
+    ImGui::SameLine();
+    ImGui::TextUnformatted(group.c_str());
+}
+
+void versions_menu(const World& w, std::vector<std::string>& commands) {
+    static char name[64] = "";
+    static std::string sure;  // the version asked to go: one more click
+    if (ImGui::IsWindowAppearing()) sure.clear();
+    ImGui::SeparatorText("Salvar o mapa como está agora");
+    ImGui::SetNextItemWidth(220 * ImGui::GetStyle().FontScaleMain);
+    const bool enter = ImGui::InputTextWithHint("##versao", "nome da versão", name, sizeof name, ImGuiInputTextFlags_EnterReturnsTrue);
+    ImGui::SameLine();
+    if ((ImGui::Button("Salvar") || enter) && name[0]) commands.push_back(std::string("version_save ") + name), name[0] = 0;
+    const std::vector<MapVersion> all = map_versions(w.map_folder);
+    if (all.empty()) return;
+    ImGui::SeparatorText("Versões salvas");
+    for (const MapVersion& v : all) {
+        ImGui::PushID(v.id.c_str());
+        if (ImGui::Button(ICON_AGAIN " Voltar")) commands.push_back("version_load " + v.id), ImGui::CloseCurrentPopup();
+        ImGui::SetItemTooltip("O mapa fica como era nessa versão.\nO de agora é guardado antes, e Ctrl+Z também desfaz.");
+        ImGui::SameLine();
+        if (sure == v.id) {
+            if (ImGui::Button("Apagar mesmo")) commands.push_back("version_delete " + v.id), sure.clear();
+        } else if (icon_button(ICON_TRASH, "Apagar esta versão")) {
+            sure = v.id;
+        }
+        ImGui::SameLine();
+        ImGui::Text("%s", v.name.c_str());
+        ImGui::SameLine();
+        ImGui::TextDisabled("%s", v.when.c_str());
+        ImGui::PopID();
+    }
+}

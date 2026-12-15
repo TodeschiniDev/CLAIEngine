@@ -37,13 +37,16 @@ void editor_ui(Editor& e, World& w, Thumbnails& thumbs, std::vector<std::string>
     }
     const bool piece = !e.placing() && e.edits.find(e.selected);
     if (t == Tool::brush || t == Tool::road || t == Tool::patrol || piece) {
+        const std::string building = e.many() ? e.edits.find(e.selected)->group : "";
         const std::string title = t == Tool::brush ? "Terreno" : t == Tool::road ? "Estrada" : t == Tool::patrol ? "Patrulha"
+                                  : e.many() ? (building.empty() ? std::string("Várias peças") : building)
                                   : piece_name(e.edits.find(e.selected)->archetype);
         if (changed) ImGui::SetNextWindowFocus();
         if (ImGui::Begin((title + PANEL_NAMES[2]).c_str())) {
             if (t == Tool::brush) terrain_panel(e);
             else if (t == Tool::road) road_panel(e, commands);
             else if (t == Tool::patrol) patrol_panel(e, commands);
+            else if (e.many()) building_panel(e, w, commands);
             else selected_panel(e, commands);
         }
         ImGui::End();

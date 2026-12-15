@@ -18,11 +18,14 @@ struct Line {
 
 const std::vector<Line>& lines_of(Tool t) {
     static const std::vector<Line> LINES[] = {
-        {{"Clique", "escolhe uma peça"},
+        {{"Clique", "escolhe uma peça, ou o prédio inteiro de que ela faz parte"},
+         {"Clique duplo", "entra no prédio: escolhe só aquela peça (clicar fora sai)"},
          {"Arrastar", "move pelo chão ou para cima de outra"},
+         {"Shift + clique", "junta ou tira da escolha"},
+         {"Shift + arrastar", "escolhe tudo dentro do retângulo"},
          {"Setas e anel", "movem e giram: vermelha x, verde altura, azul z"},
          {"Q / E", "gira"},
-         {"Page Up / Down", "sobe e desce um andar"},
+         {"Page Up / Down", "sobe e desce um andar (prédio: 25 cm)"},
          {"F", "leva a câmera até ela"},
          {"Ctrl+D", "duplica ao lado"},
          {"Delete", "apaga"},
@@ -134,6 +137,12 @@ void top_bar(Editor& e, const World& w, std::vector<std::string>& commands) {
         gap();
         if (icon_button(ICON_FLAG, "Posição inicial: clique aqui e depois no chão.\nO jogo sempre começa nesse ponto.", e.player_pick))
             e.player_pick = !e.player_pick;
+        if (w.map_folder != w.folder) {  // a game with maps
+            ImGui::SameLine();
+            if (icon_button(ICON_SAVE, "Versões do mapa: salvar como está e voltar quando quiser") || open.versions) ImGui::OpenPopup("versoes");
+            open.versions = false;
+            if (ImGui::BeginPopup("versoes")) versions_menu(w, commands), ImGui::EndPopup();
+        }
         static float width = 0;  // the right side, as wide as it was in the last frame
         ImGui::SameLine(std::max(ImGui::GetCursorPosX() + 20 * s, ImGui::GetWindowWidth() - width - 8 * s));
         const float from = ImGui::GetCursorPosX();
