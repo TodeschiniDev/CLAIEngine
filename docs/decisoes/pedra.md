@@ -12,3 +12,4 @@
 - Knobs: STONES (0 = infinite, owner default), THROW_RANGE, THROW_SPEED, THROW_WAIT, NOISE_STONE.
 - Sound: made-up parts; owner may drop files in `assets/sounds/stone/` (no stone impact in the bought packs).
 - Not done: throw animation (none exists), stone count on the HUD.
+- Lamp aim assist (15/12/2026, owner: hard to hit): bulb within LAMP_AIM 4° of the look line and in plain view (ray stops 0.35 m short: own shade ignored) becomes the target; locked path drawn orange (value arc_lamp = time, arc_t nil; second arc gizmo).
