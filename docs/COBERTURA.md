@@ -27,7 +27,7 @@ Owner direction: stealth, player bases (`visao-bases.md`); single player; owner 
 | Chunked world, terrain, far coordinates | DECIDED | p5: chunks, deterministic Win × Linux; ~4 km without origin shift |
 | 3rd-person rendering at scale | OPEN | batching, culling, textures, shadows, `_N`, `_R`, sky light (`materiais.md`); urban area not measured |
 | Buildings, interiors light | OPEN | plan in `predios.md` (slice steps 3-5) |
-| Night, lamps, day cycle | DONE (v0.9.66) | `noite-e-luz.md`; weak GPUs not measured; soldiers ignore lamps going out |
+| Night, lamps, day cycle | DONE (v0.9.66) | `noite-e-luz.md`; weak GPUs not measured; lamp out draws soldiers, lit seen farther (game) |
 | Character: control, shoulder cam, animation | DECIDED | p5 (`animacao.md`); aim/shoot with combat; foot IK missing |
 | Traversal | DECIDED | barrier, window, glass, wall (`travessia.md`); ladder, door the same way |
 | Motion matching | DEFERRED | needs hours of licensed capture |
@@ -38,7 +38,7 @@ Owner direction: stealth, player bases (`visao-bases.md`); single player; owner 
 | UI: HUD, map, menus | OPEN | Clay when menus grow |
 | Recorded sounds, walls muffling | DONE (v0.9.67) | `som.md` |
 | Distraction: thrown stone | DONE (v0.9.69) | `pedra.md`; aimed arc + height; throw animation not done |
-| See-through drawing in the world | DONE (v0.9.69) | `veu.md`; gizmos, arc; glass/water need sorting later |
+| See-through drawing in the world | DONE (v0.9.69) | `veu.md`; glass DEFERRED by owner (15/12): needs Glass material from modeler + sorting |
 | Music, room echo | OPEN | packs have little music; decide with the owner |
 | Measuring the experiment (AI engine × Unity) | DECIDED | owner compares by experience |
 

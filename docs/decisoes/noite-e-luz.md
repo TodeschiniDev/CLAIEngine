@@ -24,3 +24,9 @@ Gameplay first: dark hides, lamps/torches give away. Picture and match read the 
 - Soldiers do not react to a lamp going out, nor see the lit player's surroundings/shadow.
 - Baked light for interiors: with the interiors stage (`predios.md`).
 - Player torch, night vision, light switches.
+
+## Soldiers and light (game, 15/12/2026; no engine change)
+- Night: sight range part = DARK_RANGE + (LIT_RANGE 1.6 - DARK_RANGE) * lit; day keeps 1 (`night.range`, uses `game.hour`).
+- `night.break_bulb` (bullet or stone): broken + sound "bulb" + `distract.call(lamp, bulb, hear NOISE_BULB 18 m, see OUT_SEEN 40 m at night, why 2)`. Seen = in SEE_ANGLE, `game.walls` 0 (a lamp's own post exactly between blocks it).
+- `distract.lua`: shared by stone (why 1) and lamp (why 2); soldier status text by why.
+- Stone aim: a bulb on the camera line becomes the target; path ends at a bulb; flying stone breaks bulbs it passes.

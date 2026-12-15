@@ -39,19 +39,18 @@ One line per decision + cost to reverse (Low/Med/High). Detail: `docs/decisoes/<
 
 ## Viewer — `visualizador.md`
 - Window runs the level on real physics; owner plays via input queue; reloads on edit. Low.
-- Traversal (barrier, window, glass break, wall climb): body follows the clip's path (`clip_paths.py`); where the piece falls is calculated from the skin (`crossing_fit`); limbs kept out of every piece (`travessia.md`, `contato.md`). Low.
+- Traversal: body follows the clip path; piece placement from the skin; limbs kept out (`travessia.md`, `contato.md`). Low.
 - Owner tuning: `tuning.lua`; `tunable{}` in the panel + clicked-character window (`ajustes-no-editor.md`). Low.
 - Test tools: `test_switch{}` (F5-F8; match switches are queued commands = replayable), `gizmo{}` (`ferramentas-de-teste.md`). Low.
 - Time bar (editor): last 5 s kept, scrub, redo with the numbers of now, "Ver o lance" loop; poses follow value `pose_time` (`ferramentas-de-teste.md`). Low.
-- Follow camera like MGS (owner's main reference): a ball that goes through nothing, changes shoulder by a wall, rises when cramped, height capped (`top`); the climbed wall opens around the character (`camera.md`). Low.
+- Follow camera (MGS reference): never through walls, shoulder swap, rises when cramped, wall opens around character (`camera.md`). Low.
 - Games have no console window (`claie_no_console`); fatal errors show a box and go to `ultima_sessao.txt`. Low.
 - Window menus (`start_menu{}`, pause, `game.finish`); choice = player-0 command. Med.
 
 ## Presentation — `apresentacao.md`
 - Animation, sound, UI only read the world; player action = queued input; sim never reads bones. High.
-- Sound: miniaudio (testable without speakers). Med. Code sounds: `sound{}` recipes (layers), `game.sound`, with a place. Med. Recorded files + walls muffling (`som.md`); bought sounds only in the game's assets, never here. Low.
-- Throw stone to distract: G/LB command with camera ray, game-side arc + noise; small loose bodies get continuous collision (`pedra.md`). Low. Held G shows the exact arc (lift = angle), let go throws. Low.
-- See-through world triangles (`Overlay::veil`) for gizmos and the throw arc (`veu.md`). Low. Claude's test game: silent, ignores owner input, never takes focus. Low.
+- Sound: miniaudio; `sound{}` recipes + recorded files, walls muffle (`som.md`); bought sounds only in game assets. Med.
+- Stone: hold G shows exact arc, let go throws; noise/dark lamp draws soldiers (`pedra.md`). Low. Veil: see-through world triangles; Claude's test game silent, no owner input (`veu.md`). Low.
 - UI: Lua vocabulary + Clay (later); stb_truetype; `panel{}`; translation by key. Med.
 
 - Mouse and pad steer with separate numbers (turn, tilt, aiming, pad dead zones, curve): `controls{ mouse, pad }` (`controles.md`). Low.
