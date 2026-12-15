@@ -35,6 +35,7 @@ void tests_bumps();  // test_bumps.cpp
 void tests_road_look();  // test_road_look.cpp
 void tests_relief();     // test_relief.cpp
 void tests_lamps();      // test_lamps.cpp
+void tests_recorded();   // test_recorded.cpp
 void tests_patrol();     // test_patrol.cpp
 void tests_probe();      // test_probe.cpp
 void tests_controls();   // test_controls.cpp
@@ -235,6 +236,7 @@ int main(int argc, char** argv) {
     tests_road_look();
     tests_relief();
     tests_lamps();
+    tests_recorded();
     tests_patrol();
     tests_probe();
     tests_controls();

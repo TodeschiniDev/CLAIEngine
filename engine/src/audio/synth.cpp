@@ -21,6 +21,7 @@ std::vector<float> synthesize(const SoundRecipe& r, int rate) {
     if (!r.parts.empty()) {
         std::vector<float> all;
         for (const SoundRecipe& p : r.parts) {
+            if (!p.file.empty()) continue;  // recorded: mixed in by takes.cpp
             const std::vector<float> one = synthesize(p, rate);
             const size_t from = size_t(p.at * rate);
             if (all.size() < from + one.size()) all.resize(from + one.size());

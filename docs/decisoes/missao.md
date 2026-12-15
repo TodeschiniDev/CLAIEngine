@@ -8,6 +8,6 @@
 - Engine: `game.first(archetype)`, `game.finish(key, "key value" lines)`, `gizmo{}` without switch (always) and with own center `x`, `z`, text panels translated and shadowed.
 
 ## Open
-- Death restarts the whole mission; saved points (owner, 10/12/2026: back to the last one) still missing. Short mission: can wait.
+- Death = mission lost (owner 14/12/2026: no saved points for now; tests need it).
 - Prompt says only the keyboard key, not the pad's.
 - Several missions or objectives: one file for this one; generalize when the second comes.

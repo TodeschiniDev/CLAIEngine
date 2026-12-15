@@ -23,6 +23,9 @@ SoundRecipe read_recipe(lua_State* L, const std::string& of) {
     r.slide = field_num(L, "slide", r.slide);
     r.reach = field_num(L, "reach", r.reach);
     r.at = field_num(L, "at", r.at);
+    r.file = field_text(L, "file");
+    r.vary = field_num(L, "vary", r.vary);
+    if (r.vary < 0 || r.vary > 0.5) luaL_error(L, "som '%s': vary de 0 a 0.5", who.c_str());
     lua_getfield(L, 1, "loop");
     r.loop = lua_toboolean(L, -1);
     lua_pop(L, 1);
@@ -33,7 +36,9 @@ SoundRecipe read_recipe(lua_State* L, const std::string& of) {
     return r;
 }
 
-// sound { name = "mar", kind = "noise", frequency, duration, volume, attack, smooth, slide, reach, loop }, or made of
+// sound { name = "mar", kind = "noise", frequency, duration, volume, attack, smooth, slide, reach, loop }, or
+// recorded: sound { name = "step", file = "sounds/steps_concrete" (a file or a folder: they take turns), vary = 0.05,
+// volume, reach, loop, parts = { ... made-up ones, used while the files are missing } }; a part may be a file too; or made of
 // parts: sound { name = "shot", volume = 0.5, reach = 40, parts = { { kind = "noise", ... }, { at = 0.02, ... } } }
 int l_sound_recipe(lua_State* L) {
     World& m = world(L);

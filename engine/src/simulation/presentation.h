@@ -110,6 +110,8 @@ struct SoundRecipe {
     double slide = 0;   // tone: the note goes to this frequency by the end (0 = stays)
     double reach = 12;  // m: with a place, half as loud at this distance
     double at = 0;      // as a part of another: when it starts (s)
+    std::string file;   // a recorded sound (from the assets folder): a file, or a folder whose files take turns
+    double vary = 0;    // recorded: each time a little higher or lower (0.05 = up to 5%)
     std::vector<SoundRecipe> parts;  // a sound made of several (a shot: crack, boom, echo); its volume scales them
 };
 // Ceu que muda com o tempo (ex.: amanhecer): de 'de' ate 'ate' segundos, vai do environment{} para este.

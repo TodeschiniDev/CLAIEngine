@@ -38,7 +38,7 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
     if (!conversation.problem.empty()) notify("conversa desligada: " + conversation.problem);
     Audio sound;
     if (std::string e = sound.open(); !e.empty()) notify("som desligado: " + e);
-    sound.recipes(j->world.sound_recipes);
+    if (std::string e = sound.recipes(j->world.sound_recipes, assets_folder(cfg.folder)); !e.empty()) notify(e);
     v.open_window(1024, 640, cfg.title);
     notify("janela aberta (placa: " + v.gpu_name() + "). Jogador 1: WASD e Espaco. Jogador 2: controle "
            "(alavanca e A) ou setas e Enter. Q/E gira, roda aproxima, P/Esc/Start pausa, R recomeca, F12 foto.");
@@ -69,7 +69,7 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
         editor.player_start(j->world);  // the starting place chosen in the editor
         j->world.state.robot.active = robot;
         drawer.reset(v, j->world);
-        sound.recipes(j->world.sound_recipes);
+        sound.recipes(j->world.sound_recipes, assets_folder(cfg.folder));
         start(with_menu);
         notify(std::string(reason) + ": fase recomecada" + editor.player_where(j->world));
     };

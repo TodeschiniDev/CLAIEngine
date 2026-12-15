@@ -1,5 +1,6 @@
 // Sounds with a place: which ear, how loud, how dull, how late.
 #include "audio.h"
+#include "hearing.h"
 #include <algorithm>
 #include <cmath>
 
@@ -21,7 +22,12 @@ void play_sounds(Audio& audio, World& w, const float ear[3], float yaw, bool qui
         double reach = 12;
         for (const SoundRecipe& r : w.sound_recipes)
             if (r.name == s.name) reach = r.reach;
-        const Heard h = s.placed ? heard(s.at, ear, yaw, reach) : Heard{};
+        Heard h = s.placed ? heard(s.at, ear, yaw, reach) : Heard{};
+        if (s.placed)
+            if (const int n = walls_between(w, {ear[0], ear[1], ear[2]}, s.at); n > 0) {
+                const float k = std::pow(0.35f, float(n));  // each wall: a third as loud, only the low notes
+                h.left *= k, h.right *= k, h.dull = std::max(h.dull, n == 1 ? 0.8f : 0.92f);
+            }
         if (h.left + h.right > 0.01f) audio.play(s.name, h.left, h.right, h.dull, h.delay);
     }
     w.pending_sounds.clear();
