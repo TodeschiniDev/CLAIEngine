@@ -92,6 +92,29 @@ void tests_character() {
         const float hand = a.joint(a.find_joint("mixamorig:RightHand"))[13], chest = a.joint(a.find_joint("Chest"))[13];
         check(hand < chest && hand > 0.3f * h, "mao em " + num(hand / h) + ", peito em " + num(chest / h));
     });
+    test("bracos de outra animacao: parados num ponto do passo (so respiram) e, ao andar, sem salto", [] {
+        CharacterAsset c = load_character(PLAYER);
+        for (const char* n : {"Idle", "Walk", "Run"}) load_clip(c, n, INBOX + "/Animations/Player/A_Player_" + n + ".fbx");
+        Animator a(c);
+        const int hand = a.find_joint("RightHand");
+        std::array<float, 3> was{};
+        auto run = [&](const char* legs, Animator::Pace pace, int frames) {  // the longest way the hand goes in a frame
+            float most = 0;
+            for (int i = 0; i < frames; i++) {
+                a.play(legs, true), a.upper_body("Run", "Spine", true, 0.25f, pace, 0.1f);
+                a.update(1.0f / 60);
+                const auto m = a.joint(hand);
+                most = std::fmax(most, std::hypot(m[12] - was[0], m[13] - was[1], m[14] - was[2]));
+                was = {m[12], m[13], m[14]};
+            }
+            return most / c.height;
+        };
+        run("Idle", Animator::Pace::still, 120);
+        const float still = run("Idle", Animator::Pace::still, 120), start = run("Walk", Animator::Pace::legs, 30), walking = run("Walk", Animator::Pace::legs, 120),
+                    stop = run("Idle", Animator::Pace::still, 30);
+        check(still < 0.003f && walking > still && start < 0.06f && stop < 0.06f,
+              "por quadro, em alturas: parado " + num(still) + ", saindo " + num(start) + ", andando " + num(walking) + ", parando " + num(stop));
+    });
     test("mao esquerda alcanca um ponto (braco dobra pelo cotovelo)", [] {
         CharacterAsset c = load_character(PLAYER);
         load_clip(c, "idle", INBOX + "/Animations/Player/A_Player_Idle.fbx");

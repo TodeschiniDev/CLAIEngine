@@ -48,6 +48,7 @@ std::string Edits::set_text(const std::vector<std::string>& names) const {
     if (first && !first->group.empty() && pieces_of(first->group).size() == names.size() &&
         std::all_of(names.begin(), names.end(), [&](const std::string& n) { const Placement* p = find(n); return p && p->group == first->group; }))
         return as_word(first->group);
+    if (names.size() > 1 && names.size() == doc.placed.size()) return "*";  // everything: not hundreds of names
     std::string s;
     for (const std::string& n : names) s += (s.empty() ? "" : ",") + n;
     return s;
@@ -103,13 +104,16 @@ EditResult Edits::set_command(const std::string& verb, std::istringstream& in) {
             if (as_word(g) == word) whole = g;
         names = pieces_of(whole);
         if (names.empty()) return fail("nao ha predio " + word);
+    } else if (word == "*") {
+        for (const Placement& p : doc.placed) names.push_back(p.name);
+        if (names.empty()) return fail("nao ha pecas no mapa");
     } else {
         std::istringstream list(word);
         for (std::string n; std::getline(list, n, ',');) {
             if (!find(n)) return fail("objeto '" + n + "' nao foi colocado pelo editor");
             names.push_back(n);
         }
-        if (names.empty()) return fail(verb + " <nomes com virgula, ou @Predio> ...");
+        if (names.empty()) return fail(verb + " <nomes com virgula, @Predio ou *> ...");
         if (const std::string t = set_text(names); t[0] == '@') whole = find(names[0])->group;
     }
     std::vector<double> v;
@@ -118,13 +122,21 @@ EditResult Edits::set_command(const std::string& verb, std::istringstream& in) {
     auto each = [&](auto&& change) {
         for (const std::string& n : names) change(*find_mut(n));
     };
-    // The soldiers' points inside the building, before it moves.
+    std::map<std::string, size_t> full;  // the buildings that are in the set with all their pieces
+    for (const std::string& n : names)
+        if (const std::string& g = find(n)->group; !g.empty()) full[g]++;
+    std::erase_if(full, [&](const auto& g) { return pieces_of(g.first).size() != g.second; });
+    // The soldiers' points inside those buildings, before they move (everything moves: all the points).
     std::vector<PatrolPoint*> walkers;
-    if (!whole.empty() && (verb == "shift" || verb == "spin"))
+    if (verb == "shift" || verb == "spin") {
+        std::vector<const Placement*> floors;
+        for (const std::string& n : names)
+            if (const Placement* p = find(n); slab(*p) && full.count(p->group)) floors.push_back(p);
         for (Patrol& route : doc.patrols)
             for (PatrolPoint& at : route.points)
-                if (std::any_of(names.begin(), names.end(), [&](const std::string& n) { const Placement& p = *find(n); return slab(p) && over(p, at.x, at.z); }))
+                if (names.size() == doc.placed.size() || std::any_of(floors.begin(), floors.end(), [&](const Placement* p) { return over(*p, at.x, at.z); }))
                     walkers.push_back(&at);
+    }
     r.objects = true;
     if (verb == "shift") {
         if (!numbers(in, 3, v)) return fail("shift <pecas> <dx> <dy> <dz>");
@@ -139,16 +151,21 @@ EditResult Edits::set_command(const std::string& verb, std::istringstream& in) {
         r.message = what + " girado";
     } else if (verb == "copy_set") {
         if (!numbers(in, 3, v)) return fail("copy_set <pecas> <dx> <dy> <dz>");
-        std::string twin = whole;
-        if (!whole.empty()) {  // "Torre" -> "Torre 2", "Torre 2" -> "Torre 3"
-            const std::string stem = whole.substr(0, whole.find_last_not_of("0123456789 ") + 1);
-            for (int i = 2; !pieces_of(twin).empty(); i++) twin = stem + " " + std::to_string(i);
+        std::map<std::string, std::string> twins;  // "Torre" -> "Torre 2", "Torre 2" -> "Torre 3"
+        for (const auto& [group, count] : full) {
+            const std::string stem = group.substr(0, group.find_last_not_of("0123456789 ") + 1);
+            auto taken = [&](const std::string& name) {
+                return !pieces_of(name).empty() || std::any_of(twins.begin(), twins.end(), [&](const auto& t) { return t.second == name; });
+            };
+            std::string twin = group;
+            for (int i = 2; taken(twin); i++) twin = stem + " " + std::to_string(i);
+            twins[group] = twin;
         }
         std::vector<std::string> made;
         for (const std::string& n : names) {
             Placement p = *find(n);
             p.x += v[0], p.y += v[1], p.z += v[2], p.name = next_name();
-            if (!whole.empty()) p.group = twin;
+            if (auto t = twins.find(p.group); t != twins.end()) p.group = t->second;
             made.push_back(p.name), doc.placed.push_back(p);
         }
         names = made, r.message = what + " copiado";

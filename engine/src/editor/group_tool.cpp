@@ -1,9 +1,12 @@
-// Choosing and moving with the mouse: one piece, or several at once (a building, or what Shift gathered).
+// Choosing and moving with the mouse: one piece, or several at once (a building, what a rectangle or Shift
+// gathered, or everything).
 #include "editor.h"
 #include "terrain.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <map>
+#include <unordered_set>
 
 namespace {
 
@@ -36,6 +39,12 @@ void Editor::choose_set(std::vector<std::string> names) {
     if (std::find(chosen.begin(), chosen.end(), selected) == chosen.end()) selected = chosen[0];
 }
 
+void Editor::choose_all() {
+    std::vector<std::string> names;
+    for (const Placement& p : edits.placed()) names.push_back(p.name);
+    use_tool(Tool::pick), choose_set(std::move(names));
+}
+
 void Editor::set_middle(float out[3]) const {  // the middle of their base
     const Edits::Bounds b = edits.bounds(chosen);
     out[0] = float(b.x0 + b.x1) / 2, out[1] = float(b.y0), out[2] = float(b.z0 + b.z1) / 2;
@@ -43,10 +52,12 @@ void Editor::set_middle(float out[3]) const {  // the middle of their base
 
 void Editor::pick_input(const World& w, const Controls& c, float dt, const float from[3], const float dir[3], bool free_click, std::vector<std::string>& out) {
     since_press += dt;
+    if (c.select_all) choose_all();
     if (free_click && c.mouse_left_down) {
         const std::string hit = pick(w, from, dir);
         press_x = c.mouse_x, press_y = c.mouse_y, drag_hit = false;
-        frame_drag = c.fast;  // Shift: a rectangle, or (let go at once) this piece in or out
+        frame_drag = c.fast || hit.empty();  // a rectangle; with Shift, let go at once: this piece in or out
+        frame_in = inside;
         const bool twice = !hit.empty() && hit == pressed && since_press < DOUBLE_CLICK;
         pressed = hit, since_press = 0;
         if (!c.fast) {
@@ -82,8 +93,8 @@ void Editor::pick_input(const World& w, const Controls& c, float dt, const float
     }
 }
 
-// Shift + the left button: the rectangle on screen; let go: what is in it (a building counts whole, unless we are
-// inside one), or the piece clicked in or out.
+// Dragging from where there is no piece, or with Shift (adds to what is chosen): the rectangle on screen; let go:
+// what is in it (a building counts whole, unless we are inside one), or the piece clicked with Shift in or out.
 void Editor::frame_pieces(const World& w, const View& view, const Controls& c, int width, int height) {
     const float x0 = std::min(press_x, c.mouse_x), x1 = std::max(press_x, c.mouse_x), y0 = std::min(press_y, c.mouse_y), y1 = std::max(press_y, c.mouse_y);
     const bool far = x1 - x0 + y1 - y0 > 4;
@@ -93,6 +104,7 @@ void Editor::frame_pieces(const World& w, const View& view, const Controls& c, i
         return;
     }
     frame_drag = false;
+    if (far) inside = frame_in;
     std::vector<std::string> names = many() ? chosen : selected.empty() ? std::vector<std::string>{} : std::vector<std::string>{selected};
     auto has = [&](const std::string& n) { return std::find(names.begin(), names.end(), n) != names.end(); };
     auto with_building = [&](const Placement& p) { return p.group.empty() || p.group == inside ? std::vector<std::string>{p.name} : edits.pieces_of(p.group); };
@@ -141,23 +153,30 @@ std::string Editor::copy_beside(const World& w) const {
     return "copy_set " + edits.set_text(chosen) + " " + fixed(dx) + " " + fixed(ground_at(w, m[0] + dx, m[2]) - ground_at(w, m[0], m[2])) + " 0";
 }
 
-// The box around what is chosen, where it is being taken.
+// The box around what is chosen, where it is being taken; and a thin one around each building or loose piece in it.
 void Editor::set_lines(const View& view, int width, int height) {
-    const Edits::Bounds b = edits.bounds(chosen);
     const float a = moved.on ? moved.turn * 3.14159265f / 180 : 0, ca = std::cos(a), sa = std::sin(a);
-    float x[8], y[8];
-    bool seen[8];
-    for (int i = 0; i < 8; i++) {
-        float at[3] = {float(i & 1 ? b.x1 : b.x0), float(i & 2 ? b.y1 : b.y0), float(i & 4 ? b.z1 : b.z0)};
-        if (moved.on) {
-            const float dx = at[0] - moved.middle[0], dz = at[2] - moved.middle[2];
-            at[0] = moved.middle[0] + ca * dx + sa * dz + moved.by[0], at[1] += moved.by[1], at[2] = moved.middle[2] - sa * dx + ca * dz + moved.by[2];
+    auto box = [&](const Edits::Bounds& b, float thick) {
+        float x[8], y[8];
+        bool seen[8];
+        for (int i = 0; i < 8; i++) {
+            float at[3] = {float(i & 1 ? b.x1 : b.x0), float(i & 2 ? b.y1 : b.y0), float(i & 4 ? b.z1 : b.z0)};
+            if (moved.on) {
+                const float dx = at[0] - moved.middle[0], dz = at[2] - moved.middle[2];
+                at[0] = moved.middle[0] + ca * dx + sa * dz + moved.by[0], at[1] += moved.by[1], at[2] = moved.middle[2] - sa * dx + ca * dz + moved.by[2];
+            }
+            seen[i] = view.to_screen(at, width, height, x[i], y[i]);
         }
-        seen[i] = view.to_screen(at, width, height, x[i], y[i]);
-    }
-    for (int i = 0; i < 8; i++)
-        for (int bit : {1, 2, 4})
-            if (const int k = i | bit; k != i && seen[i] && seen[k]) gizmo_lines.push_back({x[i], y[i], x[k], y[k], YELLOW, 1.5f});
+        for (int i = 0; i < 8; i++)
+            for (int bit : {1, 2, 4})
+                if (const int k = i | bit; k != i && seen[i] && seen[k]) gizmo_lines.push_back({x[i], y[i], x[k], y[k], YELLOW, thick});
+    };
+    box(edits.bounds(chosen), 1.5f);
+    std::map<std::string, std::vector<std::string>> units;  // a building, or a loose piece by its own name
+    for (const std::string& n : chosen)
+        if (const Placement* p = edits.find(n)) units[p->group.empty() || p->group == inside ? n : "@" + p->group].push_back(n);
+    if (units.size() > 1 && units.size() <= 80)  // more than that is only a tangle of lines
+        for (const auto& unit : units) box(edits.bounds(unit.second), 0.75f);
 }
 
 // What is being dragged is seen where it will land (the world itself changes when the mouse lets go).
@@ -166,10 +185,11 @@ void Editor::show_moved(const World& w, std::vector<DrawItem>& scene) const {
     const float to[3] = {moved.middle[0] + moved.by[0], moved.middle[1] + moved.by[1], moved.middle[2] + moved.by[2]};
     const float back[3] = {-moved.middle[0], -moved.middle[1], -moved.middle[2]};
     const Mat4 by = Mat4::object(to, q, 1) * Mat4::object(back, none, 1);
+    const std::unordered_set<std::string> set(chosen.begin(), chosen.end());
     std::vector<bool> goes(w.state.objects.size());
     for (size_t i = 0; i < goes.size(); i++) {
         const std::string& name = w.state.objects[i].name;
-        goes[i] = many() ? std::find(chosen.begin(), chosen.end(), name) != chosen.end() : name == selected;
+        goes[i] = many() ? set.count(name) > 0 : name == selected;
     }
     for (DrawItem& d : scene)
         if (d.object >= 0 && goes[size_t(d.object)]) d.model = by * d.model;

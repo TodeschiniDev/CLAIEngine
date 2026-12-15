@@ -74,7 +74,8 @@ std::string text_in(lua_State* L, const char* name, const std::string& fallback)
 }
 
 // animations = { idle = "idle.fbx", walk = ..., run = ..., jump = ..., armed = { file = "raise.fbx", loop = false } }
-// { file = ..., from = 0.45 }: starts that far into the clip. arms = "walk": the arms are those of that animation.
+// { file = ..., from = 0.45 }: starts that far into the clip. arms = "walk": the arms are those of that animation
+// (arms_phase = 0.5: it starts on the other foot; arms_still = true: held there; arms_from = "Spine": the whole torso with them).
 // poses = { down = "die.fbx" }: any name, played once and held while the value "pose" says it (field "poses").
 void read_animations(lua_State* L, Archetype& a, const char* field) {
     const bool poses = std::string(field) == "poses";
@@ -84,18 +85,22 @@ void read_animations(lua_State* L, Archetype& a, const char* field) {
             const std::string state = lua_type(L, -2) == LUA_TSTRING ? lua_tostring(L, -2) : "";
             std::string base = state.rfind("armed_", 0) == 0 ? state.substr(6) : state;
             base = base.substr(0, std::min(base.find("_forward_"), std::min(base.find("_backward"), std::min(base.find("_left"), base.find("_right")))));  // walk_left: sideways
-            static const char* known[] = {"idle", "walk", "run", "sprint", "jump", "jump_up", "jump_loop", "jump_land"};
+            static const char* known[] = {"idle", "walk", "jog", "run", "sprint", "jump", "jump_up", "jump_loop", "jump_land"};
             auto is_known = [&](const std::string& b) { return std::find(std::begin(known), std::end(known), b) != std::end(known); };
             const size_t cut = base.find('_');  // a stance in front: crouch_walk (value stance = "crouch")
             if (!is_known(base) && cut != std::string::npos && is_known(base.substr(cut + 1))) base = base.substr(cut + 1);
             if (state != "armed" && !poses && !is_known(base))
-                luaL_error(L, "archetype{}: animations aceita idle, walk, run, sprint, jump, jump_up, jump_loop, jump_land "
+                luaL_error(L, "archetype{}: animations aceita idle, walk, jog, run, sprint, jump, jump_up, jump_loop, jump_land "
                               "(e as mesmas com armed_ ou uma postura como crouch_ na frente) e armed; outras vao em poses "
                               "(veio '%s')", state.c_str());
             ClipFile clip;
             clip.loop = !poses && base != "jump" && base != "jump_up" && base != "jump_land";
             if (lua_istable(L, -1)) {
-                clip.file = text_in(L, "file", ""), clip.arms = text_in(L, "arms", "");
+                clip.file = text_in(L, "file", ""), clip.arms = text_in(L, "arms", ""), clip.arms_from = text_in(L, "arms_from", clip.arms_from.c_str());
+                lua_getfield(L, -1, "arms_phase");
+                lua_getfield(L, -2, "arms_still");
+                clip.arms_phase = lua_tonumber(L, -2), clip.arms_still = lua_toboolean(L, -1);
+                lua_pop(L, 2);
                 lua_getfield(L, -1, "loop");
                 if (!lua_isnil(L, -1)) clip.loop = lua_toboolean(L, -1);
                 lua_pop(L, 1);

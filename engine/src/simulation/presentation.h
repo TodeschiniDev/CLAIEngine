@@ -198,6 +198,9 @@ struct ClipFile {
     std::string file;
     bool loop = true;
     double from = 0;  // seconds into the clip where it starts (skips a run-up made for another game)
+    double arms_phase = 0;  // how far ahead those arms are in their step (0.5: that clip starts on the other foot)
+    bool arms_still = false;  // held at that phase, only breathing
+    std::string arms_from = "LeftShoulder+RightShoulder";  // "Spine": the whole torso with them
     std::string arms;  // another of the animations, for the arms only (a crouch made holding a rifle, with empty hands)
 };
 

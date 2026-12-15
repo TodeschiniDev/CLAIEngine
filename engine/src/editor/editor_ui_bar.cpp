@@ -20,9 +20,10 @@ const std::vector<Line>& lines_of(Tool t) {
     static const std::vector<Line> LINES[] = {
         {{"Clique", "escolhe uma peça, ou o prédio inteiro de que ela faz parte"},
          {"Clique duplo", "entra no prédio: escolhe só aquela peça (clicar fora sai)"},
-         {"Arrastar", "move pelo chão ou para cima de outra"},
+         {"Arrastar", "numa peça: move; do chão vazio: escolhe tudo no retângulo"},
          {"Shift + clique", "junta ou tira da escolha"},
-         {"Shift + arrastar", "escolhe tudo dentro do retângulo"},
+         {"Shift + arrastar", "retângulo em qualquer lugar, somando à escolha"},
+         {"Ctrl+A", "escolhe tudo"},
          {"Setas e anel", "movem e giram: vermelha x, verde altura, azul z"},
          {"Q / E", "gira"},
          {"Page Up / Down", "sobe e desce um andar (prédio: 25 cm)"},

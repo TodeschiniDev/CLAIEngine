@@ -59,6 +59,21 @@ void tests_groups() {
         check(e.run("copy_set @Posto_do_Sul_2 10 0 0").ok && e.pieces_of("Posto do Sul 3").size() == 4, "terceiro");
         check(e.run("delete_set @Posto_do_Sul").ok && e.placed().size() == 9 && !e.find("placed_1"), "apagado");
     });
+    test("varios predios de uma vez: as patrulhas de cada um vao junto; a copia nao se mistura; * e tudo", [] {
+        Edits e = hut();
+        e.run("group placed_5 Pedra"), e.run("place block 60 5 20 0 3 0.25 2"), e.run("patrol_new 61 20");
+        const std::string before = e.to_lua();
+        auto x = [&](const char* route) { return e.patrol(route)->points[0].x; };
+        check(e.run("shift @Posto_do_Sul 1 0 0").ok && x("patrol_001") == 10 && x("patrol_002") == 61, "um");
+        check(e.run("shift placed_1,placed_2,placed_3,placed_4,placed_5 1 0 0").ok && x("patrol_001") == 11 && x("patrol_002") == 61, "dois predios");
+        check(e.run("shift placed_1,placed_5 1 0 0").ok && x("patrol_001") == 11, "so uma parte do predio: a patrulha fica");
+        e.run("undo");
+        check(e.run("shift * 1 0 0").set.size() == 6 && x("patrol_001") == 12 && x("patrol_002") == 62 && e.patrol("patrol_001")->points[1].x == 41, "tudo");
+        e.run("undo"), e.run("undo"), e.run("undo");
+        check(e.to_lua() == before, "desfeito");
+        check(e.run("copy_set * 0 0 50").ok && e.pieces_of("Posto do Sul").size() == 4 && e.pieces_of("Posto do Sul 2").size() == 4 && e.pieces_of("Pedra 2").size() == 1, "copias");
+        check(e.run("delete_set *").ok && e.placed().empty() && !e.run("shift * 1 0 0").ok, "apagar tudo");
+    });
     test("predio: o que e posto dentro entra nele, fora nao; tirar, juntar, e erros explicam", [] {
         Edits e = hut();
         e.run("place block 11 5.5 20"), e.run("place block 18 5.5 20"), e.run("place block 11 25 20");
@@ -110,6 +125,16 @@ void tests_groups() {
         frame(0, 0, false, false, 1);
         frame(x, y, true, true), frame(x, y, false, false), frame(x, y, true, true), frame(x, y, false, false);
         check(!ed.many() && !ed.selected.empty() && ed.inside == "Posto", "clique duplo: so a peca");
+        ed.choose("");
+        frame(0, 0, false, false, 1), frame(1, 1, true, true), frame(639, 399, true, false), frame(639, 399, false, false);
+        check(ed.chosen.size() >= 4 && ed.edits.find("placed_1")->x == 10, "do chao vazio, sem Shift: " + std::to_string(ed.chosen.size()));
+        frame(0, 0, false, false, 1), frame(1, 1, true, true), frame(1, 1, false, false);
+        check(!ed.many() && ed.selected.empty(), "clique no vazio solta tudo");
+        Controls all;
+        all.select_all = true;
+        ed.input(j.world, v, all, 0.02f, 640, 400);
+        check(ed.chosen.size() == 5 && ed.edits.set_text(ed.chosen) == "*", "Ctrl+A");
+        ed.choose("");
         frame(0, 0, false, false, 1), frame(1, 1, true, true, 0.02f, true), frame(639, 399, true, false, 0.02f, true), frame(639, 399, false, false, 0.02f, true);
         check(ed.chosen.size() >= 4, "retangulo: " + std::to_string(ed.chosen.size()));
     });

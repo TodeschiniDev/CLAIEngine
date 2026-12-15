@@ -16,8 +16,8 @@ Decided with owner 08/12/2026 ("Sim, como recomendou").
 
 ## Buildings and several pieces (`v0.9.74`, 15/12/2026, owner: "mover um prédio inteiro")
 - `Placement::group` (`place{ group = "Dormitório" }`) = building. Commands take a set (names with commas, or `@Name_With_Underscores`): `shift`, `spin`, `copy_set`, `delete_set`, `group`, `ungroup`, `level_set`. `edits_groups.cpp`, one undo each. Med.
-- Mouse (`group_tool.cpp`): click = whole building; double click = inside it, one piece at a time until a click outside; Shift+click in/out; Shift+drag rectangle. Drag keeps the height over the ground at its middle; steps of 0.5 m with the grid. What is dragged is drawn where it will land (`DrawItem::object`), single pieces too.
-- Patrol points over its floors/roofs (`slab`: both halves >= 0.9, half height <= 0.5) go along. A loose piece placed or dragged over a slab joins the building; leaving is by hand ("Tirar esta peça").
+- Mouse (`group_tool.cpp`): click = whole building; double click = inside it, one piece at a time until a click outside; Shift+click in/out. Rectangle (`v0.9.75`): drag from where there is no piece (replaces), Shift+drag from anywhere (adds). Ctrl+A = all; `*` = all in commands. Thin box per building/loose piece (up to 80). Drag keeps the height over the ground at its middle; steps of 0.5 m with the grid. What is dragged is drawn where it will land (`DrawItem::object`), single pieces too.
+- Patrol points over floors/roofs of every whole building in the set (all points when everything moves; roads and ground stay) (`slab`: both halves >= 0.9, half height <= 0.5) go along. A loose piece placed or dragged over a slab joins the building; leaving is by hand ("Tirar esta peça").
 - `level_set`: ground flat at the floor's top - 6 cm, 1.5 m around, 2 m back to what it was (`level_ground`). By button, never by itself. The old flat place stays flat.
 - Not done: buildings saved as a reusable piece for other maps (comes with ready-made buildings with levels).
 

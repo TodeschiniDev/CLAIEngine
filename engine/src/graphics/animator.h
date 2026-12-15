@@ -17,7 +17,10 @@ public:
     // Upper body (from the 'from' bone up, by name or humanoid role, e.g. "Spine") plays 'clip' over whatever the
     // legs play: holding a rifle while walking or running. Empty clip = off. Fades in and out.
     // "LeftShoulder+RightShoulder": from those two up (the arms only).
-    void upper_body(const std::string& clip, const std::string& from, bool loop, float fade_seconds = 0.25f);
+    // Pace::legs: arms swinging over another walk, in step with it, "phase" of a cycle ahead. Pace::still: held
+    // at that phase, only breathing. Both keep the direction of their own clip, whatever way the hips lean.
+    enum class Pace { own, legs, still };
+    void upper_body(const std::string& clip, const std::string& from, bool loop, float fade_seconds = 0.25f, Pace pace = Pace::own, float phase = 0);
     void update(float dt, float rate = 1);
     // The playing clip at exactly 'time' seconds, faded in by 'weight' (0..1): the game says where a pose is, so
     // going back in time (the editor's rewind) shows the right frame. Then call update(0).
@@ -48,6 +51,7 @@ private:
     void solve(int end, const float target[3], float weight);  // one two-bone pass
     bool palm_center(int hand, float out[3]) const;
     void pose_changed();  // locals -> model space and skin again
+    void keep_upright();  // animator_ik.cpp
     struct Impl;
     std::unique_ptr<Impl> d;
     std::vector<std::array<float, 16>> skin_;

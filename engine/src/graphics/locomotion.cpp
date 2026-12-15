@@ -9,6 +9,7 @@ const float JUMP_TIME = 0.05f, FALL_TIME = 0.25f;  // a jump (going up) counts a
 const float AIR_GAP = 0.3f;  // m: feet higher than this over the ground. Running up a step or a curb pops the body up
                              // a little and off the ground for a moment: not a jump.
 const float GRAVITY = 9.81f;
+const float TOO_SLOW = 0.8f;  // of the clip's own speed
 
 }  // namespace
 
@@ -71,13 +72,14 @@ ClipChoice Locomotion::choose(const Archetype& a, const ClipTable& clips, const 
     const struct {
         const char* state;
         double fallback;
-    } gaits[] = {{"walk", a.walk_speed}, {"run", a.run_speed}, {"sprint", a.run_speed * 1.5}};
+    } gaits[] = {{"walk", a.walk_speed}, {"jog", (a.walk_speed + a.run_speed) / 2}, {"run", a.run_speed}, {"sprint", a.run_speed * 1.5}};
     for (const auto& g : gaits) {
         std::string clip = pick(g.state + way);
         if (clip.empty()) clip = pick(g.state);
         if (clip.empty()) continue;
         const float s = info(clip).speed > 0.1f ? info(clip).speed : float(g.fallback);
-        const float gap = std::fabs(std::log(m.speed / s));
+        float gap = std::fabs(std::log(m.speed / s));
+        if (m.speed < s * TOO_SLOW) gap *= 2;  // a run played slowly looks like slow motion: rather a quick walk
         if (gap < best_gap) best = clip, best_speed = s, best_gap = gap;
     }
     if (best.empty()) return done(idle, 1, true);

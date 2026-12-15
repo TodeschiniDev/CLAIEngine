@@ -106,7 +106,7 @@ std::vector<std::string> Editor::input(const World& w, View& view, const Control
     const float right_dir[3] = {std::cos(view.yaw), 0, -std::sin(view.yaw)};
     const PlayerInput& keys = c.player[0];
     const float speed = (4 + view.distance) * dt * (c.fast ? 3.0f : 1.0f);
-    const float ahead = float(keys.forward) - float(keys.backward), side = float(keys.right) - float(keys.left);
+    const float ahead = float(keys.forward) - float(keys.backward), side = c.ctrl ? 0.0f : float(keys.right) - float(keys.left);
     const float up = c.mouse_right ? float(c.turn_right) - float(c.turn_left) : 0.0f;
     for (int i = 0; i < 3; i++) eye[i] += (ahead_dir[i] * ahead + right_dir[i] * side) * speed;
     eye[1] += up * speed;

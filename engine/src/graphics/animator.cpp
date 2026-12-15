@@ -18,12 +18,13 @@ Animator::~Animator() = default;
 
 const std::string& Animator::playing() const { return d->now.clip; }
 
-void Animator::upper_body(const std::string& clip, const std::string& from, bool loop, float fade_seconds) {
+void Animator::upper_body(const std::string& clip, const std::string& from, bool loop, float fade_seconds, Pace pace, float phase) {
     d->upper_fade = std::max(0.01f, fade_seconds);
     auto it = d->c.clips.find(clip);
     const size_t plus = from.find('+');
     const int root = clip.empty() ? -1 : find_joint(from.substr(0, plus)), second = plus == std::string::npos || root < 0 ? root : find_joint(from.substr(plus + 1));
     d->upper_on = it != d->c.clips.end() && root >= 0;
+    if (d->upper_on) d->upper_root[0] = root, d->upper_root[1] = second, d->pace = pace, d->phase = phase;  // off: as it was, fading out
     if (!d->upper_on || clip == d->upper.clip) return;
     d->upper.clip = clip, d->upper.anim = it->second.get(), d->upper.time = 0, d->upper.loop = loop;
     const auto parents = d->c.skeleton->joint_parents();
@@ -68,6 +69,16 @@ void Animator::update(float dt, float rate) {
         l->time += dt * rate;
         l->time = l->loop ? std::fmod(l->time, dur) : std::min(l->time, dur);
     }
+    if (d->pace != Pace::own && d->upper.anim && d->now.anim) {
+        const float legs = d->now.anim->duration(), arms = d->upper.anim->duration();
+        const bool still = d->pace == Pace::still;
+        d->breath = std::fmod(d->breath + dt * 1.6f, 6.2831853f);
+        const float want = d->phase + (still ? 0.015f * std::sin(d->breath) : d->now.time / legs);
+        // Another walk, or stopping: the arms glide to their new place in the cycle, the short way round.
+        const float at = d->upper.time / arms - (still ? dt * rate / arms : 0), gap = want - at - std::round(want - at);
+        const float next = at + (d->upper.weight > 0 ? gap * std::min(1.0f, dt * 10) : gap);
+        d->upper.time = (next - std::floor(next)) * arms;
+    }
     d->now.weight = std::min(1.0f, d->now.weight + dt / d->fade);
     d->before.weight = d->before.anim ? 1 - d->now.weight : 0;
     d->upper.weight = std::clamp(d->upper.weight + (d->upper_on ? dt : -dt) / d->upper_fade, 0.0f, 1.0f);
@@ -105,6 +116,7 @@ void Animator::update(float dt, float rate) {
     ltm.input = ozz::make_span(d->blended);
     ltm.output = ozz::make_span(d->model);
     ltm.Run();
+    if (d->pace != Pace::own && d->upper.anim && d->upper.weight > 0) keep_upright();
     skin_.resize(d->c.skin_joint.size());
     for (size_t k = 0; k < skin_.size(); k++) skin_[k] = mul(cols(d->model[size_t(d->c.skin_joint[k])]), d->c.inverse_bind[k]);
 }

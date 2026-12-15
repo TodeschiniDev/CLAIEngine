@@ -1,6 +1,7 @@
 // Arms reaching and hands holding (inverse kinematics with ozz IKTwoBoneJob), after the clips are blended.
 #include "animator_internal.h"
 #include "ozz/animation/runtime/ik_two_bone_job.h"
+#include "ozz/animation/runtime/local_to_model_job.h"
 #include "ozz/base/maths/simd_math.h"
 #include <algorithm>
 #include <cmath>
@@ -103,6 +104,26 @@ void Animator::set_rotation(int joint, const float want[4]) {
     const ozz::math::SimdQuaternion q = {ozz::math::simd_float4::LoadPtrU(want)};
     turn_joint(d->blended, joint, ozz::math::Conjugate(ozz::math::SimdQuaternion{rotation}) * q);
     pose_changed();
+}
+
+// The upper body turned as in its own clip, not as the hips under it: a torso made upright stays so over a
+// crouch made leaning to hold a rifle.
+void Animator::keep_upright() {
+    std::vector<ozz::math::Float4x4> own(d->model.size());
+    ozz::animation::LocalToModelJob ltm;
+    ltm.skeleton = d->c.skeleton.get(), ltm.input = ozz::make_span(d->upper.local), ltm.output = ozz::make_span(own);
+    if (!ltm.Run()) return;
+    for (int k = 0; k < (d->upper_root[1] == d->upper_root[0] ? 1 : 2); k++) {
+        const int j = d->upper_root[k];
+        ozz::math::SimdFloat4 at, as_made, scale;
+        if (j < 0 || !ozz::math::ToAffine(own[size_t(j)], &at, &as_made, &scale)) continue;
+        float now[4], want[4];
+        rotation(j, now);
+        ozz::math::SimdQuaternion from{ozz::math::simd_float4::LoadPtrU(now)}, to{as_made};
+        if (ozz::math::GetX(ozz::math::Dot4(from.xyzw, to.xyzw)) < 0) to.xyzw = -to.xyzw;
+        ozz::math::StorePtrU(ozz::math::Normalize4(ozz::math::Lerp(from.xyzw, to.xyzw, ozz::math::simd_float4::Load1(d->upper.weight))), want);
+        set_rotation(j, want);
+    }
 }
 
 void Animator::rotation(int joint, float out[4]) const {

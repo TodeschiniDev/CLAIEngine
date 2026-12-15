@@ -29,6 +29,16 @@ void tests_locomotion() {
         const ClipChoice c = l.choose(a, t, Motion{2, 0, 0, 0, 1.0f / 60, true});
         check(c.clip == "armed_walk" && c.rate > 1.2f && c.rate <= 1.6f, c.clip + " no ritmo " + num(c.rate));
     });
+    test("sem arma, andar ligeiro nao e corrida em camera lenta: um passo do meio, ou o andar mais rapido", [] {
+        Archetype a;
+        ClipTable t = rifle_clips();
+        Locomotion l;
+        auto pick = [&](float speed) { return l.choose(a, t, Motion{speed, 0, 0, 0, 1.0f / 60, false}); };
+        check(pick(2.7f).clip == "walk", "sem o passo do meio: " + pick(2.7f).clip);
+        t["jog"] = {1, 1.9f, true}, t["sprint"] = {0.6f, 6.8f, true};
+        for (float v : {1.2f, 2.0f, 2.7f, 3.3f, 4.0f, 5.0f, 6.0f, 7.0f}) check(pick(v).rate >= 0.79f, num(v) + " m/s: " + pick(v).clip + " a " + num(pick(v).rate));
+        check(pick(2.7f).clip == "jog" && pick(6).clip == "sprint", pick(2.7f).clip + ", " + pick(6).clip);
+    });
     test("postura e pose: agachado usa os clipes crouch_ (sem um, o normal); caido toca uma vez e fica", [] {
         Archetype a;
         const ClipTable t = rifle_clips();

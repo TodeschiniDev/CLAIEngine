@@ -44,6 +44,9 @@ struct Animator::Impl {
     animator_detail::Layer now, before;  // 'before' fades out after a switch
     animator_detail::Layer upper;        // upper body over the legs (weight = how much of it shows)
     bool upper_on = false;
+    Pace pace = Pace::own;
+    float phase = 0, breath = 0;
+    int upper_root[2] = {-1, -1};  // where the upper body begins (the same one twice, or two shoulders)
     float fade = 0.2f, upper_fade = 0.25f;
     std::vector<float> mask;  // per joint: 1 = belongs to the upper body
     std::vector<ozz::math::SimdFloat4> upper_weights, lower_weights;

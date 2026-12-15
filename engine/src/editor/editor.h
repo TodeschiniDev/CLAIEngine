@@ -23,6 +23,7 @@ public:
     std::vector<std::string> chosen;
     std::string inside;           // the building gone into
     bool many() const { return chosen.size() > 1; }
+    void choose_all();  // Ctrl+A: every placed piece
     void choose(const std::string& name, bool alone = false);  // alone: only this piece, also in a building
     void choose_set(std::vector<std::string> names);
     std::string copy_beside(const World& w) const;  // the command that copies them to their side
@@ -178,6 +179,7 @@ private:
     void show_moved(const World& w, std::vector<DrawItem>& scene) const;
     bool set_drag = false, frame_drag = false;
     float press_at[3] = {0, 0, 0}, since_press = 1;
+    std::string frame_in;  // the building we were inside of when the rectangle began
     std::string pressed;  // the piece of the last click (for the double click)
     // The gizmo (gizmo.cpp): 0 none, 1-3 arrow x/y/z, 4 ring. Returns true when the press was on it.
     int gizmo_hover = 0, gizmo_drag = 0;
