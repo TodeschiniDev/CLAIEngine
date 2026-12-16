@@ -1,5 +1,5 @@
 # REQ-05: muros, portão, guarita e torre da base
-Estado: aberto
+Estado: entregue
 
 Para quê: toda base do ProjetoFOB tem um muro em volta, um portão e gente vigiando. Hoje é tudo bloco cinza. O dono quer peças de **blocagem bonitas**: não é arte final, mas tem de parecer um muro, uma guarita e uma torre de verdade, e não caixas juntas. Leia antes `docs/ART_GUIDE.md` (regras técnicas) e `docs/DESIGN_GUIDE.md` (para que serve cada coisa).
 
@@ -47,5 +47,39 @@ Faça **1, 2, 5 e 7 primeiro** (muro e portão) e entregue: a engine já começa
 ## Perguntas
 
 ## Entrega
+20 peças e 5 texturas em `inbox/REQ-05/` (os 12 itens de uma vez; pode começar por 1, 2, 5 e 7). Programas em `tools/models/req05_base.py` e `tools/textures/base_textures.py`.
+
+- **Conferido:** vitrine abre todas; medidas e triângulos dentro do pedido; nenhuma face cobre outra no mesmo plano. Montei uma cena com quatro muros seguidos, um deles 0,5 m mais alto, portão, guarita, torre e cercas: os muros emendam. **Não conferi** em movimento nem no jogo.
+- **Texturas** (1024, `_N`, `_R`): `T_Base_Concrete` e `T_Base_Metal` cobrem 2 m; `T_Base_Steel`, `T_Base_Wood` e `T_Base_Canvas`, 1 m. Feitas de fotos CC0 do ambientCG já usadas nos REQ-01 e 02 (Concrete032, PaintedMetal004, Metal016, Wood092); a lona é toda por programa.
+- **Cercas:** o poste fica centrado no pivô, como nos blocos de hoje, e por isso passa 10 cm antes do começo (a peça mede 2,10 m; o passo é 2,00 m). Poste da de arame com 20 cm de grossura, pela regra da colisão.
+- **Pilares** (`Wall_Post`, `Gate_Post`) também descem 0,6 m. A altura pedida é a de cima do chão.
+- **Folha do portão:** de x 0 a 4,30, com as rodas tocando y = 0 sobre o trilho. O trilho vai de 0 a 8,60. O `Gate_Post` tem 0,50 m: para a folha correr ao lado dele e do muro, afaste a folha uns 0,35 m em z (foi como testei).
+- **Holofote:** o eixo da cabeça fica 0,83 m acima do pé. O meio do vidro está em (0; 0; 0,26) a partir do pivô da cabeça. O teto da torre tem um topo plano de 1,10 × 1,10 m em y = 7,10 para ele.
+- **Poste de luz:** meio da lâmpada em (0,81; 4,30; 0).
+- **Torre:** abertura da proteção de 0,80 m em −Z; a escada fica por fora, em z = −1,72.
+- **Guarita:** vão livre da porta 1,00 × 2,10 m, piso 3 cm acima do chão, teto com 5 cm de beiral de cada lado.
+
+| Peça | Triângulos | Tamanho x × y × z (m) | Começa em y | Materiais |
+|---|---|---|---|---|
+| `SM_Base_Wall_2m` | 100 de 200 | 2.00 × 3.45 × 0.30 | -0.60 | 1 |
+| `SM_Base_Wall_Post` | 52 de 100 | 0.40 × 3.60 × 0.40 | -0.60 | 1 |
+| `SM_Base_FenceWood_2m` | 108 de 150 | 2.10 × 1.80 × 0.24 | -0.60 | 1 |
+| `SM_Base_FenceWood_Post` | 36 de 100 | 0.20 × 1.80 × 0.20 | -0.60 | 1 |
+| `SM_Base_FenceWire_2m` | 176 de 400 | 2.10 × 2.60 × 0.20 | -0.60 | 1 |
+| `SM_Base_FenceWire_Post` | 48 de 100 | 0.19 × 2.60 × 0.20 | -0.60 | 1 |
+| `SM_Base_Gate_Leaf` | 488 de 500 | 4.30 × 2.60 × 0.12 | 0.00 | 2 |
+| `SM_Base_Gate_Rail` | 20 de 60 | 8.60 × 0.03 × 0.28 | 0.00 | 2 |
+| `SM_Base_Gate_Post` | 200 de 250 | 0.50 × 3.80 × 0.50 | -0.60 | 4 |
+| `SM_Base_Gate_Small_Leaf` | 188 de 250 | 1.20 × 2.30 × 0.09 | 0.00 | 3 |
+| `SM_Base_Gate_Panel` | 190 de 200 | 0.36 × 1.20 × 0.34 | 0.00 | 6 |
+| `SM_Base_GuardPost` | 616 de 800 | 2.10 × 2.60 × 2.10 | 0.00 | 6 |
+| `SM_Base_Tower` | 874 de 1500 | 3.50 × 7.10 × 3.50 | 0.00 | 4 |
+| `SM_Base_Searchlight_Stand` | 180 de 300 | 0.94 × 0.90 × 0.60 | 0.00 | 2 |
+| `SM_Base_Searchlight_Head` | 234 de 300 | 0.80 × 0.74 × 0.52 | -0.37 | 4 |
+| `SM_Base_Searchlight_Head_Broken` | 276 de 300 | 0.80 × 0.74 × 0.52 | -0.37 | 4 |
+| `SM_Base_Lamp` | 138 de 300 | 1.24 × 4.50 × 0.38 | 0.00 | 3 |
+| `SM_Base_Lamp_Broken` | 142 de 300 | 1.24 × 4.50 × 0.38 | 0.00 | 4 |
+| `SM_Base_Barrier_A` | 84 de 100 | 2.00 × 0.90 × 0.50 | 0.00 | 1 |
+| `SM_Base_Barrier_Sandbags` | 704 de 800 | 2.00 × 0.90 × 0.50 | 0.00 | 1 |
 
 ## Conferência

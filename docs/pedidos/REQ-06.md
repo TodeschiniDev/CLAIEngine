@@ -1,5 +1,5 @@
 # REQ-06: kit de montar os prédios da base
-Estado: aberto
+Estado: em andamento
 
 Para quê: os seis prédios da base (Comando, Dormitório, Estufa, Gerador, Mina, Depósito) são montados com **as mesmas peças**, e não um modelo para cada um. O Claude da engine monta os prédios com este kit, no lugar dos blocos. É blocagem bonita, não arte final. Faça depois do REQ-05. Leia antes `docs/ART_GUIDE.md` e `docs/DESIGN_GUIDE.md`.
 
