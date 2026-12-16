@@ -88,7 +88,8 @@ void road_middle(const Road& r, std::vector<double>& xs, std::vector<double>& zs
 std::shared_ptr<const RoadNetwork> build_roads(const TerrainConfig& base, const std::vector<Road>& roads, uint64_t version);
 // Ground height at x, z after the roads, from the height 'natural' had there without them. A junction or a
 // road's flat part decides alone (another road's bank never lifts it); elsewhere the banks blend.
-double road_ground(const RoadNetwork& n, double x, double z, double natural);
+// firm (0 to 1): leveled for a building, the banks leave it as it is (but the 3 m beside a road still ease to it).
+double road_ground(const RoadNetwork& n, double x, double z, double natural, double firm = 0);
 // True when x, z is on a road or its shoulder (no trees or rocks there).
 bool on_road(const RoadNetwork& n, double x, double z);
 // Chunks (of side 'chunk') a road reaches; changes when any road there changes.

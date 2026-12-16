@@ -27,7 +27,7 @@ One line per decision + cost to reverse (Low/Med/High). Detail: `docs/decisoes/<
 
 ## Conversation, logs, replay — `conversa-e-replay.md`
 - Local TCP questions, one line each; world fingerprint. Low.
-- One game per port; Claude tests only through `tools/game_test.py` (own port 7788, copy, build, pid check) (`ferramentas-de-teste.md`, `v0.9.50`). Low.
+- One game per port; Claude tests only through `tools/game_test.py` (own port 7788, own folder `ProjetoFOB-teste`: the owner keeps working) (`ferramentas-de-teste.md`, `v0.9.82`). Low.
 - Input queue; match always recorded; text replay points to divergence. High.
 - In-memory logs (`log N`). Low.
 - Claude's eyes: `look`, `frames`, `limbs` by conversation (`olhos-do-claude.md`). Low.

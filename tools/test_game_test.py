@@ -1,6 +1,5 @@
-"""Tests of game_test.py (no game, no build): copies, engine sync, refusals."""
+"""Tests of game_test.py (no game, no build): the twin folder, refusals."""
 import os
-import shutil
 import tempfile
 
 import clip_paths
@@ -23,45 +22,36 @@ def refused(f):
 
 with tempfile.TemporaryDirectory() as t:
     game = os.path.join(t, "Jogo")
-    write(os.path.join(game, "game", "placed.lua"), "a")
-    write(os.path.join(game, "game", "roads", "r.txt"), "1")
-    c = g.Cycle(game)
-    for day in range(10, 10 + g.KEEP + 2):
-        os.makedirs(os.path.join(c.copies, f"202601{day}-000000"))
-    write(os.path.join(c.copies, "outra", "x"), "fica")
-    copy = g.backup(game, c.copies)
-    assert g.changes(copy, os.path.join(game, "game")) == []
-    left = os.listdir(c.copies)
-    assert len(left) == g.KEEP + 1 and "outra" in left and os.path.basename(copy) in left
-    write(os.path.join(game, "game", "placed.lua"), "b")
-    write(os.path.join(game, "game", "novo.lua"), "n")
-    os.remove(os.path.join(game, "game", "roads", "r.txt"))
-    assert g.changes(copy, os.path.join(game, "game")) == ["+ novo.lua", "* placed.lua", "- roads/r.txt"]
-
-    inside = os.path.join(game, "game")
-    for f in ("maps/lab/placed.lua", "maps/valley/placed.lua", "tuning.lua"):
-        write(os.path.join(inside, f), "antes")
-    copy = os.path.join(t, "copia")
-    shutil.copytree(inside, copy)
-    for f in ("maps/lab/placed.lua", "maps/lab/roads/x.road", "maps/valley/placed.lua", "tuning.lua"):
-        write(os.path.join(inside, f), "depois")
-    assert len(g.put_back(copy, inside)) == 3
-    assert g.changes(copy, inside) == ["* maps/valley/placed.lua"]  # only the lab and the tuning go back
-
-    a, b = os.path.join(t, "motor"), os.path.join(t, "sub")
-    for part in g.SYNC:
-        for side in (a, b):
+    for f in ("game/placed.lua", "game/roads/r.txt", "src/main.cpp", "tests/t.cpp", "CMakeLists.txt", "assets/a.fbx", "claiengine/third_party/lib.h", "claiengine/.downloads/x.h"):
+        write(os.path.join(game, f), "a")
+    motor = os.path.join(t, "motor")
+    for side in (motor, os.path.join(game, "claiengine")):
+        for part in g.SYNC:
             write(os.path.join(side, part) if part.endswith(".txt") else os.path.join(side, part, "same.x"), "s")
-    write(os.path.join(a, "engine/src/app/new.cpp"), "n")
-    write(os.path.join(b, "engine/src/old.cpp"), "o")
-    assert g.sync_engine(a, b) == 2 and g.sync_engine(a, b) == 0
-    assert not os.path.exists(os.path.join(b, "engine/src/old.cpp"))
+    write(os.path.join(motor, "engine/src/app/new.cpp"), "n")
+    g.ROOT = motor
+    if os.name != "nt":  # junctions are from Windows
+        g.link = lambda a, b: None
+    c = g.Cycle(game)
+    owner = g.files_of(game)
+    c.prepare(True)
+    there = lambda f: os.path.exists(os.path.join(c.twin, f))
+    assert c.twin == game + "-teste" and there("game/roads/r.txt") and there("claiengine/engine/src/app/new.cpp")
+    assert c.prepare(True) == 0
+    if os.name == "nt":
+        assert there("assets/a.fbx") and there("claiengine/third_party/lib.h")
+    # a test changes its own copy; the next one starts again from the owner's
+    write(os.path.join(c.twin, "game/placed.lua"), "teste")
+    write(os.path.join(c.twin, "game/novo.lua"), "teste")
+    with open(os.path.join(game, "game/placed.lua")) as f:
+        assert f.read() == "a"
+    assert c.prepare(True) == 2 and not there("game/novo.lua")
+    assert c.prepare(False) == 1 and not there("claiengine/engine/src/app/new.cpp")  # his engine, not the one being made
+    assert g.files_of(game) == owner
 
     g.open_games = lambda: {42: "projetofob.exe"}
-    before = len(os.listdir(c.copies))
-    assert "do dono" in refused(lambda: c.up(True)) and len(os.listdir(c.copies)) == before
-    assert "recusado" in refused(lambda: c.ask(["where player"]))  # his game is never asked
-    assert "recusado" in refused(lambda: c.pin("abc"))
+    assert "nao esta aberto" in refused(lambda: c.ask(["where player"]))  # his game is never asked
+    assert "pedir para fechar" in refused(lambda: c.pin("abc"))
     # the crossings' paths: only lines whose animation exists, only inside the block
     write(os.path.join(t, "assets", "a.fbx"), "")
     row = '  if kind == "%s" then return { 0, 0 } end  -- %s from 0.45\n'
@@ -80,4 +70,7 @@ with tempfile.TemporaryDirectory() as t:
     got, changed = clip_paths.update_middles(both, t, os.path.join(t, "assets", "who.fbx"), find)
     assert changed == ["a 0.5 -> 0.61"] and got == both.replace("0.5 end", "0.61 end")
     assert asked == [("0.45", "0, 0, 1, 0.45", "city/Wall", "1.0", "1.75", "3.45 0 1")], asked
+    if os.name == "nt":  # the junctions first: only the links, never what they point to
+        for part in g.LINKS:
+            os.rmdir(os.path.join(c.twin, part))
 print("game_test ok")

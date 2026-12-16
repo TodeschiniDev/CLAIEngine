@@ -10,7 +10,7 @@
 
 void Edits::load(const World& w) {
     doc.placed = w.placed, doc.adjustments = w.adjustments;
-    rules = w.terrain, rules.layer = nullptr;
+    rules = w.terrain, rules.layer = nullptr, rules.roads = nullptr;
     doc.terrain = saved = w.terrain.layer ? w.terrain.layer->tiles : TerrainTiles{};
     doc.roads = saved_roads = w.roads;
     doc.patrols = saved_patrols = w.patrols;

@@ -56,8 +56,11 @@ void middle_line(const Road& r, std::vector<double>& xs, std::vector<double>& zs
 // The closest point of the road's middle line within reach: distance and road height there. False = too far.
 // On the banks every stretch within reach counts, the closer to its flat edge the more (right at the edge, only the
 // closest): with the closest point alone, the ground inside a climbing curve jumped from one arm's height to the other's.
+// The distance too, away from the flat edge, is shared: as near as the straight road that would weigh as much (sum of
+// length / r^3). With the closest point alone, the middle between two arms was a sharp ridge, and the ground's grid
+// made steps of it.
 bool closest(const RoadShape& s, double x, double z, double& distance, double& height) {
-    double best = 1e30, sum = 0, weights = 0;
+    double best = 1e30, sum = 0, weights = 0, near = 0;
     const double inner = s.half + s.walk + ROAD_SHOULDER, reach = inner + s.bank * ROAD_BANK_HEIGHT;
     for (size_t g = 0; g * 4 < s.box.size(); g++) {
         const double* b = &s.box[g * 4];
@@ -71,13 +74,31 @@ bool closest(const RoadShape& s, double x, double z, double& distance, double& h
             if (d2 < best) best = d2, height = y;
             if (d2 <= inner * inner || d2 >= reach * reach) continue;
             const double d = std::sqrt(d2), off = d - inner, fade = (reach - d) / (reach - inner);  // gone at the reach: nothing pops in
-            const double w = fade * fade / (off * off * off + 1e-9);
+            const double w = fade * fade / (off * off + 1e-9);
             sum += w * y, weights += w;
+            const double edge = std::min((reach - d) / (0.3 * reach), 1.0);
+            near += std::sqrt(len2) * edge * edge * (3 - 2 * edge) / (d2 * d);
         }
     }
     distance = std::sqrt(best);
-    if (distance > inner && distance < reach && weights > 0) height = sum / weights;
-    return distance < reach;
+    if (distance >= reach) return false;
+    if (distance > inner && weights > 0) {
+        height = sum / weights;
+        const double shared = near > 0 ? std::sqrt(2 / near) : reach;  // a straight road: its distance
+        distance += (std::clamp(shared, inner, reach) - distance) * smoothstep01((distance - inner) / 4);
+    }
+    return true;
+}
+
+// The ground 'off' meters out of the flat part at height 'flat': cut or filled at a constant slope (1.5 up in 'bank'
+// meters), rounded at the foot and where it meets the natural ground, all natural at the bank's reach. (A width that
+// followed the height difference made ridges wherever that difference changed fast.)
+double banked(double flat, double natural, double off, double bank) {
+    const double difference = natural - flat, reach = bank * ROAD_BANK_HEIGHT;
+    const double up = (std::sqrt(off * off + 1) - 1) * 1.5 / bank;  // how far from 'flat' the slope is here
+    const double ratio = up > 0 ? difference / up : 0, steep = ratio * ratio;
+    const double limited = up > 0 ? difference / std::sqrt(std::sqrt(1 + steep * steep)) : 0;
+    return flat + limited + (difference - limited) * smoothstep01(off / reach);
 }
 
 double one_road(const RoadShape& s, double x, double z, double ground) {
@@ -85,8 +106,7 @@ double one_road(const RoadShape& s, double x, double z, double ground) {
     if (s.x.size() < 2 || !closest(s, x, z, d, ry)) return ground;
     const double inner = s.half + s.walk + ROAD_SHOULDER;
     if (d <= inner) return ry;
-    const double bank = std::clamp(std::fabs(ground - ry) * s.bank, 1.0, s.bank * ROAD_BANK_HEIGHT);
-    return ry + (ground - ry) * smoothstep01((d - inner) / bank);
+    return banked(ry, ground, d - inner, s.bank);
 }
 
 // A junction is flat at its height out to its reach and the shoulder, then banks down like a road.
@@ -94,8 +114,7 @@ double one_junction(const RoadJunction& j, double x, double z, double ground) {
     const double d = std::hypot(x - j.x, z - j.z), inner = j.radius + j.walk + ROAD_SHOULDER;
     if (d > inner + j.bank * ROAD_BANK_HEIGHT) return ground;
     if (d <= inner) return j.y;
-    const double bank = std::clamp(std::fabs(ground - j.y) * j.bank, 1.0, j.bank * ROAD_BANK_HEIGHT);
-    return j.y + (ground - j.y) * smoothstep01((d - inner) / bank);
+    return banked(j.y, ground, d - inner, j.bank);
 }
 
 }  // namespace
@@ -203,7 +222,7 @@ std::shared_ptr<const RoadNetwork> build_roads(const TerrainConfig& base, const 
     return n;
 }
 
-double road_ground(const RoadNetwork& n, double x, double z, double natural) {
+double road_ground(const RoadNetwork& n, double x, double z, double natural, double firm) {
     for (const RoadJunction& j : n.junctions)
         if (std::hypot(x - j.x, z - j.z) <= j.radius + j.walk + ROAD_SHOULDER) return j.y;
     double best = 1e30, flat = 0;
@@ -213,7 +232,12 @@ double road_ground(const RoadNetwork& n, double x, double z, double natural) {
     double g = natural;
     for (const RoadShape& s : n.roads) g = one_road(s, x, z, g);
     for (const RoadJunction& j : n.junctions) g = one_junction(j, x, z, g);
-    return g;
+    if (firm <= 0 || g == natural) return g;
+    double beside = 1e30;  // to the nearest flat edge
+    for (const RoadShape& s : n.roads)
+        if (double d, y; s.x.size() >= 2 && closest(s, x, z, d, y)) beside = std::min(beside, d - s.half - s.walk - ROAD_SHOULDER);
+    for (const RoadJunction& j : n.junctions) beside = std::min(beside, std::hypot(x - j.x, z - j.z) - j.radius - j.walk - ROAD_SHOULDER);
+    return g + (natural - g) * firm * smoothstep01(beside / 3);
 }
 
 bool on_road(const RoadNetwork& n, double x, double z) {

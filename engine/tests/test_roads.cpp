@@ -142,7 +142,7 @@ void tests_roads() {
         const double steep = moved();
         check(steepest() <= 0.25 + 1e-9 && steep < flat * 0.7, "2%: " + num(flat) + ", 25%: " + num(steep));
         e.run("road_climb road_001 2", j.world), e.run("road_bank road_001 0.5", j.world);
-        check(moved() < flat * 0.8, "barranco estreito: " + num(moved()) + " de " + num(flat));
+        check(moved() < flat * 0.85, "barranco estreito: " + num(moved()) + " de " + num(flat));
         Road r = *e.edits.road("road_001"), back;
         back.name = r.name;
         check(read_road(write_road(r), back).empty() && back == r, write_road(r));

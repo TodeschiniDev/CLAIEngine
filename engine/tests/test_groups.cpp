@@ -152,6 +152,29 @@ void tests_groups() {
         ed.run("undo", j.world);
         check(std::fabs(terrain_height(j.world.terrain, 10, 20) - 5.44) > 0.05, "desfeito");
     });
+    test("predio ao lado de uma estrada: aplainado, o barranco nao mexe nele, nem quando ela muda; suavizar solta", [] {
+        Game j;
+        j.scripts.run_text(LEVEL, "level.lua", j.world);
+        Editor ed;
+        for (const char* c : HUT) ed.run(c, j.world);
+        ed.run("group placed_1,placed_2,placed_3,placed_4 Posto", j.world);
+        for (const char* c : {"road_new dirt 5 22 -20", "road_add road_001 22 60", "road_bank road_001 3", "sculpt raise 22 20 25 9", "level_set @Posto"})
+            check(ed.run(c, j.world).ok, c);
+        auto flat = [&](const char* when) {
+            for (double x : {7.0, 10.0, 13.0})
+                for (double z : {18.0, 20.0, 22.0}) check(std::fabs(terrain_height(j.world.terrain, x, z) - 5.44) < 0.03, std::string(when) + ": " + num(terrain_height(j.world.terrain, x, z)));
+        };
+        flat("aplainado");
+        check(ed.run("road_bank road_001 1", j.world).ok && ed.run("road_add road_001 40 80", j.world).ok, "muda a estrada");
+        flat("com a estrada mudada");
+        const std::string text = write_tile(*j.world.terrain.layer->tiles.begin()->second, j.world.terrain.samples - 1);
+        TerrainTile back;
+        check(read_tile(text, j.world.terrain.samples - 1, back).empty() && back.firm == j.world.terrain.layer->tiles.begin()->second->firm, "arquivo guarda o chao firme");
+        const double firm = firm_height(*j.world.terrain.layer, j.world.terrain.chunk / (j.world.terrain.samples - 1), 10, 20);
+        for (int k = 0; k < 10; k++) ed.run("sculpt smooth 10 20 6 0.5", j.world);
+        const double loose = firm_height(*j.world.terrain.layer, j.world.terrain.chunk / (j.world.terrain.samples - 1), 10, 20);
+        check(firm > 0.99 && loose < 0.1, "suavizar solta: " + num(firm) + " -> " + num(loose));
+    });
     test("versoes do mapa: salvar, mexer, voltar, desfazer a volta; ela abre sozinha como mapa", [] {
         namespace fs = std::filesystem;
         const std::string folder = (fs::temp_directory_path() / "claie_versions_test").string(), here = folder + "/maps/a";

@@ -87,7 +87,7 @@ private:
     EditResult set_command(const std::string& verb, std::istringstream& in);  // edits_groups.cpp
     void join(Placement& p) const;  // a loose piece put inside a building becomes part of it
     EditResult changed_from(const Doc& before) const;
-    TerrainConfig rules;            // the level's terrain without the sculpting (for smooth and flatten)
+    TerrainConfig rules;            // the level's terrain without the sculpting and the roads (for smooth and flatten)
     uint32_t version = 1000000;     // above the numbers the tiles got when read from the files
     TerrainTiles saved;             // the tiles as the files have them
     Doc doc;

@@ -82,6 +82,13 @@ void tests_road_look() {
                 const double jump = std::fabs(terrain_height(j.world.terrain, x, z + 0.05) - terrain_height(j.world.terrain, x, z));
                 if (jump > worst) worst = jump, at = x;
             }
+        double bend = 0;  // the ridge between the two arms: how much the slope turns in 1 m (it was 0.91)
+        for (double x = 5; x <= 30; x += 0.5)
+            for (double z = 14; z <= 26; z += 0.5) {
+                auto h = [&](double zz) { return terrain_height(j.world.terrain, x, zz); };
+                bend = std::max(bend, std::fabs(h(z - 1) - 2 * h(z) + h(z + 1)));
+            }
+        check(bend < 0.2, "quina de " + num(bend));
         check(worst < 0.06, "degrau de " + num(worst) + " m em x " + num(at));
     });
 }

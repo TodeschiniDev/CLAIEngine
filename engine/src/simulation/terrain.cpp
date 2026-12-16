@@ -61,7 +61,7 @@ double calm_height(const TerrainConfig& c, double x, double z) {
 
 double terrain_height(const TerrainConfig& c, double x, double z) {
     const double h = calm_height(c, x, z) + (c.layer ? layer_height(*c.layer, c.chunk / (c.samples - 1), x, z) : 0);
-    return c.roads ? road_ground(*c.roads, x, z, h) : h;
+    return c.roads ? road_ground(*c.roads, x, z, h, c.layer ? firm_height(*c.layer, c.chunk / (c.samples - 1), x, z) : 0) : h;
 }
 
 std::vector<float> chunk_heights(const TerrainConfig& c, int cx, int cz) {
@@ -72,7 +72,7 @@ std::vector<float> chunk_heights(const TerrainConfig& c, int cx, int cz) {
         for (int i = 0; i < c.samples; i++) {
             const double x = x0 + i * step, z = z0 + j * step;
             const double g = calm_height(c, x, z) + (c.layer ? layer_point(*c.layer, g0 + i, h0 + j) : 0);
-            h[size_t(j) * size_t(c.samples) + size_t(i)] = float(c.roads ? road_ground(*c.roads, x, z, g) : g);
+            h[size_t(j) * size_t(c.samples) + size_t(i)] = float(c.roads ? road_ground(*c.roads, x, z, g, c.layer ? firm_point(*c.layer, g0 + i, h0 + j) : 0) : g);
         }
     return h;
 }
