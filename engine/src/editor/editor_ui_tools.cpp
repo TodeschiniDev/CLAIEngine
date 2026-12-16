@@ -68,14 +68,15 @@ void slider(const char* name, float* v, float from, float to, const char* format
 }  // namespace
 
 void terrain_panel(Editor& e) {
-    static const char* const ICONS[] = {"", ICON_RAISE, ICON_LOWER, ICON_SMOOTH, ICON_FLATTEN};
-    static const char* const NAMES[] = {"", "Levantar", "Abaixar", "Suavizar", "Aplainar: deixa na altura onde o clique começou"};
-    for (int i = 1; i < 5; i++) {
+    static const char* const ICONS[] = {"", ICON_RAISE, ICON_LOWER, ICON_SMOOTH, ICON_FLATTEN, ICON_CLEAR, ICON_TREE};
+    static const char* const NAMES[] = {"", "Levantar", "Abaixar", "Suavizar", "Aplainar: deixa na altura onde o clique começou",
+                                        "Tirar árvores e pedras", "Trazer de volta as árvores e pedras tiradas"};
+    for (int i = 1; i < 7; i++) {
         if (i > 1) ImGui::SameLine();
         if (icon_button(ICONS[i], NAMES[i], e.brush == i)) e.brush = Editor::Brush(i);
     }
     slider("Raio", &e.brush_radius, 1, 30, "%.1f m");
-    slider("Força", &e.brush_strength, 0.1f, 5, "%.1f");
+    if (e.brush < Editor::clear) slider("Força", &e.brush_strength, 0.1f, 5, "%.1f");
 }
 
 void road_panel(Editor& e, std::vector<std::string>& commands) {

@@ -23,14 +23,7 @@ Decided with owner 08/12/2026 ("Sim, como recomendou").
 - Pale straight lines on hills = chunk edges whose normals saw one side only (`chunk_mesh_from`, fixed `v0.9.83`: the neighbor's ground counts; a sculpted tile also remakes the chunks after it). Measured meanwhile, not visible, left alone: the rules' value noise has zero slope across lines each 220 m. By button, never by itself. The old flat place stays flat.
 - Not done: buildings saved as a reusable piece for other maps (comes with ready-made buildings with levels).
 
-## Terrain = rules + edits (owner 09/12/2026)
-- Height = rules (seed) + edits, same math for drawing and physics (deterministic). Changing an edit rebuilds only touched chunks, no restart.
-- **Mixed relief (owner):** rules give the base, owner edits freely. **Brush** (raise, lower, smooth, flatten; v0.9.7) is a main tool. Strokes stored as an **adjust layer** (height-diff grid per chunk, cm, one file per chunk in `game/terrain/`; team: different areas, different files), not a stroke list (thousands would be slow). One stroke = one undo. Med.
-- **Height lines (`v0.9.76`, owner: hard to judge hills):** L or bar button; every 1 m, colored every 5 m, thick every 25 m, by height over the sea: 0 blue, 25 green, 50 yellow, 75 orange, 100 red, 150 purple (owner 16/12/2026; `height_color` in `scene.frag`, legend `heights_legend`: change both) (at half meters: flat places at whole ones had dirty edges), over ground and roads. In `scene.frag` (`DrawItem::contours`, glow -1), no mesh work; hidden on flat ground and where lines would touch. Offered, not done: height readout at the mouse from a marked point; 1.80 m figure by the brush.
-- `terrain{ flat_radius }`: flat center, no trees (city).
-- **Rules frozen after editing:** the layer stores diffs; changing seed/rule numbers later breaks sculpted areas. Pick rules before the real map (editor warns if they change with saved edits).
-- Roads: `estradas.md`. Building base mark: flat footprint, ramps to terrain, moves with the building, trees inside removed.
-- Limits: tunnels/caves don't fit a heightfield (special piece if needed); ~1 height point/m: bank edge jagged up close, road and building flat.
+Terrain (brush, trees, steep ground, height lines): `terreno.md`.
 
 ## Planned: edit by area, play complete (owner 09/12/2026)
 - Editing, world chunks follow the editor camera (only area in use), live world paused.

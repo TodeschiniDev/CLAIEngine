@@ -40,6 +40,7 @@ const std::vector<Line>& lines_of(Tool t) {
          {"Esc", "solta a peça"}},
         {{"Segurar o clique", "esculpe"},
          {"Aplainar", "deixa tudo na altura onde o clique começou"},
+         {"Machado", "tira árvores e pedras da área; a árvore traz de volta"},
          {"Ctrl+Z", "desfaz a última pincelada inteira"}},
         {{"Clique no chão", "põe um ponto no fim da estrada (no meio, se clicar sobre ela)"},
          {"Arrastar ponto", "move; ele gruda em pontos, em estradas e em ângulos de 15°"},

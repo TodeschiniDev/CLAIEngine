@@ -48,7 +48,7 @@ std::string Navigation::build(const std::vector<float>& v, const std::vector<int
 
     rcConfig rc{};
     rc.cs = float(cfg.cell), rc.ch = float(cfg.cell / 2);
-    rc.walkableSlopeAngle = 45;
+    rc.walkableSlopeAngle = float(cfg.slope);
     rc.walkableHeight = int(std::ceil(cfg.height / rc.ch));
     rc.walkableClimb = int(std::floor(cfg.step_height / rc.ch));
     rc.walkableRadius = int(std::ceil(cfg.radius / rc.cs));

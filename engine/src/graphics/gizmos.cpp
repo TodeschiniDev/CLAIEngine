@@ -85,9 +85,50 @@ void arc(std::vector<VeilVertex>& out, const float start[3], const float v[3], f
     wedge(out, end[0], end[2], 0.4f, -3.14159265f, 3.14159265f, rgb, [&](float, float) { return end[1] + LIFT; });
 }
 
+// Around who has the behavior of steep{}: where the ground is too steep, an arrow up the slope with a red cross on it
+// (owner, 16/12/2026, as in Death Stranding). On a fixed grid of the world, a little shuffled; they fade far from him.
+void steep_marks(const World& m, std::vector<VeilVertex>& out) {
+    auto far_of = m.tuning.find(m.steep.marks);
+    if (far_of == m.tuning.end() || !m.terrain.enabled) return;
+    const double reach = far_of->second.number;
+    constexpr double EVERY = 1.6;
+    constexpr float GREY[3] = {0.92f, 0.94f, 0.9f}, RED[3] = {1.0f, 0.12f, 0.08f};
+    for (const Object& o : m.state.objects) {
+        if (o.behavior != m.steep.behavior || reach <= 0) continue;
+        const Vector3 p = m.physics.position(o.body);
+        for (double gx = std::floor((p.x - reach) / EVERY); gx <= (p.x + reach) / EVERY; gx++)
+            for (double gz = std::floor((p.z - reach) / EVERY); gz <= (p.z + reach) / EVERY; gz++) {
+                const double mix = std::fabs(std::sin(gx * 12.9898 + gz * 78.233) * 43758.5453), a = mix - std::floor(mix), b = mix * 7 - std::floor(mix * 7);
+                const double x = (gx + 0.2 + 0.6 * a) * EVERY, z = (gz + 0.2 + 0.6 * b) * EVERY, away = std::hypot(x - p.x, z - p.z);
+                double ux, uz;
+                if (away >= reach || !too_steep(m, x, z, ux, uz)) continue;
+                const double y = terrain_height(m.terrain, x, z);
+                if (std::fabs(y - p.y) > reach) continue;
+                const double rise = (terrain_height(m.terrain, x + ux * 0.3, z + uz * 0.3) - terrain_height(m.terrain, x - ux * 0.3, z - uz * 0.3)) / 0.6;
+                const double len = std::sqrt(1 + rise * rise), up[3] = {ux / len, rise / len, uz / len}, side[3] = {uz, 0, -ux};
+                const double out_of[3] = {-ux * rise / len, 1 / len, -uz * rise / len};  // off the ground
+                auto at = [&](double s, double u, double lift, float* q) {
+                    const double c[3] = {x, y, z};
+                    for (int i = 0; i < 3; i++) q[i] = float(c[i] + side[i] * s + up[i] * u + out_of[i] * lift);
+                };
+                const float alpha = float(std::min(1.0, 2 * (1 - away / reach)));
+                auto bar = [&](double s0, double u0, double s1, double u1, double half, double lift, const float rgb[3]) {
+                    const double l = std::hypot(s1 - s0, u1 - u0), nx = -(u1 - u0) / l * half, ny = (s1 - s0) / l * half;
+                    float q[4][3];
+                    at(s0 - nx, u0 - ny, lift, q[0]), at(s1 - nx, u1 - ny, lift, q[1]), at(s1 + nx, u1 + ny, lift, q[2]), at(s0 + nx, u0 + ny, lift, q[3]);
+                    triangle(out, q[0], q[1], q[2], rgb, alpha * 0.9f), triangle(out, q[0], q[2], q[3], rgb, alpha * 0.9f);
+                };
+                bar(0, -0.3, 0, 0.28, 0.022, 0.06, GREY);
+                bar(-0.13, 0.15, 0, 0.3, 0.022, 0.06, GREY), bar(0.13, 0.15, 0, 0.3, 0.022, 0.06, GREY);
+                bar(-0.12, -0.15, 0.12, 0.09, 0.028, 0.08, RED), bar(-0.12, 0.09, 0.12, -0.15, 0.028, 0.08, RED);
+            }
+    }
+}
+
 }  // namespace
 
 void add_gizmos(const World& m, const float eye[3], std::vector<VeilVertex>& out) {
+    steep_marks(m, out);
     for (const Gizmo& g : m.gizmos) {
         if (!g.on.empty() && !switch_is_on(m, g.on)) continue;
         const float rgb[3] = {g.color[0], g.color[1], g.color[2]};

@@ -12,6 +12,7 @@ struct NavConfig {
     double radius = 0.4;     // largura de quem anda (distancia minima das paredes)
     double height = 1.0;   // altura minima livre
     double step_height = 0.5;   // maior degrau que sobe
+    double slope = 45;   // steepest ground, degrees (steep{} changes it)
     double size = 30;   // the map covers x - size to x + size and z - size to z + size
     double x = 0, z = 0;  // the middle of the map
     double cell = 0.2;   // mesh detail (smaller = more precise, slower to build)

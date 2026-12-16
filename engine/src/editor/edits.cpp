@@ -86,7 +86,7 @@ EditResult Edits::run(const std::string& command) {
         in >> mode;
         if (!rules.enabled) return fail("esta fase nao tem terreno (terrain{})");
         if (!numbers(in, -1, v) || v.size() < 4 || v.size() > 5)
-            return fail("sculpt <raise|lower|smooth|flatten> <x> <z> <raio> <forca> [altura]. Exemplo: sculpt raise 10 5 4 0.2");
+            return fail("sculpt <raise|lower|smooth|flatten|clear|grow> <x> <z> <raio> <forca> [altura]. Exemplo: sculpt raise 10 5 4 0.2");
         std::string problem;
         r.terrain = sculpt(doc.terrain, rules, mode, v[0], v[1], v[2], v[3], v.size() == 5 ? v[4] : 0, version, problem);
         if (!problem.empty()) return fail(problem);

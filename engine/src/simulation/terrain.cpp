@@ -89,6 +89,7 @@ std::vector<PropPlan> chunk_props(const TerrainConfig& c, int cx, int cz) {
         if (y < 1.5) continue;  // nothing grows on the beach or under the sea
         if (c.flat_radius > 0 && x * x + z * z < c.flat_radius * c.flat_radius) continue;  // the city
         if (c.roads && on_road(*c.roads, x, z)) continue;
+        if (c.layer && bare_at(*c.layer, c.chunk / (c.samples - 1), x, z)) continue;  // cleared by the owner
         const double size = kind == 0 ? 0.8 + 0.4 * hash01(c.seed ^ 0xC3, k, cx + cz) : 0.5 + 0.9 * hash01(c.seed ^ 0xD4, k, cx - cz);
         r.push_back({kind, x, y, z, size});
     }

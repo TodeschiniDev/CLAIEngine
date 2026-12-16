@@ -63,7 +63,7 @@ public:
     // Terrain brush (panel): while one is chosen, the left button sculpts the ground instead of picking.
     // raise / lower: brush_strength meters per second at the middle; smooth / flatten: how fast it gets there
     // (flatten: to the height where the stroke began). A stroke is one undo.
-    enum Brush { none, raise, lower, smooth, flatten };
+    enum Brush { none, raise, lower, smooth, flatten, clear, grow };  // the last two: the trees and rocks, not the ground
     Brush brush = none;
     float brush_radius = 4, brush_strength = 1;
     bool brush_hit = false;

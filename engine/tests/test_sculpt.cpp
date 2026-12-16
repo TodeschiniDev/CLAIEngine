@@ -105,4 +105,27 @@ void tests_sculpt() {
         check(worst < 1e-3, "diferenca de " + num(worst));
         check(ms < 50, "pedaco em " + num(ms) + " ms");
     });
+    test("arvores e pedras: o pincel tira, traz de volta, desfaz; o arquivo guarda; o chao nao muda", [] {
+        Game j;
+        j.scripts.run_text("terrain { seed = 3, size = 512, chunk = 64, height = 20, load_radius = 100, trees = 40, rocks = 20 }", "l.lua", j.world);
+        Editor e;
+        e.toggle(j.world);
+        const double x = 32, z = 32, h = terrain_height(j.world.terrain, x, z);
+        auto near = [&] {
+            int n = 0;
+            for (const PropPlan& p : chunk_props(j.world.terrain, 0, 0)) n += std::hypot(p.x - x, p.z - z) < 18;
+            return n;
+        };
+        const int before = near();
+        check(before > 3, "arvores no lugar: " + std::to_string(before));
+        check(e.run("sculpt clear 32 32 20 1", j.world).ok && near() == 0, "tirar: ficaram " + std::to_string(near()));
+        check(terrain_height(j.world.terrain, x, z) == h, "o chao mudou");
+        const TerrainTile& t = *j.world.terrain.layer->tiles.at({0, 0});
+        TerrainTile back;
+        check(read_tile(write_tile(t, 63), 63, back).empty() && back.bare == t.bare && back.firm.empty() && back.cm == t.cm, "arquivo");
+        check(e.run("sculpt raise 32 32 10 1", j.world).ok && near() == 0, "esculpir depois nao traz de volta");
+        check(e.run("sculpt grow 32 32 20 1", j.world).ok && near() == before, "trazer de volta: " + std::to_string(near()));
+        e.run("undo", j.world);
+        check(near() == 0, "desfazer");
+    });
 }

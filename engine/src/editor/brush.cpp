@@ -17,7 +17,7 @@ void Editor::brush_input(const World& w, const Controls& c, float dt, const floa
     if (!first && paint_wait > 0) return;
     const float every = 0.08f;  // a dab now and then (not every frame): each one is a command
     paint_wait = every;
-    static const char* const MODE[] = {"", "raise", "lower", "smooth", "flatten"};
+    static const char* const MODE[] = {"", "raise", "lower", "smooth", "flatten", "clear", "grow"};
     const bool shape = brush == smooth || brush == flatten;
     const float amount = shape ? std::clamp(brush_strength * every * 4, 0.0f, 1.0f) : brush_strength * every;
     char b[160];

@@ -190,6 +190,7 @@ void build_navigation(World& m) {
     std::vector<float> v;
     std::vector<int> t;
     navigation_input(m, v, t);  // nav_input.cpp
+    if (!m.steep.max.empty()) m.nav_config.slope = std::min(steepest(m), 89.0) - STEEP_EASE;
     std::string error = m.navigation.build(v, t, m.nav_config);
     if (!error.empty()) throw std::runtime_error("navigation{}: " + error);
     m.events.add(0, "mapa de caminhos: " + std::to_string(m.navigation.polygons()) + " poligonos");

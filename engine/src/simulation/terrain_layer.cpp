@@ -24,6 +24,12 @@ int firm_of(const TerrainTiles& tiles, int points, int64_t gx, int64_t gz) {
     return it->second->firm[size_t((gz - tz * points) * points + (gx - tx * points))];
 }
 
+bool bare_of(const TerrainTiles& tiles, int points, int64_t gx, int64_t gz) {
+    const int64_t tx = floor_div(gx, points), tz = floor_div(gz, points);
+    auto it = tiles.find({int(tx), int(tz)});
+    return it != tiles.end() && !it->second->bare.empty() && it->second->bare[size_t((gz - tz * points) * points + (gx - tx * points))];
+}
+
 // Between the 4 points around x, z.
 template <class At>
 double between(double step, double x, double z, At at) {
@@ -58,6 +64,10 @@ double layer_height(const TerrainLayer& l, double step, double x, double z) {
 }
 
 double firm_point(const TerrainLayer& l, int64_t gx, int64_t gz) { return firm_of(l.tiles, l.points, gx, gz) / 100.0; }
+
+bool bare_at(const TerrainLayer& l, double step, double x, double z) {
+    return !l.tiles.empty() && bare_of(l.tiles, l.points, int64_t(std::floor(x / step + 0.5)), int64_t(std::floor(z / step + 0.5)));
+}
 
 double firm_height(const TerrainLayer& l, double step, double x, double z) {
     return l.tiles.empty() ? 0 : between(step, x, z, [&](int64_t gx, int64_t gz) { return firm_point(l, gx, gz); });
@@ -101,6 +111,10 @@ std::string write_tile(const TerrainTile& t, int points) {
     };
     rows(t.cm);
     if (!t.firm.empty()) rows(t.firm);  // after the heights: how firm each point is
+    if (!t.bare.empty()) {              // and where no tree grows
+        if (t.firm.empty()) rows(std::vector<uint8_t>(t.cm.size(), 0));
+        rows(t.bare);
+    }
     return s;
 }
 
@@ -108,7 +122,7 @@ std::string read_tile(const std::string& text, int points, TerrainTile& out) {
     std::istringstream in(text);
     std::string line, word;
     std::getline(in, line);  // comment
-    out.cm.clear(), out.firm.clear();
+    out.cm.clear(), out.firm.clear(), out.bare.clear();
     while (in >> word) {
         long n = 1, v;
         const size_t star = word.find('*');
@@ -122,11 +136,13 @@ std::string read_tile(const std::string& text, int points, TerrainTile& out) {
         out.cm.insert(out.cm.end(), size_t(n), int16_t(v));
     }
     const size_t all = size_t(points) * size_t(points);
-    if (out.cm.size() == 2 * all) {
-        for (size_t k = all; k < 2 * all; k++) {
-            if (out.cm[k] < 0 || out.cm[k] > 100) return "chao firme fora de 0 a 100: " + std::to_string(out.cm[k]);
-            out.firm.push_back(uint8_t(out.cm[k]));
+    if (out.cm.size() == 2 * all || out.cm.size() == 3 * all) {
+        for (size_t k = all; k < out.cm.size(); k++) {
+            const int most = k < 2 * all ? 100 : 1;
+            if (out.cm[k] < 0 || out.cm[k] > most) return "chao firme ou limpo fora de 0 a " + std::to_string(most) + ": " + std::to_string(out.cm[k]);
+            (k < 2 * all ? out.firm : out.bare).push_back(uint8_t(out.cm[k]));
         }
+        if (std::all_of(out.firm.begin(), out.firm.end(), [](uint8_t v) { return v == 0; })) out.firm.clear();
         out.cm.resize(all);
     }
     if (out.cm.size() != all)
@@ -140,6 +156,7 @@ struct Change {
     int64_t gx, gz;
     int16_t cm;
     uint8_t firm;
+    bool bare;
 };
 
 // Puts the new heights in copies of the touched tiles; returns the chunks whose ground changed.
@@ -159,11 +176,14 @@ std::vector<TileKey> put_changes(TerrainTiles& tiles, int points, const std::vec
         t->cm[at] = c.cm;
         if (c.firm && t->firm.empty()) t->firm.assign(t->cm.size(), 0);
         if (!t->firm.empty()) t->firm[at] = c.firm;
+        if (c.bare && t->bare.empty()) t->bare.assign(t->cm.size(), 0);
+        if (!t->bare.empty()) t->bare[at] = c.bare;
         chunks_of_point(points, c.gx, c.gz, chunks);
     }
     for (auto& [k, t] : fresh) {
         if (std::all_of(t->firm.begin(), t->firm.end(), [](uint8_t v) { return v == 0; })) t->firm.clear();
-        if (std::all_of(t->cm.begin(), t->cm.end(), [](int16_t v) { return v == 0; }) && t->firm.empty()) tiles.erase(k);
+        if (std::all_of(t->bare.begin(), t->bare.end(), [](uint8_t v) { return v == 0; })) t->bare.clear();
+        if (std::all_of(t->cm.begin(), t->cm.end(), [](int16_t v) { return v == 0; }) && t->firm.empty() && t->bare.empty()) tiles.erase(k);
         else tiles[k] = t;
     }
     return {chunks.begin(), chunks.end()};
@@ -178,8 +198,9 @@ std::vector<TileKey> sculpt(TerrainTiles& tiles, const TerrainConfig& rules, con
     const double step = rules.chunk / points;
     TerrainConfig bare = rules;  // the rules alone: the layer is in 'tiles'
     bare.layer = nullptr, bare.roads = nullptr;  // the roads come after the sculpting: counted here, they would come twice
-    if (mode != "raise" && mode != "lower" && mode != "smooth" && mode != "flatten") {
-        problem = "pincel '" + mode + "' nao existe (raise, lower, smooth, flatten)";
+    const bool trees = mode == "clear" || mode == "grow";
+    if (!trees && mode != "raise" && mode != "lower" && mode != "smooth" && mode != "flatten") {
+        problem = "pincel '" + mode + "' nao existe (raise, lower, smooth, flatten, clear, grow)";
         return {};
     }
     if (radius <= 0 || radius > 64) {
@@ -196,6 +217,12 @@ std::vector<TileKey> sculpt(TerrainTiles& tiles, const TerrainConfig& rules, con
         for (int64_t gx = x0; gx <= x1; gx++) {
             const double dx = double(gx) * step - x, dz = double(gz) * step - z, d2 = (dx * dx + dz * dz) / (radius * radius);
             if (d2 >= 1) continue;
+            const bool bare_now = bare_of(tiles, points, gx, gz);
+            if (trees) {
+                if (bare_now != (mode == "clear"))
+                    changes.push_back({gx, gz, cm_of(tiles, points, gx, gz), uint8_t(firm_of(tiles, points, gx, gz)), mode == "clear"});
+                continue;
+            }
             const double w = (1 - d2) * (1 - d2);  // soft edge
             const double h = height(gx, gz);
             double delta = 0;
@@ -210,7 +237,7 @@ std::vector<TileKey> sculpt(TerrainTiles& tiles, const TerrainConfig& rules, con
             const int now = std::clamp(old + int(std::lround(delta * 100)), -32768, 32767);
             const int held = firm_of(tiles, points, gx, gz);
             const int firm = mode == "smooth" ? int(held * (1 - w * std::clamp(amount, 0.0, 1.0))) : held;
-            if (now != old || firm != held) changes.push_back({gx, gz, int16_t(now), uint8_t(firm)});
+            if (now != old || firm != held) changes.push_back({gx, gz, int16_t(now), uint8_t(firm), bare_now});
         }
     return put_changes(tiles, points, changes, version);
 }
@@ -248,7 +275,8 @@ std::vector<TileKey> level_ground(TerrainTiles& tiles, const TerrainConfig& rule
             const double w = ease(std::clamp(1.5 * std::fabs(level - h), blend, far));
             const int firm = std::max(held, int(std::lround(100 * ease(4))));
             const int now = std::clamp(old + int(std::lround((level - h) * w * 100)), -32768, 32767);
-            if (now != old || firm != held) changes.push_back({gx, gz, int16_t(now), uint8_t(firm)});
+            const bool was = bare_of(tiles, points, gx, gz), empty = was || away <= margin;
+            if (now != old || firm != held || was != empty) changes.push_back({gx, gz, int16_t(now), uint8_t(firm), empty});
         }
     return put_changes(tiles, points, changes, version);
 }

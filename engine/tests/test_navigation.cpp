@@ -1,4 +1,7 @@
 // Path tests (navigation{}, game.heading): around a wall, repeatable, rewind.
+#include "terrain.h"
+#include "scene.h"
+#include "editor.h"
 #include "support.h"
 #include <cmath>
 
@@ -124,5 +127,38 @@ void tests_navigation() {
         Game k;
         e = error_of([&] { prepare(k, "navigation { radius = 0.3 }"); });
         check(contains(e, "objetos parados"), e);
+    });
+    test("inclinacao maxima: o mesmo numero diz o que e ingreme, fecha o caminho e poe as setas com X", [] {
+        Game j;
+        j.scripts.run_text("tunable { name = 'TOP', value = 35, min = 10, max = 55, text = '' } tunable { name = 'FAR', value = 9, min = 0, max = 25, text = '' }"
+                           " behavior('p', function(self) end)", "behaviors.lua", j.world);
+        j.scripts.run_text("terrain { seed = 5, size = 512, chunk = 64, height = 0, load_radius = 120 } steep { max = 'TOP', marks = 'FAR', behavior = 'p' }"
+                           " navigation { x = 0, z = 0, size = 30 } character { name = 'p', x = 0, y = 4, z = -14, behavior = 'p' }", "level.lua", j.world);
+        j.world.loading = false;
+        update_terrain(j.world, true);
+        Editor e;
+        e.toggle(j.world);
+        for (double x = -28; x <= 28; x += 4) e.run("sculpt raise " + num(x) + " 0 8 2.5", j.world);  // a long ridge across
+        double ux, uz, most = 0;
+        for (double z = -8; z < 0; z += 0.5) most = std::max(most, std::atan((terrain_height(j.world.terrain, 0, z + 0.5) - terrain_height(j.world.terrain, 0, z - 0.5))) * 57.3);
+        check(most > 40 && most < 49, "subida do teste: " + num(most));
+        check(too_steep(j.world, 0, -4, ux, uz) && uz > 0.9 && !too_steep(j.world, 0, -14, ux, uz), "ingreme");
+        auto length = [&] {
+            build_navigation(j.world);
+            const auto path = j.world.navigation.path({0, terrain_height(j.world.terrain, 0, -14), -14}, {0, terrain_height(j.world.terrain, 0, 14), 14});
+            return path.empty() ? 0.0 : path.back().z;
+        };
+        check(length() < 5, "o caminho passou por cima");
+        std::vector<VeilVertex> marks;
+        const float eye[3] = {0, 10, -20};
+        j.world.physics.place(find_object(j.world, "p")->body, {0, 3, -7});
+        add_gizmos(j.world, eye, marks);
+        bool on_slope = !marks.empty();
+        for (const VeilVertex& v : marks) on_slope = on_slope && std::hypot(v.pos[0], v.pos[2] + 7) < 9.5f;
+        check(on_slope, "setas: " + std::to_string(marks.size()));
+        check(e.run("tune TOP 55", j.world).ok && e.paths_stale, "mudar o numero refaz os caminhos");
+        check(length() > 13, "com 55 graus, passa: " + num(length()));
+        marks.clear(), add_gizmos(j.world, eye, marks);
+        check(marks.empty(), "sem setas");
     });
 }

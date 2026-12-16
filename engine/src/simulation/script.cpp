@@ -16,6 +16,7 @@ void install_math(lua_State* L);
 void install_objects(lua_State* L);
 void install_environment(lua_State* L);
 void install_navigation(lua_State* L);
+void install_steep(lua_State* L);
 void install_values(lua_State* L);
 void install_sound(lua_State* L);
 void install_match(lua_State* L);
@@ -165,6 +166,7 @@ Scripts::Scripts() : L(luaL_newstate()) {
     install_objects(L);  // lua_objects.cpp
     install_environment(L);  // lua_environment.cpp
     install_navigation(L);  // lua_navigation.cpp
+    install_steep(L);       // steep.cpp
     install_values(L);  // lua_values.cpp
     install_sound(L);  // lua_sound.cpp
     install_match(L);  // lua_match.cpp

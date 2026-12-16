@@ -144,6 +144,10 @@ struct World {
     std::vector<std::pair<uint64_t, std::string>> played_sounds;  // ultimos 50 (passo, nome), para a conversa
     // Navmesh: built at load end from static geometry (rebuilt by the editor).
     NavConfig nav_config;
+    // steep { max = "MAX_SLOPE", marks = "STEEP_MARKS", behavior = "player" }: names of two tunables. Ground steeper than
+    // 'max' degrees: no path goes over it, game.steep() tells the behaviors, and around those objects (as far as
+    // 'marks' meters; 0 = none) it shows arrows up the slope crossed in red (steep.cpp).
+    struct Steep { std::string max, marks, behavior; } steep;
     Navigation navigation;
     bool loading = true;  // fase sendo carregada: box{} e sphere{} criam na hora
     // Pedidos feitos pelos comportamentos durante o passo; valem no fim dele, nesta ordem.
@@ -170,6 +174,13 @@ void add_object(World& m, Object o);
 uint32_t create_body(World& m, const Object& o, uint32_t index);
 // Is that test switch (test_switch{}) on? View switches in 'views', the others in the state (test_switches.cpp).
 bool switch_is_on(const World& w, const std::string& name);
+// steep.cpp: the steepest ground one goes up, in degrees (90: no limit), and whether the terrain at x, z is steeper:
+// then ux, uz = the way up (length 1). steepness: 0 = easy, growing to 1 (too steep) in the last STEEP_EASE degrees, where
+// going up loses its strength little by little; the paths keep to what is easy, so who follows them never gets stuck.
+constexpr double STEEP_EASE = 5;
+double steepest(const World& w);
+double steepness(const World& w, double x, double z, double& ux, double& uz);
+bool too_steep(const World& w, double x, double z, double& ux, double& uz);
 // Builds the navmesh if the level has navigation{}. Errors throw. Again after the editor moves pieces.
 void build_navigation(World& m);
 // tuning.cpp: every tunable back to the game's number (the game's tests: the owner's tuning.lua does not count);

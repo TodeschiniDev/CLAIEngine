@@ -28,6 +28,7 @@ EditResult Editor::tune_command(const std::string& command, World& w) {
         t.message = "erro: tune NOME valor, tune_reset NOME ou tune_reset_all. Exemplo: tune RUN_SPEED 7";
     }
     t.ok = t.message.empty();
+    if (t.ok && w.nav_config.enabled && (std::string(name) == w.steep.max || command == "tune_reset_all")) paths_stale = true;
     if (t.ok) tuning_changed = true, t.message = "ajuste mudado (vale na hora; salvo em game/tuning.lua)";
     return message = t.message, t;
 }

@@ -44,6 +44,8 @@
 #define ICON_LOWER "\xee\x81\xb1"  // chevrons-down
 #define ICON_SMOOTH "\xee\x8a\x83"  // waves
 #define ICON_FLATTEN "\xee\x86\xbd"  // equal
+#define ICON_CLEAR "\xee\x81\x90"  // axe
+#define ICON_TREE "\xee\x8b\xb3"  // tree-deciduous
 #define ICON_RING "\xee\x8d\x85"  // circle-dot
 #define ICON_LINK "\xee\x84\x82"  // link
 #define ICON_UNLINK "\xee\x86\x9c"  // unlink

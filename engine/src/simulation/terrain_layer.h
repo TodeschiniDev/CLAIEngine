@@ -16,6 +16,7 @@ struct TerrainTile {
     uint32_t version = 0;            // changes on every edit (the drawing remakes chunks whose tiles changed)
     std::vector<int16_t> cm;         // points x points, row by row (z)
     std::vector<uint8_t> firm;       // same points, 0 to 100: how much the banks of the roads leave it alone (under a building); empty = none
+    std::vector<uint8_t> bare;       // same points, 1 = no tree or rock of the rules there; empty = none
 };
 
 using TileKey = std::pair<int, int>;
@@ -33,6 +34,8 @@ double layer_height(const TerrainLayer& l, double step, double x, double z);
 // How firm the ground is (0 to 1) at a sample point, and anywhere.
 double firm_point(const TerrainLayer& l, int64_t gx, int64_t gz);
 double firm_height(const TerrainLayer& l, double step, double x, double z);
+// No tree or rock at the sample point nearest to x, z.
+bool bare_at(const TerrainLayer& l, double step, double x, double z);
 // Number that changes when any tile the chunk uses changes (its own and the 3 after it).
 uint64_t layer_stamp(const TerrainLayer* l, int cx, int cz);
 
@@ -45,14 +48,14 @@ std::string read_tile(const std::string& text, int points, TerrainTile& out);
 bool tile_of(const std::string& file_name, TileKey& out);
 
 // One brush dab on the points within 'radius' of x, z: raise / lower (amount = meters at the middle),
-// smooth (toward the neighbors' average) or flatten (toward 'level'; amount 0 to 1 = how much per dab). The
+// clear / grow (no trees and rocks of the rules there, or again), smooth (toward the neighbors' average) or flatten (toward 'level'; amount 0 to 1 = how much per dab). The
 // touched tiles are replaced by new copies (new version from 'version'); all-zero tiles are dropped. 'rules'
 // is the terrain without the layer and without the roads (for smooth and flatten); smooth also lets go of firm ground. Returns the chunks whose ground changed; "" in
 // 'problem' = done.
 std::vector<TileKey> sculpt(TerrainTiles& tiles, const TerrainConfig& rules, const std::string& mode, double x, double z,
                             double radius, double amount, double level, uint32_t& version, std::string& problem);
 // Flat ground at 'level' under these rectangles (yaw in radians, turned as placed pieces) and 'margin' around
-// them, going back to what it was over 'blend' more meters (1.5 x the difference, up to 12, when that is more: no
+// them (and no trees or rocks), going back to what it was over 'blend' more meters (1.5 x the difference, up to 12, when that is more: no
 // walls of earth). It becomes firm: the banks of the roads do not move it. Returns the chunks whose ground changed.
 struct GroundBox {
     double x, z, yaw, half_x, half_z;
