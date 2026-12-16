@@ -128,4 +128,16 @@ void tests_sculpt() {
         e.run("undo", j.world);
         check(near() == 0, "desfazer");
     });
+    test("voltar a uma versao do mapa traz tambem as arvores tiradas (mesma altura, outro chao limpo)", [] {
+        Game j;
+        j.scripts.run_text("terrain { seed = 3, size = 512, chunk = 64, height = 20, load_radius = 100, trees = 40 }", "l.lua", j.world);
+        Editor e;
+        e.toggle(j.world);
+        e.run("sculpt raise 32 32 10 1", j.world), e.run("sculpt clear 32 32 10 1", j.world);
+        World saved_version;
+        saved_version.terrain = j.world.terrain;  // raised and cleared
+        e.run("undo", j.world);
+        e.edits.replace(saved_version);
+        check(!e.edits.layer()->tiles.at({0, 0})->bare.empty(), "as arvores voltaram");
+    });
 }

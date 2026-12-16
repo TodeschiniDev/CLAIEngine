@@ -39,7 +39,7 @@ public:
     bool center_hit = false;      // the ground under the middle of the screen
     float center[3] = {0, 0, 0};
     bool click_places = false;    // the Colocar tool (placing.cpp)
-    enum class Tool { pick, place, brush, road, patrol };
+    enum class Tool { pick, place, brush, road, patrol, paint };
     Tool tool() const;
     void use_tool(Tool t);
     struct OpenPanels {  // the ones with an icon on the bar; all closed at first
@@ -81,6 +81,10 @@ public:
     bool tuning_changed = false;  // "tune" changed a game number: the app writes game/tuning.lua
     std::string patrol;     // the chosen route ("" = the next click starts a new one)
     int patrol_point = -1;  // its chosen point
+    // Pintar (paint_tool.cpp): a click paints one side of a wall, only that block's side, or the inside of the building.
+    bool paint_tool = false, paint_remove = false;
+    int paint_mode = 0;
+    float paint_color[3] = {0.85f, 0.78f, 0.62f};
     // Balão (road_roundabout_tool.cpp): on, the next click on a junction makes a ring of this radius there.
     bool roundabout = false;
     float roundabout_radius = 16;
@@ -163,6 +167,8 @@ private:
     void road_input(const World& w, const Controls& c, const View& view, int width, int height, std::vector<std::string>& out);
     bool at_start(const Road* r) const;
     void patrol_input(const World& w, const Controls& c, const View& view, int width, int height, std::vector<std::string>& out);
+    bool block_side(const World& w, const float from[3], const float dir[3], std::string& piece, int& side) const;
+    void paint_input(const World& w, const Controls& c, const View& view, int width, int height, std::vector<std::string>& out);
     int patrol_drag = 0, patrol_hover = -1;  // patrol_drag: 1 while a point is dragged; patrol_hover: the point under the mouse
     std::string hover_patrol;
     // Where a new or dragged point lands (road_snap.cpp): 'anchor' is the point it joins (-1 none), 'back' the

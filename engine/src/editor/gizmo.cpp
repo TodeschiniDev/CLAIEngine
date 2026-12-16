@@ -49,7 +49,7 @@ bool ring_angle(const float c[3], const float from[3], const float dir[3], float
 bool Editor::gizmo_input(const View& view, const Controls& c, int width, int height, std::vector<std::string>& out) {
     gizmo_lines.clear(), gizmo_labels.clear(), moved.on = false;
     const Placement* p = edits.find(selected);
-    if (!p || brush != none || road_tool || patrol_tool || placing() || player_pick) {
+    if (!p || brush != none || road_tool || patrol_tool || paint_tool || placing() || player_pick) {
         gizmo_drag = gizmo_hover = 0;
         return false;
     }

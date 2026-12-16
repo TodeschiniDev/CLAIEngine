@@ -10,8 +10,8 @@
 
 namespace {
 
-const char* const TOOL_NAMES[] = {"Selecionar", "Colocar peças", "Esculpir o terreno", "Estradas", "Patrulhas"};
-const char* const TOOL_ICONS[] = {ICON_PICK, ICON_PLACE, ICON_MOUNTAIN, ICON_ROAD, ICON_PATROL};
+const char* const TOOL_NAMES[] = {"Selecionar", "Colocar peças", "Esculpir o terreno", "Estradas", "Patrulhas", "Pintar paredes"};
+const char* const TOOL_ICONS[] = {ICON_PICK, ICON_PLACE, ICON_MOUNTAIN, ICON_ROAD, ICON_PATROL, ICON_PAINT};
 
 struct Line {
     const char *keys, *does;
@@ -53,7 +53,13 @@ const std::vector<Line>& lines_of(Tool t) {
          {"Arrastar ponto", "move"},
          {"Clique direito", "tira o ponto; com Shift, a patrulha e o soldado"},
          {"Esc", "solta a patrulha: o próximo clique começa outra"},
-         {"Bolinha no soldado", "amarela desconfiado, vermelha alerta, laranja procurando"}}};
+         {"Bolinha no soldado", "amarela desconfiado, vermelha alerta, laranja procurando"}},
+        {{"Clique", "pinta o que está contornado de amarelo"},
+         {"Lado da parede", "o lado inteiro, mesmo com portas e janelas no meio"},
+         {"Só este bloco", "só o lado daquele bloco; serve para teto e piso"},
+         {"Interior inteiro", "todas as paredes por dentro do prédio de uma vez"},
+         {"Borracha", "tira a tinta"},
+         {"Ctrl+Z", "desfaz"}}};
     return LINES[int(t)];
 }
 
@@ -62,7 +68,7 @@ const std::vector<Line> CAMERA = {{"Botão direito", "segurar e mover: olha em v
                                   {"Botão direito + Q / E", "desce e sobe"},
                                   {"Shift", "mais rápido"},
                                   {"Roda", "aproxima e afasta"}};
-const std::vector<Line> GENERAL = {{"Tab", "joga e volta ao editor"},  {"1 a 5", "ferramentas"},
+const std::vector<Line> GENERAL = {{"Tab", "joga e volta ao editor"},  {"1 a 6", "ferramentas"},
                                    {"Ctrl+Z / Ctrl+Y", "desfaz e refaz"}, {"G", "grade"}, {"L", "curvas de nível: altura do terreno"},
                                    {"F1", "esconde os painéis"}};
 
@@ -129,7 +135,7 @@ void top_bar(Editor& e, const World& w, std::vector<std::string>& commands) {
     if (ImGui::BeginMainMenuBar()) {
         if (icon_button(ICON_PLAY, "Jogar (Tab)")) commands.push_back("play");
         gap();
-        const int count = w.terrain.enabled ? 5 : 2;
+        const int count = w.terrain.enabled ? 6 : 2;
         for (int i = 0; i < count; i++) {
             if (!ImGui::GetIO().WantTextInput && ImGui::IsKeyPressed(ImGuiKey(ImGuiKey_1 + i), false)) e.use_tool(Tool(i));
             if (i) ImGui::SameLine();

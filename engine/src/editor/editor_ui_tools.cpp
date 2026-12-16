@@ -4,6 +4,7 @@
 #include "editor_icons.h"
 #include "road_roundabout.h"
 #include "imgui.h"
+#include <algorithm>
 #include <string>
 
 void next_if_fits(float width) {
@@ -132,6 +133,25 @@ void road_panel(Editor& e, std::vector<std::string>& commands) {
     slider("Raio", &e.roundabout_radius, 6, 50, "%.1f m");
     if (icon_button(ICON_RING, "Criar: clique aqui e depois num cruzamento (Esc cancela)", e.roundabout)) e.roundabout = !e.roundabout;
     if (e.roundabout) ImGui::SameLine(), ImGui::TextUnformatted("Clique num cruzamento");
+}
+
+void paint_panel(Editor& e) {
+    static const char* const MODES[] = {"Lado da parede", "Só este bloco", "Interior inteiro"};
+    for (int i = 0; i < 3; i++)
+        if (ImGui::RadioButton(MODES[i], e.paint_mode == i)) e.paint_mode = i;
+    static const float COLORS[][3] = {{0.93f, 0.92f, 0.88f}, {0.85f, 0.78f, 0.62f}, {0.80f, 0.62f, 0.42f}, {0.72f, 0.30f, 0.24f}, {0.88f, 0.66f, 0.20f}, {0.45f, 0.60f, 0.42f},
+                                      {0.36f, 0.58f, 0.60f}, {0.35f, 0.47f, 0.66f}, {0.55f, 0.45f, 0.62f}, {0.62f, 0.63f, 0.64f}, {0.36f, 0.37f, 0.39f}, {0.16f, 0.17f, 0.18f}};
+    const float size = ImGui::GetFrameHeight() * 1.2f;
+    for (int i = 0; i < 12; i++) {
+        if (i) next_if_fits(size);
+        ImGui::PushID(i);
+        if (ImGui::ColorButton("cor", {COLORS[i][0], COLORS[i][1], COLORS[i][2], 1}, ImGuiColorEditFlags_NoTooltip, {size, size}))
+            std::copy(COLORS[i], COLORS[i] + 3, e.paint_color), e.paint_remove = false;
+        ImGui::PopID();
+    }
+    ImGui::SetNextItemWidth(-FLT_MIN);
+    if (ImGui::ColorEdit3("##outra", e.paint_color, ImGuiColorEditFlags_DisplayHex)) e.paint_remove = false;
+    if (icon_button(ICON_ERASER, "Borracha: tira a tinta", e.paint_remove)) e.paint_remove = !e.paint_remove;
 }
 
 void patrol_panel(Editor& e, std::vector<std::string>& commands) {

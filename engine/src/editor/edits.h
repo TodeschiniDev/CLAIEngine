@@ -4,6 +4,7 @@
 #pragma once
 #include "editing.h"
 #include "world.h"
+#include <array>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -44,6 +45,7 @@ public:
     // Several at once (edits_groups.cpp). <set>: names with commas, or @Building (spaces as _):
     // shift <set> <dx> <dy> <dz> | spin <set> <degrees> [x z] | copy_set <set> <dx> <dy> <dz> | delete_set <set> |
     // group <set> <name of the building> | ungroup <set> | level_set <set> (flat ground under it)
+    // paint <piece> <side 0..5: +x -x +y -y +z -z> <rrggbb|none> [block] | paint_inside @Building <rrggbb|none>
     EditResult run(const std::string& command);
     // Everything as that world has it (a saved version of the map), as one command: undo brings back what was.
     EditResult replace(const World& w);
@@ -52,6 +54,11 @@ public:
     std::vector<std::string> groups() const;
     std::string set_text(const std::vector<std::string>& names) const;
     struct Bounds { double x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9; };
+    // Paint (edits_paint.cpp): a side of a block; the side of the wall it is in; the walls' sides inside a building.
+    struct Side { std::string piece; int side; };
+    std::vector<Side> wall_side(const std::string& name, int side) const;
+    std::vector<Side> inside_of(const std::vector<std::string>& names) const;
+    std::array<std::array<double, 3>, 4> corners(const Side& side) const;
     Bounds bounds(const std::vector<std::string>& names) const;
     std::string to_lua() const;  // the whole placed.lua
     // The sculpting as the terrain should use it now (null = none).
@@ -84,6 +91,7 @@ private:
     std::vector<Patrol> saved_patrols;
     EditResult road_command(const std::string& verb, std::istringstream& in);
     EditResult patrol_command(const std::string& verb, std::istringstream& in);  // edits_patrols.cpp
+    EditResult paint_command(const std::string& verb, std::istringstream& in);  // edits_paint.cpp
     EditResult set_command(const std::string& verb, std::istringstream& in);  // edits_groups.cpp
     void join(Placement& p) const;  // a loose piece put inside a building becomes part of it
     EditResult changed_from(const Doc& before) const;

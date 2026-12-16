@@ -78,6 +78,9 @@ EditResult Edits::run(const std::string& command) {
     } else if (verb.rfind("patrol_", 0) == 0) {
         r = patrol_command(verb, in);
         if (!r.ok) return r;
+    } else if (verb == "paint" || verb == "paint_inside") {
+        r = paint_command(verb, in);
+        if (!r.ok) return r;
     } else if (verb == "shift" || verb == "spin" || verb == "copy_set" || verb == "delete_set" || verb == "group" || verb == "ungroup" || verb == "level_set") {
         r = set_command(verb, in);
         if (!r.ok) return r;
@@ -145,7 +148,7 @@ EditResult Edits::run(const std::string& command) {
         r.archetype = a.archetype, r.field = a.field, r.values = a.values;
         r.message = a.archetype + "." + a.field + " ajustado";
     } else {
-        return fail("comando '" + verb + "' nao existe (place, move, turn, resize, copy, delete, shift, spin, copy_set, delete_set, group, ungroup, level_set, adjust, sculpt, road_..., patrol_..., undo, redo)");
+        return fail("comando '" + verb + "' nao existe (place, move, turn, resize, copy, delete, shift, spin, copy_set, delete_set, group, ungroup, level_set, paint, paint_inside, adjust, sculpt, road_..., patrol_..., undo, redo)");
     }
     past.push_back(before);
     future.clear();
@@ -187,10 +190,19 @@ std::string Edits::to_lua() const {
     std::string s =
         "-- Escrito pelo editor (Tab no jogo). Pode mudar a mao; o editor reescreve tudo ao mudar algo.\n"
         "-- place{}: objeto parado (modelo do arquetipo). adjust{}: numero de um arquetipo (vale sobre o level.lua).\n";
+    auto paint = [](const Placement& p) {
+        std::string t;
+        for (int c : p.paint) {
+            char b[16] = "-";
+            if (c >= 0) std::snprintf(b, sizeof b, "%06x", c);
+            t += (t.empty() ? "" : " ") + std::string(b);
+        }
+        return t == "- - - - - -" ? "" : ", paint = \"" + t + "\"";
+    };
     for (const Placement& p : doc.placed)
         s += "place { name = \"" + p.name + "\", archetype = \"" + p.archetype + "\", x = " + num(p.x) + ", y = " +
              num(p.y) + ", z = " + num(p.z) + ", yaw = " + num(p.yaw) + ", box = { " + num(p.box[0]) + ", " +
-             num(p.box[1]) + ", " + num(p.box[2]) + " }" + (p.group.empty() ? "" : ", group = \"" + p.group + "\"") + " }\n";
+             num(p.box[1]) + ", " + num(p.box[2]) + " }" + (p.group.empty() ? "" : ", group = \"" + p.group + "\"") + paint(p) + " }\n";
     for (const Adjustment& a : doc.adjustments) {
         s += "adjust { \"" + a.archetype + "\", \"" + a.field + "\"";
         for (double x : a.values) s += ", " + num(x);

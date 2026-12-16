@@ -127,13 +127,14 @@ std::vector<std::string> Editor::input(const World& w, View& view, const Control
     const bool on_gizmo = gizmo_input(view, c, width, height, out);
     road_input(w, c, view, width, height, out);
     patrol_input(w, c, view, width, height, out);
+    paint_input(w, c, view, width, height, out);
     const bool took = player_input(w, c, from, dir, out);  // "Posicao inicial" armed: this click is its
     // a brush or the road tool: the left button is theirs
-    pick_input(w, c, dt, from, dir, brush == none && !road_tool && !patrol_tool && !on_gizmo && !took && !placing(), out);
+    pick_input(w, c, dt, from, dir, brush == none && !road_tool && !patrol_tool && !paint_tool && !on_gizmo && !took && !placing(), out);
     if (frame_drag) frame_pieces(w, view, c, width, height);
     if (c.bring && !c.mouse_away && tool() == Tool::pick && !dragging && !set_drag) bring(w, from, dir, out);
     if (many()) set_lines(view, width, height);
-    if (const Placement* p = road_tool || patrol_tool || placing() || set_keys(w, c, out) ? nullptr : edits.find(selected)) {
+    if (const Placement* p = road_tool || patrol_tool || paint_tool || placing() || set_keys(w, c, out) ? nullptr : edits.find(selected)) {
         if (!c.mouse_right && (c.rotate_left || c.rotate_right)) {
             const float step = grid ? 90.0f : 15.0f, yaw = float(p->yaw) + (c.rotate_left ? step : -step);
             out.push_back("turn " + selected + " " + fixed(std::round(yaw / step) * step));

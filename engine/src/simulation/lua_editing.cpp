@@ -3,6 +3,8 @@
 #include "lua_support.h"
 #include "terrain.h"
 #include <cmath>
+#include <cstdlib>
+#include <sstream>
 
 namespace {
 
@@ -21,6 +23,10 @@ int l_place(lua_State* L) {
     p.x = field_num(L, "x", 0), p.z = field_num(L, "z", 0);
     p.y = field_num(L, "y", m.terrain.enabled ? terrain_height(m.terrain, p.x, p.z) : 0);
     p.yaw = field_num(L, "yaw", 0), p.group = field_text(L, "group", "");
+    std::istringstream paint(field_text(L, "paint", ""));  // "c04030 - - - d8d0b0 -": a color per side, - = none
+    std::string color;
+    for (int i = 0; i < 6 && paint >> color; i++)
+        if (color != "-") p.paint[size_t(i)] = int(std::strtol(color.c_str(), nullptr, 16) & 0xFFFFFF);
     const double size = field_num(L, "size", 0.5);
     for (double& h : p.box) h = size;
     if (lua_getfield(L, 1, "box") == LUA_TTABLE)

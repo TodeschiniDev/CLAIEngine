@@ -75,7 +75,7 @@ Object placed_object(World& w, const Placement& p) {
 
 void apply_placements(World& w, const std::vector<Placement>& next) {
     auto has = [](const std::vector<Placement>& list, const Placement& p) {
-        return std::find(list.begin(), list.end(), p) != list.end();
+        return std::any_of(list.begin(), list.end(), [&](Placement q) { return q.paint = p.paint, q == p; });  // paint is only the picture
     };
     for (const Placement& p : w.placed)
         if (!has(next, p)) w.to_destroy.push_back(p.name);

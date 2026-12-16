@@ -5,7 +5,9 @@
 #include "support.h"
 #include "terrain.h"
 #include "versions.h"
+#include <algorithm>
 #include <cmath>
+#include <tuple>
 #include <filesystem>
 #include <fstream>
 
@@ -214,5 +216,45 @@ void tests_groups() {
         run("version_delete " + all[0].id);
         check(map_versions(here).size() == 1 && fs::exists(here + "/placed.lua"), "apagada so ela");
         fs::remove_all(folder);
+    });
+    test("pintura: um lado da parede inteira, um bloco, o interior; grava, desfaz e nao mexe na fisica", [] {
+        Game j;
+        j.scripts.run_text("archetype { name = 'b', color = {1, 1, 1} }", "l.lua", j.world);
+        j.world.loading = false;
+        Editor e;
+        e.toggle(j.world);
+        // floor, roof; the south wall in two blocks with a door between, its top part; north, east and west; a crate
+        for (const char* c : {"place b 0 0 0 0 3 0.25 3", "place b 0 3.5 0 0 3.2 0.1 3.2", "place b -1.85 0.5 -2.85 0 1.15 1.5 0.15", "place b 1.85 0.5 -2.85 0 1.15 1.5 0.15",
+                              "place b 0 2.8 -2.85 0 0.7 0.35 0.15", "place b 0 0.5 2.85 0 3 1.5 0.15", "place b -2.85 0.5 0 0 0.15 1.5 2.7", "place b 2.85 0.5 0 90 2.7 1.5 0.15",
+                              "place b 1 0.5 1 0 0.4 0.4 0.4"})
+            check(e.run(c, j.world).ok, c);
+        check(e.run("group * Casa", j.world).ok, "casa");
+        auto colors = [&] {
+            int n = 0;
+            for (const Placement& p : e.edits.placed()) n += int(std::count_if(p.paint.begin(), p.paint.end(), [](int c) { return c >= 0; }));
+            return n;
+        };
+        const uint32_t body = find_object(j.world, "placed_3")->body;
+        const std::string clean = e.edits.to_lua();
+        const EditResult side = e.run("paint placed_3 5 c04030", j.world);
+        check(side.ok && colors() == 3 && e.edits.find("placed_5")->paint[5] == 0xc04030, side.message + ", lado de fora: " + std::to_string(colors()));
+        check(e.run("undo", j.world).ok && e.run("paint placed_3 5 c04030 block", j.world).ok && colors() == 1, "um bloco");
+        e.run("undo", j.world);
+        check(e.run("paint_inside @Casa 203040", j.world).ok, "interior");
+        for (const auto& [piece, inside, outside] : {std::tuple{"placed_3", 4, 5}, {"placed_5", 4, 5}, {"placed_6", 5, 4}, {"placed_7", 0, 1}, {"placed_8", 5, 4}}) {
+            const auto& paint = e.edits.find(piece)->paint;
+            check(paint[size_t(inside)] == 0x203040 && paint[size_t(outside)] == -1, std::string(piece) + ": dentro " + std::to_string(paint[size_t(inside)]) + " fora " + std::to_string(paint[size_t(outside)]));
+        }
+        check(e.edits.find("placed_9")->paint[0] == -1 && e.edits.find("placed_1")->paint[2] == -1, "caixote e piso ficam");
+        check(find_object(j.world, "placed_3")->body == body && find_object(j.world, "placed_3"), "a parede foi refeita");
+        std::vector<DrawItem> scene = build_scene(j.world, {1, 2, 3});
+        const size_t before = scene.size();
+        add_paint(j.world, {1, 2, 3}, scene);
+        check(int(scene.size() - before) == colors(), "folhas de tinta: " + std::to_string(scene.size() - before));
+        Game k;
+        k.scripts.run_text("archetype { name = 'b', color = {1, 1, 1} } " + e.edits.to_lua(), "l.lua", k.world);
+        check(k.world.placed == e.edits.placed(), "gravar e ler");
+        check(e.run("paint_inside @Casa none", j.world).ok && e.edits.to_lua() == clean, "borracha");
+        check(!e.run("paint placed_3 9 c04030", j.world).ok && !e.run("paint placed_3 1 azul", j.world).ok, "erros");
     });
 }

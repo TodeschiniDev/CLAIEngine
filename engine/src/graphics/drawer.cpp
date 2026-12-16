@@ -62,6 +62,7 @@ std::vector<DrawItem> Drawer::scene(Video& video, const World& w, const Smoothin
         for (size_t k = 1; k < parts.size(); k++) more.push_back(s[i]), more.back().mesh = parts[k];
     }
     s.insert(s.end(), more.begin(), more.end());
+    add_paint(w, meshes, s);
     puppets.update(video, w, smooth, s);
     add_traces(w, meshes, [&](const std::string& who, float out[3]) { return puppets.tip_at(who, out); }, s);
     add_marks(w, meshes, s);

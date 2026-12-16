@@ -44,6 +44,7 @@ void models_panel(World& w, std::vector<std::string>& commands);
 void terrain_panel(Editor& e);
 void road_panel(Editor& e, std::vector<std::string>& commands);
 void patrol_panel(Editor& e, std::vector<std::string>& commands);
+void paint_panel(Editor& e);
 // The game's numbers (tunable{}) and the last seconds played (editor_ui_tuning.cpp).
 void tuning_panel(const Editor& e, const World& w, std::vector<std::string>& commands);
 void time_panel(const Editor::TimeBar& t, std::vector<std::string>& commands);

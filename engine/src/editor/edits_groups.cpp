@@ -83,7 +83,7 @@ EditResult Edits::replace(const World& w) {
     if (w.terrain.layer)
         for (const auto& [k, t] : w.terrain.layer->tiles) {  // equal ones stay the same tile: nothing to draw again
             auto was = before.terrain.find(k);
-            if (was != before.terrain.end() && was->second->cm == t->cm) {
+            if (was != before.terrain.end() && was->second->cm == t->cm && was->second->firm == t->firm && was->second->bare == t->bare) {
                 doc.terrain[k] = was->second;
                 continue;
             }

@@ -11,6 +11,8 @@ struct SceneMeshes {
     int cube = 0, sphere = 0, capsule = 0;
 };
 std::vector<DrawItem> build_scene(const World& m, const SceneMeshes& meshes);
+// Paint on the sides of placed blocks (paint.cpp), after the objects' items took their models.
+void add_paint(const World& w, const SceneMeshes& meshes, std::vector<DrawItem>& scene);
 // The test shapes (gizmo{}) whose switch is on, as see-through triangles (gizmos.cpp; build_overlay calls it).
 void add_gizmos(const World& m, const float eye[3], std::vector<VeilVertex>& out);
 // The level's lights at current positions; the beacon turns with the step.

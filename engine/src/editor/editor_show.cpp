@@ -1,17 +1,17 @@
-// The editor by conversation, to see it without a hand on the mouse: "tool pick|place|brush|road|patrol",
+// The editor by conversation, to see it without a hand on the mouse: "tool pick|place|brush|road|patrol|paint",
 // "hand <piece>", "choose <piece, @Building or *>", "frame" (as F), "contours" (as L), "panel objects|tuning|time|models|help|versions", "point <x> <y> [click|ctrl|bring]" (ctrl = Ctrl+click, bring = M; parts of the window, 0 to 1) and
 // "point off". Nothing here changes the map (a click does, as the mouse's).
 #include "editor.h"
 #include <sstream>
 
 void Editor::use_tool(Tool t) {
-    road_tool = t == Tool::road, patrol_tool = t == Tool::patrol, click_places = t == Tool::place, player_pick = false;
+    road_tool = t == Tool::road, patrol_tool = t == Tool::patrol, paint_tool = t == Tool::paint, click_places = t == Tool::place, player_pick = false;
     if (t != Tool::brush) brush = none;
     else if (brush == none) brush = raise;
 }
 
 Editor::Tool Editor::tool() const {
-    return patrol_tool ? Tool::patrol : road_tool ? Tool::road : brush != none ? Tool::brush : click_places ? Tool::place : Tool::pick;
+    return paint_tool ? Tool::paint : patrol_tool ? Tool::patrol : road_tool ? Tool::road : brush != none ? Tool::brush : click_places ? Tool::place : Tool::pick;
 }
 
 // "" = not one of these commands.
@@ -20,10 +20,10 @@ std::string Editor::show_command(const std::string& command) {
     std::string verb, what;
     in >> verb >> what;
     if (verb == "tool") {
-        static const char* const NAMES[] = {"pick", "place", "brush", "road", "patrol"};
-        for (int i = 0; i < 5; i++)
+        static const char* const NAMES[] = {"pick", "place", "brush", "road", "patrol", "paint"};
+        for (int i = 0; i < 6; i++)
             if (what == NAMES[i]) return use_tool(Tool(i)), "ferramenta: " + what;
-        return "ferramentas: pick, place, brush, road, patrol";
+        return "ferramentas: pick, place, brush, road, patrol, paint";
     }
     if (verb == "choose") {  // a piece, or @Building (spaces as _)
         for (const std::string& g : edits.groups())
