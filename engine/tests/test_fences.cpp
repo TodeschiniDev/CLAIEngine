@@ -161,11 +161,11 @@ void tests_fences() {
     test("predio pronto (building{}): entra inteiro, girado, com nome proprio; desfazer tira tudo", [] {
         Game j;
         Editor e;
-        open(j, e, std::string(FLAT) + "\narchetype { name = \"block_a\" }\nbuilding { name = \"Guarita\", pieces = { { \"block_a\", 0, 0, 0, 2, 0.1, 1 }, { \"block_a\", 1, 0.2, 0, 0.1, 1, 0.5 } } }");
+        open(j, e, std::string(FLAT) + "\narchetype { name = \"block_a\" }\nbuilding { name = \"Guarita\", pieces = { { \"block_a\", 0, 0, 0, 2, 0.1, 1, 45 }, { \"block_a\", 1, 0.2, 0, 0.1, 1, 0.5 } } }");
         check(std::count(e.catalog.begin(), e.catalog.end(), "building/Guarita") == 1, "na lista");
         check(e.run("place building/Guarita 10 0 5 90", j.world).ok && e.run("place building/Guarita 20 0 5", j.world).ok, e.message);
         const auto& p = e.edits.placed();
-        check(p.size() == 4 && p[1].group == "Guarita" && p[3].group == "Guarita 2" && std::fabs(p[1].x - 10) < 1e-6 && std::fabs(p[1].z - 4) < 1e-6, e.edits.to_lua());
+        check(p.size() == 4 && p[0].yaw == 135 && p[1].yaw == 90 && p[1].group == "Guarita" && p[3].group == "Guarita 2" && std::fabs(p[1].x - 10) < 1e-6 && std::fabs(p[1].z - 4) < 1e-6, e.edits.to_lua());
         check(j.world.physics.raycast({10.4, 1, 3.5}, {10.4, 1, 4.5}) >= 0 && j.world.physics.raycast({10.4, 1, 4.2}, {10.4, 1, 4.8}) < 0, "corpo girado");
         check(e.run("undo", j.world).ok && e.edits.placed().size() == 2, "desfazer");
     });

@@ -20,13 +20,14 @@ void add_ghost(const Editor& e, Video& video, ModelCache& models, const World& w
     if (e.place_archetype.rfind("building/", 0) == 0) {  // a ready-made building: its boxes
         auto b = w.buildings.find(e.place_archetype.substr(9));
         if (b == w.buildings.end()) return;
-        const float half = e.place_yaw * 3.14159265f / 360, q[4] = {0, std::sin(half), 0, std::cos(half)}, none[4] = {0, 0, 0, 1};
+        const float half = e.place_yaw * 3.14159265f / 360, q[4] = {0, std::sin(half), 0, std::cos(half)}, none[4] = {0, 0, 0, 1}, zero[3] = {0, 0, 0};
         for (const Placement& p : b->second) {
             const float at[3] = {float(p.x), float(p.y + p.box[1]), float(p.z)};
-            Mat4 sides = Mat4::object(at, none, 1);
+            const float own = float(p.yaw) * 3.14159265f / 360, turned[4] = {0, std::sin(own), 0, std::cos(own)};
+            Mat4 sides = Mat4::object(zero, none, 1);
             sides.m[0] = float(p.box[0]), sides.m[5] = float(p.box[1]), sides.m[10] = float(p.box[2]);
             DrawItem d;
-            d.shadow = false, d.glow = 0.45f, d.mesh = meshes.cube, d.model = Mat4::object(e.ghost_at, q, 1) * sides;
+            d.shadow = false, d.glow = 0.45f, d.mesh = meshes.cube, d.model = Mat4::object(e.ghost_at, q, 1) * Mat4::object(at, turned, 1) * sides;
             for (int i = 0; i < 3; i++) d.color[i] = w.archetypes.at(p.archetype).color[i];
             scene.push_back(d);
         }

@@ -110,6 +110,7 @@ int l_building(lua_State* L) {
         double* const to[] = {&p.x, &p.y, &p.z, &p.box[0], &p.box[1], &p.box[2]};
         lua_rawgeti(L, -1, 1), p.archetype = luaL_checkstring(L, -1), lua_pop(L, 1);
         for (int k = 0; k < 6; k++) lua_rawgeti(L, -1, k + 2), *to[k] = luaL_checknumber(L, -1), lua_pop(L, 1);
+        lua_rawgeti(L, -1, 8), p.yaw = luaL_optnumber(L, -1, 0), lua_pop(L, 1);  // the piece's own turn, degrees
         if (!ensure_archetype(m, p.archetype)) luaL_error(L, "building{}: archetype '%s' nao existe", p.archetype.c_str());
         pieces.push_back(p);
     }

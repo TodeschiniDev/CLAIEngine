@@ -93,6 +93,7 @@ One line per decision + cost to reverse (Low/Med/High). Detail: `docs/decisoes/<
 - Walls and fences: points kept, blocks derived over the ground, gaps for gates (`muros.md`). Med.
 - Gates: leaf slides in a fence gap, worked by a button inside a guard post (owner); shut = polygons off in the path map; ready-made buildings by `building{}` (`muros.md`). Low.
 - Fence models (`fence_look{}`): picture only, blocks stay as collision; old maps change blocks for models by the owner's button (`trade{}`), never by Claude. Low.
+- Building shapes: right angles, interest from the vertical; Command = eight-sided tower, intel in the 360-degree room on top, real stairs (`visao-bases.md`). Med.
 - Buildings = groups of pieces, moved whole; saved versions of a map (`editor.md`, `mapas.md`). Med.
 
 ## Slice 1 — `fatia-1.md`

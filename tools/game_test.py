@@ -1,7 +1,7 @@
 """Claude's game test cycle, the same way every time (docs/decisoes/ferramentas-de-teste.md).
 
 python tools/game_test.py [--game ../ProjetoFOB] <command>
-  up [--no-engine] [--map valley]   the twin folder (<game>-teste) = the owner's game as it is now + the engine of this
+  up [--no-engine] [--map valley] [--over FOLDER]   the twin folder (<game>-teste) = the owner's game as it is now + the engine of this
                      working tree (--no-engine: his submodule's); build; tests; open on port 7788, on the lab map when there is one
   ask "<line>" ...   questions to that game only (its process is checked first)
   down               close it
@@ -131,12 +131,14 @@ class Cycle:
             link(os.path.join(self.game, part), os.path.join(self.twin, part))
         return changed
 
-    def up(self, with_engine, map_name=None):
+    def up(self, with_engine, map_name=None, over=None):
         if self.mine():
             sys.exit("recusado: o jogo de teste ja esta aberto (use down)")
         if not map_name and os.path.isdir(os.path.join(self.game, "game", "maps", LAB)):
             map_name = LAB
         changed = self.prepare(with_engine)
+        if over:
+            shutil.copytree(over, self.twin, dirs_exist_ok=True)
         clips = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "clip_paths.py"), "--game", self.twin, "--check"],
                                capture_output=True, text=True, errors="replace")
         if clips.returncode:
@@ -203,6 +205,7 @@ def main():
     up = sub.add_parser("up")
     up.add_argument("--no-engine", action="store_true")
     up.add_argument("--map")
+    up.add_argument("--over", help="a folder copied over the twin: changes to the game not in the owner's folder yet")
     sub.add_parser("ask").add_argument("lines", nargs="+")
     sub.add_parser("down")
     sub.add_parser("status")
@@ -210,7 +213,7 @@ def main():
     a = p.parse_args()
     c = Cycle(a.game)
     if a.command == "up":
-        c.up(not a.no_engine, a.map)
+        c.up(not a.no_engine, a.map, a.over)
     elif a.command == "ask":
         c.ask(a.lines)
     elif a.command == "pin":

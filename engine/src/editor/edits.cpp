@@ -124,7 +124,7 @@ EditResult Edits::run(const std::string& command) {
             for (int i = 2; !pieces_of(group).empty(); i++) group = name + " " + std::to_string(i);
             for (Placement q : b->second) {
                 turn_about(p.yaw, 0, 0, q.x, q.z);
-                q.x += p.x, q.y += p.y, q.z += p.z, q.yaw = p.yaw, q.group = group, q.name = next_name();
+                q.x += p.x, q.y += p.y, q.z += p.z, q.yaw += p.yaw, q.group = group, q.name = next_name();
                 r.set.push_back(q.name), doc.placed.push_back(q);
             }
             past.push_back(before), future.clear();
