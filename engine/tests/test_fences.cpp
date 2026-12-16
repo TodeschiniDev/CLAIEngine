@@ -169,4 +169,35 @@ void tests_fences() {
         check(j.world.physics.raycast({10.4, 1, 3.5}, {10.4, 1, 4.5}) >= 0 && j.world.physics.raycast({10.4, 1, 4.2}, {10.4, 1, 4.8}) < 0, "corpo girado");
         check(e.run("undo", j.world).ok && e.edits.placed().size() == 2, "desfazer");
     });
+    test("muro com modelos (fence_look{}): cobrem o muro inteiro, o lado de fora para fora; a folha do portao anda junto", [] {
+        Game j;
+        Editor e;
+        const std::string looks = "\nkit { name = \"b\" }\nfence_look { kind = \"wall\", piece = \"b/W\", post = \"b/P\" }\nfence_look { kind = \"gate\", piece = \"b/L\", post = \"b/GP\", rail = \"b/R\", height = 2.6, length = 4.3 }";
+        open(j, e, std::string(FLAT) + looks);
+        for (const char* c : {"fence_new wall 2.85 0 0", "fence_add fence_001 20 0", "fence_add fence_001 20 14", "fence_add fence_001 0 14", "fence_close fence_001 on", "fence_gate fence_001 0 0.5 4 1"}) check(e.run(c, j.world).ok, c);
+        double long_ = 0;
+        int walls = 0, posts = 0, gate_posts = 0, leaves = 0, rails = 0;
+        for (const FenceSkin& k : j.world.fence_skins) {
+            const double a = k.yaw * 3.14159265 / 180, ox = std::sin(a), oz = std::cos(a);  // its +z: the outside
+            if (k.archetype == "b/W") {
+                walls++, long_ += 2 * k.along;
+                const double mx = k.x + std::cos(a) * k.along, mz = k.z - std::sin(a) * k.along;
+                check(k.along > 0.85 && k.along < 1.15 && k.up == 1, "esticou demais: " + num(k.along));
+                check((mx + ox - 10) * (mx + ox - 10) + (mz + oz - 7) * (mz + oz - 7) > (mx - 10) * (mx - 10) + (mz - 7) * (mz - 7), "virado para dentro em " + num(mx) + " " + num(mz));
+            }
+            posts += k.archetype == "b/P", gate_posts += k.archetype == "b/GP", leaves += k.archetype == "b/L" && k.leaf, rails += k.archetype == "b/R";
+        }
+        check(std::fabs(long_ - 64) < 0.01 && posts == 4 && gate_posts == 2 && leaves == 1 && rails == 1, num(long_) + " m, " + num(posts) + " pilares, " + num(gate_posts) + " do portao, " + num(leaves) + " " + num(rails));
+        check(e.run("fence_delete fence_001", j.world).ok && j.world.fence_skins.empty(), "apagar");
+    });
+    test("trocar blocos por modelos (trade{}): toca so nos que tem modelo; desfaz num passo", [] {
+        Game j;
+        Editor e;
+        open(j, e, std::string(FLAT) + "\nkit { name = \"n\" }\narchetype { name = \"t\" }\narchetype { name = \"leaf\" }\narchetype { name = \"z\" }\ntrade { from = \"t\", to = { \"n/A\", \"n/B\" }, lift = 0.4, drop = { \"leaf\" } }");
+        for (const char* c : {"place t 0 1 0 30", "place leaf 0 3 0", "place t 5 1 0", "place z 9 0 0"}) check(e.run(c, j.world).ok, c);
+        check(e.edits.tradable() == 2 && e.run("trade_blocks", j.world).ok, e.message);
+        const auto& p = e.edits.placed();
+        check(p.size() == 3 && p[0].archetype == "n/A" && p[1].archetype == "n/B" && std::fabs(p[0].y - 1.4) < 1e-9 && p[0].yaw == 30 && p[2].archetype == "z", e.edits.to_lua());
+        check(!e.run("trade_blocks", j.world).ok && e.run("undo", j.world).ok && e.edits.placed().size() == 4, "desfazer");
+    });
 }

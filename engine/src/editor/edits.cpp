@@ -9,7 +9,7 @@
 #include <sstream>
 
 void Edits::load(const World& w) {
-    doc.placed = w.placed, doc.adjustments = w.adjustments, doc.fences = w.fences, buildings = w.buildings;
+    doc.placed = w.placed, doc.adjustments = w.adjustments, doc.fences = w.fences, buildings = w.buildings, trades = w.trades;
     rules = w.terrain, rules.layer = nullptr, rules.roads = nullptr;
     doc.terrain = saved = w.terrain.layer ? w.terrain.layer->tiles : TerrainTiles{};
     doc.roads = saved_roads = w.roads;
@@ -99,6 +99,16 @@ EditResult Edits::run(const std::string& command) {
         if (!problem.empty()) return fail(problem);
         r.message = "terreno: " + std::to_string(r.terrain.size()) + " pedacos mudados";
         if (verb == "sculpt+" && !past.empty()) return r;  // same stroke: the undo step before it covers it
+    } else if (verb == "trade_blocks") {
+        const int n = tradable();
+        if (!n) return fail("nao ha blocos com modelo para trocar");
+        for (const Trade& t : trades) {
+            size_t turn = 0;
+            for (Placement& p : doc.placed)
+                if (p.archetype == t.from) p.archetype = t.to[turn++ % t.to.size()], p.y += t.lift, p.paint.fill(-1);
+            std::erase_if(doc.placed, [&](const Placement& p) { return std::find(t.drop.begin(), t.drop.end(), p.archetype) != t.drop.end(); });
+        }
+        r.objects = true, r.message = std::to_string(n) + " blocos trocados por modelos (Ctrl+Z desfaz)";
     } else if (verb == "place") {
         Placement p;
         if (!(in >> p.archetype) || !numbers(in, 3, v))
@@ -171,6 +181,13 @@ EditResult Edits::run(const std::string& command) {
     past.push_back(before);
     future.clear();
     return r;
+}
+
+int Edits::tradable() const {
+    int n = 0;
+    for (const Trade& t : trades)
+        for (const Placement& p : doc.placed) n += p.archetype == t.from;
+    return n;
 }
 
 const Road* Edits::road(const std::string& name) const {

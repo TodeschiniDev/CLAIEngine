@@ -53,7 +53,9 @@ public:
     // fence_new <wall|wood|wire> <height> <x> <z> | fence_add, fence_insert, fence_move, fence_erase, fence_set, fence_close,
     // fence_gate, fence_gate_leaf, fence_gate_width, fence_gate_erase, fence_delete (edits_fences.cpp)
     // paint <piece> <side 0..5: +x -x +y -y +z -z> <rrggbb|none> [block] | paint_inside @Building <rrggbb|none>
+    // trade_blocks: the level's trade{}: blocks become their models, one undo.
     EditResult run(const std::string& command);
+    int tradable() const;  // how many blocks trade_blocks would change
     // Everything as that world has it (a saved version of the map), as one command: undo brings back what was.
     EditResult replace(const World& w);
     // Buildings: pieces with the same 'group'. Names of its pieces; every building, in order; a set's text.
@@ -98,6 +100,7 @@ private:
         std::vector<Fence> fences;
     };
     std::map<std::string, std::vector<Placement>> buildings;  // building{} of the level
+    std::vector<Trade> trades;
     std::vector<Road> saved_roads;  // the roads as the files have them
     std::vector<Patrol> saved_patrols;
     EditResult road_command(const std::string& verb, std::istringstream& in);

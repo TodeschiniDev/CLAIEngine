@@ -18,6 +18,10 @@ struct Maker {
     const Fence& f;
     const World& w;
     std::vector<Placement> pieces;
+    std::vector<FenceSkin> skins;  // the models, when the level has a look for this kind
+    const FenceLook *look = nullptr, *gate = nullptr;
+    bool flip = false;             // the models' outside is +z: turned around when that is the inner side
+    double first = 0, last = 0;    // the ground level of the run's first and last parts
     double ax = 0, az = 0, dx = 0, dz = 0, yaw = 0;  // the stretch: where it starts, its direction
 
     double ground(double s) const { return w.terrain.enabled ? terrain_height(w.terrain, ax + dx * s, az + dz * s) : 0; }
@@ -30,6 +34,20 @@ struct Maker {
         p.box[0] = mm((s1 - s0) / 2), p.box[1] = mm((high - low) / 2), p.box[2] = thick / 2;
         pieces.push_back(p);
     }
+    void skin(const std::string& archetype, double s, double long_, double y, double along, double up, bool turns = true) {
+        if (archetype.empty()) return;
+        FenceSkin k;
+        const bool back = flip && turns;
+        if (back) s += long_;
+        k.archetype = archetype, k.piece = pieces.empty() ? "" : pieces.back().name;
+        k.x = ax + dx * s, k.y = y, k.z = az + dz * s, k.yaw = yaw + (back ? 180 : 0), k.along = along, k.up = up;
+        skins.push_back(k);
+    }
+    void skin_post(const std::string& archetype, double s, double y) {
+        for (const FenceSkin& k : skins)
+            if (k.archetype == archetype && std::fabs(k.x - ax - dx * s) < 0.05 && std::fabs(k.z - az - dz * s) < 0.05) return;
+        skin(archetype, s, 0, y, 1, f.height / look->height, false);
+    }
     void post(double s, double size) {
         const double x = mm(ax + dx * s), z = mm(az + dz * s), g = ground(s);
         for (const Placement& p : pieces)
@@ -37,7 +55,7 @@ struct Maker {
         box(s - size / 2, s + size / 2, g - FOOT, g + f.height + 0.06, size);
     }
     void solid(double from, double to, double length) {  // no gap between these two
-        const int n = std::max(1, int(std::ceil((to - from) / PART - 1e-6)));
+        const int n = std::max(1, int(std::lround((to - from) / PART)));  // the models stretch little
         const double part = (to - from) / n;
         for (int i = 0; i < n;) {
             const double s0 = from + part * i, g = ground(s0 + part / 2);
@@ -56,6 +74,15 @@ struct Maker {
             } else {
                 const int lines = std::max(3, int(std::lround(f.height / 0.3)));
                 for (int l = 1; l <= lines; l++) box(s0, s1, g + f.height * l / lines - 0.024, g + f.height * l / lines, 0.024);
+            }
+            if (look) {
+                const double up = f.height / look->height;
+                for (int j = i; j <= k; j++) {
+                    skin(look->piece, from + part * j, part, g, part / look->length, up);
+                    if (f.kind == "wall" && low < g - 0.6 * up) skin(look->piece, from + part * j, part, g - f.height, part / look->length, up);  // a steep step: more wall below
+                }
+                if (i == 0) first = g;
+                last = g;
             }
             i = k + 1;
         }
@@ -109,14 +136,17 @@ void keep_gaps(const Fence& before, Fence& next) {
     }
 }
 
-std::vector<Placement> fence_pieces(const Fence& f, const World& w, std::vector<Gate>* gates) {
-    Maker m{f, w, {}};
+std::vector<Placement> fence_pieces(const Fence& f, const World& w, std::vector<Gate>* gates, std::vector<FenceSkin>* skins) {
+    Maker m{f, w, {}, {}};
+    if (auto l = w.fence_looks.find(f.kind); l != w.fence_looks.end()) m.look = &l->second;
+    if (auto l = w.fence_looks.find("gate"); l != w.fence_looks.end()) m.gate = &l->second;
     std::vector<Gate> leaves;
     double area = 0;  // which side is inside: there the leaves run
     for (size_t i = 0; i < f.points.size(); i++) {
         const FencePoint &a = f.points[i], &b = f.points[(i + 1) % f.points.size()];
         area += a.x * b.z - b.x * a.z;
     }
+    m.flip = area >= 0;
     for (int i = 0; i < fence_stretches(f); i++) {
         const FencePoint &a = start_of(f, i), &b = end_of(f, i);
         const double length = fence_length(f, i);
@@ -127,12 +157,25 @@ std::vector<Placement> fence_pieces(const Fence& f, const World& w, std::vector<
         for (const FenceGap& g : f.gaps)
             if (g.stretch == i) open.push_back({g.along * length - g.width / 2, g.along * length + g.width / 2});
         std::sort(open.begin(), open.end());
+        auto run = [&](double s0, double s1) {
+            m.solid(s0, s1, length);
+            if (!m.look) return;
+            auto end = [&](double s, bool starts, double y) {  // a gap beside it (a gate: its own post), or a point of the fence
+                bool gap = false, gated = false;
+                for (const FenceGap& g : f.gaps)
+                    if (g.stretch == i && std::fabs(g.along * length + (starts ? 1 : -1) * g.width / 2 - s) < 0.01) gap = true, gated = gated || g.gate;
+                if (gated && m.gate) m.skin_post(m.gate->post, s + (starts ? 0.25 : -0.25), y);
+                else if (gap && f.kind == "wall") m.skin_post(m.look->post, s + (starts ? 0.2 : -0.2), y);
+                else if (f.kind == "wall" || !starts) m.skin_post(m.look->post, s, y);
+            };
+            end(s0, true, m.first), end(s1, false, m.last);
+        };
         double from = 0;
         for (const auto& [s0, s1] : open) {
-            if (s0 - from > 0.1) m.solid(from, s0, length);
+            if (s0 - from > 0.1) run(from, s0);
             from = std::max(from, s1);
         }
-        if (length - from > 0.1) m.solid(from, length, length);
+        if (length - from > 0.1) run(from, length);
         for (size_t k = 0; k < f.gaps.size(); k++) {
             const FenceGap& g = f.gaps[k];
             if (g.stretch != i || !g.gate) continue;
@@ -146,7 +189,29 @@ std::vector<Placement> fence_pieces(const Fence& f, const World& w, std::vector<
             leaves.push_back(make_gate(w, f.name + "_gate" + std::to_string(k), a.x, a.z, m.dx, m.dz, m.yaw, s0, s1, before, after, area < 0 ? -1 : 1, f.height));
         }
     }
-    for (const Gate& g : leaves) m.pieces.push_back(g.leaf);
+    for (const Gate& g : leaves) {
+        m.pieces.push_back(g.leaf);
+        if (!m.gate) continue;
+        // The leaf: from its start, along its own x; the rail under it, shut and open.
+        const Placement& p = g.leaf;
+        const double turn = p.yaw * 3.14159265358979323846 / 180, lx = mat::cos(turn), lz = -mat::sin(turn), half = p.box[0];
+        const double with = lx * g.dx + lz * g.dz;  // 1: it opens toward its own x
+        const double start = with > 0 ? -half : -half - g.travel;
+        FenceSkin k;
+        k.archetype = m.gate->piece, k.piece = p.name, k.leaf = true, k.yaw = p.yaw;
+        k.y = p.y + 0.1, k.up = (2 * p.box[1] - 0.1) / m.gate->height;
+        const int n = std::max(1, int(std::lround(2 * half / m.gate->length)));  // a wide gate: several side by side
+        k.along = 2 * half / n / m.gate->length;
+        for (int i = 0; i < n; i++) {
+            const double at = -half + 2 * half * i / n;
+            k.x = p.x + lx * at, k.z = p.z + lz * at;
+            m.skins.push_back(k);
+        }
+        k.archetype = m.gate->rail, k.leaf = false, k.up = 1, k.along = (2 * half + g.travel) / (2 * m.gate->length);
+        k.x = p.x + lx * start, k.z = p.z + lz * start;
+        if (!k.archetype.empty()) m.skins.push_back(k);
+    }
+    if (skins) skins->insert(skins->end(), m.skins.begin(), m.skins.end());
     if (gates) gates->insert(gates->end(), leaves.begin(), leaves.end());
     return m.pieces;
 }
@@ -154,8 +219,9 @@ std::vector<Placement> fence_pieces(const Fence& f, const World& w, std::vector<
 void set_fences(World& w, const std::vector<Fence>& fences) {
     std::vector<Placement> next;
     std::vector<Gate> gates;
+    std::vector<FenceSkin> skins;
     for (const Fence& f : fences) {
-        const std::vector<Placement> p = fence_pieces(f, w, &gates);
+        const std::vector<Placement> p = fence_pieces(f, w, &gates, &skins);
         next.insert(next.end(), p.begin(), p.end());
     }
     auto make = [&](const Placement& p) {
@@ -181,7 +247,8 @@ void set_fences(World& w, const std::vector<Fence>& fences) {
             if (!same(old, p)) w.to_create.push_back(make(p));
         apply_requests(w);
     }
-    w.fences = std::vector<Fence>(fences), w.fence_pieces = next, w.gates = gates;
+    w.fences = std::vector<Fence>(fences), w.fence_pieces = next, w.gates = gates, w.fence_skins = skins;
+    for (const FenceSkin& k : skins) ensure_archetype(w, k.archetype);
 }
 
 std::string read_fence(const std::string& points, const std::string& gaps, const std::string& gates, Fence& f) {

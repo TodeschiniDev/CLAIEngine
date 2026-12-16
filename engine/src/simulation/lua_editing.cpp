@@ -63,6 +63,38 @@ int l_fence(lua_State* L) {
     return 0;
 }
 
+// trade { from = "block_trunk", to = { "nature/SM_Nature_Pine_A" }, lift = 0.4, drop = { "block_pine" } }
+int l_trade(lua_State* L) {
+    World& m = world(L);
+    if (!m.loading) luaL_error(L, "trade{} so pode aparecer ao carregar");
+    luaL_checktype(L, 1, LUA_TTABLE);
+    Trade t;
+    t.from = field_text(L, "from"), t.lift = field_num(L, "lift", 0);
+    for (auto [field, list] : {std::pair{"to", &t.to}, {"drop", &t.drop}}) {
+        if (lua_getfield(L, 1, field) == LUA_TTABLE)
+            for (lua_Integer i = 1; lua_rawgeti(L, -1, i) == LUA_TSTRING; i++, lua_pop(L, 1)) list->push_back(lua_tostring(L, -1));
+        lua_settop(L, 1);
+    }
+    if (t.from.empty() || t.to.empty()) luaL_error(L, "trade{} precisa de from e to");
+    m.trades.push_back(t);
+    return 0;
+}
+
+// fence_look { kind = "wall", piece = "base/SM_Base_Wall_2m", post = "base/SM_Base_Wall_Post", height = 2.85, length = 2 }
+int l_fence_look(lua_State* L) {
+    World& m = world(L);
+    if (!m.loading) luaL_error(L, "fence_look{} so pode aparecer ao carregar");
+    luaL_checktype(L, 1, LUA_TTABLE);
+    FenceLook k;
+    const std::string kind = field_text(L, "kind");
+    k.piece = field_text(L, "piece"), k.post = field_text(L, "post", ""), k.rail = field_text(L, "rail", "");
+    k.height = field_num(L, "height", k.height), k.length = field_num(L, "length", k.length);
+    if ((kind != "gate" && !fence_kind(kind)) || k.piece.empty() || k.height <= 0 || k.length <= 0)
+        luaL_error(L, "fence_look{}: kind wall, wood, wire ou gate; piece e o modelo (kit/peca)");
+    m.fence_looks[kind] = k;
+    return 0;
+}
+
 // building { name = "Guarita", pieces = { { "block_floor", x, y, z, hx, hy, hz }, ... } }: boxes (y: their base, over the
 // ground where it goes; h: half sides) the editor puts down together, as one building.
 int l_building(lua_State* L) {
@@ -78,7 +110,7 @@ int l_building(lua_State* L) {
         double* const to[] = {&p.x, &p.y, &p.z, &p.box[0], &p.box[1], &p.box[2]};
         lua_rawgeti(L, -1, 1), p.archetype = luaL_checkstring(L, -1), lua_pop(L, 1);
         for (int k = 0; k < 6; k++) lua_rawgeti(L, -1, k + 2), *to[k] = luaL_checknumber(L, -1), lua_pop(L, 1);
-        if (!m.archetypes.count(p.archetype)) luaL_error(L, "building{}: archetype '%s' nao existe", p.archetype.c_str());
+        if (!ensure_archetype(m, p.archetype)) luaL_error(L, "building{}: archetype '%s' nao existe", p.archetype.c_str());
         pieces.push_back(p);
     }
     m.buildings[name] = pieces;
@@ -134,5 +166,7 @@ void install_editing(lua_State* L) {
     lua_register(L, "place", l_place);
     lua_register(L, "adjust", l_adjust);
     lua_register(L, "building", l_building);
+    lua_register(L, "trade", l_trade);
+    lua_register(L, "fence_look", l_fence_look);
     lua_register(L, "fence", l_fence);
 }

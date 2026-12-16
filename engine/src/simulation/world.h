@@ -100,6 +100,24 @@ struct FenceGap {  // where a gate goes: on the stretch after that point, how fa
     bool gate = false;  // closed by a leaf that slides (gates.h)
     bool operator==(const FenceGap&) const = default;
 };
+// fence_look { kind = "wall", piece = "base/SM_Base_Wall_2m", post = "...", rail = "...", height = 2.85, length = 2 }: the models
+// drawn in place of the blocks of a fence (the blocks stay as its collision). kind "gate": its leaf, posts and rail.
+struct FenceLook {
+    std::string piece, post, rail;
+    double height = 2.85, length = 2;  // of the piece's model: stretched to what is asked
+};
+// trade { from = "block_trunk", to = { "nature/SM_Nature_Pine_A", ... }, lift = 0.4, drop = { "block_pine" } }: blocks of a map
+// the editor changes for models on the owner's click (taking turns; lift: m up from the block's base; drop: these go).
+struct Trade {
+    std::string from;
+    std::vector<std::string> to, drop;
+    double lift = 0;
+};
+struct FenceSkin {  // one model to draw: where its pivot goes, degrees, stretch along and up
+    std::string archetype, piece;  // piece: the block it stands for (opened when it hides the player; a gate's leaf moves with it)
+    double x = 0, y = 0, z = 0, yaw = 0, along = 1, up = 1;
+    bool leaf = false;
+};
 struct Gate {  // the leaf of a gap: as it stands shut, the way it opens (length 1) and how far (gates.h)
     Placement leaf;
     double dx = 1, dz = 0, travel = 0;
@@ -153,6 +171,9 @@ struct World {
     std::map<std::string, std::shared_ptr<const CollisionMesh>> collisions;  // archetype -> its model's triangles (read when first used)
     std::vector<Fence> fences;              // fence{} (placed.lua), and the blocks they are made of now
     std::vector<Placement> fence_pieces;
+    std::vector<Trade> trades;
+    std::map<std::string, FenceLook> fence_looks;
+    std::vector<FenceSkin> fence_skins;     // picture only
     std::vector<Gate> gates;                // of those fences, in order
     std::set<std::string> behaviors;        // names given to behavior()
     std::map<std::string, std::vector<Placement>> buildings;  // building{}: ready-made ones the editor puts down whole

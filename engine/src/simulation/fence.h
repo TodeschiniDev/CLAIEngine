@@ -8,7 +8,7 @@
 // The blocks of a fence on that world's ground now, named "<fence>_<n>". Kinds: "wall", "wood", "wire" (archetypes
 // fence_wall, fence_wood, fence_wire, when the level has them: their color).
 // gates: also what its gates are (gates.h); their leaves are the last blocks, "<fence>_gate<gap>" (fence_gate).
-std::vector<Placement> fence_pieces(const Fence& f, const World& w, std::vector<Gate>* gates = nullptr);
+std::vector<Placement> fence_pieces(const Fence& f, const World& w, std::vector<Gate>* gates = nullptr, std::vector<FenceSkin>* skins = nullptr);
 // The world's fences are these now: makes and takes out blocks. Also after the ground changed.
 void set_fences(World& w, const std::vector<Fence>& fences);
 // How many stretches it has, and the one nearest to x, z: how far along it (0 to 1) and how far from it (m).

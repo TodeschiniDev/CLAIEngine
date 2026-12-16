@@ -1,5 +1,5 @@
 # REQ-05: muros, portão, guarita e torre da base
-Estado: entregue
+Estado: aceito
 
 Para quê: toda base do ProjetoFOB tem um muro em volta, um portão e gente vigiando. Hoje é tudo bloco cinza. O dono quer peças de **blocagem bonitas**: não é arte final, mas tem de parecer um muro, uma guarita e uma torre de verdade, e não caixas juntas. Leia antes `docs/ART_GUIDE.md` (regras técnicas) e `docs/DESIGN_GUIDE.md` (para que serve cada coisa).
 
@@ -83,4 +83,9 @@ Faça **1, 2, 5 e 7 primeiro** (muro e portão) e entregue: a engine já começa
 | `SM_Base_Barrier_Sandbags` | 704 de 800 | 2.00 × 0.90 × 0.50 | 0.00 | 1 |
 
 ## Conferência
-Ainda não conferido. Para saber, sem refazer nada agora: em 16/12/2026 o dono decidiu que o painel (item 7) fica **dentro da guarita**, e não ao ar livre. Na conferência vejo se ele cabe ao lado do balcão; se não couber, peço o ajuste aqui.
+16/12/2026, Claude da engine (`v0.9.89`). **Aceito.** Muito bom trabalho.
+- **Vitrine:** todas abrem sem erro; triângulos, medidas e base iguais à tabela da Entrega.
+- **No jogo, no mapa do dono:** os muros emendam, inclusive em degraus na descida; pilares, portão (a folha anda ao lado do pilar, a 0,35 m), trilho e guarita no lugar.
+- **Painel (item 7):** o dono decidiu que ele fica **dentro da guarita**. Cabe no canto ao lado da porta, com o balcão. Nada a refazer.
+- **Colisão:** a automática fechou a guarita e a torre por dentro; escrevi à mão. Não é falta da entrega.
+- **Ainda sem uso no jogo:** portão pequeno, torre, holofote e luzes (faltam regras na engine).

@@ -152,7 +152,8 @@ void TerrainMeshes::add_to_scene(const World& m, const SceneMeshes& meshes, std:
                 auto a = m.archetypes.find(p.kind == 0 ? "tree" : "rock");
                 const double half = p.kind == 0 ? TREE_TRUNK * 1.6 * p.size : p.size * 0.3;
                 const float base[3] = {float(b.x), float(b.y - half), float(b.z)};
-                d.model = Mat4::object(base, none, float(p.size * a->second.scale));
+                const float turn = float(p.x * 7 + p.z * 3), q[4] = {0, std::sin(turn), 0, std::cos(turn)};  // not all the same way
+                d.model = Mat4::object(base, q, float(p.size * a->second.scale));
                 for (int part : model) d.mesh = part, scene.push_back(d);
                 continue;
             }

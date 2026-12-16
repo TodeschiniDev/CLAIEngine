@@ -21,6 +21,10 @@ void objects_panel(Editor& e, std::vector<std::string>& commands) {
     ImGui::SetNextItemWidth(-1);
     ImGui::InputTextWithHint("##busca_obj", ICON_SEARCH " buscar", filter, sizeof filter);
     const std::string want = lower(filter);
+    if (const int n = e.edits.tradable(); n > 0) {
+        if (ImGui::Button(("Trocar " + std::to_string(n) + " blocos por modelos").c_str(), {-1, 0})) commands.push_back("trade_blocks");
+        ImGui::SetItemTooltip("Os blocos que já têm modelo (pinheiros, montes de minério). Ctrl+Z desfaz.");
+    }
     const std::vector<Placement>& all = e.edits.placed();
     if (!ImGui::BeginChild("##objetos")) {
         ImGui::EndChild();

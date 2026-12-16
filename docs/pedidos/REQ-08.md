@@ -1,5 +1,5 @@
 # REQ-08: o vale em volta e o pátio
-Estado: entregue
+Estado: aceito
 
 Para quê: pinheiros e pedras hoje são blocos e bolas, e o pátio da base tem caixas no lugar de contêineres. São as peças que mais se repetem na tela. O jogador observa a base escondido entre elas. Faça depois do REQ-05; pode vir antes do 06 e do 07 se for mais rápido. Leia antes `docs/ART_GUIDE.md`.
 
@@ -59,3 +59,9 @@ Vale frio: verdes escuros e apagados, pedra cinza, um pouco de musgo. Cores das 
 | `SM_Base_Camo_Net` | 344 de 400 | 4.99 × 2.60 × 4.99 | 0.00 | 2 |
 
 ## Conferência
+16/12/2026, Claude da engine (`v0.9.89`). **Aceito.**
+- **Vitrine:** todas abrem sem erro; triângulos, medidas e base iguais à tabela da Entrega.
+- **No jogo:** 62 pinheiros no mapa do dono, girados e misturados: não parecem cópias. Também são as árvores e pedras espalhadas pelo terreno.
+- **Pinheiros:** só o tronco é sólido; a copa não segura gente nem tiro.
+- **Moita:** ficou sólida por enquanto, para servir de esconderijo.
+- **Colisão:** a barraca automática fechava as duas pontas; escrevi à mão.

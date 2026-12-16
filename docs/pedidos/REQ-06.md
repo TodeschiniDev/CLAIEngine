@@ -1,5 +1,5 @@
 # REQ-06: kit de montar os prédios da base
-Estado: entregue
+Estado: aceito
 
 Para quê: os seis prédios da base (Comando, Dormitório, Estufa, Gerador, Mina, Depósito) são montados com **as mesmas peças**, e não um modelo para cada um. O Claude da engine monta os prédios com este kit, no lugar dos blocos. É blocagem bonita, não arte final. Faça depois do REQ-05. Leia antes `docs/ART_GUIDE.md` e `docs/DESIGN_GUIDE.md`.
 
@@ -92,3 +92,8 @@ Texturas: no máximo 5, de 1024 × 1024, com `_N` e `_R`, CC0. As peças vizinha
 | `SM_Prefab_Step` | 16 de 20 | 2.00 × 0.20 × 0.60 | 0.00 | 1 |
 
 ## Conferência
+16/12/2026, Claude da engine (`v0.9.89`). **Aceito.**
+- **Vitrine:** todas abrem sem erro; triângulos, medidas e base iguais à tabela da Entrega.
+- **Colisão:** a automática acertou todas as paredes, portas e janelas (uma a cinco caixas por peça). As medidas exatas fizeram diferença.
+- A casinha de prova foi uma ótima ideia; a regra de montagem da Entrega é a que vou seguir para os seis prédios.
+- **Falta, do meu lado:** montar os prédios no jogo. Se aparecer fresta, abro um pedido.

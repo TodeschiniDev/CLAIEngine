@@ -2,7 +2,9 @@
 // delivers, so they see it in the engine before handing it in. Never touches the owner's game or port 7777.
 //   vitrine ruas <folder with the T_*.png> [out]   a straight road, a crossing, sidewalks and curbs
 //   vitrine modelo <file .fbx|.glb> [out]          the model on a 2 m grid, beside a 1.8 m person
+//   vitrine colisao <game folder> <kit>            the kit's collision files (game/collision), as the editor makes them
 // out: <folder>/vitrine or <model's folder>/vitrine. Prints the photos' paths and, for a model, its numbers.
+#include "collision_mesh.h"
 #include "commands.h"
 #include "drawer.h"
 #include "editor.h"
@@ -161,6 +163,27 @@ int model(const std::string& file, const std::string& out) {
 
 }  // namespace
 
+// The collision files of every piece of a kit, as the editor makes them (a file written by hand stays).
+int collisions(const std::string& game, const std::string& kit) {
+    World w;
+    w.folder = game;
+    Kit k;
+    k.name = k.folder = kit;
+    w.kits[kit] = k;
+    ModelCache models(game + "/../assets");
+    std::vector<std::string> pieces;
+    for (const auto& f : std::filesystem::directory_iterator(game + "/../assets/" + kit))
+        if (f.path().extension() == ".fbx") pieces.push_back(kit + "/" + f.path().stem().string());
+    std::sort(pieces.begin(), pieces.end());
+    for (const std::string& p : pieces) {
+        bool made = false;
+        const std::string note = models.refresh_collisions(w, {p}, false, made);
+        const CollisionMesh* c = collision_for(w, p);
+        std::printf("%s%s: %zu caixas %s\n", p.c_str(), made ? "" : " (ja tinha)", c ? c->boxes.size() / 6 : 0, note.c_str());
+    }
+    return 0;
+}
+
 int main(int argc, char** argv) {
     const std::string what = argc > 2 ? argv[1] : "", target = argc > 2 ? argv[2] : "";
     if (what == "ruas") return roads(target, argc > 3 ? argv[3] : target + "/vitrine");
@@ -168,6 +191,7 @@ int main(int argc, char** argv) {
         const std::string folder = std::filesystem::path(target).parent_path().string();
         return model(target, argc > 3 ? argv[3] : (folder.empty() ? "." : folder) + "/vitrine");
     }
-    std::printf("uso: vitrine ruas <pasta com os T_*.png> [saida]\n      vitrine modelo <arquivo .fbx|.glb> [saida]\n");
+    if (what == "colisao" && argc > 3) return collisions(target, argv[3]);
+    std::printf("uso: vitrine colisao <pasta game> <kit>\n      vitrine ruas <pasta com os T_*.png> [saida]\n      vitrine modelo <arquivo .fbx|.glb> [saida]\n");
     return 1;
 }

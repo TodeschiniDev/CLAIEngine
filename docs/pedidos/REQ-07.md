@@ -1,5 +1,5 @@
 # REQ-07: o que vai dentro e em cima de cada prédio
-Estado: entregue
+Estado: aceito
 
 Para quê: com o kit do REQ-06, todos os prédios são parecidos. Estas peças dizem qual é qual: de longe, pelo que tem em cima; de perto, pelo que tem dentro. Os interiores são simples: só o que serve para o jogador **se esconder, se orientar e achar o que veio buscar**. Nada de enfeite. Faça depois do REQ-06. Leia antes `docs/DESIGN_GUIDE.md`, seções 4 a 6.
 
@@ -102,3 +102,8 @@ Entregue por prédio. Comece por **Gerador e Depósito**, os mais simples.
 | `SM_Base_CeilingLight_Broken` | 106 de 200 | 1.20 × 0.11 × 0.26 | -0.11 | 3 |
 
 ## Conferência
+16/12/2026, Claude da engine (`v0.9.89`). **Aceito.**
+- **Vitrine:** todas abrem sem erro; triângulos, medidas e base iguais à tabela da Entrega.
+- Antena, chaminé e torre da mina se reconhecem de longe, como pedido.
+- **Colisão:** a da torre da mina escrevi à mão (as travessas a deixavam maciça).
+- **Falta, do meu lado:** pôr cada coisa no seu prédio, junto com o kit do REQ-06, e testar os esconderijos.

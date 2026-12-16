@@ -11,8 +11,8 @@
   - Leaf = object `<fence>_gate<gap>` (`fence_gate`), slides beside the wall on the inner side, toward the longer free wall. Openness = where `origin` is, so snapshots and rewind need nothing more. `game.slide(gate[, open])`; behavior "gate" if the game defines it.
   - Paths: each gate is its own area in the navmesh; shut = those polygons off (`Navigation::shut`, `sync_gates` each step). No rebuild (0.5 s). Max 62 gates. Low.
   - ProjetoFOB `gate.lua`: F at `block_button` (nearest gate within `GATE_REACH` 30 m), `GATE_TIME` 3 s, soldiers hear at `NOISE_GATE` 20 m, waits for who stands in the way.
-  - `building { name, pieces }` in the level = ready-made building in the Peças panel ("Prédios"), placed whole (`place building/<name>`). First: Guarita. Later the six buildings.
+  - `building { name, pieces }` in the level = ready-made building in the Peças panel ("Prédios"), placed whole (`place building/<name>`). First: Guarita (kit model + button panel). Later the six buildings.
   - Open: soldiers do not press the button (a route through a shut gate stops at it); hinged gates for people.
-- When the REQ-05 pieces arrive: one model every 2 m, stretched up to 15%, 0.6 m foot, posts at corners, ends and gaps; collision stays this tool's.
+- **Models (`v0.9.89`):** `fence_look { kind, piece, post, rail, height, length }` in the level; `fence_skins` = what to draw (picture only), blocks stay as collision and are hidden. One piece per ~2 m, stretched, outside (+z) turned outward by the points' winding; posts at corners, ends, gaps; gates have their own. Wide gates: several leaves side by side. No file = blocks.
 - Open: climbing uses one animation, made for ~3 m; a vault over the low fence.
 - CI lesson: two `inline num()` (engine, tests) with one name = the linker picks either (failed only on Linux). Test helpers: `static`.

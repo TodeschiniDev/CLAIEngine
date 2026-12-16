@@ -6,7 +6,7 @@
 
 namespace {
 
-constexpr double OVERLAP = 0.15, THICK = 0.12, ASIDE = 0.24;  // m: past each side of the gap; beside the middle of a 0.30 wall
+constexpr double OVERLAP = 0.15, THICK = 0.12, ASIDE = 0.35;  // m: past each side of the gap; beside the middle of the wall and the 0.50 posts
 double mm(double v) { return std::round(v * 1000) / 1000; }
 
 const Gate* gate_arg(lua_State* L, Object*& leaf) {
