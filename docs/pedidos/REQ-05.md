@@ -23,8 +23,8 @@ O que a engine já faz (não modele): o dono clica os pontos no chão e a ferram
    - `SM_Base_Gate_Rail`: trilho no chão, 8,60 m, com no máximo 3 cm de altura, mesmo pivô. Até 60.
    - `SM_Base_Gate_Post`: pilar do portão, 0,50 × 0,50 × 3,20 m, com luz de aviso apagada. Pivô no meio. Até 250.
 6. **Portão de pessoas**, para o vão de **1,20 m**: `SM_Base_Gate_Small_Leaf`, 1,20 × 2,30 × 0,08 m, pivô na dobradiça, embaixo, folha em +X. Até 250.
-7. `SM_Base_Gate_Panel`: comando do portão, que fica **dentro da guarita**, num canto ao lado da porta: pedestal de 0,32 × 0,32 m, botão grande vermelho em cima, a 0,90 m do chão (abaixo da janela, para não ser alcançado de fora). Pivô no meio, embaixo. É o que o jogador usa. Até 200.
-8. `SM_Base_GuardPost`: guarita para uma pessoa em pé, 2,00 × 2,00 m por fora, 2,60 m de altura. Porta aberta de 1,00 × 2,10 m em −Z; janelas abertas nos outros três lados, a 1,10 m do chão; sem balcão: o item 7 fica num canto e tem de sobrar lugar para uma pessoa. O soldado entra e sai. Até 800.
+7. `SM_Base_Gate_Panel`: caixa de comando do portão, num pedestal de 1,20 m, botão grande visível, frente para −Z. É o que o jogador usa. Até 200.
+8. `SM_Base_GuardPost`: guarita para uma pessoa em pé, 2,00 × 2,00 m por fora, 2,60 m de altura. Porta aberta de 1,00 × 2,10 m em −Z; janelas abertas nos outros três lados, a 1,10 m do chão; um balcão estreito dentro. O soldado entra e sai. Até 800.
 9. `SM_Base_Tower`: torre de vigia. Piso a **4,50 m**, plataforma de 3,20 × 3,20 m, proteção de 0,90 m em volta, teto a 2,30 m do piso, 4 pernas de 0,30 m. Escada de marinheiro do lado −Z, com abertura na proteção (ainda não dá para subir, mas vai dar). Pivô no meio, no chão. Até 1.500.
 10. `SM_Base_Searchlight`: holofote que vai em cima da torre, em **duas peças**: `SM_Base_Searchlight_Stand` (pé) e `SM_Base_Searchlight_Head` (cabeça; pivô no eixo em que ela gira, luz para +Z). Uma versão `_Head_Broken`, com o vidro quebrado. Altura total 1,20 m. Até 600 no total. Diga na Entrega onde fica o meio da lâmpada.
 11. `SM_Base_Lamp`: poste de luz simples da base, 4,50 m, braço de 0,80 m em +X, pivô no pé, e `SM_Base_Lamp_Broken` com a lâmpada quebrada. Até 300. Diga onde fica a lâmpada.
@@ -83,3 +83,4 @@ Faça **1, 2, 5 e 7 primeiro** (muro e portão) e entregue: a engine já começa
 | `SM_Base_Barrier_Sandbags` | 704 de 800 | 2.00 × 0.90 × 0.50 | 0.00 | 1 |
 
 ## Conferência
+Ainda não conferido. Para saber, sem refazer nada agora: em 16/12/2026 o dono decidiu que o painel (item 7) fica **dentro da guarita**, e não ao ar livre. Na conferência vejo se ele cabe ao lado do balcão; se não couber, peço o ajuste aqui.
