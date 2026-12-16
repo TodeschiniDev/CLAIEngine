@@ -71,9 +71,9 @@ Good for playing, so keep the idea; details may change when the art comes.
 | Mine | tall shed with a 5 m opening to the yard, piles of ore, closed tunnel mouth at the back | 5.0 |
 | Depot | rows of shelves 2.2 m tall, a 4 m opening for loads | 4.2 |
 
-Rules for every plan:
+Rules for every plan (**[P]**, from what was measured and from the owner's complaints while playing):
 - At least **two ways in**, better three counting windows. No dead end without a window or a second door.
-- Doors 1.4 m wide and 2.3 m high. Soldiers also walk inside: keep corridors at least 1.4 m wide.
+- Doors 2.3 m high and 1.4 m wide in the blocks; never under 1 m free, or soldiers cannot pass. Corridors at least 1.4 m wide.
 - The camera follows behind the player. Small rooms and low ceilings feel bad: walls 3 m or more, rooms 3 m or more across.
 - Each room should be recognizable: the owner asked for help to find the way inside. Color per area of the interior, different on purpose.
 
@@ -111,7 +111,7 @@ Feature that identifies each building, at every level and from afar. **[P]**, my
 | Mine | tall frame over the tunnel, ore piles | wood and tarp over the hole | metal shed, conveyor | concrete mouth, big shed |
 | Depot | wide door, crates outside, ramp | containers and tarp | metal shed | warehouse with a dock |
 
-The engine has no transparency: "plastic" and "glass" are solid pale panels for now. But the greenhouse was meant to show people inside: keep its low walls and posts, with open spans.
+The engine has no transparency: "plastic" and "glass" are solid pale panels for now. The greenhouse in blocks has low walls and posts with open spans, so who is inside can be seen: keep that until the owner says otherwise.
 
 ## 6. Shapes that mean something
 The player reads the world by shape, so **the same shape always allows the same thing**. The owner asked for this consistency in the mechanics. If something looks climbable and is not, the art is wrong.
@@ -124,11 +124,11 @@ The player reads the world by shape, so **the same shape always allows the same 
 | Under 0.6 m | | hides nobody |
 | Wall of the base | about 2.85 m high, 0.3 m thick, flat top | climb over |
 | Window | hole 1.0 × 1.3 m, sill at 0.9 m | go through; glass breaks and makes noise |
-| Door | 1.4 × 2.3 m | always an open hole today |
+| Door | 1.4 × 2.3 m (never under 1 m wide) | always an open hole today |
 | Wood fence | 1.2 m | see through, shoot through, jump over running |
 | Wire fence | 2 m | see through, does not cross |
 
-- Between 1.2 and 1.8 m is confusing (hides or not?): avoid it for covers.
+- **[P]** Between 1.2 and 1.8 m is confusing (hides or not?): avoid it for covers.
 - Covers: flat sides and straight edges. The player slides along them, glued, and leans out at the ends. No parts sticking out.
 - Nothing solid that looks soft (bushes, curtains) and nothing passable that looks solid.
 - **[O]** The gate and doors that open: who opens them, how. Ladders and climbing containers and towers: wanted, do not exist.
