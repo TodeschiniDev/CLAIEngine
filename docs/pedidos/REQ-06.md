@@ -1,5 +1,5 @@
 # REQ-06: kit de montar os prédios da base
-Estado: em andamento
+Estado: entregue
 
 Para quê: os seis prédios da base (Comando, Dormitório, Estufa, Gerador, Mina, Depósito) são montados com **as mesmas peças**, e não um modelo para cada um. O Claude da engine monta os prédios com este kit, no lugar dos blocos. É blocagem bonita, não arte final. Faça depois do REQ-05. Leia antes `docs/ART_GUIDE.md` e `docs/DESIGN_GUIDE.md`.
 
@@ -48,5 +48,47 @@ Texturas: no máximo 5, de 1024 × 1024, com `_N` e `_R`, CC0. As peças vizinha
 ## Perguntas
 
 ## Entrega
+27 peças (os 19 itens e uma a mais) e 5 texturas em `inbox/REQ-06/`. Programas: `tools/models/req06_prefab.py`, `req06_house.py` e `tools/textures/prefab_textures.py`.
+
+- **Prova:** casinha de 6 × 4 m feita só com o kit: `fonte/casinha_6x4.blend` e as fotos `casinha_fora.png`, `casinha_de_cima.png` e `casinha_dentro.png`. O programa da casinha também procura faces de peças diferentes no mesmo plano: as únicas à vista ficam 1 m abaixo do piso, enterradas. Repeti com um depósito de 4 m (paredes internas e porta de carga), uma mina de 5 m (entrada larga) e uma estufa: mesmo resultado. **Não conferi** dentro do jogo.
+- **Como montar** (parede de frente, sem giro): tudo no mesmo pivô da parede. `Foundation` em y = 0; `Roof` e `Roof_Edge` em y = altura da parede; `Floor` e `Roof` cobrem o retângulo entre os eixos das paredes. Nos cantos: `Corner`, `Foundation_Corner` e `Roof_Edge_Corner` com o pivô no encontro dos eixos e o mesmo giro da parede que **termina** ali (em +X).
+- **Peça a mais:** `SM_Prefab_Foundation_Corner`. Sem ela ficava um buraco de 25 × 25 cm no canto da base. Só serve para cantos para fora (prédio retangular).
+- `Foundation`: vai de z −0,15 a +0,25 (aparece 10 cm para fora da parede); a metade de dentro é 2 cm mais baixa, para não piscar com o piso na porta.
+- `Roof_Edge`: desce 6 cm por fora, sobre a emenda com a parede; de y −0,06 a 0,34 e de z −0,12 a 0,18. O canto é 1,5 cm mais alto.
+- `Frame`: mesmo pivô da mureta (y = 0), com 3 m no total; a mureta esconde o pé das colunas. Se a ideia era apoiar em cima (3,90 m), também funciona.
+- `Step`: base em y = 0, degrau de z 0 a 0,60. Encoste em z = +0,25 da linha da parede.
+- `Door_Leaf`: verde de um lado, clara do outro (lado de fora em +Z). Tem a medida exata do vão, sem folga.
+- **Texturas** (1024, `_N`, `_R`): `T_Prefab_Panel` e `T_Prefab_Inner` cobrem 2 × 3 m (um andar, com sujeira e rodapé só embaixo); acima de 3 m a imagem recomeça sem rodapé. `T_Prefab_Concrete`, `_Roof` e `_Metal` cobrem 2 m. Fontes: fotos CC0 do ambientCG (Concrete032, PaintedMetal004); o resto é por programa.
+- As juntas dos painéis caem a cada 1 m, inclusive entre as peças: a parede comprida tem ritmo único.
+
+| Peça | Triângulos | Tamanho x × y × z (m) | Começa em y | Materiais |
+|---|---|---|---|---|
+| `SM_Prefab_Wall` | 12 de 100 | 2.00 × 3.00 × 0.30 | 0.00 | 3 |
+| `SM_Prefab_Wall_OpenWindow` | 144 de 200 | 2.00 × 3.00 × 0.30 | 0.00 | 3 |
+| `SM_Prefab_Wall_Door` | 92 de 200 | 2.00 × 3.00 × 0.30 | 0.00 | 3 |
+| `SM_Prefab_Wall_Half` | 12 de 80 | 1.00 × 3.00 × 0.30 | 0.00 | 3 |
+| `SM_Prefab_Wall_Top_1m` | 12 de 60 | 2.00 × 1.00 × 0.30 | 0.00 | 3 |
+| `SM_Prefab_Wall_Top_2m` | 12 de 60 | 2.00 × 2.00 × 0.30 | 0.00 | 3 |
+| `SM_Prefab_Wall_Wide` | 116 de 300 | 6.00 × 5.00 × 0.30 | 0.00 | 3 |
+| `SM_Prefab_Wall_Dock` | 116 de 300 | 4.00 × 4.00 × 0.30 | 0.00 | 3 |
+| `SM_Prefab_Wall_Window` | 172 de 250 | 2.00 × 3.00 × 0.30 | 0.00 | 4 |
+| `SM_Prefab_Wall_Window_Broken` | 187 de 250 | 2.00 × 3.00 × 0.30 | 0.00 | 4 |
+| `SM_Prefab_Door_Leaf` | 104 de 200 | 1.40 × 2.30 × 0.08 | 0.00 | 4 |
+| `SM_Prefab_Wall_Low` | 22 de 60 | 2.00 × 0.90 × 0.30 | 0.00 | 3 |
+| `SM_Prefab_Frame` | 44 de 200 | 2.00 × 3.00 × 0.20 | 0.00 | 1 |
+| `SM_Prefab_Corner` | 28 de 60 | 0.34 × 3.00 × 0.34 | 0.00 | 1 |
+| `SM_Prefab_Corner_1m` | 28 de 60 | 0.34 × 1.00 × 0.34 | 0.00 | 1 |
+| `SM_Prefab_Corner_2m` | 28 de 60 | 0.34 × 2.00 × 0.34 | 0.00 | 1 |
+| `SM_Prefab_Inner` | 12 de 120 | 2.00 × 3.00 × 0.20 | 0.00 | 1 |
+| `SM_Prefab_Inner_Door` | 92 de 120 | 2.00 × 3.00 × 0.20 | 0.00 | 2 |
+| `SM_Prefab_Inner_Half` | 12 de 120 | 1.00 × 3.00 × 0.20 | 0.00 | 1 |
+| `SM_Prefab_Floor` | 12 de 30 | 2.00 × 0.20 × 2.00 | -0.20 | 1 |
+| `SM_Prefab_Foundation` | 24 de 40 | 2.00 × 1.00 × 0.40 | -1.00 | 1 |
+| `SM_Prefab_Foundation_Corner` | 22 de 40 | 0.25 × 1.00 × 0.25 | -1.00 | 1 |
+| `SM_Prefab_Roof` | 32 de 40 | 2.00 × 0.20 × 2.00 | 0.00 | 2 |
+| `SM_Prefab_Roof_Glass` | 52 de 60 | 2.00 × 0.10 × 2.00 | 0.00 | 2 |
+| `SM_Prefab_Roof_Edge` | 24 de 60 | 2.00 × 0.40 × 0.30 | -0.06 | 1 |
+| `SM_Prefab_Roof_Edge_Corner` | 56 de 60 | 0.33 × 0.42 × 0.33 | -0.06 | 1 |
+| `SM_Prefab_Step` | 16 de 20 | 2.00 × 0.20 × 0.60 | 0.00 | 1 |
 
 ## Conferência

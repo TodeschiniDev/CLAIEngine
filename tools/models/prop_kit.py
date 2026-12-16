@@ -8,6 +8,7 @@ from contextlib import contextmanager
 
 import bpy
 from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
 
 MATS = {}    # name -> dict(tex, color, tile=(u metres, v metres))
 PIECES = []  # (name, limit, size, tolerance, function)
@@ -234,15 +235,44 @@ class Piece:
                     if abs(da - db) > 0.002 or key in seen:
                         continue
                     seen.add(key)
-                    if _common_area(a, b, n) > 1e-4:
-                        c = sum(a, Vector()) / len(a)
-                        bad.append(tuple(round(v, 2) for v in c))
+                    area, c = _common_area(a, b, n)
+                    if area > 1e-4:
+                        bad.append((c, n))
         return bad
+
+    def exposed(self, bad, free=0.3):
+        """Of those overlaps, the ones that can be seen: some ray leaves them for at least `free` metres
+        and they are not inside another solid."""
+        vs, fs = [], []
+        for f in self.faces:
+            fs.append(range(len(vs), len(vs) + len(f[0])))
+            vs.extend(f[0])
+        tree, seen = BVHTree.FromPolygons(vs, fs), []
+        for c, n in bad:
+            u = n.orthogonal().normalized()
+            v = n.cross(u)
+            rays = [(n + (u * math.cos(t) + v * math.sin(t)) * k).normalized() for k in (.3, 1, 3) for t in (.1, .9, 1.7, 2.5, 3.2, 4, 4.8, 5.6)]
+            inside = open_ = 0
+            for d in rays:
+                o, turns, first = c + n * .004, 0, None
+                for _ in range(40):  # every face crossed: leaving a solid counts +1, entering -1
+                    q, nn, _i, _d = tree.ray_cast(o, d)
+                    if q is None:
+                        break
+                    first = first or (q - c).length
+                    turns += 1 if nn.dot(d) > 0 else -1
+                    o = q + d * 1e-4
+                inside += turns > 0
+                open_ += first is None or first > free
+            if inside < len(rays) / 2 and open_:
+                seen.append(tuple(round(x, 2) for x in c))
+        return seen
 
 
 def _common_area(a, b, n):
     u = n.orthogonal().normalized()
     v = n.cross(u)
+    depth = n.dot(a[0])
     poly = [(q.dot(u), q.dot(v)) for q in a]
     clip = [(q.dot(u), q.dot(v)) for q in b]
     for (x0, y0), (x1, y1) in zip(clip, clip[1:] + clip[:1]):
@@ -257,8 +287,9 @@ def _common_area(a, b, n):
                 out.append((p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t))
         poly = out
         if len(poly) < 3:
-            return 0
-    return abs(sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(poly, poly[1:] + poly[:1]))) / 2
+            return 0, None
+    c = [sum(q[i] for q in poly) / len(poly) for i in (0, 1)]
+    return abs(sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(poly, poly[1:] + poly[:1]))) / 2, u * c[0] + v * c[1] + n * depth
 
 
 def to_object(p, name, texdir):
@@ -346,7 +377,7 @@ def run(default_out):
             bad.append(f"medida pedida {size}")
         ov = p.overlaps()
         if ov:
-            bad.append(f"{len(ov)} sobrepostas em {ov[:3]}")
+            bad.append(f"{len(ov)} sobrepostas em {[tuple(round(v, 2) for v in c) for c, _ in ov[:3]]}")
         export(p, name, out)
         bad_count += bool(bad)
         print(f"PECA {name} | {p.tris()}/{limit} | {dims[0]:.2f} x {dims[1]:.2f} x {dims[2]:.2f} | y {lo[1]:.2f}"

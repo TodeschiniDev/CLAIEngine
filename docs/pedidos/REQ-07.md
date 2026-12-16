@@ -1,5 +1,5 @@
 # REQ-07: o que vai dentro e em cima de cada prédio
-Estado: aberto
+Estado: em andamento
 
 Para quê: com o kit do REQ-06, todos os prédios são parecidos. Estas peças dizem qual é qual: de longe, pelo que tem em cima; de perto, pelo que tem dentro. Os interiores são simples: só o que serve para o jogador **se esconder, se orientar e achar o que veio buscar**. Nada de enfeite. Faça depois do REQ-06. Leia antes `docs/DESIGN_GUIDE.md`, seções 4 a 6.
 
