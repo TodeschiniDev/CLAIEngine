@@ -87,7 +87,7 @@ One line per decision + cost to reverse (Low/Med/High). Detail: `docs/decisoes/<
 ## Editor — `editor.md`
 - Inside game window (Tab), dev PC only; writes `game/placed.lua`; every action is a text command, undoable. Low.
 - Terrain rules + brush; roads (`estradas.md`, `estradas-encontros.md`); water (`agua.md`). Med.
-- Editor UI (`editor-interface.md`): icons, context panels, help behind "?", Unity shortcuts. Low.
+- Editor UI (`editor-interface.md`): icons, context panels, help behind "?", Unity shortcuts; owner's next steps and notes. Low.
 - Buildings = groups of pieces, moved whole; saved versions of a map (`editor.md`, `mapas.md`). Med.
 
 ## Slice 1 — `fatia-1.md`

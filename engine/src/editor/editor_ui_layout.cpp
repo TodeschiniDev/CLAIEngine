@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-const char* const PANEL_NAMES[PANEL_COUNT] = {"Peças", "Objetos", "###Propriedades", "Ajustes do jogo", "Aparência dos modelos", "Linha do tempo"};
+const char* const PANEL_NAMES[PANEL_COUNT] = {"Peças", "Objetos", "###Propriedades", "Ajustes do jogo", "Aparência dos modelos", "Linha do tempo", "Próximos passos", "Anotações"};
 
 namespace {
 
@@ -57,6 +57,7 @@ void default_layout(ImGuiID space) {
     ImGui::DockBuilderDockWindow(PANEL_NAMES[3], numbers);
     ImGui::DockBuilderDockWindow(PANEL_NAMES[4], numbers);
     ImGui::DockBuilderDockWindow(PANEL_NAMES[5], bottom);
+    for (int i : {6, 7}) ImGui::DockBuilderDockWindow(PANEL_NAMES[i], numbers);
     ImGui::DockBuilderFinish(space);
 }
 
@@ -108,13 +109,13 @@ void layout_before_frame() {
 void layout_frame() {
     const ImGuiID space = ImGui::GetID("editor_space");
     const ImGuiDockNode* node = ImGui::DockBuilderGetNode(space);
-    static bool checked = false;  // a panel newer than the saved layout: joins Pecas (as a tab), once
+    static bool checked = false;  // a panel newer than the saved layout: joins Ajustes (as a tab), once
     if (make_default || !node || node->IsLeafNode()) {
         default_layout(space), make_default = false;
     } else if (!checked) {
-        const ImGuiWindowSettings* pieces = ImGui::FindWindowSettingsByID(ImHashStr(PANEL_NAMES[0]));
-        for (int i = 0; i < PANEL_COUNT && pieces && pieces->DockId; i++)
-            if (!ImGui::FindWindowSettingsByID(ImHashStr(PANEL_NAMES[i]))) ImGui::DockBuilderDockWindow(PANEL_NAMES[i], pieces->DockId);
+        const ImGuiWindowSettings* old = ImGui::FindWindowSettingsByID(ImHashStr(PANEL_NAMES[3]));
+        for (int i = 0; i < PANEL_COUNT && old && old->DockId; i++)
+            if (!ImGui::FindWindowSettingsByID(ImHashStr(PANEL_NAMES[i]))) ImGui::DockBuilderDockWindow(PANEL_NAMES[i], old->DockId);
     }
     checked = true;
     ImGui::DockSpaceOverViewport(space, ImGui::GetMainViewport(), int(ImGuiDockNodeFlags_PassthruCentralNode) | int(ImGuiDockNodeFlags_NoCloseButton) | int(ImGuiDockNodeFlags_NoWindowMenuButton));

@@ -118,7 +118,11 @@ void tests_part(const World& w, std::vector<std::string>& commands) {  // the ga
 void top_bar(Editor& e, const World& w, std::vector<std::string>& commands) {
     Editor::OpenPanels& open = e.open;
     const float s = ImGui::GetStyle().FontScaleMain;
-    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, {7 * s, 6 * s});
+    static float natural = 0;  // how wide the bar wants to be, at scale 1: in a window smaller than that the icons get closer
+    const bool tight = natural * s > ImGui::GetMainViewport()->Size.x;
+    const ImVec2 space = ImGui::GetStyle().ItemSpacing;
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, {(tight ? 3 : 7) * s, 6 * s});
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, {space.x * (tight ? 0.5f : 1), space.y});
     if (ImGui::BeginMainMenuBar()) {
         if (icon_button(ICON_PLAY, "Jogar (Tab)")) commands.push_back("play");
         gap();
@@ -149,9 +153,12 @@ void top_bar(Editor& e, const World& w, std::vector<std::string>& commands) {
             open.versions = false;
             if (ImGui::BeginPopup("versoes")) versions_menu(w, commands), ImGui::EndPopup();
         }
+        const float left = ImGui::GetCursorPosX();
         static float width = 0;  // the right side, as wide as it was in the last frame
         ImGui::SameLine(std::max(ImGui::GetCursorPosX() + 20 * s, ImGui::GetWindowWidth() - width - 8 * s));
         const float from = ImGui::GetCursorPosX();
+        toggle(ICON_STEPS, "Próximos passos: o que já combinamos fazer", open.steps);
+        toggle(ICON_NOTES, "Anotações: escreva aqui o que notar nos testes.\nSalva sozinho.", open.notes);
         toggle(ICON_OBJECTS, "Lista do que foi colocado", open.objects);
         toggle(ICON_TUNING, "Ajustes do jogo: velocidade, dano, câmera...", open.tuning);
         toggle(ICON_TIME, "Linha do tempo: rever os últimos segundos jogados", open.time);
@@ -163,9 +170,10 @@ void top_bar(Editor& e, const World& w, std::vector<std::string>& commands) {
         if (icon_button(ICON_HELP, "Ajuda da ferramenta em uso", open.help)) open.help = !open.help;
         ImGui::SameLine(0, 0);
         width = ImGui::GetCursorPosX() - from;
+        if (!tight) natural = (left + width) / s + 28;
         ImGui::EndMainMenuBar();
     }
-    ImGui::PopStyleVar();
+    ImGui::PopStyleVar(2);
 }
 
 void help_window(Editor& e) {

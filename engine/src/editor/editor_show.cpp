@@ -37,8 +37,8 @@ std::string Editor::show_command(const std::string& command) {
     if (verb == "hand") return use_tool(Tool::place), place_archetype = what, "na mao: " + what;
     if (verb == "panel") {
         bool* const which = what == "objects" ? &open.objects : what == "tuning" ? &open.tuning : what == "time" ? &open.time
-                            : what == "models" ? &open.models : what == "help" ? &open.help : what == "versions" ? &open.versions : nullptr;
-        if (!which) return "paineis: objects, tuning, time, models, help, versions";
+                            : what == "models" ? &open.models : what == "help" ? &open.help : what == "steps" ? &open.steps : what == "notes" ? &open.notes : what == "versions" ? &open.versions : nullptr;
+        if (!which) return "paineis: objects, tuning, time, models, help, steps, notes, versions";
         *which = !*which;
         return what + (*which ? ": aberto" : ": fechado");
     }

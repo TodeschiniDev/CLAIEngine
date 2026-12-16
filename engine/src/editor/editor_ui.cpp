@@ -54,6 +54,8 @@ void editor_ui(Editor& e, World& w, Thumbnails& thumbs, std::vector<std::string>
     panel(3, open.tuning, before.tuning, [&] { tuning_panel(e, w, commands); });
     panel(4, open.models, before.models, [&] { models_panel(w, commands); });
     panel(5, open.time, before.time, [&] { time_panel(e.time, commands); });
+    panel(6, open.steps, before.steps, [&] { steps_panel(e.notebook); });
+    panel(7, open.notes, before.notes, [&] { notes_panel(e.notebook); });
     help_window(e);
     inspect_window(e, w, commands);
     before = open;

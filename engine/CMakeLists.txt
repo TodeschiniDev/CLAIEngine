@@ -147,7 +147,7 @@ if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR)
   target_link_libraries(vitrine PRIVATE claie)
   file(GLOB TEST_SOURCES CONFIGURE_DEPENDS tests/*.cpp)
   add_executable(tests ${TEST_SOURCES})
-  target_link_libraries(tests PRIVATE claie)
+  target_link_libraries(tests PRIVATE claie claie_imgui)  # test_notebook: the real panel, without a window
   target_compile_definitions(tests PRIVATE
     CLAI_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/tests/data"
     CLAI_TEST_PHOTOS="${CMAKE_CURRENT_SOURCE_DIR}/tests/photos"

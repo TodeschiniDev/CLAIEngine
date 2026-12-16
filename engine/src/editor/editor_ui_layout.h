@@ -9,7 +9,7 @@ void layout_before_frame();
 void layout_frame();
 void layout_menu();  // what the gear on the bar opens: default, saved layouts, the panels' size
 
-constexpr int PANEL_COUNT = 6;
+constexpr int PANEL_COUNT = 8;
 extern const char* const PANEL_NAMES[PANEL_COUNT];  // as docked ("###x": any title before it)
 
 // This computer's folder for the editor (layouts, scale): ends with '/' (editor_panel.cpp, which sees SDL).

@@ -47,4 +47,7 @@ void patrol_panel(Editor& e, std::vector<std::string>& commands);
 void tuning_panel(const Editor& e, const World& w, std::vector<std::string>& commands);
 void time_panel(const Editor::TimeBar& t, std::vector<std::string>& commands);
 // The floating window of the clicked character (its game numbers; a patrol point: its wait too).
+// The owner's next steps and notes (editor_ui_notebook.cpp).
+void steps_panel(Notebook& n);
+void notes_panel(Notebook& n);
 void inspect_window(Editor& e, const World& w, std::vector<std::string>& commands);

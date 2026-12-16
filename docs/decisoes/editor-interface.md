@@ -7,6 +7,8 @@ Owner, 09/12/2026; reworked 14/12/2026 (`v0.9.61`, his list). Every new tool fol
 - **Explanations hidden:** "?" on the bar = help of the tool in hand (+ Câmera, Atalhos closed); small "?" in a panel (`help_mark`). Never loose text in a panel. Last message: shown 3 s at the bottom; success that shows by itself says nothing.
 - **Long panels = closed sections** (`"Jogador: tiro"` → Jogador > Tiro); yellow name = something inside changed by the owner. Objetos groups equal pieces, closed.
 - **Names for someone who never saw the engine**, not from chat with the owner: Posição inicial (one button, click on ground; kept on restart and reopening; flag shows it; was "Jogador aqui"/"Início normal", `player_reset` only by conversation), Linha do tempo, Opções de teste, Aparência dos modelos, Rotatória, Rotação, padrão.
+- **Owner's panels** (15/12/2026, `editor_ui_notebook.cpp`, `notebook.cpp`): Próximos passos (`game/planning/next_steps.txt`: Claude writes, Portuguese, simple; `#` section, `-` to do, `>` now, `x` done, `?` he decides, other lines = detail; live reload) and Anotações (`game/planning/notes.txt`: HIS, saved at each key, Copiar tudo; Claude may read, never writes). `test_notebook.cpp` drives the real panel without a window. Claude's plan stays in `plano-bases.md`; update both together.
+- Bar: icons get closer when the window is narrower than it (`natural`).
 - **Layout free per person:** ImGui docking; `%APPDATA%/CLAIEngine/editor/` (`paineis-2.ini`: file name changes when the panel set does; `layouts/`, `scale.txt`, `thumbs/`). Gear: default, saved layouts, size.
 - **Colors (panel = world):** yellow chosen/active/changed, blue where it lands, green collision, orange road/brush, red delete.
 - **Tools** (1–5): Selecionar, Colocar, Esculpir, Estradas, Patrulhas. F1 hides panels. Game HUD not drawn while editing.
@@ -17,5 +19,5 @@ Owner, 09/12/2026; reworked 14/12/2026 (`v0.9.61`, his list). Every new tool fol
 - Closing the main window closes the game, loose panels or not.
 - Lucide icons merged in the Atkinson Hyperlegible font (`editor_icons.h`, codes from Lucide's `codepoints.json`). Thumbnails: one per frame, visible pieces only, remade on model/scale/`THUMB_RULE` change. Pieces: groups by the word after `SM_`, Recentes, search.
 - Arrows + ring: world axes, drawn over all; grid steps x/z, 25 cm height, 15° turn; one command on release.
-- **Conversation** (`editor_show.cpp`, to see the UI in pictures): `edit tool pick|place|brush|road|patrol`, `edit hand <piece>`, `edit panel objects|tuning|time|models|help`, `edit point <x> <y> [click]` (0–1), `edit point off`, `edit focus`. A click changes the owner's map: `edit undo` after.
+- **Conversation** (`editor_show.cpp`, to see the UI in pictures): `edit tool pick|place|brush|road|patrol`, `edit hand <piece>`, `edit panel objects|tuning|time|models|help|steps|notes`, `edit point <x> <y> [click]` (0–1), `edit point off`, `edit focus`. A click changes the owner's map: `edit undo` after.
 - Cost to reverse: low (only `editor_ui*`).

@@ -2,6 +2,7 @@
 // turning, deleting, undo and redo. Everything it changes goes through Edits as a text command. No screen
 // library here (the panels are in editor_ui.cpp, the drawing in editor_panel.cpp).
 #pragma once
+#include "notebook.h"
 #include "edits.h"
 #include "video.h"
 #include <array>
@@ -42,9 +43,10 @@ public:
     Tool tool() const;
     void use_tool(Tool t);
     struct OpenPanels {  // the ones with an icon on the bar; all closed at first
-        bool objects = false, tuning = false, time = false, models = false, help = false;
+        bool objects = false, tuning = false, time = false, models = false, help = false, steps = false, notes = false;
         bool versions = false;  // by conversation: opens the menu once
     } open;
+    Notebook notebook;  // the owner's next steps and notes
     bool placing() const;         // a piece is in the hand: clicks place it (Esc lets it go)
     bool ghost = false;           // it shows at ghost_at, turned by place_yaw (Q/E), place_lift over what holds it
     float ghost_at[3] = {0, 0, 0}, place_yaw = 0, place_lift = 0;

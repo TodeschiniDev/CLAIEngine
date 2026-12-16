@@ -100,7 +100,7 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
     std::unique_ptr<FrameLayer> panels;
     Thumbnails thumbs(cfg.folder);
     std::vector<std::string> panel_commands;
-    editor.assets = assets_folder(cfg.folder), editor.folder = here;
+    editor.assets = assets_folder(cfg.folder), editor.folder = here, editor.notebook.folder = cfg.folder + "/planning";
     editor.player_start(j->world);  // kept from an earlier opening
     connect_models(editor, v, drawer.models, [&]() -> World& { return j->world; });
     editor.drawn = [&](const std::string& who, float at[3]) { return drawer.puppets.joint_at(who, "Hips", at); };

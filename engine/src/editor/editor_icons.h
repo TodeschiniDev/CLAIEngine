@@ -48,4 +48,9 @@
 #define ICON_LINK "\xee\x84\x82"  // link
 #define ICON_UNLINK "\xee\x86\x9c"  // unlink
 #define ICON_CLOSE "\xee\x86\xb2"  // x
+#define ICON_STEPS "\xee\x93\x83"  // list-todo
+#define ICON_NOTES "\xee\x96\x96"  // notebook-pen
+#define ICON_TODO "\xee\x81\xb6"  // circle
+#define ICON_NOW "\xee\x81\xba"  // circle-arrow-right
+#define ICON_DONE "\xee\x88\xa6"  // circle-check
 #define ICON_MORE "\xee\x81\xad"  // chevron-down
