@@ -1,5 +1,5 @@
 # REQ-02: objetos de rua da cidade moderna
-Estado: entregue
+Estado: aceito
 
 Para quê: as ruas do REQ-01 estão vazias. Estes objetos são postos pelo dono no editor ao longo das calçadas e cruzamentos. A cidade é moderna e realista (decisão do dono, 10/12/2026), sem país definido: nada de texto escrito nas peças.
 

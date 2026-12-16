@@ -17,6 +17,10 @@
   - Soldier seeing an unfound downed one: he and those within 30 m search around (orange). Bump distance 0.9 m (was 1.5) to allow approach from behind.
 - Reverse: Low.
 
+## Walking alone (`v0.9.87`, owner 16/12/2026)
+- Cause 1: "move 0 0" is sent once on release; a frame without a step (or menu, editor) lost it and the body slid by friction. `PlayerKeys::due/taken` keeps it until a step takes it.
+- Cause 2: standing on a slope slid down. `legs.hold`: keeps to the spot where it stopped (`still_x`, `still_z`), but a too steep bank still carries down.
+
 ## Not yet
 - Downed body still an upright capsule in physics (blocks passage, hides like a person). Changing needs engine create/destroy: when it bothers.
 - No unarmed crouch animation (stands visually).

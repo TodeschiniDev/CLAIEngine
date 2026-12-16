@@ -118,7 +118,7 @@ The player reads the world by shape, so **the same shape always allows the same 
 
 | Piece | Measure | Meaning |
 |---|---|---|
-| Barrier | about 0.9 m high, 0.6 m deep | cover crouched, jump over |
+| Barrier, low wall, anything 0.55 to 1.3 m high and up to 0.8 m deep | | jump over; cover crouched from 0.9 m up |
 | Furniture or crate as cover | 0.9 to 1.2 m high, at least 1 m wide | hides someone crouched |
 | Tall cover | over 1.8 m high | hides someone standing |
 | Under 0.6 m | | hides nobody |
@@ -131,7 +131,7 @@ The player reads the world by shape, so **the same shape always allows the same 
 - **[P]** Between 1.2 and 1.8 m is confusing (hides or not?): avoid it for covers.
 - Covers: flat sides and straight edges. The player slides along them, glued, and leans out at the ends. No parts sticking out.
 - Nothing solid that looks soft (bushes, curtains) and nothing passable that looks solid.
-- **[O]** The gate and doors that open: who opens them, how. Ladders and climbing containers and towers: wanted, do not exist.
+- **[D]** Gates open and close (the props are in REQ-05). **[O]** Who opens them, how. Building doors that open: not decided. Ladders and climbing containers and towers: wanted, do not exist.
 
 ## 7. Light and dark
 - **[D]** The player sees how exposed they are by one symbol, an eye. Light, crouching and cover count.

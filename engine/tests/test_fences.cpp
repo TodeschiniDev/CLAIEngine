@@ -116,7 +116,10 @@ void tests_fences() {
         check(e.edits.fences().size() == 1 && e.edits.fences()[0].points.size() == 2 && std::fabs(e.edits.fences()[0].points[1].x - 8) < 0.1, "pontos: " + e.edits.to_lua());
         e.fence_gate = true, click(2, 0, 2);  // on the wall's face, high up
         const auto& f = e.edits.fences()[0];
-        check(f.gaps.size() == 1 && f.points.size() == 2 && std::fabs(f.gaps[0].along - 0.625) < 0.03 && !e.fence_gate, "vao: " + e.edits.to_lua());
+        check(f.gaps.size() == 1 && f.points.size() == 2 && std::fabs(f.gaps[0].along - 0.625) < 0.03 && e.fence_gate, "vao (o botao continua ligado): " + e.edits.to_lua());
+        click(-6, 0, 2);
+        check(e.edits.fences()[0].gaps.size() == 2 && e.run("undo", j.world).ok, "segundo vao seguido");
+        e.fence = e.edits.fences()[0].name, e.fence_gate = false;
         click(-4, 0, 2);
         check(f.points.size() == 3 && std::fabs(f.points[1].x + 4) < 0.3, "ponto no meio: " + e.edits.to_lua());
         click(float(f.points[1].x), 0, 0.3f, true);

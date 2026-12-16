@@ -192,8 +192,8 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
             if (c.test_key && s.key == "F" + std::to_string(c.test_key)) notify(toggle_switch(*j, s.name));
 
         const std::array<std::string, 2> aims = keys.gather(c, j->world.aim_controls);
-        std::string commands[2] = {player_command(c.player[0], view, walking[0], j->world.key_walk),
-                                   player_command(c.player[1], view, walking[1], j->world.key_walk)};
+        std::string commands[2];
+        for (int k = 0; k < 2; k++) commands[k] = keys.due(k, player_command(c.player[k], view, walking[k], j->world.key_walk));
         accumulator = std::fmin(accumulator + dt, 0.25);  // don't try to catch up long stalls
         const auto sim_began = Clock::now();
         while (accumulator >= STEP_SECONDS) {
@@ -207,7 +207,7 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
             for (int k = 0; k < 2; k++) {
                 if (!aims[k].empty()) j->queue.push_back({0, k + 1, aims[k]});
                 if (commands[k].empty()) continue;
-                j->queue.push_back({0, k + 1, commands[k]});
+                j->queue.push_back({0, k + 1, commands[k]}), keys.taken(k);
                 if (c.player[k].pressed()) commands[k].clear();  // a press counts for one step only
             }
             try {

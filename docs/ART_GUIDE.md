@@ -74,9 +74,10 @@ Files: `SM_<Kit>_<Piece>_<Variant>.fbx`. A piece is used as `<folder>/<file name
 
 | In the name | In the game |
 |---|---|
-| `Barrier` | the player vaults it |
+| `Barrier` | the player vaults it. Any other piece 0.55 to 1.3 m high and up to 0.8 m deep is vaulted too, by its shape |
 | `SM_Wall_Ext...` without Window, Door, Storefront, Dock, Corner | the player can climb it |
-| `Window` | can be broken and dived through |
+| `OpenWindow` | a hole without glass: climbed through |
+| `Window` | has glass: can be broken and dived through |
 | same name + `_Broken` | replaces the window when its glass breaks: same size, pivot and opening, no glass in the middle |
 
 ## 5. Textures
@@ -93,7 +94,7 @@ Files: `SM_<Kit>_<Piece>_<Variant>.fbx`. A piece is used as `<folder>/<file name
 `T_Road_Asphalt_A` and `T_Road_Dirt` cover 4 m; `T_Sidewalk_Blocks` 2 m; `T_Curb` 1 m along. Each with `_N` and `_R`, PNG only. The engine makes the geometry of roads, sidewalks and curbs. `T_Road_Asphalt_B`, `T_Road_Lines` and `T_Sidewalk_Concrete` exist but are not drawn yet.
 
 ### Made by the engine, do not model
-Terrain (flat color by rules, no ground textures yet), roads, sea, sky. Walls and fences drawn in the editor are blocks today; models will replace them later. Until there is a request, do not start on them: the piece lengths are not fixed yet.
+Terrain (flat color by rules, no ground textures yet), roads, sea, sky. Walls and fences drawn in the editor are blocks today; models will replace them: REQ-05 has the sizes (one piece every 2 m).
 
 ## 6. Characters
 - One FBX with skinned meshes and one skeleton. Several skinned meshes are fine; meshes without skin are ignored.

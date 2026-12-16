@@ -1,5 +1,5 @@
 // The Muros tool: click point by point, as the road tool; the wall stands up at once, over the ground. The gate button
-// armed: a click on a wall opens a gap there. Points (squares) and gaps (circles) are picked in screen pixels.
+// armed: each click on a wall opens a gap there, until Esc or the button again. Points (squares) and gaps (circles) are picked in screen pixels.
 #include "editor.h"
 #include "fence.h"
 #include "terrain.h"
@@ -150,7 +150,7 @@ void Editor::fence_input(const World& w, const Controls& c, const View& view, in
         if (fence_hover >= 0) fence_drag = true, fence = hover_fence, fence_point = fence_hover, fence_gap = -1;
         else if (gap_hover >= 0) fence = hover_fence, fence_gap = gap_hover;
         else if (fence_gate && stretch < 0) message = "clique em cima de um muro para abrir o vão (Esc cancela)";
-        else if (fence_gate) out.push_back("fence_gate " + on_wall + " " + std::to_string(stretch) + " " + two(along, gate_width)), fence_gate = false;
+        else if (fence_gate) out.push_back("fence_gate " + on_wall + " " + std::to_string(stretch) + " " + two(along, gate_width));  // stays armed: more gaps (Esc ends)
         else if (under && on_wall == fence) out.push_back("fence_insert " + fence + " " + std::to_string(stretch + 1) + " " + two(place[0], place[2]));
         else if (under && !r) fence = on_wall, fence_point = -1;  // none chosen: this one now
         else if (hit && r && r->closed) message = "este muro está fechado: Esc e clique para começar outro";

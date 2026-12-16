@@ -28,4 +28,13 @@ void tests_toss() {
         keys.gather(let_go, true);
         check(!let_go.player[0].thrown, "desistiu mas jogou");
     });
+    test("soltar a tecla num quadro sem passo: o aviso de parar espera o passo, uma vez so", [] {
+        PlayerKeys keys;
+        check(keys.due(0, "move 1 0") == "move 1 0" && keys.due(0, "").empty(), "andar nao se guarda");
+        check(keys.due(0, "move 0 0") == "move 0 0" && keys.due(0, "") == "move 0 0" && keys.due(1, "").empty(), "perdeu o parar");
+        keys.taken(0);
+        check(keys.due(0, "").empty(), "parou duas vezes");
+        keys.due(0, "move 0 0");
+        check(keys.due(0, "move 0 1") == "move 0 1" && keys.due(0, "").empty(), "voltou a andar: o parar velho nao vale");
+    });
 }

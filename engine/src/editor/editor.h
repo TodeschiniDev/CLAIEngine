@@ -85,7 +85,7 @@ public:
     bool paint_tool = false, paint_remove = false;
     int paint_mode = 0;
     float paint_color[3] = {0.85f, 0.78f, 0.62f};
-    // Muros (fence_tool.cpp): clicks add points, drag moves one; fence_gate armed: the next click on a wall opens a gap.
+    // Muros (fence_tool.cpp): clicks add points, drag moves one; fence_gate armed: clicks on walls open gaps.
     bool fence_tool = false, fence_gate = false;
     std::string fence, fence_look = "wall";  // the chosen one ("" = the next click starts one), and the kind of the next
     int fence_point = -1, fence_gap = -1;    // its chosen point and gap

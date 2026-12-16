@@ -63,7 +63,7 @@ const std::vector<Line>& lines_of(Tool t) {
         {{"Clique no chão", "põe um ponto; o muro se forma entre eles"},
          {"Clique no muro", "põe um ponto no meio (ou escolhe esse muro, se nenhum está escolhido)"},
          {"Arrastar ponto", "move"},
-         {"Vão", "o botão da porta, depois um clique no muro"},
+         {"Vão", "o botão da porta; depois cada clique num muro abre um (Esc termina)"},
          {"Clique direito", "tira o ponto ou o vão; com Shift, o muro inteiro"},
          {"Esc", "solta o muro: o próximo clique começa outro"},
          {"G", "liga e desliga a grade dos prédios"}}};

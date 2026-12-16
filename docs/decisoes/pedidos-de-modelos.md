@@ -10,4 +10,5 @@ Owner 10/12/2026: precise models and textures (building pieces, road surfaces, s
 - Reverse requests `ENG-NN.md`: modeler asks the engine, Claude decides and answers there. ENG-01: **showcase** (`engine/tools/vitrine.cpp`, v0.9.27): windowless photos of road textures or a model with text numbers.
 - **REQ-01 road surfaces**, accepted 10/12/2026 (ambientCG CC0 + `_N`). In game since v0.9.25 (`road_look.cpp`), images in game `assets/roads/` (out of git; without = old color). World-meter tiling: asphalt and dirt every 4 m along the road (junctions on world grid), **paver** sidewalk every 2 m on the world grid (joints would skew on diagonal roads), curb every 1 m. Missing: two-asphalt blend, painted lines (need transparency).
 - **REQ-02 street props** (lamp post, traffic light, blank signs, bin, bench, hydrant, bollard, drain, bus shelter), opened 10/12/2026.
-- Later: building kit (`predios.md`), modern style. Glass material for windows (owner deferred glass transparency, 15/12/2026).
+- **REQ-05..08** opened 16/12/2026 (owner: nice blockout for the bases, not final art): walls/gate/tower, prefab building kit (level 2 look; the other looks = same sizes, other prefix), what is inside and on each building, valley and yard. Claude assembles the buildings from the kit.
+- Later: Glass material for windows (owner deferred glass transparency, 15/12/2026).

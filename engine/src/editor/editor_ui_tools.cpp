@@ -169,7 +169,7 @@ void fence_panel(Editor& e, std::vector<std::string>& commands) {
     if (gap && !ImGui::IsAnyItemActive()) e.gate_width = float(f->gaps[size_t(e.fence_gap)].width);
     slider("Largura do vão", &e.gate_width, 1, 12, "%.1f m");
     if (gap && ImGui::IsItemDeactivatedAfterEdit()) commands.push_back("fence_gate_width " + f->name + " " + std::to_string(e.fence_gap) + " " + std::to_string(e.gate_width));
-    if (icon_button(ICON_GATE, "Abrir um vão para o portão: clique aqui e depois no muro (Esc cancela)", e.fence_gate)) e.fence_gate = !e.fence_gate;
+    if (icon_button(ICON_GATE, "Abrir um vão para o portão: clique aqui e depois nos muros (Esc ou aqui de novo termina)", e.fence_gate)) e.fence_gate = !e.fence_gate;
     if (f) {
         ImGui::SameLine();
         if (icon_button(f->closed ? ICON_UNLINK : ICON_LINK, f->closed ? "Separar o fim do começo" : "Fechar a volta: liga o fim ao começo", false, f->points.size() > 2))
@@ -179,7 +179,7 @@ void fence_panel(Editor& e, std::vector<std::string>& commands) {
         ImGui::SameLine();
         if (icon_button(ICON_TRASH, "Apagar o muro (Shift+Delete)")) commands.push_back("fence_delete " + f->name);
     }
-    if (e.fence_gate) ImGui::TextUnformatted("Clique num muro");
+    if (e.fence_gate) ImGui::TextUnformatted("Clique nos muros (Esc termina)");
 }
 
 void patrol_panel(Editor& e, std::vector<std::string>& commands) {
