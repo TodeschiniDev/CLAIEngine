@@ -1,5 +1,5 @@
 # REQ-08: o vale em volta e o pátio
-Estado: em andamento
+Estado: entregue
 
 Para quê: pinheiros e pedras hoje são blocos e bolas, e o pátio da base tem caixas no lugar de contêineres. São as peças que mais se repetem na tela. O jogador observa a base escondido entre elas. Faça depois do REQ-05; pode vir antes do 06 e do 07 se for mais rápido. Leia antes `docs/ART_GUIDE.md`.
 
@@ -30,5 +30,32 @@ Vale frio: verdes escuros e apagados, pedra cinza, um pouco de musgo. Cores das 
 ## Perguntas
 
 ## Entrega
+14 peças em `inbox/REQ-08/`. Programas: `tools/models/req08_nature.py` e `tools/textures/nature_textures.py`.
+
+- **Conferido:** vitrine abre todas; medidas e triângulos dentro do pedido; nenhuma sobreposição de faces à vista. Juntei dez pinheiros (A, B e C girados) com pedras, moita e tronco numa cena: na foto de 50 m se separam bem e não parecem cópias. Foto parada não mostra se pisca: **falta ver em movimento**, no jogo.
+- **Texturas:** 5 novas, 1024, `_N`, `_R`: `T_Nature_Needles` (2,2 × 1 m), `T_Nature_Bark` (1 m), `T_Nature_Rock` (1,5 m), `T_Base_Container` e `T_Base_Tarp` (2 m). Pedra e contêiner usam Concrete032 e PaintedMetal004 (CC0, ambientCG); o resto é por programa. As peças do pátio também usam quatro que já estão no jogo pelo REQ-05 (`Metal`, `Steel`, `Wood`, `Canvas`), copiadas aqui sem mudança.
+- **Pinheiros:** a altura pedida é a de cima do chão (mais 0,40 m enterrados). O A é verde frio, o B é mais quente e o C mistura os dois, tudo na mesma imagem. Gire cada um ao plantar. Copa até uns 2 m do tronco.
+- **Pedras:** também descem 0,40 m, inclusive a `C` (0,50 m à vista).
+- **Contêiner aberto:** a abertura é em +X; vão de 2,00 × 2,24 m, piso 16 cm acima do chão (dá um degrau). Paredes de 16 a 20 cm. As portas ficam dobradas contra os lados: 2,51 m de largura no total.
+- **Barraca:** comprida em X, aberturas nas duas pontas de 1,40 × 2,10 m, lona de 20 cm para entrar na colisão automática.
+- **Rede:** o pano fica entre 1,57 e 2,60 m; perto da beira alguém em pé encosta nela.
+- **Moita:** é cheia. Se a colisão automática a fizer sólida, o jogador esbarra numa coisa que parece macia: decida se ela deve ter colisão.
+
+| Peça | Triângulos | Tamanho x × y × z (m) | Começa em y | Materiais |
+|---|---|---|---|---|
+| `SM_Nature_Pine_A` | 234 de 350 | 4.12 × 9.40 × 4.13 | -0.40 | 2 |
+| `SM_Nature_Pine_B` | 210 de 350 | 3.42 × 7.40 × 3.72 | -0.40 | 2 |
+| `SM_Nature_Pine_C` | 162 de 350 | 2.95 × 5.40 × 3.01 | -0.40 | 2 |
+| `SM_Nature_Pine_Dead` | 246 de 250 | 2.31 × 6.40 × 1.60 | -0.40 | 1 |
+| `SM_Nature_Rock_A` | 154 de 250 | 3.00 × 1.50 × 2.00 | -0.40 | 1 |
+| `SM_Nature_Rock_B` | 154 de 250 | 2.50 × 2.60 × 2.00 | -0.40 | 1 |
+| `SM_Nature_Rock_C` | 81 de 250 | 0.80 × 0.90 × 0.66 | -0.40 | 1 |
+| `SM_Nature_Bush` | 296 de 300 | 1.59 × 1.08 × 1.20 | -0.20 | 1 |
+| `SM_Nature_Log` | 124 de 150 | 3.00 × 0.80 × 0.93 | -0.08 | 2 |
+| `SM_Base_Container` | 344 de 400 | 6.01 × 2.60 × 2.40 | 0.00 | 3 |
+| `SM_Base_Container_Open` | 296 de 600 | 6.00 × 2.60 × 2.51 | 0.00 | 5 |
+| `SM_Base_Tent` | 316 de 600 | 6.05 × 2.80 × 4.00 | 0.00 | 3 |
+| `SM_Base_Barrels` | 342 de 400 | 1.20 × 0.92 × 1.11 | 0.00 | 4 |
+| `SM_Base_Camo_Net` | 344 de 400 | 4.99 × 2.60 × 4.99 | 0.00 | 2 |
 
 ## Conferência

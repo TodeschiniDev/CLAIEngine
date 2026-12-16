@@ -8,6 +8,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from base_mats import *  # noqa: F403
 from prop_kit import mat, piece, run
+from shapes import leaf, ring, span
 
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "inbox", "REQ-07")
 ORE = mat("M_Ore", "T_Base_Ore", tile=1)
@@ -23,20 +24,6 @@ FLO = mat("M_Flower", color=(.72, .26, .66))
 SOI = mat("M_Soil", color=(.26, .21, .17))
 FOL = mat("M_Folder", color=(.78, .46, .20))
 SCR = mat("M_Screen", color=(.20, .27, .31))
-
-
-def span(a, b):
-    return (a, b) if a < b else (b, a)
-
-
-def ring(cx, cy, cz, rx, rz, n, spin=0.0, f=None):
-    """Horizontal ring of points."""
-    out = []
-    for i in range(n):
-        t = 2 * math.pi * (i + spin) / n
-        k = f(i) if f else 1
-        out.append((cx + rx * k * math.cos(t), cy, cz + rz * k * math.sin(t)))
-    return out
 
 
 # ---------------------------------------------------------------- Command
@@ -223,17 +210,6 @@ def sink(p):
 
 
 # ---------------------------------------------------------------- Greenhouse
-def leaf(p, base, yaw, length, width, rise, mt=None):
-    """Bent leaf: two triangles up, two down to the tip."""
-    c, s = math.cos(yaw), math.sin(yaw)
-
-    def at(along, side, up):
-        return base[0] + c * along - s * side, base[1] + up, base[2] + s * along + c * side
-    m, w, under = length * .5, width / 2, (base[0], base[1] - 9, base[2])
-    p.face([at(0, 0, 0), at(m, -w, rise), at(m, w, rise)], mt or LEF, under)
-    p.face([at(m, -w, rise), at(length, 0, rise * .6), at(m, w, rise)], mt or LEF, under)
-
-
 @piece("SM_Base_Planter", 1200, (3.60, 1.10, .90))
 def planter(p):
     for s in (-1, 1):
@@ -268,7 +244,7 @@ def planter(p):
             x, z, y = rnd.uniform(-1.55, 1.55), s * .34, rnd.uniform(.50, .86)
             yaw, rise = s * math.pi / 2 + rnd.uniform(-1.2, 1.2), rnd.uniform(.02, .09)
             length = min(length, .11 / max(.35, abs(math.sin(yaw))))
-        leaf(p, (x, y, z), yaw, length, max(.12, length * .62), rise)
+        leaf(p, (x, y, z), yaw, length, max(.12, length * .62), rise, LEF)
 
 
 @piece("SM_Base_Planter_Sleep", 400)
@@ -280,7 +256,7 @@ def planter_sleep(p):
     for k in range(16):
         up = k > 7
         a = 2 * math.pi * k / 8 + .4 * up
-        leaf(p, (.03 * math.cos(a), .36 + .09 * up, .03 * math.sin(a)), a, .34 - .06 * up, .15, .12 + .10 * up)
+        leaf(p, (.03 * math.cos(a), .36 + .09 * up, .03 * math.sin(a)), a, .34 - .06 * up, .15, .12 + .10 * up, LEF)
     for x, z, h, r, t in ((0, 0, .92, .15, 0), (.10, .06, .76, .11, .5), (-.10, -.05, .70, .10, 1)):
         p.bar((x * .2, .35, z * .2), (x, h - .02, z), .022, LEF)
         for k in range(7):  # petals up and out, one vivid colour
