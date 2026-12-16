@@ -88,6 +88,25 @@ struct Placement {
     bool operator==(const Placement&) const = default;
 };
 
+// fence { name, kind = "wall", height = 2.85, closed, points = "x z x z", gaps = "stretch along width" } (fence.h).
+struct FencePoint {
+    double x = 0, z = 0;
+    bool operator==(const FencePoint&) const = default;
+};
+struct FenceGap {  // where a gate goes: on the stretch after that point, how far along it (0 to 1), how wide (m)
+    int stretch = 0;
+    double along = 0.5, width = 3;
+    bool operator==(const FenceGap&) const = default;
+};
+struct Fence {
+    std::string name, kind = "wall";
+    double height = 2.85;
+    bool closed = false;  // the last point joins the first
+    std::vector<FencePoint> points;
+    std::vector<FenceGap> gaps;
+    bool operator==(const Fence&) const = default;
+};
+
 // adjust { "hero", "hold.support_at", 0, 0.03, 0.35 }: a number of an archetype that only changes the picture.
 struct Adjustment {
     std::string archetype, field;
@@ -125,6 +144,8 @@ struct World {
     std::string folder;                            // the game folder (collision files are in folder/collision)
     std::string map_folder;                        // the map's: folder/maps/<map>, or the same as folder
     std::map<std::string, std::shared_ptr<const CollisionMesh>> collisions;  // archetype -> its model's triangles (read when first used)
+    std::vector<Fence> fences;              // fence{} (placed.lua), and the blocks they are made of now
+    std::vector<Placement> fence_pieces;
     std::vector<Placement> placed;          // place{} (placed.lua, written by the editor), in order
     std::vector<Road> roads;                // game/roads/*.road (drawn in the editor); the shapes are in terrain.roads
     std::vector<Patrol> patrols;            // game/patrols/*.patrol (drawn in the editor), in name order

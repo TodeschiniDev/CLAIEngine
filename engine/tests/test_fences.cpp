@@ -1,0 +1,125 @@
+// Walls and fences of the editor (fence{}): blocks over the ground, gaps, paths, saving, the mouse.
+#include "editor.h"
+#include "fence.h"
+#include "support.h"
+#include "terrain.h"
+#include <algorithm>
+#include <cmath>
+
+namespace {
+
+const char* HILLY = "terrain { seed = 5, size = 512, chunk = 64, height = 14, hills = 40, trees = 0, rocks = 0, load_radius = 100 }";
+const char* FLAT = "terrain { seed = 5, size = 512, chunk = 64, height = 0, trees = 0, rocks = 0, load_radius = 100 }";
+
+void open(Game& j, Editor& e, const std::string& level) {
+    j.scripts.run_text(level, "l.lua", j.world);
+    set_fences(j.world, j.world.fences);
+    j.world.loading = false;
+    update_terrain(j.world, true);
+    e.toggle(j.world);
+}
+int blocks(const World& w) {
+    return int(std::count_if(w.state.objects.begin(), w.state.objects.end(), [](const Object& o) { return o.archetype.rfind("fence_", 0) == 0; }));
+}
+// Is something in the way at that height over the ground, going across x, z along +-z?
+bool blocked(const World& w, double x, double z, double up) {
+    const double y = terrain_height(w.terrain, x, z) + up;
+    return w.physics.raycast({x, y, z - 0.5}, {x, y, z + 0.5}) >= 0;
+}
+
+}  // namespace
+
+void tests_fences() {
+    test("muro: segue o chao sem fresta embaixo, tem a altura pedida, refaz so o que mudou quando o chao muda", [] {
+        Game j;
+        Editor e;
+        open(j, e, HILLY);
+        check(e.run("sculpt raise 0 10 16 4", j.world).ok && e.run("sculpt raise -22 12 7 1", j.world).ok, "morro");
+        check(e.run("fence_new wall 2.5 -30 10", j.world).ok && blocks(j.world) == 0 && e.run("fence_add fence_001 30 10", j.world).ok, "dois pontos");
+        double steepest = 0;
+        for (double x = -29.9; x < 30; x += 0.37) {
+            check(blocked(j.world, x, 10, 0.02) && blocked(j.world, x, 10, 1.9) && !blocked(j.world, x, 10, 3.3), "furo ou altura errada em x " + num(x));
+            steepest = std::max(steepest, std::fabs(terrain_height(j.world.terrain, x + 0.5, 10) - terrain_height(j.world.terrain, x - 0.5, 10)));
+        }
+        check(steepest > 0.1, "o chao do teste e plano: " + num(steepest));
+        const uint32_t far = find_object(j.world, "fence_001_2")->body;
+        check(e.run("sculpt raise 25 10 4 3", j.world).ok && blocked(j.world, 25, 10, 2), "nao subiu com o chao");
+        check(find_object(j.world, "fence_001_2")->body == far, "o outro lado foi refeito");
+        check(e.run("fence_delete fence_001", j.world).ok && blocks(j.world) == 0 && e.run("undo", j.world).ok && blocked(j.world, 0, 10, 1), "apagar e desfazer");
+    });
+    test("muro: vao do portao abre, fica no lugar ao mexer nos pontos; fechar a volta; gravar e ler", [] {
+        Game j;
+        Editor e;
+        open(j, e, FLAT);
+        for (const char* c : {"fence_new wall 2.5 -20 0", "fence_add fence_001 20 0", "fence_gate fence_001 0 0.25 4"}) check(e.run(c, j.world).ok, c);
+        auto gate = [&] { return !blocked(j.world, -10, 0, 1) && !blocked(j.world, -11.9, 0, 1) && blocked(j.world, -12.2, 0, 1) && blocked(j.world, -7.8, 0, 1); };
+        check(gate(), "vao");
+        check(e.run("fence_insert fence_001 1 0 0", j.world).ok && gate() && e.run("fence_insert fence_001 0 -20 20", j.world).ok && gate(), "vao mudou de lugar");
+        const size_t n = e.edits.fences()[0].points.size();
+        check(n == 4 && e.run("fence_close fence_001 on", j.world).ok && fence_stretches(e.edits.fences()[0]) == 4 && gate(), "fechar");
+        check(blocked(j.world, 0, 10, 1), "o lado que fecha a volta");
+        Game k;
+        Editor o;
+        open(k, o, std::string(FLAT) + " " + e.edits.to_lua());
+        check(k.world.fences == e.edits.fences() && k.world.fence_pieces == j.world.fence_pieces && blocks(k.world) == blocks(j.world), "gravar e ler: " + e.edits.to_lua());
+        check(e.run("fence_gate_erase fence_001 0", j.world).ok && blocked(j.world, -10, 0, 1), "tirar o vao");
+        check(!e.run("fence_gate fence_001 9 0.5 3", j.world).ok && !e.run("fence_set fence_001 vidro 2", j.world).ok && !e.run("fence_new wall 99 0 0", j.world).ok, "erros");
+    });
+    test("cercas: tipos com frestas para ver, e o caminho dos soldados da a volta ou passa pelo portao", [] {
+        Game j;
+        Editor e;
+        open(j, e, std::string(FLAT) + " navigation { size = 30, height = 1.8, radius = 0.3, step_height = 0.4, cell = 0.15 }");
+        auto farthest = [&] {  // how far to the side the path goes, from one side of the fence to the other
+            build_navigation(j.world);
+            const double y = terrain_height(j.world.terrain, 0, 0);
+            double side = 0;
+            const auto path = j.world.navigation.path({0, y, -5}, {0, y, 5});
+            for (const Vector3& p : path) side = std::max(side, std::fabs(p.x));
+            return path.empty() || path.back().z < 4 ? -1 : side;
+        };
+        for (const char* kind : {"wall", "wood", "wire"}) {
+            const std::string name = "fence_001";
+            check(e.run("fence_new " + std::string(kind) + " 2 -20 0", j.world).ok && e.run("fence_add " + name + " 20 0", j.world).ok, kind);
+            int open_at = 0;
+            for (double up = 0.2; up < 1.9; up += 0.05) open_at += !blocked(j.world, 3.1, 0, up);
+            check(std::string(kind) == "wall" ? open_at == 0 : open_at > 15, std::string(kind) + ": frestas " + std::to_string(open_at));
+            check(farthest() > 19, std::string(kind) + ": atravessou, lado " + num(farthest()));
+            check(e.run("fence_gate " + name + " 0 0.6 3", j.world).ok && farthest() > 2 && farthest() < 7, std::string(kind) + ": portao, lado " + num(farthest()));
+            e.run("fence_delete " + name, j.world);
+        }
+    });
+    test("muro com o mouse: cliques poem pontos, o botao do vao abre onde se clica, clique direito tira", [] {
+        Game j;
+        Editor e;
+        open(j, e, FLAT);
+        e.use_tool(Editor::Tool::fence), e.grid = false;
+        View view;
+        const float ground = float(terrain_height(j.world.terrain, 0, 0));
+        view.target[0] = 0, view.target[1] = ground, view.target[2] = 0, view.distance = 30, view.tilt = 1.0f, view.yaw = 0;
+        Controls none;
+        e.input(j.world, view, none, 0.016f, 1280, 720);
+        view.target[0] = 0, view.target[1] = ground, view.target[2] = 0, view.distance = 30, view.tilt = 1.0f, view.yaw = 0;
+        auto click = [&](float x, float z, float up, bool right = false) {
+            Controls c;
+            const float p[3] = {x, ground + up, z};
+            view.to_screen(p, 1280, 720, c.mouse_x, c.mouse_y);
+            if (right) {
+                c.mouse_right = true, e.input(j.world, view, c, 0.016f, 1280, 720), c.mouse_right = false;
+                for (const std::string& k : e.input(j.world, view, c, 0.016f, 1280, 720)) check(e.run(k, j.world).ok, k);
+                return;
+            }
+            c.mouse_left = c.mouse_left_down = true;
+            for (const std::string& k : e.input(j.world, view, c, 0.016f, 1280, 720)) check(e.run(k, j.world).ok, k + ": " + e.message);
+            c.mouse_left = c.mouse_left_down = false, e.input(j.world, view, c, 0.016f, 1280, 720);
+        };
+        click(-8, 0, 0), click(8, 0, 0);
+        check(e.edits.fences().size() == 1 && e.edits.fences()[0].points.size() == 2 && std::fabs(e.edits.fences()[0].points[1].x - 8) < 0.1, "pontos: " + e.edits.to_lua());
+        e.fence_gate = true, click(2, 0, 2);  // on the wall's face, high up
+        const auto& f = e.edits.fences()[0];
+        check(f.gaps.size() == 1 && f.points.size() == 2 && std::fabs(f.gaps[0].along - 0.625) < 0.03 && !e.fence_gate, "vao: " + e.edits.to_lua());
+        click(-4, 0, 2);
+        check(f.points.size() == 3 && std::fabs(f.points[1].x + 4) < 0.3, "ponto no meio: " + e.edits.to_lua());
+        click(float(f.points[1].x), 0, 0.3f, true);
+        check(e.edits.fences()[0].points.size() == 2 && e.edits.fences()[0].gaps.size() == 1, "clique direito: " + e.edits.to_lua());
+    });
+}

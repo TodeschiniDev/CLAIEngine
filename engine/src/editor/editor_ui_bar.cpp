@@ -10,8 +10,8 @@
 
 namespace {
 
-const char* const TOOL_NAMES[] = {"Selecionar", "Colocar peças", "Esculpir o terreno", "Estradas", "Patrulhas", "Pintar paredes"};
-const char* const TOOL_ICONS[] = {ICON_PICK, ICON_PLACE, ICON_MOUNTAIN, ICON_ROAD, ICON_PATROL, ICON_PAINT};
+const char* const TOOL_NAMES[] = {"Selecionar", "Colocar peças", "Esculpir o terreno", "Estradas", "Patrulhas", "Pintar paredes", "Muros e cercas"};
+const char* const TOOL_ICONS[] = {ICON_PICK, ICON_PLACE, ICON_MOUNTAIN, ICON_ROAD, ICON_PATROL, ICON_PAINT, ICON_FENCE};
 
 struct Line {
     const char *keys, *does;
@@ -59,7 +59,14 @@ const std::vector<Line>& lines_of(Tool t) {
          {"Só este bloco", "só o lado daquele bloco; serve para teto e piso"},
          {"Interior inteiro", "todas as paredes por dentro do prédio de uma vez"},
          {"Borracha", "tira a tinta"},
-         {"Ctrl+Z", "desfaz"}}};
+         {"Ctrl+Z", "desfaz"}},
+        {{"Clique no chão", "põe um ponto; o muro se forma entre eles"},
+         {"Clique no muro", "põe um ponto no meio (ou escolhe esse muro, se nenhum está escolhido)"},
+         {"Arrastar ponto", "move"},
+         {"Vão", "o botão da porta, depois um clique no muro"},
+         {"Clique direito", "tira o ponto ou o vão; com Shift, o muro inteiro"},
+         {"Esc", "solta o muro: o próximo clique começa outro"},
+         {"G", "liga e desliga a grade dos prédios"}}};
     return LINES[int(t)];
 }
 
@@ -68,7 +75,7 @@ const std::vector<Line> CAMERA = {{"Botão direito", "segurar e mover: olha em v
                                   {"Botão direito + Q / E", "desce e sobe"},
                                   {"Shift", "mais rápido"},
                                   {"Roda", "aproxima e afasta"}};
-const std::vector<Line> GENERAL = {{"Tab", "joga e volta ao editor"},  {"1 a 6", "ferramentas"},
+const std::vector<Line> GENERAL = {{"Tab", "joga e volta ao editor"},  {"1 a 7", "ferramentas"},
                                    {"Ctrl+Z / Ctrl+Y", "desfaz e refaz"}, {"G", "grade"}, {"L", "curvas de nível: altura do terreno"},
                                    {"F1", "esconde os painéis"}};
 
@@ -135,7 +142,7 @@ void top_bar(Editor& e, const World& w, std::vector<std::string>& commands) {
     if (ImGui::BeginMainMenuBar()) {
         if (icon_button(ICON_PLAY, "Jogar (Tab)")) commands.push_back("play");
         gap();
-        const int count = w.terrain.enabled ? 6 : 2;
+        const int count = w.terrain.enabled ? 7 : 2;
         for (int i = 0; i < count; i++) {
             if (!ImGui::GetIO().WantTextInput && ImGui::IsKeyPressed(ImGuiKey(ImGuiKey_1 + i), false)) e.use_tool(Tool(i));
             if (i) ImGui::SameLine();

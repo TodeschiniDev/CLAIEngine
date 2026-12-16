@@ -1,5 +1,6 @@
 // What the editor writes in game/placed.lua: place{} (still objects) and adjust{} (archetype numbers).
 #include "editing.h"
+#include "fence.h"
 #include "lua_support.h"
 #include "terrain.h"
 #include <cmath>
@@ -46,6 +47,19 @@ int l_place(lua_State* L) {
     }
     if (!error.empty()) luaL_error(L, "%s", error.c_str());
     m.placed.push_back(p);
+    return 0;
+}
+
+int l_fence(lua_State* L) {
+    World& m = world(L);
+    if (!m.loading) luaL_error(L, "fence{} so pode aparecer ao carregar (placed.lua)");
+    luaL_checktype(L, 1, LUA_TTABLE);
+    Fence f;
+    f.name = field_text(L, "name", "fence_" + std::to_string(m.fences.size() + 1)), f.kind = field_text(L, "kind", f.kind), f.height = field_num(L, "height", f.height);
+    lua_getfield(L, 1, "closed"), f.closed = lua_toboolean(L, -1), lua_pop(L, 1);
+    const std::string problem = read_fence(field_text(L, "points"), field_text(L, "gaps", ""), f);
+    if (!problem.empty()) luaL_error(L, "fence{}: %s", problem.c_str());
+    m.fences.push_back(f);  // the blocks: after the whole file (loading.cpp)
     return 0;
 }
 
@@ -97,4 +111,5 @@ void install_editing(lua_State* L) {
     lua_register(L, "kit", l_kit);
     lua_register(L, "place", l_place);
     lua_register(L, "adjust", l_adjust);
+    lua_register(L, "fence", l_fence);
 }

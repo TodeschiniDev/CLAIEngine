@@ -154,6 +154,34 @@ void paint_panel(Editor& e) {
     if (icon_button(ICON_ERASER, "Borracha: tira a tinta", e.paint_remove)) e.paint_remove = !e.paint_remove;
 }
 
+void fence_panel(Editor& e, std::vector<std::string>& commands) {
+    static const char* const KINDS[] = {"wall", "wood", "wire"}, *const NAMES[] = {"Muro", "Cerca de madeira", "Cerca de arame"};
+    static const float HEIGHTS[] = {2.85f, 1.2f, 2.0f};
+    const Fence* f = e.edits.fence(e.fence);  // the chosen one: these change it; none: they are the next one's
+    if (f && !ImGui::IsAnyItemActive()) e.fence_look = f->kind, e.fence_height = float(f->height);
+    bool set = false;
+    for (int i = 0; i < 3; i++)
+        if (ImGui::RadioButton(NAMES[i], e.fence_look == KINDS[i])) e.fence_look = KINDS[i], e.fence_height = HEIGHTS[i], set = true;
+    slider("Altura", &e.fence_height, 0.5f, 6, "%.2f m");
+    set = set || ImGui::IsItemDeactivatedAfterEdit();
+    if (f && set) commands.push_back("fence_set " + f->name + " " + e.fence_look + " " + std::to_string(e.fence_height));
+    const bool gap = f && e.fence_gap >= 0 && e.fence_gap < int(f->gaps.size());
+    if (gap && !ImGui::IsAnyItemActive()) e.gate_width = float(f->gaps[size_t(e.fence_gap)].width);
+    slider("Largura do vão", &e.gate_width, 1, 12, "%.1f m");
+    if (gap && ImGui::IsItemDeactivatedAfterEdit()) commands.push_back("fence_gate_width " + f->name + " " + std::to_string(e.fence_gap) + " " + std::to_string(e.gate_width));
+    if (icon_button(ICON_GATE, "Abrir um vão para o portão: clique aqui e depois no muro (Esc cancela)", e.fence_gate)) e.fence_gate = !e.fence_gate;
+    if (f) {
+        ImGui::SameLine();
+        if (icon_button(f->closed ? ICON_UNLINK : ICON_LINK, f->closed ? "Separar o fim do começo" : "Fechar a volta: liga o fim ao começo", false, f->points.size() > 2))
+            commands.push_back("fence_close " + f->name + (f->closed ? " off" : " on"));
+        ImGui::SameLine();
+        if (icon_button(ICON_PLUS, "Novo muro (Esc): o próximo clique começa outro")) e.fence.clear(), e.fence_point = -1;
+        ImGui::SameLine();
+        if (icon_button(ICON_TRASH, "Apagar o muro (Shift+Delete)")) commands.push_back("fence_delete " + f->name);
+    }
+    if (e.fence_gate) ImGui::TextUnformatted("Clique num muro");
+}
+
 void patrol_panel(Editor& e, std::vector<std::string>& commands) {
     const Patrol* p = e.edits.patrol(e.patrol);
     if (!p) return note("Clique no chão: ali nasce um soldado.");

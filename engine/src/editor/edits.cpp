@@ -9,7 +9,7 @@
 #include <sstream>
 
 void Edits::load(const World& w) {
-    doc.placed = w.placed, doc.adjustments = w.adjustments;
+    doc.placed = w.placed, doc.adjustments = w.adjustments, doc.fences = w.fences;
     rules = w.terrain, rules.layer = nullptr, rules.roads = nullptr;
     doc.terrain = saved = w.terrain.layer ? w.terrain.layer->tiles : TerrainTiles{};
     doc.roads = saved_roads = w.roads;
@@ -43,6 +43,7 @@ EditResult Edits::changed_from(const Doc& before) const {
     r.terrain = changed_chunks(doc.terrain, before.terrain);
     r.roads = doc.roads != before.roads;
     r.patrols = doc.patrols != before.patrols;
+    r.fences = doc.fences != before.fences;
     return r;
 }
 
@@ -77,6 +78,9 @@ EditResult Edits::run(const std::string& command) {
         if (!r.ok) return r;
     } else if (verb.rfind("patrol_", 0) == 0) {
         r = patrol_command(verb, in);
+        if (!r.ok) return r;
+    } else if (verb.rfind("fence_", 0) == 0) {
+        r = fence_command(verb, in);
         if (!r.ok) return r;
     } else if (verb == "paint" || verb == "paint_inside") {
         r = paint_command(verb, in);
@@ -148,7 +152,7 @@ EditResult Edits::run(const std::string& command) {
         r.archetype = a.archetype, r.field = a.field, r.values = a.values;
         r.message = a.archetype + "." + a.field + " ajustado";
     } else {
-        return fail("comando '" + verb + "' nao existe (place, move, turn, resize, copy, delete, shift, spin, copy_set, delete_set, group, ungroup, level_set, paint, paint_inside, adjust, sculpt, road_..., patrol_..., undo, redo)");
+        return fail("comando '" + verb + "' nao existe (place, move, turn, resize, copy, delete, shift, spin, copy_set, delete_set, group, ungroup, level_set, paint, paint_inside, adjust, sculpt, road_..., patrol_..., fence_..., undo, redo)");
     }
     past.push_back(before);
     future.clear();
@@ -203,6 +207,7 @@ std::string Edits::to_lua() const {
         s += "place { name = \"" + p.name + "\", archetype = \"" + p.archetype + "\", x = " + num(p.x) + ", y = " +
              num(p.y) + ", z = " + num(p.z) + ", yaw = " + num(p.yaw) + ", box = { " + num(p.box[0]) + ", " +
              num(p.box[1]) + ", " + num(p.box[2]) + " }" + (p.group.empty() ? "" : ", group = \"" + p.group + "\"") + paint(p) + " }\n";
+    s += fences_lua();
     for (const Adjustment& a : doc.adjustments) {
         s += "adjust { \"" + a.archetype + "\", \"" + a.field + "\"";
         for (double x : a.values) s += ", " + num(x);

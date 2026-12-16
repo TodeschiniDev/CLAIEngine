@@ -1,4 +1,5 @@
 // Loads a game: the rules from its folder; the place (placed.lua, terrain/, roads/, patrols/) from the map's folder.
+#include "fence.h"
 #include "commands.h"
 #include "collision_mesh.h"
 #include <algorithm>
@@ -107,6 +108,7 @@ void load(Game& j, const std::string& folder, const std::string& map) {
     if (!placed.empty()) {
         j.recording.level = fingerprint_text(j.recording.level, placed);
         j.scripts.run_text(placed, "placed.lua", j.world);
+        set_fences(j.world, j.world.fences);
         for (const auto& [name, c] : j.world.collisions)  // the replay knows if a collision file changed
             j.recording.level = fingerprint_text(j.recording.level, write_collision(*c, name));
     }

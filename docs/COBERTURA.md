@@ -22,9 +22,9 @@ Direction: `visao-bases.md`; order: `plano-bases.md`.
 
 | Area | State | Summary |
 |---|---|---|
-| Steep ground | OPEN | player slower uphill, no launch at the top (`predios-da-base.md`); soldiers stop at 45 deg; owner to say if banks should block |
+| Steep ground | DONE (v0.9.84) | one limit for player and soldiers, crossed arrows (`terreno.md`) |
 | Units, archetypes (blockout → final asset) | DECIDED | 1 unit = 1 m; `archetype{}`, `kit{}` |
-| Text-command tools + visual editor | DECIDED | `editor.md`; brush, roads, panels, whole buildings done |
+| Text-command tools + visual editor | DECIDED | `editor.md`; brush, roads, panels, whole buildings, paint, walls done |
 | Asset pipeline | DECIDED | FBX/.glb outside git; missing → blockout; sources in `docs/assets.md` |
 | Target machine, perf budget | DECIDED | Steam Deck, ≥ 30 fps (33 ms); perf tests in p5 |
 | Gameplay bots | DECIDED | `robot{}` script + queued commands |

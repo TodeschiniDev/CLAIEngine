@@ -48,6 +48,8 @@
 #define ICON_TREE "\xee\x8b\xb3"  // tree-deciduous
 #define ICON_PAINT "\xee\x96\x9e"  // paint-roller
 #define ICON_ERASER "\xee\x8a\x8f"  // eraser
+#define ICON_FENCE "\xee\x96\x81"  // brick-wall
+#define ICON_GATE "\xee\x8f\x96"  // door-open
 #define ICON_RING "\xee\x8d\x85"  // circle-dot
 #define ICON_LINK "\xee\x84\x82"  // link
 #define ICON_UNLINK "\xee\x86\x9c"  // unlink

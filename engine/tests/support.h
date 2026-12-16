@@ -36,7 +36,7 @@ inline std::string error_of(const std::function<void()>& f) {
     return "(nenhum erro)";
 }
 
-inline std::string num(double v) {
+static inline std::string num(double v) {
     char b[40];
     std::snprintf(b, sizeof b, "%.17g", v);
     return b;

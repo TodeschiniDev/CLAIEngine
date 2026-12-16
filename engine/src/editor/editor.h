@@ -39,7 +39,7 @@ public:
     bool center_hit = false;      // the ground under the middle of the screen
     float center[3] = {0, 0, 0};
     bool click_places = false;    // the Colocar tool (placing.cpp)
-    enum class Tool { pick, place, brush, road, patrol, paint };
+    enum class Tool { pick, place, brush, road, patrol, paint, fence };
     Tool tool() const;
     void use_tool(Tool t);
     struct OpenPanels {  // the ones with an icon on the bar; all closed at first
@@ -85,6 +85,11 @@ public:
     bool paint_tool = false, paint_remove = false;
     int paint_mode = 0;
     float paint_color[3] = {0.85f, 0.78f, 0.62f};
+    // Muros (fence_tool.cpp): clicks add points, drag moves one; fence_gate armed: the next click on a wall opens a gap.
+    bool fence_tool = false, fence_gate = false;
+    std::string fence, fence_look = "wall";  // the chosen one ("" = the next click starts one), and the kind of the next
+    int fence_point = -1, fence_gap = -1;    // its chosen point and gap
+    float fence_height = 2.85f, gate_width = 4;
     // Balão (road_roundabout_tool.cpp): on, the next click on a junction makes a ring of this radius there.
     bool roundabout = false;
     float roundabout_radius = 16;
@@ -169,6 +174,11 @@ private:
     void patrol_input(const World& w, const Controls& c, const View& view, int width, int height, std::vector<std::string>& out);
     bool block_side(const World& w, const float from[3], const float dir[3], std::string& piece, int& side) const;
     void paint_input(const World& w, const Controls& c, const View& view, int width, int height, std::vector<std::string>& out);
+    std::string fence_under(const World& w, const float from[3], const float dir[3], bool& hit, float place[3]) const;
+    void fence_input(const World& w, const Controls& c, const View& view, int width, int height, std::vector<std::string>& out);
+    bool fence_drag = false;
+    int fence_hover = -1, gap_hover = -1;  // the point or the gap under the mouse, of hover_fence
+    std::string hover_fence;
     int patrol_drag = 0, patrol_hover = -1;  // patrol_drag: 1 while a point is dragged; patrol_hover: the point under the mouse
     std::string hover_patrol;
     // Where a new or dragged point lands (road_snap.cpp): 'anchor' is the point it joins (-1 none), 'back' the

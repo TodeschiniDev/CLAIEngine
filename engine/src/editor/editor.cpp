@@ -1,5 +1,6 @@
 #include "editor.h"
 #include "collision_mesh.h"
+#include "fence.h"
 #include "terrain.h"
 #include <algorithm>
 #include <cmath>
@@ -127,14 +128,15 @@ std::vector<std::string> Editor::input(const World& w, View& view, const Control
     const bool on_gizmo = gizmo_input(view, c, width, height, out);
     road_input(w, c, view, width, height, out);
     patrol_input(w, c, view, width, height, out);
+    fence_input(w, c, view, width, height, out);
     paint_input(w, c, view, width, height, out);
     const bool took = player_input(w, c, from, dir, out);  // "Posicao inicial" armed: this click is its
     // a brush or the road tool: the left button is theirs
-    pick_input(w, c, dt, from, dir, brush == none && !road_tool && !patrol_tool && !paint_tool && !on_gizmo && !took && !placing(), out);
+    pick_input(w, c, dt, from, dir, brush == none && !road_tool && !patrol_tool && !paint_tool && !fence_tool && !on_gizmo && !took && !placing(), out);
     if (frame_drag) frame_pieces(w, view, c, width, height);
     if (c.bring && !c.mouse_away && tool() == Tool::pick && !dragging && !set_drag) bring(w, from, dir, out);
     if (many()) set_lines(view, width, height);
-    if (const Placement* p = road_tool || patrol_tool || paint_tool || placing() || set_keys(w, c, out) ? nullptr : edits.find(selected)) {
+    if (const Placement* p = road_tool || patrol_tool || paint_tool || fence_tool || placing() || set_keys(w, c, out) ? nullptr : edits.find(selected)) {
         if (!c.mouse_right && (c.rotate_left || c.rotate_right)) {
             const float step = grid ? 90.0f : 15.0f, yaw = float(p->yaw) + (c.rotate_left ? step : -step);
             out.push_back("turn " + selected + " " + fixed(std::round(yaw / step) * step));
@@ -176,8 +178,10 @@ EditResult Editor::run(const std::string& command, World& w) {
     if (r.objects) apply_placements(w, edits.placed());
     if (!r.terrain.empty()) w.terrain.layer = edits.layer(), refresh_chunks(w, r.terrain);
     if (r.roads || (!r.terrain.empty() && !w.roads.empty())) set_roads(w, edits.roads());  // roads sit on the ground
+    if (r.fences || ((r.roads || !r.terrain.empty()) && !w.fences.empty())) set_fences(w, edits.fences());  // they follow the ground
+    if (r.fences) fence = r.fence, fence_point = r.fence_point, fence_gap = r.fence_gap;
     if (r.roads) road = r.road, road_point = r.road_point;
-    if ((r.objects || r.roads || !r.terrain.empty()) && w.nav_config.enabled) {  // the soldiers' paths follow the pieces
+    if ((r.objects || r.roads || r.fences || !r.terrain.empty()) && w.nav_config.enabled) {  // the soldiers' paths follow the pieces
         paths_stale = true;
         if (!on) r.message += refresh_paths(w);
     }

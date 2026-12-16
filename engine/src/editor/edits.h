@@ -23,6 +23,9 @@ struct EditResult {
     bool patrols = false;                      // the soldiers' routes changed: update them (and the soldiers)
     std::string patrol;                        // the route a command made or changed (to select it), and its point
     int patrol_point = -1;
+    bool fences = false;                       // walls or fences changed: make their blocks again
+    std::string fence;                         // the one a command made or changed (to select it), its point, its gap
+    int fence_point = -1, fence_gap = -1;
     // An archetype number changed: apply it to the running world now (only the picture changes).
     std::string archetype, field;
     std::vector<double> values;
@@ -45,6 +48,8 @@ public:
     // Several at once (edits_groups.cpp). <set>: names with commas, or @Building (spaces as _):
     // shift <set> <dx> <dy> <dz> | spin <set> <degrees> [x z] | copy_set <set> <dx> <dy> <dz> | delete_set <set> |
     // group <set> <name of the building> | ungroup <set> | level_set <set> (flat ground under it)
+    // fence_new <wall|wood|wire> <height> <x> <z> | fence_add, fence_insert, fence_move, fence_erase, fence_set, fence_close,
+    // fence_gate, fence_gate_width, fence_gate_erase, fence_delete (edits_fences.cpp)
     // paint <piece> <side 0..5: +x -x +y -y +z -z> <rrggbb|none> [block] | paint_inside @Building <rrggbb|none>
     EditResult run(const std::string& command);
     // Everything as that world has it (a saved version of the map), as one command: undo brings back what was.
@@ -69,6 +74,8 @@ public:
     const Road* road(const std::string& name) const;
     // Writes the road files changed since the last call into <folder>/roads/ (a deleted road: its file goes).
     void save_roads(const std::string& folder);
+    const std::vector<Fence>& fences() const { return doc.fences; }  // edits_fences.cpp
+    const Fence* fence(const std::string& name) const;
     const std::vector<Patrol>& patrols() const { return doc.patrols; }
     const Patrol* patrol(const std::string& name) const;
     // Writes the route files changed since the last call into <folder>/patrols/ (a deleted route: its file goes).
@@ -86,11 +93,14 @@ private:
         TerrainTiles terrain;
         std::vector<Road> roads;
         std::vector<Patrol> patrols;
+        std::vector<Fence> fences;
     };
     std::vector<Road> saved_roads;  // the roads as the files have them
     std::vector<Patrol> saved_patrols;
     EditResult road_command(const std::string& verb, std::istringstream& in);
     EditResult patrol_command(const std::string& verb, std::istringstream& in);  // edits_patrols.cpp
+    EditResult fence_command(const std::string& verb, std::istringstream& in);  // edits_fences.cpp
+    std::string fences_lua() const;
     EditResult paint_command(const std::string& verb, std::istringstream& in);  // edits_paint.cpp
     EditResult set_command(const std::string& verb, std::istringstream& in);  // edits_groups.cpp
     void join(Placement& p) const;  // a loose piece put inside a building becomes part of it

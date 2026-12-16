@@ -90,6 +90,7 @@ One line per decision + cost to reverse (Low/Med/High). Detail: `docs/decisoes/<
 - Editor UI (`editor-interface.md`): icons, context panels, help behind "?", Unity shortcuts; owner's next steps and notes. Low.
 - Steep ground: one limit for player and soldiers, crossed arrows show it; brush clears trees and rocks (`terreno.md`). Low.
 - Paint per side of a block, as a thin sheet (`editor.md`). Low.
+- Walls and fences: points kept, blocks derived over the ground, gaps for gates (`muros.md`). Med.
 - Buildings = groups of pieces, moved whole; saved versions of a map (`editor.md`, `mapas.md`). Med.
 
 ## Slice 1 — `fatia-1.md`
