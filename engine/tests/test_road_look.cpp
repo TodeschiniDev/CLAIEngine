@@ -1,4 +1,5 @@
 // The roads' textures (REQ-01): repeated in meters of the world, without any file (the coordinates only).
+#include "drape.h"
 #include "editor.h"
 #include "scene.h"
 #include "support.h"
@@ -16,7 +17,7 @@ void tests_road_look() {
         e.run("road_new street 8 -60 0", j.world), e.run("road_add road_001 60 0", j.world);
         const RoadNetwork& n = *j.world.terrain.roads;
         const Mesh road = road_mesh_from(n.roads.at(0), j.world.terrain, 7);
-        const Vertex &first = road.vertices.front(), &last = road.vertices[road.vertices.size() - 5];
+        const Vertex &first = road.vertices.front(), &last = road.vertices[j.world.terrain.roads->roads[0].x.size() * 5 - 5];
         const double length = std::hypot(last.pos[0] - first.pos[0], last.pos[2] - first.pos[2]);
         check(road.texture == 7 && std::fabs((last.uv[1] - first.uv[1]) * 4 - length) < 0.5 && first.color[0] == 1,
               "ao longo: " + num(last.uv[1] - first.uv[1]) + " para " + num(length) + " m");
@@ -39,5 +40,31 @@ void tests_road_look() {
             }
         }
         check(triangles == road.indices.size() / 3 && inside, "pedacos: " + num(triangles) + " triangulos");
+    });
+    test("estrada em curva fechada na ladeira: o chao nunca passa por cima dela (defeito do dono, 15/12/2026)", [] {
+        Game j;
+        j.scripts.run_text("terrain { seed = 5, size = 1024, chunk = 64, height = 200, load_radius = 120 }", "level.lua", j.world);
+        j.world.loading = false;
+        update_terrain(j.world, true);
+        Editor e;
+        e.toggle(j.world);
+        double worst = -1;
+        for (int place = 0; place < 4; place++) {
+            const double x = -200 + place * 110.0, z = 120 - place * 80.0;
+            const std::string road = "road_00" + std::to_string(place + 1);
+            e.run("road_new dirt 5 " + num(x) + " " + num(z), j.world), e.run("road_climb " + road + " 25", j.world);
+            for (auto [dx, dz] : {std::pair{6, 24}, std::pair{1, 28}, std::pair{-20, 30}, std::pair{-33, 52}, std::pair{-25, 63}})
+                e.run("road_add " + road + " " + num(x + dx) + " " + num(z + dz), j.world);
+            const Mesh m = road_mesh_from(j.world.terrain.roads->roads.at(size_t(place)), j.world.terrain);
+            for (size_t t = 0; t + 2 < m.indices.size(); t += 3)
+                for (int a = 0; a <= 3; a++)
+                    for (int b = 0; a + b <= 3; b++) {
+                        double p[3];
+                        for (int i = 0; i < 3; i++)
+                            p[i] = (m.vertices[m.indices[t]].pos[i] * double(a) + m.vertices[m.indices[t + 1]].pos[i] * double(b) + m.vertices[m.indices[t + 2]].pos[i] * double(3 - a - b)) / 3;
+                        worst = std::fmax(worst, drawn_height(j.world.terrain, p[0], p[2]) - p[1]);
+                    }
+        }
+        check(worst < 0, "chao " + num(worst) + " m acima da estrada");
     });
 }

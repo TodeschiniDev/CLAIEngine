@@ -70,3 +70,6 @@ std::string frames(Game& j, Drawer& drawer, Video& v, const std::string& args, c
 std::string describe_view(const View& view, const float* point, int width, int height);
 // How much room the eye has (conversation "camera"): nearest geometry along its 6 sides, within 1 m.
 std::string camera_room(const View& view, const World& w);
+// The editor's camera by conversation: "edit look <degrees>" (tilt, 90 = from above), "edit go <x> <z> <distance>"
+// (over a place of the map). "" = not one of these.
+std::string view_command(const std::string& line, View& view, const World& w);

@@ -10,6 +10,7 @@ struct Image {
 };
 
 bool save_png(const std::string& path, const Image& img);
+Image read_image(const void* data, size_t size);  // the same from memory, BMP too (the clipboard)
 Image read_png(const std::string& path);  // PNG or JPG; empty if unreadable
 
 // Pixels where some channel differs by more than the tolerance (0-255). Different sizes: all.

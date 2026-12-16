@@ -53,4 +53,5 @@
 #define ICON_TODO "\xee\x81\xb6"  // circle
 #define ICON_NOW "\xee\x81\xba"  // circle-arrow-right
 #define ICON_DONE "\xee\x88\xa6"  // circle-check
+#define ICON_SEND "\xee\x85\x92"  // send
 #define ICON_MORE "\xee\x81\xad"  // chevron-down

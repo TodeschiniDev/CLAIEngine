@@ -3,6 +3,7 @@
 
 #define STB_IMAGE_IMPLEMENTATION
 #define STBI_ONLY_PNG
+#define STBI_ONLY_BMP   // pictures copied in Windows
 #define STBI_ONLY_JPEG  // textures of the owner's models
 #include "stb_image.h"
 #define STB_IMAGE_WRITE_IMPLEMENTATION
@@ -10,6 +11,16 @@
 
 bool save_png(const std::string& path, const Image& img) {
     return stbi_write_png(path.c_str(), img.width, img.height, 4, img.rgba.data(), img.width * 4) != 0;
+}
+
+Image read_image(const void* data, size_t size) {
+    Image img;
+    int channels = 0;
+    unsigned char* d = stbi_load_from_memory(static_cast<const unsigned char*>(data), int(size), &img.width, &img.height, &channels, 4);
+    if (!d) return {};
+    img.rgba.assign(d, d + size_t(img.width) * img.height * 4);
+    stbi_image_free(d);
+    return img;
 }
 
 Image read_png(const std::string& path) {

@@ -73,9 +73,10 @@ void tests_junctions() {
         e.run("road_close road_003 on", j.world);
         const Mesh m = road_mesh_from(j.world.terrain.roads->roads.at(2), j.world.terrain);
         double gap = 0;
+        const size_t last = j.world.terrain.roads->roads.at(2).x.size() * 5 - 5;  // the strip's last line (cuts come after)
         for (size_t c = 0; c < 5; c++)
-            gap = std::max(gap, double(std::hypot(m.vertices[c].pos[0] - m.vertices[m.vertices.size() - 5 + c].pos[0],
-                                                  m.vertices[c].pos[2] - m.vertices[m.vertices.size() - 5 + c].pos[2])));
+            gap = std::max(gap, double(std::hypot(m.vertices[c].pos[0] - m.vertices[last + c].pos[0],
+                                                  m.vertices[c].pos[2] - m.vertices[last + c].pos[2])));
         check(gap < 1e-3, "emenda aberta em " + num(gap) + " m");
     });
     test("estrada fechada e continuar pelo comeco: anel volta ao inicio, arquivo guarda, rede da a volta", [] {

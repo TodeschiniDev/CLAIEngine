@@ -77,6 +77,18 @@ std::unique_ptr<FrameLayer> make_editor_layer(Video& video, std::function<void()
     return std::make_unique<ImGuiLayer>(video, std::move(ui));
 }
 
+Image copied_image() {
+    if (SDL_HasClipboardText()) return {};
+    for (const char* kind : {"image/png", "image/bmp"}) {
+        size_t size = 0;
+        void* data = SDL_GetClipboardData(kind, &size);
+        const Image img = data && size ? read_image(data, size) : Image{};
+        SDL_free(data);
+        if (!img.rgba.empty()) return img;
+    }
+    return {};
+}
+
 const char* editor_settings_folder() {
     static std::string folder;
     if (folder.empty()) {

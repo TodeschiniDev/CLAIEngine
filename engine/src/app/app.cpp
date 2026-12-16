@@ -100,7 +100,7 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
     std::unique_ptr<FrameLayer> panels;
     Thumbnails thumbs(cfg.folder);
     std::vector<std::string> panel_commands;
-    editor.assets = assets_folder(cfg.folder), editor.folder = here, editor.notebook.folder = cfg.folder + "/planning";
+    editor.assets = assets_folder(cfg.folder), editor.folder = here, editor.notebook.open(cfg.folder + "/planning"), editor.notebook.clipboard = copied_image;
     editor.player_start(j->world);  // kept from an earlier opening
     connect_models(editor, v, drawer.models, [&]() -> World& { return j->world; });
     editor.drawn = [&](const std::string& who, float at[3]) { return drawer.puppets.joint_at(who, "Hips", at); };
@@ -251,8 +251,8 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
                 return all;
             }
             if (line == "edit focus") return editor.frame_selected = true, std::string("camera vai ao objeto escolhido (F)");
-            if (line.rfind("edit look ", 0) == 0)  // edit look <graus>: tilts the editor's camera (90 = from above)
-                return view.tilt = std::clamp(float(std::atof(line.c_str() + 10)) * 0.0174533f, -1.45f, 1.45f), std::string("camera inclinada");
+            if (std::string said = view_command(line, view, j->world); !said.empty()) return said;  // edit look, edit go
+            if (line == "edit paste") return "imagem: " + editor.notebook.paste_image();  // keeps the copied picture, as Ctrl+V in the notes
             if (line == "edit on" || line == "edit off")  // the same as Tab
                 return editor.on == (line == "edit on") ? std::string("ja estava assim") : toggle_editor();
             if (line.rfind("edit ", 0) == 0) return edit(line.substr(5));  // edit <command of the editor>

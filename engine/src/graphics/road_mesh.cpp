@@ -1,4 +1,5 @@
 // The roads' meshes (asphalt, junctions, sidewalks and curbs) and their pieces per terrain chunk.
+#include "drape.h"
 #include "terrain_draw.h"
 #include <algorithm>
 #include <cmath>
@@ -35,6 +36,7 @@ Mesh road_mesh_from(const RoadShape& r, const TerrainConfig& ground, int texture
             const uint32_t a = k * ACROSS + c, b = a + 1, d = a + ACROSS, e = d + 1;  // facing up, like the chunks
             m.indices.insert(m.indices.end(), {a, b, d, d, b, e});
         }
+    drape(m, ground, 0.05);
     return m;
 }
 
@@ -52,6 +54,7 @@ Mesh junction_mesh_from(const RoadJunction& j, const TerrainConfig& ground, int 
     for (size_t i = 0; i + 1 < j.outline.size(); i += 2) vertex(j.outline[i], j.outline[i + 1]);
     const uint32_t count = uint32_t(m.vertices.size()) - 1;
     for (uint32_t i = 0; i < count; i++) m.indices.insert(m.indices.end(), {0, 1 + (i + 1) % count, 1 + i});
+    drape(m, ground, 0.09);
     return m;
 }
 

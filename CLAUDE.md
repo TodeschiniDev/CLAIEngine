@@ -1,7 +1,7 @@
 # CLAIEngine — Claude instructions
 
 3D game engine built for Claude to work efficiently (few tokens, headless tests, all text). Owner (Rodrigo) is NOT a programmer; technical decisions delegated to Claude. Owner decisions: single player (multiplayer deferred, door open); stealth, invading player bases (`docs/decisoes/visao-bases.md`); tools for him to make content; his own assets.
-State (15/12/2026): engine `engine/` (`v0.9.78`); the game = `ProjetoFOB` (sibling repo, was Fatia1; open/ask/close it only via `python tools/game_test.py`); plan `docs/decisoes/plano-bases.md`, OPEN items in `docs/COBERTURA.md`; prototypes `prototipos/`; libs `third_party/`, big ones via `python tools/download.py`; owner assets `inbox/` (outside git; `python tools/backup.py` copies them to OneDrive, run it when they change); modeler requests `docs/pedidos/` (`LEIAME.md`).
+State (15/12/2026): engine `engine/` (`v0.9.79`); the game = `ProjetoFOB` (sibling repo, was Fatia1; open/ask/close it only via `python tools/game_test.py`); plan `docs/decisoes/plano-bases.md`, OPEN items in `docs/COBERTURA.md`; prototypes `prototipos/`; libs `third_party/`, big ones via `python tools/download.py`; owner assets `inbox/` (outside git; `python tools/backup.py` copies them to OneDrive, run it when they change); modeler requests `docs/pedidos/` (`LEIAME.md`).
 
 ## Read first
 - `docs/DECISOES.md`: decisions + cost to reverse. Don't contradict without telling the owner. Detail in `docs/decisoes/<topic>.md`: only the topic at hand.
@@ -15,7 +15,7 @@ State (15/12/2026): engine `engine/` (`v0.9.78`); the game = `ProjetoFOB` (sibli
 
 ## Workflow
 1. Before code, give an opinion: "Sem ressalvas" (then do it) or "Ressalvas" (problem, recommendation, what changes) and wait.
-2. Every delivery: tests pass, `python tools/metrics.py` with no alert, git commit, new decision = one line in `docs/DECISOES.md` + detail in `docs/decisoes/`; refresh the owner's list `ProjetoFOB/game/planning/next_steps.txt` (his `notes.txt` beside it: read only).
+2. Every delivery: tests pass, `python tools/metrics.py` with no alert, git commit, new decision = one line in `docs/DECISOES.md` + detail in `docs/decisoes/`; refresh the owner's list `ProjetoFOB/game/planning/next_steps.txt` (his `notes.txt` beside it: read only). End of each turn: `python tools/listen.py` in background (his "Enviar ao Claude", `editor-interface.md`).
 3. Unasked: at the end of each task, point out architecture, organization or cost risks noticed. Record only; no implementation without decision.
 4. End of each planning stage: answer "what didn't the owner ask that he should have?".
 5. Event-driven cleanup (phase end, metrics warning): `docs/FAXINA.md`.

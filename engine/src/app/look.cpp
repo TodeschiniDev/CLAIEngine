@@ -2,6 +2,7 @@
 #include "camera_rig.h"
 #include <algorithm>
 #include "scene.h"
+#include "terrain.h"
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
@@ -137,4 +138,13 @@ std::string describe_view(const View& view, const float* point, int width, int h
     std::snprintf(line, sizeof line, "; ponto na tela %.2f %.2f (%s), a %.2f m", 0.5f + x / 2, 0.5f - y / 2,
                   std::fabs(x) <= 1 && std::fabs(y) <= 1 ? "dentro" : "FORA", depth);
     return r + line;
+}
+
+std::string view_command(const std::string& line, View& view, const World& w) {
+    float degrees = 0, far = 0;
+    double x = 0, z = 0;
+    if (std::sscanf(line.c_str(), "edit look %f", &degrees) == 1) return view.tilt = std::clamp(degrees * 0.0174533f, -1.45f, 1.45f), "camera inclinada";
+    if (std::sscanf(line.c_str(), "edit go %lf %lf %f", &x, &z, &far) != 3) return "";
+    view.target[0] = float(x), view.target[1] = float(terrain_height(w.terrain, x, z)), view.target[2] = float(z), view.distance = far;
+    return "camera em " + line.substr(8);
 }

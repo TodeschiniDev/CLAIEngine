@@ -6,4 +6,5 @@
 - Game `cover.lua`: feel wall along dir_x/z at body-middle -0.35 m within WALL_REACH; normal from 2 side feelers; low = nothing at +0.55 m -> crouch (restored on leave). Glued at 0.4 m by velocity each step; move projected on the wall (WALL_SPEED); end = side feeler 0.3 m misses -> stop + peek WALL_PEEK. Leave: Q, move away (dot > 0.7), jump (low: crossing over it), crossing, death.
 - Aim in cover: state 2, anchor kept; at an end leans WALL_LEAN out, in the middle of a low one stands up; back to anchor on release.
 - Knobs WALL_* (COVER_* taken by soldier tactics). Tests `ProjetoFOB/tests/test_cover.cpp`.
+- Jump in cover (`v0.9.79`, owner): "low" was only measured on entering, so sliding to a window did nothing. Now jump always tries what is ahead; a window up to 1 m to the side counts (`window_beside`); a plain wall is not climbed, only let go.
 - Not done: back-to-wall pose (uses idle facing out; modeler request if owner dislikes), cover-to-cover moves, blind fire.

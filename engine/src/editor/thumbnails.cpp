@@ -57,8 +57,20 @@ void* Thumbnails::picture(const std::string& archetype) {
     return nullptr;
 }
 
+void* Thumbnails::file(const std::string& path, float& width, float& height) {
+    const Entry& e = files[path];
+    width = e.width, height = e.height;
+    return e.texture >= 0 && video ? video->native_texture(e.texture) : nullptr;
+}
+
 void Thumbnails::work(Video& v, ModelCache& models, const World& w) {
     video = &v;
+    for (auto& [path, e] : files) {  // one per frame
+        if (e.done) continue;
+        e.done = true;
+        if (const Image img = read_png(path); !img.rgba.empty()) e.texture = v.upload_texture(img), e.width = float(img.width), e.height = float(img.height);
+        break;
+    }
     int photos = 0, loads = 0;
     while (!asked.empty() && photos < 1 && loads < 8) {
         const std::string name = asked.front();
