@@ -81,7 +81,7 @@ One line per decision + cost to reverse (Low/Med/High). Detail: `docs/decisoes/<
 - p5: chunked `terrain{}`, batching, `character{}`, `camera{}`. Med.
 
 ## Art — `pedidos-de-modelos.md`, `materiais.md`
-- Realistic base; REQ/ENG requests to modeler chat (`docs/pedidos/`), headless vitrine. Med.
+- Realistic base; REQ/ENG requests to modeler chat (`docs/pedidos/`), headless vitrine; `docs/ART_GUIDE.md` = all technical rules for an art AI (update when formats, maps or limits change). Med.
 - Materials: `_N` normal, `_R` roughness by name; sky light by direction, ground-colored from below. Low.
 
 ## Editor — `editor.md`

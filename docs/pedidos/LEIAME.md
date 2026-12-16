@@ -9,6 +9,8 @@ Esta pasta é o quadro de pedidos entre o Claude da engine e o modelador. Cada p
 4. O Claude confere e muda para `aceito` ou `refazer`. No caso de `refazer`, ele diz o quê em **Conferência**. Quando ficar `refazer`, entregue de novo na mesma pasta e volte o estado para `entregue`.
 5. Não mexa em nada fora desta pasta e do `inbox/REQ-NN/`. No REQ, escreva só em Perguntas e Entrega, e na linha Estado.
 
+**Guia técnico completo (em inglês, para IAs): [`docs/ART_GUIDE.md`](../ART_GUIDE.md). Leia antes do primeiro pedido.**
+
 ## Regras da engine (valem para todo pedido, salvo se o REQ disser outra coisa)
 - **Medidas:** 1 unidade = 1 metro, Y para cima. O personagem de referência tem 1,8 m.
 - **Formato:** modelos em FBX, um arquivo por peça (glTF .glb só se não tiver textura: a engine ainda não lê textura de .glb). Texturas em PNG.
@@ -16,7 +18,7 @@ Esta pasta é o quadro de pedidos entre o Claude da engine e o modelador. Cada p
 - **Pedidos para a engine:** `ENG-NN.md` nesta pasta (o modelador pede, o Claude da engine decide como e responde no arquivo).
 - **Nomes em inglês:** `SM_<Kit>_<Peça>_<Variante>` para modelos, `T_<Assunto>_<Nome>` para texturas (ex.: `SM_Street_Lamp_A`, `T_Road_Asphalt_A`).
 - **Pivô:** no meio da base, no chão (y = 0), salvo se o REQ mandar outro (peças de prédio: no canto, na grade de 2 m; poste ou coluna com braço: no pé da coluna).
-- **Materiais:** a engine usa a cor (textura ou cor do vértice), o relevo `_N` (padrão OpenGL, verde para cima) e a aspereza `_R` (canal vermelho: preto liso, branco áspero), achados pelo nome da cor (`T_X` → `T_X_N`, `T_X_R`). Outros mapas (`_AO`, metal) são bem-vindos e ficam guardados para quando a engine os usar.
+- **Materiais:** a engine usa a cor (textura ou cor lisa do material; cor do vértice só em .glb), o relevo `_N` (padrão OpenGL, verde para cima) e a aspereza `_R` (canal vermelho: preto liso, branco áspero), achados pelo nome da cor (`T_X` → `T_X_N`, `T_X_R`). Outros mapas (`_AO`, metal) são bem-vindos e ficam guardados para quando a engine os usar.
 - **Texturas que repetem** (chão, parede) emendam sem costura nos quatro lados. O REQ diz quantos metros a imagem cobre.
 - **Colisão:** quem faz é a engine. Não mande colisão, luz nem câmera.
 - **Triângulos:** o REQ diz o limite por peça. Na dúvida, menos.
