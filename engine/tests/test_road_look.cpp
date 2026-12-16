@@ -82,6 +82,6 @@ void tests_road_look() {
                 const double jump = std::fabs(terrain_height(j.world.terrain, x, z + 0.05) - terrain_height(j.world.terrain, x, z));
                 if (jump > worst) worst = jump, at = x;
             }
-        check(worst < 0.2, "degrau de " + num(worst) + " m em x " + num(at));
+        check(worst < 0.06, "degrau de " + num(worst) + " m em x " + num(at));
     });
 }

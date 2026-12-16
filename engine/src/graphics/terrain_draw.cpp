@@ -16,8 +16,9 @@ Mesh chunk_mesh_from(const TerrainConfig& c, int cx, int cz) {
             float len = std::sqrt(dx * dx + 1 + dz * dz);
             Vertex v{{i * step, at(i, j), j * step}, {-dx / len, 1 / len, -dz / len}};
             const float hgt = at(i, j), up = 1 / len;  // up: 1 = flat, smaller = steeper
-            const float* tone = hgt < 2.6f ? TERRAIN_SAND : up < 0.78f ? TERRAIN_ROCK : c.color;
-            for (int k = 0; k < 3; k++) v.color[k] = tone[k];
+            // Rock comes in little by little: all at once, from point to point, it drew teeth along the steep places.
+            const float rock = std::clamp((0.84f - up) / 0.16f, 0.0f, 1.0f), much = rock * rock * (3 - 2 * rock);
+            for (int k = 0; k < 3; k++) v.color[k] = hgt < 2.6f ? TERRAIN_SAND[k] : c.color[k] + (TERRAIN_ROCK[k] - c.color[k]) * much;
             m.vertices.push_back(v);
         }
     for (int j = 0; j + 1 < n; j++)

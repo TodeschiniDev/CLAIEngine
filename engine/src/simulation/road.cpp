@@ -54,11 +54,11 @@ void middle_line(const Road& r, std::vector<double>& xs, std::vector<double>& zs
 }
 
 // The closest point of the road's middle line within reach: distance and road height there. False = too far.
-// On the banks the height is shared with the other points almost as close, more of them the farther out: inside a
-// curve that climbs, the closest point jumps from one arm to the other and the ground between them had teeth.
+// On the banks every stretch within reach counts, the closer to its flat edge the more (right at the edge, only the
+// closest): with the closest point alone, the ground inside a climbing curve jumped from one arm's height to the other's.
 bool closest(const RoadShape& s, double x, double z, double& distance, double& height) {
-    double best = 1e30;
-    const double reach = s.half + s.walk + ROAD_SHOULDER + s.bank * ROAD_BANK_HEIGHT;
+    double best = 1e30, sum = 0, weights = 0;
+    const double inner = s.half + s.walk + ROAD_SHOULDER, reach = inner + s.bank * ROAD_BANK_HEIGHT;
     for (size_t g = 0; g * 4 < s.box.size(); g++) {
         const double* b = &s.box[g * 4];
         if (x < b[0] || z < b[1] || x > b[2] || z > b[3]) continue;
@@ -67,28 +67,17 @@ bool closest(const RoadShape& s, double x, double z, double& distance, double& h
             const double ax = s.x[k], az = s.z[k], dx = s.x[k + 1] - ax, dz = s.z[k + 1] - az;
             const double len2 = dx * dx + dz * dz;
             const double t = len2 > 0 ? std::clamp(((x - ax) * dx + (z - az) * dz) / len2, 0.0, 1.0) : 0;
-            const double ex = ax + dx * t - x, ez = az + dz * t - z, d2 = ex * ex + ez * ez;
-            if (d2 < best) best = d2, height = s.y[k] + (s.y[k + 1] - s.y[k]) * t;
+            const double ex = ax + dx * t - x, ez = az + dz * t - z, d2 = ex * ex + ez * ez, y = s.y[k] + (s.y[k + 1] - s.y[k]) * t;
+            if (d2 < best) best = d2, height = y;
+            if (d2 <= inner * inner || d2 >= reach * reach) continue;
+            const double d = std::sqrt(d2), off = d - inner, fade = (reach - d) / (reach - inner);  // gone at the reach: nothing pops in
+            const double w = fade * fade / (off * off * off + 1e-9);
+            sum += w * y, weights += w;
         }
     }
     distance = std::sqrt(best);
-    const double soft = std::min(0.8 * (distance - s.half - s.walk - ROAD_SHOULDER), reach - distance);
-    if (distance >= reach || soft <= 1e-6) return distance < reach;
-    double sum = 0, weights = 0;
-    for (size_t g = 0; g * 4 < s.box.size(); g++) {
-        const double* b = &s.box[g * 4];
-        if (x < b[0] || z < b[1] || x > b[2] || z > b[3]) continue;
-        for (size_t k = g * ROAD_GROUP; k < std::min((g + 1) * ROAD_GROUP, s.x.size() - 1); k++) {
-            const double mx = (s.x[k] + s.x[k + 1]) / 2 - x, mz = (s.z[k] + s.z[k + 1]) / 2 - z;
-            const double far = (std::sqrt(mx * mx + mz * mz) - distance) / soft;
-            if (far >= 1) continue;
-            const double w = (1 - far) * (1 - far);
-            sum += w * (s.y[k] + s.y[k + 1]) / 2, weights += w;
-        }
-    }
-    // Right beside the road still the closest point alone (the shared height comes in over 2 m).
-    if (weights > 0) height += (sum / weights - height) * smoothstep01(soft / 1.6);
-    return true;
+    if (distance > inner && distance < reach && weights > 0) height = sum / weights;
+    return distance < reach;
 }
 
 double one_road(const RoadShape& s, double x, double z, double ground) {
