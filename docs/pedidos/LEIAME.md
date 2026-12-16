@@ -9,7 +9,7 @@ Esta pasta é o quadro de pedidos entre o Claude da engine e o modelador. Cada p
 4. O Claude confere e muda para `aceito` ou `refazer`. No caso de `refazer`, ele diz o quê em **Conferência**. Quando ficar `refazer`, entregue de novo na mesma pasta e volte o estado para `entregue`.
 5. Não mexa em nada fora desta pasta e do `inbox/REQ-NN/`. No REQ, escreva só em Perguntas e Entrega, e na linha Estado.
 
-**Guia técnico completo (em inglês, para IAs): [`docs/ART_GUIDE.md`](../ART_GUIDE.md). Leia antes do primeiro pedido.**
+**Guia técnico completo (em inglês, para IAs): [`docs/ART_GUIDE.md`](../ART_GUIDE.md). Design do jogo, prédios e níveis: [`docs/DESIGN_GUIDE.md`](../DESIGN_GUIDE.md). Leia os dois antes do primeiro pedido.**
 
 ## Regras da engine (valem para todo pedido, salvo se o REQ disser outra coisa)
 - **Medidas:** 1 unidade = 1 metro, Y para cima. O personagem de referência tem 1,8 m.

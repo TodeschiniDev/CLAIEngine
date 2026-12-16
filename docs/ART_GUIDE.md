@@ -2,6 +2,8 @@
 
 For an AI (or person) who will make the art: models, textures, characters, animations, HUD images. It assumes no knowledge of the project. State of 16/12/2026, engine `v0.9.86`; checked against the code. Where this and the code disagree, the code wins: ask.
 
+What the game is and what each building and piece is for (levels, sizes, gameplay meaning): [`DESIGN_GUIDE.md`](DESIGN_GUIDE.md).
+
 Talk to the owner (Rodrigo) in Brazilian Portuguese, simple words; he is not a programmer. File and object names in English.
 
 ## 1. The project in short
