@@ -1,5 +1,5 @@
 # REQ-08: o vale em volta e o pátio
-Estado: aberto
+Estado: em andamento
 
 Para quê: pinheiros e pedras hoje são blocos e bolas, e o pátio da base tem caixas no lugar de contêineres. São as peças que mais se repetem na tela. O jogador observa a base escondido entre elas. Faça depois do REQ-05; pode vir antes do 06 e do 07 se for mais rápido. Leia antes `docs/ART_GUIDE.md`.
 

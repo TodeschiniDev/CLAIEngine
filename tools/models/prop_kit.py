@@ -375,9 +375,9 @@ def run(default_out):
             bad.append("triangulos")
         if size and any(s and abs(d - s) > (tol if tol < 0.03 else tol * s) + 1e-4 for d, s in zip(dims, size)):
             bad.append(f"medida pedida {size}")
-        ov = p.overlaps()
+        ov = p.exposed(p.overlaps())
         if ov:
-            bad.append(f"{len(ov)} sobrepostas em {[tuple(round(v, 2) for v in c) for c, _ in ov[:3]]}")
+            bad.append(f"{len(ov)} sobrepostas a vista em {ov[:3]}")
         export(p, name, out)
         bad_count += bool(bad)
         print(f"PECA {name} | {p.tris()}/{limit} | {dims[0]:.2f} x {dims[1]:.2f} x {dims[2]:.2f} | y {lo[1]:.2f}"

@@ -1,5 +1,5 @@
 # REQ-07: o que vai dentro e em cima de cada prédio
-Estado: em andamento
+Estado: entregue
 
 Para quê: com o kit do REQ-06, todos os prédios são parecidos. Estas peças dizem qual é qual: de longe, pelo que tem em cima; de perto, pelo que tem dentro. Os interiores são simples: só o que serve para o jogador **se esconder, se orientar e achar o que veio buscar**. Nada de enfeite. Faça depois do REQ-06. Leia antes `docs/DESIGN_GUIDE.md`, seções 4 a 6.
 
@@ -56,5 +56,49 @@ Entregue por prédio. Comece por **Gerador e Depósito**, os mais simples.
 ## Perguntas
 
 ## Entrega
+28 peças em `inbox/REQ-07/` (todos os prédios de uma vez). Programas: `tools/models/req07_contents.py` e `tools/textures/contents_textures.py`.
+
+- **Conferido:** vitrine abre todas; medidas e triângulos dentro do pedido; nenhuma sobreposição de faces à vista. Nas fotos de 50 m, antena, chaminé e torre da mina são bem diferentes. Conferi os esconderijos só pelas medidas. **Não conferi** no jogo, nem agachado atrás de cada um.
+- **Texturas novas (3):** `T_Base_Ore` e `T_Base_Leaf` (1 m) e `T_Base_Map` (a folha inteira, sem palavras). As outras são as cinco do REQ-05, copiadas aqui sem mudança. Minério a partir de Concrete032 (CC0, ambientCG); folhagem e mapa são por programa.
+- **Encaixes:** `Map` vai em y = 1,00 no meio da `Table_Map`, lido pela frente (−Z). As duas cargas da estante usam **o mesmo pivô** da `Shelf`. O `Uniform` tem o gancho em y = 1,145.
+- `Generator_Switch`: as costas ficam em z = 0 (na parede) e a caixa sai para −Z; pivô embaixo.
+- `CeilingLight`: pivô em cima; meio da lâmpada em (0; −0,075; 0), por baixo do teto.
+- `Desk_Radio`: os 0,90 m são a altura total (tampo a 0,70 e painel inclinado atrás).
+- `Bunk`: fechado atrás (+Z) e nas duas pontas, aberto na frente. Esconde quem está atrás dele.
+- `FuelTank`: pus uma bacia de concreto de 0,60 m em volta; sem ela, via-se quem estivesse agachado atrás, por baixo do tanque.
+- `Cart`: o carrinho tem rodas e deixa 14 cm livres embaixo: dá para ver os pés de quem se esconde.
+- `Mine_Frame`: mede 3,27 × 7,00 × 4,33 m com o guincho atrás (+Z). A roda aparece inteira vista dos lados (±X).
+- `Mine_Entrance`: o túnel tem uns 1,7 m de fundo até o portão fechado. Os trilhos saem até a frente.
+
+| Peça | Triângulos | Tamanho x × y × z (m) | Começa em y | Materiais |
+|---|---|---|---|---|
+| `SM_Base_Antenna` | 704 de 800 | 1.70 × 6.00 × 1.70 | 0.00 | 4 |
+| `SM_Base_Table_Map` | 202 de 300 | 2.40 × 1.00 × 1.20 | 0.00 | 4 |
+| `SM_Base_Map` | 10 de 20 | 1.50 × 0.01 × 1.00 | 0.00 | 1 |
+| `SM_Base_Desk_Radio` | 554 de 600 | 1.60 × 0.90 × 0.70 | 0.00 | 6 |
+| `SM_Base_Bunk` | 372 de 500 | 2.00 × 1.90 × 0.90 | 0.00 | 5 |
+| `SM_Base_Locker` | 136 de 150 | 0.90 × 2.00 × 0.50 | 0.00 | 3 |
+| `SM_Base_Uniform` | 372 de 400 | 0.78 × 1.15 × 0.18 | 0.00 | 5 |
+| `SM_Base_Toilet` | 242 de 300 | 0.42 × 0.80 × 0.70 | 0.00 | 3 |
+| `SM_Base_Sink` | 170 de 300 | 0.56 × 1.00 × 0.44 | 0.00 | 3 |
+| `SM_Base_Planter` | 1074 de 1200 | 3.60 × 1.09 × 0.92 | 0.00 | 3 |
+| `SM_Base_Planter_Sleep` | 248 de 400 | 0.74 × 0.95 × 0.74 | 0.00 | 5 |
+| `SM_Base_Generator` | 1096 de 1200 | 3.01 × 1.90 × 1.75 | 0.00 | 7 |
+| `SM_Base_Generator_Switch` | 140 de 150 | 0.40 × 0.60 × 0.26 | 0.00 | 6 |
+| `SM_Base_Chimney` | 192 de 200 | 0.60 × 3.00 × 0.60 | 0.00 | 2 |
+| `SM_Base_FuelTank` | 498 de 500 | 3.00 × 1.90 × 1.50 | 0.00 | 6 |
+| `SM_Base_Mine_Entrance` | 444 de 800 | 6.00 × 4.50 × 2.50 | 0.00 | 6 |
+| `SM_Base_Mine_Frame` | 896 de 1200 | 3.27 × 7.00 × 4.33 | 0.00 | 4 |
+| `SM_Base_Ore_Pile_A` | 469 de 500 | 2.31 × 1.10 × 1.69 | 0.00 | 2 |
+| `SM_Base_Ore_Pile_B` | 400 de 500 | 1.57 × 1.10 × 1.35 | 0.00 | 2 |
+| `SM_Base_Cart` | 490 de 500 | 1.60 × 1.10 × 1.04 | 0.00 | 5 |
+| `SM_Base_Crate_Explosive` | 132 de 150 | 0.60 × 0.60 × 0.60 | 0.00 | 3 |
+| `SM_Base_Shelf` | 188 de 300 | 3.00 × 2.20 × 1.00 | 0.00 | 3 |
+| `SM_Base_Shelf_Load_Food` | 418 de 500 | 2.84 × 1.90 × 0.86 | 0.15 | 4 |
+| `SM_Base_Shelf_Load_Material` | 491 de 500 | 2.84 × 1.90 × 0.86 | 0.15 | 4 |
+| `SM_Base_Pallet_Crates` | 234 de 400 | 1.20 × 1.10 × 1.20 | 0.00 | 3 |
+| `SM_Base_Study` | 122 de 150 | 0.51 × 0.30 × 0.36 | 0.00 | 6 |
+| `SM_Base_CeilingLight` | 76 de 200 | 1.20 × 0.11 × 0.26 | -0.11 | 3 |
+| `SM_Base_CeilingLight_Broken` | 106 de 200 | 1.20 × 0.11 × 0.26 | -0.11 | 3 |
 
 ## Conferência
