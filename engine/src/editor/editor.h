@@ -143,7 +143,7 @@ private:
     // The editor by conversation (editor_show.cpp): tools, panels and a pretended mouse, to see it in pictures.
     std::string show_command(const std::string& command);
     Controls pretended(const Controls& real, int width, int height);
-    bool pretend = false, pretend_click = false, pretend_ctrl = false;
+    bool pretend = false, pretend_click = false, pretend_ctrl = false, pretend_bring = false;
     float pretend_at[2] = {0, 0};
     bool just_opened = false;  // Tab: the first frame moves the camera away (open_view)
     bool loaded = false, dragging = false, drag_hit = false, painting = false;
@@ -174,6 +174,7 @@ private:
     // being dragged is from where it was (meters, degrees about 'middle').
     void pick_input(const World& w, const Controls& c, float dt, const float from[3], const float dir[3], bool free_click, std::vector<std::string>& out);
     bool set_keys(const World& w, const Controls& c, std::vector<std::string>& out);
+    void bring(const World& w, const float from[3], const float dir[3], std::vector<std::string>& out);  // M: to where the mouse points
     void set_lines(const View& view, int width, int height);
     void frame_pieces(const World& w, const View& view, const Controls& c, int width, int height);
     EditResult version_command(const std::string& command, World& w);  // versions.cpp

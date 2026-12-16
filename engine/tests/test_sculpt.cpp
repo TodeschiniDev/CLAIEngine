@@ -1,7 +1,9 @@
 // Terrain sculpting (the editor's brush): the layer over the rules, its files per tile, undo, the calm city.
+#include "terrain_draw.h"
 #include "editor.h"
 #include "scene.h"
 #include "support.h"
+#include <chrono>
 #include <cmath>
 #include <filesystem>
 #include <fstream>
@@ -82,5 +84,25 @@ void tests_sculpt() {
         for (int i = 0; i < 20; i++) spread = std::fmax(spread, std::fabs(terrain_height(t, 200 + i * 7, 0) - mid));
         check(spread > 1, "morros fora: " + num(spread));
         for (const PropPlan& p : chunk_props(t, 0, 0)) check(p.x * p.x + p.z * p.z >= 100 * 100, "arvore na cidade");
+    });
+    test("chao sem emenda: dois pedacos vizinhos tem a mesma luz e a mesma cor na borda (foto do dono, 16/12/2026)", [] {
+        TerrainConfig c;
+        c.enabled = true, c.seed = 33, c.height = 150;
+        const int n = c.samples;
+        const auto began = std::chrono::steady_clock::now();
+        const Mesh west = chunk_mesh_from(c, 2, 2), east = chunk_mesh_from(c, 3, 2), north = chunk_mesh_from(c, 2, 3);
+        const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - began).count() / 3;
+        double worst = 0;
+        auto same = [&](const Vertex& a, const Vertex& b) {
+            for (int k = 0; k < 3; k++) worst = std::max({worst, double(std::fabs(a.normal[k] - b.normal[k])), double(std::fabs(a.color[k] - b.color[k]))});
+        };
+        for (int k = 0; k < n; k++) {
+            same(west.vertices[size_t(k * n + n - 1)], east.vertices[size_t(k * n)]);
+            same(west.vertices[size_t((n - 1) * n + k)], north.vertices[size_t(k)]);
+            const Vertex &edge = west.vertices[size_t(k * n + n - 1)], &beside = west.vertices[size_t(k * n + n - 2)];
+            worst = std::max(worst, double(std::fabs(edge.normal[0] - beside.normal[0])) - 0.1);  // nor a line along it
+        }
+        check(worst < 1e-3, "diferenca de " + num(worst));
+        check(ms < 50, "pedaco em " + num(ms) + " ms");
     });
 }

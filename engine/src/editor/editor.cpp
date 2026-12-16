@@ -131,6 +131,7 @@ std::vector<std::string> Editor::input(const World& w, View& view, const Control
     // a brush or the road tool: the left button is theirs
     pick_input(w, c, dt, from, dir, brush == none && !road_tool && !patrol_tool && !on_gizmo && !took && !placing(), out);
     if (frame_drag) frame_pieces(w, view, c, width, height);
+    if (c.bring && !c.mouse_away && tool() == Tool::pick && !dragging && !set_drag) bring(w, from, dir, out);
     if (many()) set_lines(view, width, height);
     if (const Placement* p = road_tool || patrol_tool || placing() || set_keys(w, c, out) ? nullptr : edits.find(selected)) {
         if (!c.mouse_right && (c.rotate_left || c.rotate_right)) {

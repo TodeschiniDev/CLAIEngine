@@ -129,7 +129,7 @@ struct Controls {
     bool fast = false;  // Shift (held): the editor's camera goes faster
     bool free = false;  // Alt (held): the editor puts points exactly under the mouse (no snapping)
     bool ctrl = false;  // Ctrl (held): Ctrl+click on a character or a patrol point opens its window (the editor)
-    bool duplicate = false, select_all = false;  // Ctrl+D, Ctrl+A (the editor)
+    bool duplicate = false, select_all = false, bring = false;  // Ctrl+D, Ctrl+A, M (the editor)
     bool edit_toggle = false, undo = false, redo = false, erase = false, rotate_left = false, rotate_right = false;
     bool grid_toggle = false, raise = false, lower = false;  // G, Page Up, Page Down (the editor)
 };

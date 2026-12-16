@@ -6,12 +6,16 @@ Mesh chunk_mesh_from(const TerrainConfig& c, int cx, int cz) {
     const std::vector<float> h = chunk_heights(c, cx, cz);
     const int n = c.samples;
     const float step = float(c.chunk / (n - 1));
-    auto at = [&](int i, int j) { return h[size_t(std::clamp(j, 0, n - 1)) * size_t(n) + size_t(std::clamp(i, 0, n - 1))]; };
+    // Past the edge: the neighbor's ground. Without it the light on the edges was of half the slope, a pale line
+    // along every chunk.
+    auto at = [&](int i, int j) {
+        if (i >= 0 && j >= 0 && i < n && j < n) return h[size_t(j) * size_t(n) + size_t(i)];
+        return float(terrain_height(c, cx * c.chunk + i * double(c.chunk / (n - 1)), cz * c.chunk + j * double(c.chunk / (n - 1))));
+    };
     Mesh m;
     m.vertices.reserve(size_t(n) * size_t(n));
     for (int j = 0; j < n; j++)
         for (int i = 0; i < n; i++) {
-            // Normal from the neighbors (inside the chunk; the edge uses its own row).
             float dx = (at(i + 1, j) - at(i - 1, j)) / (2 * step), dz = (at(i, j + 1) - at(i, j - 1)) / (2 * step);
             float len = std::sqrt(dx * dx + 1 + dz * dz);
             Vertex v{{i * step, at(i, j), j * step}, {-dx / len, 1 / len, -dz / len}};
@@ -72,7 +76,8 @@ int TerrainMeshes::sync(Video& video, const World& m, bool wait) {
             if (std::find(keys.begin(), keys.end(), k) == keys.end()) keys.push_back(k);
     for (const auto& key : keys) {
         const LoadedChunk c{key.first, key.second};
-        const uint64_t now = layer_stamp(m.terrain.layer.get(), c.cx, c.cz) ^ road_stamp(m.terrain.roads.get(), c.cx, c.cz, m.terrain.chunk) << 32;
+        const TerrainLayer* l = m.terrain.layer.get();  // its own tiles and, for the light on its edges, those before it
+        const uint64_t now = layer_stamp(l, c.cx, c.cz) ^ layer_stamp(l, c.cx - 1, c.cz) * 3 ^ layer_stamp(l, c.cx, c.cz - 1) * 5 ^ road_stamp(m.terrain.roads.get(), c.cx, c.cz, m.terrain.chunk) << 32;
         if (auto it = chunk_mesh.find(key); it != chunk_mesh.end()) {
             if (stamp[key] != now) {  // sculpted: made again right now (the brush must be seen while it paints)
                 video.release_mesh(it->second);

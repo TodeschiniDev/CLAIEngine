@@ -98,6 +98,22 @@ void Editor::pick_input(const World& w, const Controls& c, float dt, const float
     }
 }
 
+// One piece lands as a dragged one does; several go together, the middle of their base under the mouse and as high
+// over the ground as they were.
+void Editor::bring(const World& w, const float from[3], const float dir[3], std::vector<std::string>& out) {
+    float at[3], middle[3];
+    if (many()) {
+        if (!ground_hit(w, from, dir, at)) return;
+        set_middle(middle);
+        const float step = grid ? 0.5f : 0.05f;
+        const float dx = std::round((at[0] - middle[0]) / step) * step, dz = std::round((at[2] - middle[2]) / step) * step;
+        const float dy = ground_at(w, middle[0] + dx, middle[2] + dz) - ground_at(w, middle[0], middle[2]);
+        out.push_back("shift " + edits.set_text(chosen) + " " + fixed(dx) + " " + fixed(dy) + " " + fixed(dz));
+    } else if (const Placement* p = edits.find(selected); p && land(w, from, dir, p->archetype, selected, at)) {
+        out.push_back("move " + selected + " " + fixed(at[0]) + " " + fixed(at[1]) + " " + fixed(at[2]));
+    }
+}
+
 // Dragging from where there is no piece, or with Shift (adds to what is chosen): the rectangle on screen; let go:
 // what is in it (a building counts whole, unless we are inside one), or the piece clicked with Shift in or out.
 void Editor::frame_pieces(const World& w, const View& view, const Controls& c, int width, int height) {

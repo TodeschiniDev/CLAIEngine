@@ -21,7 +21,7 @@ void building_panel(Editor& e, const World& w, std::vector<std::string>& command
     }
     if (icon_button(ICON_TRASH, "Apagar tudo (Delete)")) commands.push_back("delete_set " + who);
     ImGui::SameLine();
-    help_mark("Arrastar leva tudo junto, e o anel ou Q / E gira. Os pontos de patrulha de dentro do prédio vão junto.\n"
+    help_mark("Arrastar leva tudo junto; M traz para onde o mouse aponta; e o anel ou Q / E gira. Os pontos de patrulha de dentro do prédio vão junto.\n"
               "Clique duplo numa peça: mexer só nela.");
     static char name[48] = "";
     static std::string of = "?";

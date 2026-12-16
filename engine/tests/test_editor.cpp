@@ -189,6 +189,33 @@ void tests_editor() {
         e.snap(q);
         check(q[0] == 2.9f && q[2] == -1.1f, "sem grade fica onde esta");
     });
+    test("editor: M traz a peca, ou o predio inteiro, para onde o mouse aponta; nada escolhido, nada acontece", [] {
+        Game j;
+        j.scripts.run_text(ARCHETYPES, "level.lua", j.world);
+        Editor e;
+        e.run("place rock 2 0 0 0 1", j.world), e.run("place rock 6 0 0 0 1", j.world);
+        View v;
+        v.distance = 40, v.tilt = 1.2f;
+        Controls c;
+        c.bring = true, c.mouse_x = 320, c.mouse_y = 60;
+        e.choose("");
+        check(e.input(j.world, v, c, 0.1f, 640, 400).empty(), "nada escolhido");
+        float from[3], dir[3];
+        v.ray(320, 60, 640, 400, from, dir);
+        const float far = -from[1] / dir[1], x = from[0] + dir[0] * far, z = from[2] + dir[2] * far;
+        e.choose("placed_1");
+        auto out = e.input(j.world, v, c, 0.1f, 640, 400);
+        check(out.size() == 1 && out[0].rfind("move placed_1 ", 0) == 0, out.empty() ? "nada" : out[0]);
+        e.run(out[0], j.world);
+        const Placement* p = e.edits.find("placed_1");
+        check(std::fabs(p->x - x) <= 1 && std::fabs(p->z - z) <= 1, "peca em " + num(p->x) + " " + num(p->z) + ", mouse em " + num(x) + " " + num(z));
+        e.run("undo", j.world), e.choose_set({"placed_1", "placed_2"});
+        out = e.input(j.world, v, c, 0.1f, 640, 400);
+        check(out.size() == 1, "predio");
+        e.run(out[0], j.world);
+        const Placement *a = e.edits.find("placed_1"), *b = e.edits.find("placed_2");
+        check(std::fabs((a->x + b->x) / 2 - x) <= 0.5 && std::fabs((a->z + b->z) / 2 - z) <= 0.5 && std::fabs(b->x - a->x - 4) < 1e-6, "o meio dele vai para o mouse");
+    });
     test("editor: place{} com arquetipo que nao existe explica", [] {
         Game j;
         j.scripts.run_text(ARCHETYPES, "level.lua", j.world);

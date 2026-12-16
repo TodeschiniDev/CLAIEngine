@@ -76,6 +76,7 @@ Controls Video::controls() {
         if (e.key.key == SDLK_Q) c.rotate_left = true;
         if (e.key.key == SDLK_E) c.rotate_right = true;
         if (e.key.key == SDLK_G) c.grid_toggle = true;
+        if (e.key.key == SDLK_M && !ctrl) c.bring = true;
         if (e.key.key == SDLK_PAGEUP) c.raise = true;
         if (e.key.key == SDLK_PAGEDOWN) c.lower = true;
         if (ctrl && e.key.key == SDLK_Z) c.undo = true;
