@@ -90,6 +90,7 @@ public:
     std::string fence, fence_look = "wall";  // the chosen one ("" = the next click starts one), and the kind of the next
     int fence_point = -1, fence_gap = -1;    // its chosen point and gap
     float fence_height = 2.85f, gate_width = 4;
+    bool gate_leaf = true;  // a new gap gets a gate that opens
     // Balão (road_roundabout_tool.cpp): on, the next click on a junction makes a ring of this radius there.
     bool roundabout = false;
     float roundabout_radius = 16;

@@ -42,16 +42,19 @@ EditResult Edits::fence_command(const std::string& verb, std::istringstream& in)
         } else if (verb == "fence_close" && in >> kind && (kind == "on" || kind == "off") && pts.size() > 2) {
             it->closed = kind == "on", keep_gaps(before, *it);
         } else if (verb == "fence_gate" && numbers(in, 3, v) && v[0] >= 0 && v[0] < fence_stretches(*it) && v[1] >= 0 && v[1] <= 1 && wide(v[2])) {
-            it->gaps.push_back({int(v[0]), v[1], v[2]}), r.fence_gap = int(it->gaps.size()) - 1;
+            int gate = 0;
+            it->gaps.push_back({int(v[0]), v[1], v[2], in >> gate && gate == 1}), r.fence_gap = int(it->gaps.size()) - 1;
         } else if (verb == "fence_gate_width" && numbers(in, 2, v) && gap(v[0]) && wide(v[1])) {
             it->gaps[size_t(v[0])].width = v[1], r.fence_gap = int(v[0]);
+        } else if (verb == "fence_gate_leaf" && numbers(in, 1, v) && gap(v[0]) && in >> kind && (kind == "on" || kind == "off")) {
+            it->gaps[size_t(v[0])].gate = kind == "on", r.fence_gap = int(v[0]);
         } else if (verb == "fence_gate_erase" && numbers(in, 1, v) && gap(v[0])) {
             it->gaps.erase(it->gaps.begin() + long(v[0]));
         } else if (verb == "fence_delete") {
             doc.fences.erase(it), r.fence.clear();
         } else {
             return fail("muro: fence_new tipo altura x z, fence_add m x z, fence_insert m i x z, fence_move m i x z, fence_erase m i, "
-                        "fence_set m tipo altura, fence_close m on|off, fence_gate m trecho parte largura (0.5 a 30), "
+                        "fence_set m tipo altura, fence_close m on|off, fence_gate m trecho parte largura (0.5 a 30) [1 = com portao], fence_gate_leaf m vao on|off, "
                         "fence_gate_width m vao largura, fence_gate_erase m vao, fence_delete m");
         }
     }
@@ -69,11 +72,13 @@ const Fence* Edits::fence(const std::string& name) const {
 std::string Edits::fences_lua() const {
     std::string s;
     for (const Fence& f : doc.fences) {
-        std::string points, gaps;
+        std::string points, gaps, gates;
         for (const FencePoint& p : f.points) points += (points.empty() ? "" : " ") + num(p.x) + " " + num(p.z);
         for (const FenceGap& g : f.gaps) gaps += (gaps.empty() ? "" : " ") + std::to_string(g.stretch) + " " + num(g.along) + " " + num(g.width);
+        for (size_t i = 0; i < f.gaps.size(); i++)
+            if (f.gaps[i].gate) gates += (gates.empty() ? "" : " ") + std::to_string(i);
         s += "fence { name = \"" + f.name + "\", kind = \"" + f.kind + "\", height = " + num(f.height) + (f.closed ? ", closed = true" : "") +
-             ", points = \"" + points + "\"" + (gaps.empty() ? "" : ", gaps = \"" + gaps + "\"") + " }\n";
+             ", points = \"" + points + "\"" + (gaps.empty() ? "" : ", gaps = \"" + gaps + "\"") + (gates.empty() ? "" : ", gates = \"" + gates + "\"") + " }\n";
     }
     return s;
 }

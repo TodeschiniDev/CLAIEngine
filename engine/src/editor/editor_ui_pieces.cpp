@@ -19,6 +19,7 @@ std::string lower(std::string s) {
 std::string group_of(const std::string& name) {
     const size_t slash = name.find('/');
     if (slash == std::string::npos) return "Outros";
+    if (name.rfind("building/", 0) == 0) return "Prédios";
     std::string rest = name.substr(slash + 1);
     if (rest.rfind("SM_", 0) == 0) rest = rest.substr(3);
     const size_t cut = rest.find('_');

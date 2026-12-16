@@ -7,6 +7,7 @@
 #include "rng.h"
 #include <cstdint>
 #include <map>
+#include <set>
 #include <memory>
 #include <string>
 #include <vector>
@@ -96,7 +97,13 @@ struct FencePoint {
 struct FenceGap {  // where a gate goes: on the stretch after that point, how far along it (0 to 1), how wide (m)
     int stretch = 0;
     double along = 0.5, width = 3;
+    bool gate = false;  // closed by a leaf that slides (gates.h)
     bool operator==(const FenceGap&) const = default;
+};
+struct Gate {  // the leaf of a gap: as it stands shut, the way it opens (length 1) and how far (gates.h)
+    Placement leaf;
+    double dx = 1, dz = 0, travel = 0;
+    double x = 0, z = 0, half = 0;  // the gap: its middle, half its width
 };
 struct Fence {
     std::string name, kind = "wall";
@@ -146,6 +153,9 @@ struct World {
     std::map<std::string, std::shared_ptr<const CollisionMesh>> collisions;  // archetype -> its model's triangles (read when first used)
     std::vector<Fence> fences;              // fence{} (placed.lua), and the blocks they are made of now
     std::vector<Placement> fence_pieces;
+    std::vector<Gate> gates;                // of those fences, in order
+    std::set<std::string> behaviors;        // names given to behavior()
+    std::map<std::string, std::vector<Placement>> buildings;  // building{}: ready-made ones the editor puts down whole
     std::vector<Placement> placed;          // place{} (placed.lua, written by the editor), in order
     std::vector<Road> roads;                // game/roads/*.road (drawn in the editor); the shapes are in terrain.roads
     std::vector<Patrol> patrols;            // game/patrols/*.patrol (drawn in the editor), in name order

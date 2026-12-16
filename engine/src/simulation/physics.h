@@ -53,6 +53,7 @@ public:
     Vector3 velocity(uint32_t body) const;
     void rotation(uint32_t body, float quat[4]) const;  // x, y, z, w
     void impulse(uint32_t body, Vector3 velocity_change);
+    void slide(uint32_t c, Vector3 p);  // a still body to another place, turned as it was
     void place(uint32_t body, Vector3 pos);  // moves to pos, still and upright
     bool grounded(uint32_t body, double half_height) const;  // ha algo logo abaixo?
     double ground_gap(uint32_t body, double half_height, double reach) const;  // from the feet to what is below (up to reach)

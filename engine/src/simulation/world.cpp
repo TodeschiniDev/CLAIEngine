@@ -1,3 +1,4 @@
+#include "gates.h"
 #include "world.h"
 #include "collision_mesh.h"
 #include "road_walk.h"
@@ -191,8 +192,9 @@ void build_navigation(World& m) {
     std::vector<int> t;
     navigation_input(m, v, t);  // nav_input.cpp
     if (!m.steep.max.empty()) m.nav_config.slope = std::min(steepest(m), 89.0) - STEEP_EASE;
-    std::string error = m.navigation.build(v, t, m.nav_config);
+    std::string error = m.navigation.build(v, t, m.nav_config, gate_zones(m));
     if (!error.empty()) throw std::runtime_error("navigation{}: " + error);
+    sync_gates(m);
     m.events.add(0, "mapa de caminhos: " + std::to_string(m.navigation.polygons()) + " poligonos");
 }
 

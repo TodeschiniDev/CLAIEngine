@@ -166,9 +166,12 @@ void fence_panel(Editor& e, std::vector<std::string>& commands) {
     set = set || ImGui::IsItemDeactivatedAfterEdit();
     if (f && set) commands.push_back("fence_set " + f->name + " " + e.fence_look + " " + std::to_string(e.fence_height));
     const bool gap = f && e.fence_gap >= 0 && e.fence_gap < int(f->gaps.size());
-    if (gap && !ImGui::IsAnyItemActive()) e.gate_width = float(f->gaps[size_t(e.fence_gap)].width);
+    if (gap && !ImGui::IsAnyItemActive()) e.gate_width = float(f->gaps[size_t(e.fence_gap)].width), e.gate_leaf = f->gaps[size_t(e.fence_gap)].gate;
     slider("Largura do vão", &e.gate_width, 1, 12, "%.1f m");
     if (gap && ImGui::IsItemDeactivatedAfterEdit()) commands.push_back("fence_gate_width " + f->name + " " + std::to_string(e.fence_gap) + " " + std::to_string(e.gate_width));
+    if (ImGui::Checkbox("Portão que abre", &e.gate_leaf) && gap)
+        commands.push_back("fence_gate_leaf " + f->name + " " + std::to_string(e.fence_gap) + (e.gate_leaf ? " on" : " off"));
+    ImGui::SetItemTooltip("Abre pelo botão da guarita mais perto (Peças, grupo Prédios)");
     if (icon_button(ICON_GATE, "Abrir um vão para o portão: clique aqui e depois nos muros (Esc ou aqui de novo termina)", e.fence_gate)) e.fence_gate = !e.fence_gate;
     if (f) {
         ImGui::SameLine();

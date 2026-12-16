@@ -131,7 +131,7 @@ The player reads the world by shape, so **the same shape always allows the same 
 - **[P]** Between 1.2 and 1.8 m is confusing (hides or not?): avoid it for covers.
 - Covers: flat sides and straight edges. The player slides along them, glued, and leans out at the ends. No parts sticking out.
 - Nothing solid that looks soft (bushes, curtains) and nothing passable that looks solid.
-- **[D]** Gates open and close (the props are in REQ-05). **[O]** Who opens them, how. Building doors that open: not decided. Ladders and climbing containers and towers: wanted, do not exist.
+- **[D]** Gates open and close with a button inside a guard post; one guard post near each gate (the props are in REQ-05). The player must get into the post; soldiers hear the gate. Building doors that open: not decided. Ladders and climbing containers and towers: wanted, do not exist.
 
 ## 7. Light and dark
 - **[D]** The player sees how exposed they are by one symbol, an eye. Light, crouching and cover count.

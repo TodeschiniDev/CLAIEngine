@@ -22,11 +22,6 @@ bool over(const Placement& p, double x, double z) {
     return std::fabs(c * dx - s * dz) <= p.box[0] && std::fabs(s * dx + c * dz) <= p.box[2];
 }
 
-void turn_about(double degrees, double cx, double cz, double& x, double& z) {  // the same way as a piece's yaw
-    const double a = degrees * 3.14159265358979323846 / 180, c = std::cos(a), s = std::sin(a), dx = x - cx, dz = z - cz;
-    x = cx + c * dx + s * dz, z = cz - s * dx + c * dz;
-}
-
 }  // namespace
 
 std::vector<std::string> Edits::pieces_of(const std::string& group) const {

@@ -3,6 +3,7 @@
 // like the bodies, or their exact triangles). Deterministic: own sine and cosine, fixed order.
 #include "collision_mesh.h"
 #include "detmath.h"
+#include "gates.h"
 #include "road_walk.h"
 #include "world.h"
 #include <algorithm>
@@ -58,7 +59,7 @@ void navigation_input(const World& m, std::vector<float>& v, std::vector<int>& t
         }
     }
     for (const Object& o : m.state.objects) {
-        if (o.movable) continue;
+        if (o.movable || o.archetype == GATE_LEAF) continue;  // a gate shuts its own part (gate_zones)
         const double c = mat::cos(o.yaw), s = mat::sin(o.yaw);
         auto col = m.collisions.find(o.archetype);
         auto arch = m.archetypes.find(o.archetype);

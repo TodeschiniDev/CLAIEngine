@@ -140,6 +140,17 @@ int l_first(lua_State* L) {
     return lua_pushnil(L), 1;
 }
 
+// game.all("block_button"): every object of that archetype, in the fixed order.
+int l_all(lua_State* L) {
+    const World& m = world(L);
+    const char* archetype = luaL_checkstring(L, 1);
+    lua_newtable(L);
+    lua_Integer n = 0;
+    for (size_t i = 0; i < m.state.objects.size(); i++)
+        if (m.state.objects[i].archetype == archetype) lua_pushinteger(L, lua_Integer(i + 1)), lua_rawseti(L, -2, ++n);
+    return 1;
+}
+
 int l_seed(lua_State* L) {
     world(L).state.rng.s = (uint64_t)luaL_checkinteger(L, 1);
     return 0;
@@ -155,7 +166,7 @@ void install_objects(lua_State* L) {
     lua_register(L, "character", l_character);
     lua_register(L, "seed", l_seed);
     lua_getglobal(L, "game");
-    const luaL_Reg api[] = {{"create", l_create}, {"destroy", l_destroy}, {"find", l_find}, {"first", l_first}, {"step", l_step}};
+    const luaL_Reg api[] = {{"create", l_create}, {"destroy", l_destroy}, {"find", l_find}, {"first", l_first}, {"all", l_all}, {"step", l_step}};
     for (const luaL_Reg& r : api) lua_pushcfunction(L, r.func), lua_setfield(L, -2, r.name);
     lua_pop(L, 1);
 }

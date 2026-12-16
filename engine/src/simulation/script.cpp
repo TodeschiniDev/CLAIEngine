@@ -1,5 +1,6 @@
 #include "script.h"
 #include "lua_support.h"
+#include "gates.h"
 #include "water.h"
 #include "bumps.h"
 #include <fstream>
@@ -17,6 +18,7 @@ void install_objects(lua_State* L);
 void install_environment(lua_State* L);
 void install_navigation(lua_State* L);
 void install_steep(lua_State* L);
+void install_gates(lua_State* L);
 void install_values(lua_State* L);
 void install_sound(lua_State* L);
 void install_match(lua_State* L);
@@ -67,6 +69,7 @@ int l_behavior(lua_State* L) {
     lua_getfield(L, LUA_REGISTRYINDEX, BEHAVIORS_KEY);
     lua_pushvalue(L, 2);
     lua_setfield(L, -2, name);
+    world(L).behaviors.insert(name);
     return 0;
 }
 
@@ -167,6 +170,7 @@ Scripts::Scripts() : L(luaL_newstate()) {
     install_environment(L);  // lua_environment.cpp
     install_navigation(L);  // lua_navigation.cpp
     install_steep(L);       // steep.cpp
+    install_gates(L);       // gates.cpp
     install_values(L);  // lua_values.cpp
     install_sound(L);  // lua_sound.cpp
     install_match(L);  // lua_match.cpp
@@ -229,6 +233,7 @@ void Scripts::run(World& m) {
 void step(Scripts& s, World& m) {
     for (const InputEntry& e : m.state.inputs)  // the engine's own inputs (player -1): test switches
         if (e.player == -1 && e.command.rfind("switch ", 0) == 0) { bool& on = m.state.switches[e.command.substr(7)]; on = !on; }
+    sync_gates(m);
     s.run(m);
     apply_requests(m);
     update_terrain(m, false);

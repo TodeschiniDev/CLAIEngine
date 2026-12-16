@@ -1,6 +1,7 @@
 // Walls and fences of the editor (fence{}): blocks over the ground, gaps, paths, saving, the mouse.
 #include "editor.h"
 #include "fence.h"
+#include "gates.h"
 #include "support.h"
 #include "terrain.h"
 #include <algorithm>
@@ -124,5 +125,48 @@ void tests_fences() {
         check(f.points.size() == 3 && std::fabs(f.points[1].x + 4) < 0.3, "ponto no meio: " + e.edits.to_lua());
         click(float(f.points[1].x), 0, 0.3f, true);
         check(e.edits.fences()[0].points.size() == 2 && e.edits.fences()[0].gaps.size() == 1, "clique direito: " + e.edits.to_lua());
+    });
+    test("portao: fecha o vao e o caminho; aberto, os dois passam; grava, le e volta no tempo com ele no lugar", [] {
+        Game j;
+        Editor e;
+        const std::string level = std::string(FLAT) + "\nnavigation { size = 30, radius = 0.3, height = 1.8, cell = 0.15 }\nbehavior(\"gate\", function(self) end)";
+        open(j, e, level);
+        for (const char* c : {"fence_new wall 2.85 -29.9 0", "fence_add fence_001 29.9 0", "fence_gate fence_001 0 0.5 4 1", "fence_gate fence_001 0 0.8 3"}) check(e.run(c, j.world).ok, c);
+        e.toggle(j.world);  // closing the editor makes the paths again
+        auto across = [&](double x) {
+            const auto way = j.world.navigation.path({x, 0.5, -6}, {x, 0.5, 6});
+            double far = 0;
+            for (const Vector3& p : way) far = std::max(far, std::fabs(p.x - x));
+            return !way.empty() && way.back().z > 5.5 && far < 3;
+        };
+        Object* leaf = find_object(j.world, "fence_001_gate0");
+        check(leaf && leaf->behavior == "gate" && blocked(j.world, 0, 0, 1) && blocked(j.world, -1.9, 0, 0.1) && blocked(j.world, 1.9, 0, 2.5), "folha fechada");
+        check(!across(0) && across(17.9), "fechado: o caminho so passa no vao sem portao");
+        const Snapshot shut = snapshot(j.world);
+        j.scripts.run_text("behavior(\"gate\", function(self) game.slide(self, 1) end)", "g.lua", j.world);
+        j.world.loading = false;
+        step(j.scripts, j.world), step(j.scripts, j.world);
+        check(!blocked(j.world, 0, 0, 1) && !blocked(j.world, -1.9, 0, 1) && !blocked(j.world, 1.9, 0, 1) && across(0), "aberto: vao livre e caminho reto");
+        check(gate_open(j.world.gates[0], *find_object(j.world, "fence_001_gate0")) > 0.999, "aberto inteiro");
+        restore(j.world, shut), sync_gates(j.world);
+        check(blocked(j.world, 0, 0, 1) && !across(0), "voltar no tempo fecha");
+        const std::string lua = e.edits.to_lua();
+        check(lua.find("gates = \"0\"") != std::string::npos, lua);
+        Game k;
+        k.scripts.run_text(level + "\n" + lua, "l.lua", k.world), set_fences(k.world, k.world.fences);
+        check(k.world.gates.size() == 1 && blocked(k.world, 0, 0, 1), "ler de volta");
+        e.toggle(j.world);
+        check(e.run("fence_gate_leaf fence_001 0 off", j.world).ok && !blocked(j.world, 0, 0, 1) && j.world.gates.empty(), "tirar o portao deixa o vao");
+    });
+    test("predio pronto (building{}): entra inteiro, girado, com nome proprio; desfazer tira tudo", [] {
+        Game j;
+        Editor e;
+        open(j, e, std::string(FLAT) + "\narchetype { name = \"block_a\" }\nbuilding { name = \"Guarita\", pieces = { { \"block_a\", 0, 0, 0, 2, 0.1, 1 }, { \"block_a\", 1, 0.2, 0, 0.1, 1, 0.5 } } }");
+        check(std::count(e.catalog.begin(), e.catalog.end(), "building/Guarita") == 1, "na lista");
+        check(e.run("place building/Guarita 10 0 5 90", j.world).ok && e.run("place building/Guarita 20 0 5", j.world).ok, e.message);
+        const auto& p = e.edits.placed();
+        check(p.size() == 4 && p[1].group == "Guarita" && p[3].group == "Guarita 2" && std::fabs(p[1].x - 10) < 1e-6 && std::fabs(p[1].z - 4) < 1e-6, e.edits.to_lua());
+        check(j.world.physics.raycast({10.4, 1, 3.5}, {10.4, 1, 4.5}) >= 0 && j.world.physics.raycast({10.4, 1, 4.2}, {10.4, 1, 4.8}) < 0, "corpo girado");
+        check(e.run("undo", j.world).ok && e.edits.placed().size() == 2, "desfazer");
     });
 }

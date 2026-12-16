@@ -1,6 +1,7 @@
 #include "fence.h"
 #include "detmath.h"
 #include "editing.h"
+#include "gates.h"
 #include "terrain.h"
 #include <algorithm>
 #include <cmath>
@@ -63,7 +64,8 @@ struct Maker {
 };
 
 const float* color_of(const std::string& archetype) {
-    static const float WALL[3] = {0.46f, 0.47f, 0.48f}, WOOD[3] = {0.42f, 0.30f, 0.18f}, WIRE[3] = {0.40f, 0.42f, 0.44f};
+    static const float WALL[3] = {0.46f, 0.47f, 0.48f}, WOOD[3] = {0.42f, 0.30f, 0.18f}, WIRE[3] = {0.40f, 0.42f, 0.44f}, GATE[3] = {0.24f, 0.30f, 0.36f};
+    if (archetype == GATE_LEAF) return GATE;
     return archetype == "fence_wall" ? WALL : archetype == "fence_wood" ? WOOD : WIRE;
 }
 
@@ -107,8 +109,14 @@ void keep_gaps(const Fence& before, Fence& next) {
     }
 }
 
-std::vector<Placement> fence_pieces(const Fence& f, const World& w) {
+std::vector<Placement> fence_pieces(const Fence& f, const World& w, std::vector<Gate>* gates) {
     Maker m{f, w, {}};
+    std::vector<Gate> leaves;
+    double area = 0;  // which side is inside: there the leaves run
+    for (size_t i = 0; i < f.points.size(); i++) {
+        const FencePoint &a = f.points[i], &b = f.points[(i + 1) % f.points.size()];
+        area += a.x * b.z - b.x * a.z;
+    }
     for (int i = 0; i < fence_stretches(f); i++) {
         const FencePoint &a = start_of(f, i), &b = end_of(f, i);
         const double length = fence_length(f, i);
@@ -125,18 +133,34 @@ std::vector<Placement> fence_pieces(const Fence& f, const World& w) {
             from = std::max(from, s1);
         }
         if (length - from > 0.1) m.solid(from, length, length);
+        for (size_t k = 0; k < f.gaps.size(); k++) {
+            const FenceGap& g = f.gaps[k];
+            if (g.stretch != i || !g.gate) continue;
+            const double s0 = std::max(0.0, g.along * length - g.width / 2), s1 = std::min(length, g.along * length + g.width / 2);
+            if (s1 - s0 < 0.5) continue;
+            double before = s0, after = length - s1;
+            for (const auto& [o0, o1] : open) {
+                if (o1 <= s0) before = std::min(before, s0 - o1);
+                if (o0 >= s1) after = std::min(after, o0 - s1);
+            }
+            leaves.push_back(make_gate(w, f.name + "_gate" + std::to_string(k), a.x, a.z, m.dx, m.dz, m.yaw, s0, s1, before, after, area < 0 ? -1 : 1, f.height));
+        }
     }
+    for (const Gate& g : leaves) m.pieces.push_back(g.leaf);
+    if (gates) gates->insert(gates->end(), leaves.begin(), leaves.end());
     return m.pieces;
 }
 
 void set_fences(World& w, const std::vector<Fence>& fences) {
     std::vector<Placement> next;
+    std::vector<Gate> gates;
     for (const Fence& f : fences) {
-        const std::vector<Placement> p = fence_pieces(f, w);
+        const std::vector<Placement> p = fence_pieces(f, w, &gates);
         next.insert(next.end(), p.begin(), p.end());
     }
     auto make = [&](const Placement& p) {
         Object o = placed_object(w, p);
+        if (p.archetype == GATE_LEAF && w.behaviors.count("gate")) o.behavior = "gate";
         if (!w.archetypes.count(p.archetype)) std::copy(color_of(p.archetype), color_of(p.archetype) + 3, o.color);
         return o;
     };
@@ -157,10 +181,10 @@ void set_fences(World& w, const std::vector<Fence>& fences) {
             if (!same(old, p)) w.to_create.push_back(make(p));
         apply_requests(w);
     }
-    w.fences = std::vector<Fence>(fences), w.fence_pieces = next;
+    w.fences = std::vector<Fence>(fences), w.fence_pieces = next, w.gates = gates;
 }
 
-std::string read_fence(const std::string& points, const std::string& gaps, Fence& f) {
+std::string read_fence(const std::string& points, const std::string& gaps, const std::string& gates, Fence& f) {
     if (!fence_kind(f.kind)) return "kind e wall, wood ou wire";
     if (f.height < 0.3 || f.height > 8) return "height vai de 0.3 a 8";
     std::istringstream a(points), b(gaps);
@@ -168,6 +192,11 @@ std::string read_fence(const std::string& points, const std::string& gaps, Fence
     for (FenceGap g; b >> g.stretch >> g.along >> g.width;) {
         if (g.stretch < 0 || g.stretch >= fence_stretches(f) || g.along < 0 || g.along > 1 || g.width <= 0) return "gaps: trecho, parte (0 a 1) e largura";
         f.gaps.push_back(g);
+    }
+    std::istringstream c(gates);
+    for (int i; c >> i;) {
+        if (i < 0 || i >= int(f.gaps.size())) return "gates = \"0 2\": numeros de vaos que existem";
+        f.gaps[size_t(i)].gate = true;
     }
     if (f.points.empty() || !a.eof() || !b.eof()) return "points = \"x z x z ...\", gaps = \"trecho parte largura ...\"";
     return "";

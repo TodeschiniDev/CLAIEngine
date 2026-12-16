@@ -18,6 +18,11 @@ struct NavConfig {
     double cell = 0.2;   // mesh detail (smaller = more precise, slower to build)
 };
 
+// A part of the ground that can be shut (a gate): four corners in order, and the heights it counts between.
+struct NavZone {
+    double x[4], z[4], low = 0, high = 0;
+};
+
 class Navigation {
 public:
     Navigation();
@@ -26,7 +31,9 @@ public:
     Navigation& operator=(const Navigation&) = delete;
 
     // Makes the map from triangles (x, y, z per point; 3 point numbers per triangle). "" = done, else why not.
-    std::string build(const std::vector<float>& v, const std::vector<int>& t, const NavConfig& cfg);
+    std::string build(const std::vector<float>& v, const std::vector<int>& t, const NavConfig& cfg,
+                      const std::vector<NavZone>& zones = {});
+    void shut(int zone, bool shut);  // no path goes through it while shut (all open when built)
     bool ready() const;
     // Turning points from start to end (the first is the start itself). Empty: no path.
     std::vector<Vector3> path(Vector3 from, Vector3 to) const;

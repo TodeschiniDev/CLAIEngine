@@ -9,7 +9,7 @@
 #include <sstream>
 
 void Edits::load(const World& w) {
-    doc.placed = w.placed, doc.adjustments = w.adjustments, doc.fences = w.fences;
+    doc.placed = w.placed, doc.adjustments = w.adjustments, doc.fences = w.fences, buildings = w.buildings;
     rules = w.terrain, rules.layer = nullptr, rules.roads = nullptr;
     doc.terrain = saved = w.terrain.layer ? w.terrain.layer->tiles : TerrainTiles{};
     doc.roads = saved_roads = w.roads;
@@ -106,6 +106,20 @@ EditResult Edits::run(const std::string& command) {
         p.x = v[0], p.y = v[1], p.z = v[2];
         double yaw;
         if (in >> yaw) p.yaw = yaw;
+        if (p.archetype.rfind("building/", 0) == 0) {
+            const std::string name = p.archetype.substr(9);
+            auto b = buildings.find(name);
+            if (b == buildings.end()) return fail("predio pronto '" + name + "' nao existe (building{} da fase)");
+            std::string group = name;
+            for (int i = 2; !pieces_of(group).empty(); i++) group = name + " " + std::to_string(i);
+            for (Placement q : b->second) {
+                turn_about(p.yaw, 0, 0, q.x, q.z);
+                q.x += p.x, q.y += p.y, q.z += p.z, q.yaw = p.yaw, q.group = group, q.name = next_name();
+                r.set.push_back(q.name), doc.placed.push_back(q);
+            }
+            past.push_back(before), future.clear();
+            return r.objects = true, r.message = group + " colocado", r;
+        }
         if (!box(p)) return fail("caixa: 1 numero (cubo) ou 3 (metades x y z), maiores que zero");
         p.name = next_name(), join(p);
         doc.placed.push_back(p);

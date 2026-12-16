@@ -11,6 +11,7 @@ namespace {
 
 constexpr int MAX_PATH_POLYS = 256;
 constexpr int MAX_POINTS = 64;
+constexpr size_t MAX_ZONES = 62;  // area numbers below the plain walkable one (63)
 
 // A box becomes 8 corners and 12 outward triangles (the top counts as floor).
 uint64_t fnv(const unsigned char* p, int n) {
@@ -27,6 +28,7 @@ struct Navigation::Impl {
     dtQueryFilter filter;
     uint64_t fingerprint = 0;
     int polygons = 0;
+    std::vector<char> closed;  // per zone
     ~Impl() {
         dtFreeNavMeshQuery(query);
         dtFreeNavMesh(mask);
@@ -39,7 +41,8 @@ bool Navigation::ready() const { return d->query != nullptr; }
 uint64_t Navigation::fingerprint() const { return d->fingerprint; }
 int Navigation::polygons() const { return d->polygons; }
 
-std::string Navigation::build(const std::vector<float>& v, const std::vector<int>& t, const NavConfig& cfg) {
+std::string Navigation::build(const std::vector<float>& v, const std::vector<int>& t, const NavConfig& cfg,
+                              const std::vector<NavZone>& zones) {
     d = std::make_unique<Impl>();
     if (t.empty()) return "a fase nao tem chao nem objetos parados para andar em cima";
     double low = v[1], top = v[1];
@@ -79,8 +82,15 @@ std::string Navigation::build(const std::vector<float>& v, const std::vector<int
         rcFilterLedgeSpans(&ctx, rc.walkableHeight, rc.walkableClimb, *hf);
         rcFilterWalkableLowHeightSpans(&ctx, rc.walkableHeight, *hf);
         if (!rcBuildCompactHeightfield(&ctx, rc.walkableHeight, rc.walkableClimb, *hf, *chf) ||
-            !rcErodeWalkableArea(&ctx, rc.walkableRadius, *chf) || !rcBuildDistanceField(&ctx, *chf) ||
-            !rcBuildRegions(&ctx, *chf, 0, rc.minRegionArea, rc.mergeRegionArea))
+            !rcErodeWalkableArea(&ctx, rc.walkableRadius, *chf))
+            error = "regioes";
+        for (size_t i = 0; i < zones.size() && i < MAX_ZONES && error.empty(); i++) {  // each one its own area: whole polygons
+            float corners[12];
+            for (int k = 0; k < 4; k++) corners[k * 3] = float(zones[i].x[k]), corners[k * 3 + 1] = 0, corners[k * 3 + 2] = float(zones[i].z[k]);
+            rcMarkConvexPolyArea(&ctx, corners, 4, float(zones[i].low), float(zones[i].high), (unsigned char)(i + 1), *chf);
+        }
+        if (error.empty() && (!rcBuildDistanceField(&ctx, *chf) ||
+            !rcBuildRegions(&ctx, *chf, 0, rc.minRegionArea, rc.mergeRegionArea)))
             error = "regioes";
     }
     if (error.empty() && (!rcBuildContours(&ctx, *chf, rc.maxSimplificationError, rc.maxEdgeLen, *contours) ||
@@ -92,7 +102,7 @@ std::string Navigation::build(const std::vector<float>& v, const std::vector<int
     unsigned char* data = nullptr;
     int len = 0;
     if (error.empty()) {
-        for (int i = 0; i < pm->npolys; i++) pm->flags[i] = pm->areas[i] == RC_WALKABLE_AREA ? 1 : 0;
+        for (int i = 0; i < pm->npolys; i++) pm->flags[i] = pm->areas[i] != RC_NULL_AREA ? 1 : 0;
         dtNavMeshCreateParams p{};
         p.verts = pm->verts, p.vertCount = pm->nverts, p.polys = pm->polys, p.polyAreas = pm->areas;
         p.polyFlags = pm->flags, p.polyCount = pm->npolys, p.nvp = pm->nvp;
@@ -116,6 +126,18 @@ std::string Navigation::build(const std::vector<float>& v, const std::vector<int
         return "iniciar o Detour";
     }
     return "";
+}
+
+void Navigation::shut(int zone, bool shut) {
+    if (!ready() || zone < 0 || size_t(zone) >= MAX_ZONES) return;
+    if (d->closed.size() <= size_t(zone)) d->closed.resize(size_t(zone) + 1, 0);
+    if (bool(d->closed[size_t(zone)]) == shut) return;
+    d->closed[size_t(zone)] = shut;
+    const dtNavMesh& mesh = *d->mask;
+    const dtMeshTile* tile = mesh.getTile(0);
+    const dtPolyRef base = mesh.getPolyRefBase(tile);
+    for (int i = 0; i < tile->header->polyCount; i++)
+        if (tile->polys[i].getArea() == zone + 1) d->mask->setPolyFlags(base | dtPolyRef(i), shut ? 0 : 1);
 }
 
 std::vector<Vector3> Navigation::path(Vector3 from, Vector3 to) const {

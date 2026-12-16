@@ -180,6 +180,14 @@ void PhysicsWorld::impulse(uint32_t c, Vector3 v) {
     d->reference_fn.GetBodyInterface().AddLinearVelocity(body_id(c), JPH::Vec3(float(v.x), float(v.y), float(v.z)));
 }
 
+void PhysicsWorld::slide(uint32_t c, Vector3 p) {
+    JPH::BodyInterface& bi = d->reference_fn.GetBodyInterface();
+    bi.SetPosition(body_id(c), JPH::RVec3(float(p.x), float(p.y), float(p.z)), JPH::EActivation::DontActivate);
+    JPH::AABox around = bi.GetTransformedShape(body_id(c)).GetWorldSpaceBounds();
+    around.ExpandBy(JPH::Vec3::sReplicate(0.1f));
+    bi.ActivateBodiesInAABox(around, {}, {});  // who sleeps against it feels it
+}
+
 void PhysicsWorld::place(uint32_t c, Vector3 p) {
     JPH::BodyInterface& bi = d->reference_fn.GetBodyInterface();
     bi.SetPositionAndRotation(body_id(c), JPH::RVec3(float(p.x), float(p.y), float(p.z)), JPH::Quat::sIdentity(),

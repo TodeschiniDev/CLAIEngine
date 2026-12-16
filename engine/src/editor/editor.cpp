@@ -36,6 +36,7 @@ void Editor::toggle(World& w) {
     if (on && !loaded) edits.load(w), loaded = true;
     if (on) {
         catalog.clear();
+        for (const auto& [name, pieces] : w.buildings) catalog.push_back("building/" + name);
         for (const auto& [name, a] : w.archetypes)
             if (a.animations.empty() && name.find('/') == std::string::npos) catalog.push_back(name);  // still things
         for (const auto& [name, kit] : w.kits) {

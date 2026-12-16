@@ -31,3 +31,7 @@ inline bool numbers(std::istringstream& in, int count, std::vector<double>& out)
     return int(out.size()) == count;
 }
 
+inline void turn_about(double degrees, double cx, double cz, double& x, double& z) {  // the same way as a piece's yaw
+    const double a = degrees * 3.14159265358979323846 / 180, c = std::cos(a), s = std::sin(a), dx = x - cx, dz = z - cz;
+    x = cx + c * dx + s * dz, z = cz - s * dx + c * dz;
+}

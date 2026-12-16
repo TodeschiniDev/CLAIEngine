@@ -57,9 +57,31 @@ int l_fence(lua_State* L) {
     Fence f;
     f.name = field_text(L, "name", "fence_" + std::to_string(m.fences.size() + 1)), f.kind = field_text(L, "kind", f.kind), f.height = field_num(L, "height", f.height);
     lua_getfield(L, 1, "closed"), f.closed = lua_toboolean(L, -1), lua_pop(L, 1);
-    const std::string problem = read_fence(field_text(L, "points"), field_text(L, "gaps", ""), f);
+    const std::string problem = read_fence(field_text(L, "points"), field_text(L, "gaps", ""), field_text(L, "gates", ""), f);
     if (!problem.empty()) luaL_error(L, "fence{}: %s", problem.c_str());
     m.fences.push_back(f);  // the blocks: after the whole file (loading.cpp)
+    return 0;
+}
+
+// building { name = "Guarita", pieces = { { "block_floor", x, y, z, hx, hy, hz }, ... } }: boxes (y: their base, over the
+// ground where it goes; h: half sides) the editor puts down together, as one building.
+int l_building(lua_State* L) {
+    World& m = world(L);
+    if (!m.loading) luaL_error(L, "building{} so pode aparecer ao carregar");
+    luaL_checktype(L, 1, LUA_TTABLE);
+    const std::string name = field_text(L, "name");
+    if (name.empty() || lua_getfield(L, 1, "pieces") != LUA_TTABLE)
+        luaL_error(L, "building{} precisa de name e pieces. Exemplo: building { name = \"Guarita\", pieces = { { \"block_floor\", 0, 0, 0, 1, 0.1, 1 } } }");
+    std::vector<Placement> pieces;
+    for (lua_Integer i = 1; lua_rawgeti(L, -1, i) == LUA_TTABLE; i++, lua_pop(L, 1)) {
+        Placement p;
+        double* const to[] = {&p.x, &p.y, &p.z, &p.box[0], &p.box[1], &p.box[2]};
+        lua_rawgeti(L, -1, 1), p.archetype = luaL_checkstring(L, -1), lua_pop(L, 1);
+        for (int k = 0; k < 6; k++) lua_rawgeti(L, -1, k + 2), *to[k] = luaL_checknumber(L, -1), lua_pop(L, 1);
+        if (!m.archetypes.count(p.archetype)) luaL_error(L, "building{}: archetype '%s' nao existe", p.archetype.c_str());
+        pieces.push_back(p);
+    }
+    m.buildings[name] = pieces;
     return 0;
 }
 
@@ -111,5 +133,6 @@ void install_editing(lua_State* L) {
     lua_register(L, "kit", l_kit);
     lua_register(L, "place", l_place);
     lua_register(L, "adjust", l_adjust);
+    lua_register(L, "building", l_building);
     lua_register(L, "fence", l_fence);
 }

@@ -5,6 +5,7 @@
 #include "editing.h"
 #include "world.h"
 #include <array>
+#include <map>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -35,6 +36,7 @@ class Edits {
 public:
     void load(const World& w);  // what the level loaded from placed.lua
     // place <archetype> <x> <y> <z> [yaw] [box] | move <name> <x> <y> <z> | turn <name> <yaw> |
+    // place building/<name> <x> <y> <z> [yaw]: a ready-made building (building{} of the level), all its pieces |
     // resize <name> <box> | copy <name> [dx dz] | delete <name> | adjust <archetype> <field> <numbers...> | undo | redo
     // (box: 1 number = a cube, 3 = half sides x y z)
     // sculpt <raise|lower|smooth|flatten> <x> <z> <radius> <amount> [level]: a brush dab on the ground;
@@ -49,7 +51,7 @@ public:
     // shift <set> <dx> <dy> <dz> | spin <set> <degrees> [x z] | copy_set <set> <dx> <dy> <dz> | delete_set <set> |
     // group <set> <name of the building> | ungroup <set> | level_set <set> (flat ground under it)
     // fence_new <wall|wood|wire> <height> <x> <z> | fence_add, fence_insert, fence_move, fence_erase, fence_set, fence_close,
-    // fence_gate, fence_gate_width, fence_gate_erase, fence_delete (edits_fences.cpp)
+    // fence_gate, fence_gate_leaf, fence_gate_width, fence_gate_erase, fence_delete (edits_fences.cpp)
     // paint <piece> <side 0..5: +x -x +y -y +z -z> <rrggbb|none> [block] | paint_inside @Building <rrggbb|none>
     EditResult run(const std::string& command);
     // Everything as that world has it (a saved version of the map), as one command: undo brings back what was.
@@ -95,6 +97,7 @@ private:
         std::vector<Patrol> patrols;
         std::vector<Fence> fences;
     };
+    std::map<std::string, std::vector<Placement>> buildings;  // building{} of the level
     std::vector<Road> saved_roads;  // the roads as the files have them
     std::vector<Patrol> saved_patrols;
     EditResult road_command(const std::string& verb, std::istringstream& in);
