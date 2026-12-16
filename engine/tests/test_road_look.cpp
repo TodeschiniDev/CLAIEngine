@@ -67,4 +67,21 @@ void tests_road_look() {
         }
         check(worst < 0, "chao " + num(worst) + " m acima da estrada");
     });
+    test("curva que sobe: o barranco por dentro dela nao tem dentes (foto do dono, 15/12/2026)", [] {
+        Game j;
+        j.scripts.run_text("terrain { seed = 5, size = 1024, chunk = 64, height = 250, load_radius = 120 }", "level.lua", j.world);
+        j.world.loading = false;
+        update_terrain(j.world, true);
+        Editor e;
+        e.toggle(j.world);
+        e.run("road_new dirt 5 0 0", j.world), e.run("road_climb road_001 25", j.world), e.run("road_bank road_001 3", j.world);
+        for (const char* p : {"30 0", "45 12", "45 28", "30 40", "0 40"}) e.run(std::string("road_add road_001 ") + p, j.world);
+        double worst = 0, at = 0;
+        for (double x = 0; x <= 30; x += 1)  // across the middle of the U, in steps of 5 cm
+            for (double z = 5; z < 35; z += 0.05) {
+                const double jump = std::fabs(terrain_height(j.world.terrain, x, z + 0.05) - terrain_height(j.world.terrain, x, z));
+                if (jump > worst) worst = jump, at = x;
+            }
+        check(worst < 0.2, "degrau de " + num(worst) + " m em x " + num(at));
+    });
 }

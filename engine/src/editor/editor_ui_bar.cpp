@@ -3,6 +3,7 @@
 #include "editor_ui.h"
 #include "editor_ui_layout.h"
 #include "imgui.h"
+#include "imgui_internal.h"
 #include <algorithm>
 #include <string>
 #include <vector>
@@ -142,7 +143,7 @@ void top_bar(Editor& e, const World& w, std::vector<std::string>& commands) {
         if (w.terrain.enabled) {
             ImGui::SameLine();
             if (!ImGui::GetIO().WantTextInput && ImGui::IsKeyPressed(ImGuiKey_L, false)) e.contours = !e.contours;
-            if (icon_button(ICON_LAYERS, "Curvas de nível (L): uma linha por metro de altura, amarela a cada 5 m.\nLinhas juntas: subida forte.", e.contours)) e.contours = !e.contours;
+            if (icon_button(ICON_LAYERS, "Curvas de nível (L): uma linha fina por metro, colorida a cada 5 m, grossa a cada 25 m.\nA cor diz a altura (legenda embaixo). Linhas juntas: subida forte.", e.contours)) e.contours = !e.contours;
         }
         gap();
         if (icon_button(ICON_FLAG, "Posição inicial: clique aqui e depois no chão.\nO jogo sempre começa nesse ponto.", e.player_pick))
@@ -174,6 +175,27 @@ void top_bar(Editor& e, const World& w, std::vector<std::string>& commands) {
         ImGui::EndMainMenuBar();
     }
     ImGui::PopStyleVar(2);
+}
+
+// What each color of the height lines is: a strip at the bottom left (the shader's height_color, scene.frag).
+void heights_legend() {
+    static const struct {
+        int meters;
+        ImU32 color;
+    } HEIGHTS[] = {{0, IM_COL32(77, 153, 255, 255)}, {25, IM_COL32(89, 217, 102, 255)}, {50, IM_COL32(255, 230, 64, 255)},
+                   {75, IM_COL32(255, 140, 38, 255)}, {100, IM_COL32(255, 51, 38, 255)}, {150, IM_COL32(204, 89, 255, 255)}};
+    const ImGuiDockNode* middle = ImGui::DockBuilderGetCentralNode(ImGui::GetID("editor_space"));
+    const ImGuiViewport* view = ImGui::GetMainViewport();
+    const ImVec2 corner = middle ? ImVec2{middle->Pos.x, middle->Pos.y + middle->Size.y} : ImVec2{view->Pos.x, view->Pos.y + view->Size.y};
+    const float line = ImGui::GetTextLineHeight(), wide = line * 2.4f;
+    const ImVec2 at{corner.x + line, corner.y - line * 2.6f};
+    ImDrawList* list = ImGui::GetBackgroundDrawList(const_cast<ImGuiViewport*>(view));
+    list->AddRectFilled({at.x - 8, at.y - 6}, {at.x + wide * 6 + 4, at.y + line * 1.6f + 4}, IM_COL32(15, 15, 15, 170), 5);
+    for (int i = 0; i < 6; i++) {
+        const float x = at.x + wide * float(i);
+        if (i < 5) list->AddRectFilledMultiColor({x, at.y}, {x + wide, at.y + line * 0.4f}, HEIGHTS[i].color, HEIGHTS[i + 1].color, HEIGHTS[i + 1].color, HEIGHTS[i].color);
+        list->AddText({x, at.y + line * 0.5f}, IM_COL32_WHITE, (std::to_string(HEIGHTS[i].meters) + (i == 5 ? " m" : "")).c_str());
+    }
 }
 
 void help_window(Editor& e) {

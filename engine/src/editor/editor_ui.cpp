@@ -16,6 +16,7 @@ void editor_ui(Editor& e, World& w, Thumbnails& thumbs, std::vector<std::string>
     if (hidden) return;
     top_bar(e, w, commands);
     layout_frame();
+    if (e.contours && w.terrain.enabled) heights_legend();
     const Tool t = e.tool();
     const bool changed = t != last, placing = t == Tool::place;
     last = t;

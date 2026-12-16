@@ -24,6 +24,8 @@ Shared presentation rule in `apresentacao.md`: animation only reads the world; s
 - Different skeletons (owner, like Unity Humanoid): bones matched by role (`humanoid.cpp`: "mixamorig:LeftForeArm" = "Left_LowerArm"); rest pose aligned to the clip's (A × T pose); hips scaled by height (`retarget.cpp`). Unreal names: see `travessia.md`.
 - Body facing (v0.9.70): `facing` kept while moving when aiming or value `hold_facing` (sideways clips) — `cobertura.md`.
 
+- `v0.9.80` (owner: rifle through the body; his WALL_SPEED is 3.5): `jog` only with empty hands and standing (its swinging arms held the rifle); keeping its facing, only clips for that side when there are any (`armed_run_left/right` added).
+
 ## Tests
 - No assets (GitHub): photo of a 2-bone bar with checker texture; clip choice (`test_locomotion.cpp`).
 - With owner assets in `inbox/` (his machine only): Tripo and Y Bot standing, 1.8 m, feet down, walk in place; arm reaches point; hand keeps clip angle; in level: idle → run → air, rifle at scale 1, stowed gun hidden, gun points forward.

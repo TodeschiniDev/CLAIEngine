@@ -10,6 +10,7 @@ using Tool = Editor::Tool;
 // The top bar (editor_ui_bar.cpp), the help window and the last message, shown for a moment at the bottom.
 void top_bar(Editor& e, const World& w, std::vector<std::string>& commands);
 void help_window(Editor& e);
+void heights_legend();
 void message_now(const Editor& e);
 
 // The Pecas panel: pictures of the pieces by group, with search (editor_ui_pieces.cpp).

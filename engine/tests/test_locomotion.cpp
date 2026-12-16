@@ -39,6 +39,19 @@ void tests_locomotion() {
         for (float v : {1.2f, 2.0f, 2.7f, 3.3f, 4.0f, 5.0f, 6.0f, 7.0f}) check(pick(v).rate >= 0.79f, num(v) + " m/s: " + pick(v).clip + " a " + num(pick(v).rate));
         check(pick(2.7f).clip == "jog" && pick(6).clip == "sprint", pick(2.7f).clip + ", " + pick(6).clip);
     });
+    test("o passo do meio e so de maos vazias e em pe; encostado, depressa, anda de lado (a arma entrava no corpo)", [] {
+        Archetype a;
+        ClipTable t = rifle_clips();
+        t["jog"] = {1, 1.9f, true}, t["crouch_walk"] = {1, 1.2f, true}, t["armed_walk_left"] = {1, 1.4f, true};
+        Locomotion l;
+        auto pick = [&](float speed, bool armed, const char* stance, bool side) {
+            return l.choose(a, t, Motion{speed, 0, 0, 0, 1.0f / 60, armed, stance, "", 1, side, side ? -1.5708f : 0}).clip;
+        };
+        check(pick(2.7f, false, "", false) == "jog", "maos vazias: " + pick(2.7f, false, "", false));
+        for (float v : {1.5f, 2.2f, 2.7f, 3.5f}) check(pick(v, true, "", false).rfind("armed_", 0) == 0, num(v) + " com a arma: " + pick(v, true, "", false));
+        check(pick(2, false, "crouch", false) == "crouch_walk", "agachado: " + pick(2, false, "crouch", false));
+        check(pick(3.5f, true, "", true) == "armed_walk_left", "de lado: " + pick(3.5f, true, "", true));
+    });
     test("postura e pose: agachado usa os clipes crouch_ (sem um, o normal); caido toca uma vez e fica", [] {
         Archetype a;
         const ClipTable t = rifle_clips();

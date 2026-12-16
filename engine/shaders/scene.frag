@@ -50,6 +50,15 @@ float height_line(float h, float per_pixel, float slope, float step, float wide)
   return (1.0 - smoothstep(wide * 0.5, wide * 0.5 + 1.0, off)) * smoothstep(3.0, 9.0, step / max(per_pixel, 1e-6)) * smoothstep(0.008, 0.02, slope);
 }
 
+// The lines' color by height over the sea, cold to hot (the same in the editor's legend: editor_ui_bar.cpp, HEIGHTS).
+vec3 height_color(float h) {
+  vec3 c = mix(vec3(0.30, 0.60, 1.0), vec3(0.35, 0.85, 0.40), clamp(h / 25.0, 0.0, 1.0));
+  c = mix(c, vec3(1.0, 0.90, 0.25), clamp((h - 25.0) / 25.0, 0.0, 1.0));
+  c = mix(c, vec3(1.0, 0.55, 0.15), clamp((h - 50.0) / 25.0, 0.0, 1.0));
+  c = mix(c, vec3(1.0, 0.20, 0.15), clamp((h - 75.0) / 25.0, 0.0, 1.0));
+  return mix(c, vec3(0.80, 0.35, 1.0), clamp((h - 100.0) / 50.0, 0.0, 1.0));
+}
+
 void main() {
   float per_pixel = fwidth(world_pos.y);
   bool cut = color.a > 1.5;
@@ -60,7 +69,9 @@ void main() {
   frag_color = vec4(shade_rough(color.rgb * texture(tex, uv).rgb, cut ? color.a - 2.0 : max(color.a, 0.0), n, world_pos, rough), 1.0);
   if (color.a < -0.5) {
     float slope = length(normalize(world_normal).xz);
-    frag_color.rgb = mix(frag_color.rgb, vec3(0.95), 0.3 * height_line(world_pos.y, per_pixel, slope, 1.0, 1.0));
-    frag_color.rgb = mix(frag_color.rgb, vec3(1.0, 0.8, 0.35), 0.8 * height_line(world_pos.y, per_pixel, slope, 5.0, 2.0));
+    frag_color.rgb = mix(frag_color.rgb, vec3(0.95), 0.2 * height_line(world_pos.y, per_pixel, slope, 1.0, 1.0));
+    vec3 tone = height_color(world_pos.y);
+    frag_color.rgb = mix(frag_color.rgb, tone, 0.75 * height_line(world_pos.y, per_pixel, slope, 5.0, 1.5));
+    frag_color.rgb = mix(frag_color.rgb, tone, height_line(world_pos.y, per_pixel, slope, 25.0, 4.0));  // the marks
   }
 }

@@ -66,6 +66,11 @@ ClipChoice Locomotion::choose(const Archetype& a, const ClipTable& clips, const 
     const std::string way = m.strafing ? ways[(int(std::lround(m.way / 0.7853982f)) + 8) % 8] : "";
     const std::string idle = pick("idle");
     if (m.speed < STILL) return done(idle, 1, true);
+    // Keeping its facing (aiming, back to a wall): only clips made for that side, when there are any.
+    const bool sideways = !way.empty() && (!pick("walk" + way).empty() || !pick("run" + way).empty());
+    // "jog" fills the gap between the plain walk and run, empty hands and standing: with a weapon its arms would
+    // swing the weapon through the body, crouched it would stand up.
+    const bool own_steps = (m.armed && clips.count("armed_walk")) || (!m.stance.empty() && !plain(m.stance + "_walk").empty());
     // The gait whose own speed is closest to the body's: its feet slide the least.
     std::string best;
     float best_speed = 1, best_gap = 1e9f;
@@ -75,7 +80,9 @@ ClipChoice Locomotion::choose(const Archetype& a, const ClipTable& clips, const 
     } gaits[] = {{"walk", a.walk_speed}, {"jog", (a.walk_speed + a.run_speed) / 2}, {"run", a.run_speed}, {"sprint", a.run_speed * 1.5}};
     for (const auto& g : gaits) {
         std::string clip = pick(g.state + way);
+        if (clip.empty() && sideways) continue;
         if (clip.empty()) clip = pick(g.state);
+        if (clip == "jog" && own_steps) continue;
         if (clip.empty()) continue;
         const float s = info(clip).speed > 0.1f ? info(clip).speed : float(g.fallback);
         float gap = std::fabs(std::log(m.speed / s));
