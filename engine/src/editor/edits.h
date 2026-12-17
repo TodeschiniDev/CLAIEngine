@@ -123,6 +123,7 @@ private:
     void link(const std::string& from, const std::string& to);  // its cable, new poles (to "": none)
     std::string nearest_source(const std::string& group) const;
     bool alone(const std::string& group) const;  // cables{ alone }: not linked by itself
+    std::string attach(const std::string& name);  // a drawn cable: its ends near a building and a source link them
     void follow_cables(const std::string& verb, const Doc& before);  // buildings renamed, moved, gone, new
     CableRule cable_rules;
     EditResult paint_command(const std::string& verb, std::istringstream& in);  // edits_paint.cpp

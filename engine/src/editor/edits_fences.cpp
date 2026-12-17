@@ -33,8 +33,8 @@ EditResult Edits::fence_command(const std::string& verb, std::istringstream& in)
     std::vector<double> v;
     std::string name, kind;
     if (verb == "fence_new") {
-        if (!(in >> kind) || !fence_kind(kind) || !numbers(in, 3, v) || v[0] < 0.3 || v[0] > 8)
-            return fail("fence_new <wall|wood|wire> <altura> <x> <z>. Exemplo: fence_new wall 2.85 10 5");
+        if (!(in >> kind) || !fence_kind(kind) || !numbers(in, 3, v) || v[0] < 0.3 || v[0] > (kind == "cable" ? 14 : 8))
+            return fail("fence_new <wall|wood|wire|cable> <altura> <x> <z>. Exemplo: fence_new wall 2.85 10 5");
         const std::string b = next_fence();
         doc.fences.push_back(Fence{b, kind, v[0], false, {{v[1], v[2]}}, {}});
         r.fence = b, r.fence_point = 0;
@@ -80,6 +80,7 @@ EditResult Edits::fence_command(const std::string& verb, std::istringstream& in)
     }
     r.fences = true;
     r.message = r.fence.empty() ? "muro apagado" : r.fence + " mudado";
+    if (const Fence* f = fence(r.fence); f && f->kind == "cable") r.message = attach(r.fence);
     return r;
 }
 

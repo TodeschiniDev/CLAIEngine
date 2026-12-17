@@ -160,18 +160,29 @@ void paint_panel(Editor& e) {
 }
 
 void fence_panel(Editor& e, std::vector<std::string>& commands) {
-    static const char* const KINDS[] = {"wall", "wood", "wire"}, *const NAMES[] = {"Muro", "Cerca de madeira", "Cerca de arame"};
-    static const float HEIGHTS[] = {2.85f, 1.2f, 2.0f};
+    static const char* const KINDS[] = {"wall", "wood", "wire", "cable"}, *const NAMES[] = {"Muro", "Cerca de madeira", "Cerca de arame", "Cabo de energia"};
+    const CableRule& rule = e.edits.cable_rule();
+    const float HEIGHTS[] = {2.85f, 1.2f, 2.0f, float(rule.height)};
+    const int kinds = rule.to.empty() ? 3 : 4;  // cables{} of the level: power lines too
+    const char* source = rule.to.empty() ? "gerador" : rule.to[0].c_str();
     const Fence* f = e.edits.fence(e.fence);  // the chosen one: these change it; none: they are the next one's
-    if (f && f->kind == "cable") {  // a power line (cables{}): its poles only
-        ImGui::TextWrapped("Cabo de %s: de %s até %s.", e.edits.cable_rule().label.c_str(), f->from.c_str(), f->to.c_str());
-        ImGui::TextDisabled("Arraste um poste. Clique embaixo do fio põe outro; clique direito tira. Esc: outro muro.");
+    if (f && f->kind == "cable") {  // a power line: its poles only
+        if (f->from.empty()) ImGui::TextWrapped("Cabo solto: não liga nada. Ponha uma ponta perto de um prédio e a outra perto do %s.", source);
+        else ImGui::TextWrapped("Cabo de %s: de %s até %s.", rule.label.c_str(), f->from.c_str(), f->to.c_str());
+        ImGui::TextDisabled("Clique no chão: mais um poste na ponta. Arraste um poste. Clique embaixo do fio põe outro no meio; clique direito tira. Esc: outro.");
         return;
     }
     if (f && !ImGui::IsAnyItemActive()) e.fence_look = f->kind, e.fence_height = float(f->height);
     bool set = false;
-    for (int i = 0; i < 3; i++)
-        if (ui::radio(NAMES[i], e.fence_look == KINDS[i])) e.fence_look = KINDS[i], e.fence_height = HEIGHTS[i], set = true;
+    for (int i = 0; i < kinds; i++)
+        if (ui::radio(NAMES[i], e.fence_look == KINDS[i])) {
+            e.fence_look = KINDS[i], e.fence_height = HEIGHTS[i], set = true;
+            if (i == 3) e.fence.clear(), e.fence_point = -1, f = nullptr, set = false;  // a wall does not become a cable: the next click starts one
+        }
+    if (e.fence_look == "cable") {
+        ImGui::TextWrapped("Clique ponto por ponto: cada um é um poste. Comece perto do prédio e termine perto do %s: ele fica ligado.", source);
+        return;
+    }
     slider("Altura", &e.fence_height, 0.5f, 6, "%.2f m");
     set = set || ImGui::IsItemDeactivatedAfterEdit();
     if (f && set) commands.push_back("fence_set " + f->name + " " + e.fence_look + " " + std::to_string(e.fence_height));

@@ -193,6 +193,20 @@ void tests_fences() {
         check(!e.run("cable @Gerador2 @Lar", j.world).ok && e.run("cable_all", j.world).ok && e.edits.cable_of("Lar"), "ligar todos");
         check(e.run("delete_set @Gerador2", j.world).ok && !e.edits.cable_of("Lar") && e.run("undo", j.world).ok && e.edits.cable_of("Lar"), "apagado e desfeito");
     });
+    test("cabo desenhado na ferramenta Muros: pontas perto do predio e do gerador ligam (de tras para frente tambem); solto nao liga e fica", [] {
+        Game j;
+        Editor e;
+        open(j, e, std::string(FLAT) + "\narchetype { name = \"block_a\" }\ncables { to = { \"Gerador\" } }\n"
+                   "building { name = \"Gerador\", pieces = { { \"block_a\", 0, 0, 0, 4, 0.1, 4 } } }\n"
+                   "building { name = \"Casa\", pieces = { { \"block_a\", 0, 0, 0, 5, 0.1, 4 } } }");
+        for (const char* c : {"place building/Gerador 0 0 0", "place building/Casa 60 0 0", "place building/Casa 0 0 60", "cable @Casa -", "cable @Casa_2 -"}) check(e.run(c, j.world).ok, c);
+        check(e.run("fence_new cable 7 57 3", j.world).ok && !e.edits.cable_of("Casa") && e.run("fence_add fence_001 30 10", j.world).ok && e.edits.fence("fence_001")->from.empty(), "meio: " + e.edits.to_lua());
+        check(e.run("fence_add fence_001 6 3", j.world).ok && e.edits.cable_of("Casa") && e.edits.cable_of("Casa")->to == "Gerador" && e.edits.cable_of("Casa")->points.size() == 3, e.message);
+        check(e.run("fence_new cable 7 2 6", j.world).ok && e.run("fence_add fence_002 3 55", j.world).ok && e.edits.cable_of("Casa 2") && e.edits.cable_of("Casa 2")->points.front().z == 55, "ao contrario: " + e.edits.to_lua());
+        check(e.run("fence_new cable 7 30 30", j.world).ok && e.run("fence_add fence_003 30 40", j.world).ok && e.edits.fence("fence_003") && e.edits.fence("fence_003")->from.empty(), "solto");
+        check(e.run("shift @Casa 0 0 1", j.world).ok && e.edits.fence("fence_003"), "solto fica");
+        check(e.run("fence_move fence_001 2 30 0", j.world).ok && !e.edits.cable_of("Casa") && e.edits.fence("fence_001"), "afastado: solta");
+    });
     test("predio pronto (building{}): entra inteiro, girado, com nome proprio; desfazer tira tudo", [] {
         Game j;
         Editor e;

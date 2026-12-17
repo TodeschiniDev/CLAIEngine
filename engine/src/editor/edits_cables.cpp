@@ -151,11 +151,11 @@ void Edits::follow_cables(const std::string& verb, const Doc& before) {
                 if (auto n = now.find(piece); n != now.end() && !had.count(n->second)) next = n->second;
         for (Fence& f : doc.fences) {
             if (f.kind != "cable") continue;
-            if (f.from == g) f.from = next;
-            if (f.to == g) f.to = next;
+            if (f.from == g) f.from = next.empty() ? "-" : next;
+            if (f.to == g) f.to = next.empty() ? "-" : next;
         }
     }
-    std::erase_if(doc.fences, [](const Fence& f) { return f.kind == "cable" && (f.from.empty() || f.to.empty()); });
+    std::erase_if(doc.fences, [](const Fence& f) { return f.kind == "cable" && (f.from == "-" || f.to == "-"); });  // its building is gone
     // Moved or turned whole: its end pole goes with it.
     if (verb == "shift" || verb == "spin") {
         std::map<std::string, const Placement*> old;
@@ -183,4 +183,38 @@ void Edits::follow_cables(const std::string& verb, const Doc& before) {
         for (const std::string& g : has)
             if (!had.count(g) && !source(g) && !alone(g) && !cable_of(g))
                 if (const std::string to = nearest_source(g); !to.empty()) link(g, to);
+}
+
+// A cable drawn in the Muros tool: one end within NEAR m of a building, the other of a source, links them (the building's
+// end first; its old cable goes). Else it links nothing (it stays, only seen).
+std::string Edits::attach(const std::string& name) {
+    constexpr double NEAR = 5;
+    Fence* f = nullptr;
+    for (Fence& k : doc.fences)
+        if (k.name == name && k.kind == "cable") f = &k;
+    if (!f || f->points.empty()) return "";
+    auto near = [&](const FencePoint& p, bool want_source) {
+        std::string best;
+        double far = NEAR;
+        for (const std::string& g : groups()) {
+            if (source(g) != want_source) continue;
+            const Bounds b = bounds(pieces_of(g));
+            const double dx = std::max({b.x0 - p.x, 0.0, p.x - b.x1}), dz = std::max({b.z0 - p.z, 0.0, p.z - b.z1}), d = std::hypot(dx, dz);
+            if (d < far) best = g, far = d;
+        }
+        return best;
+    };
+    f->from.clear(), f->to.clear();
+    if (f->points.size() >= 2) {
+        std::string from = near(f->points.front(), false), to = near(f->points.back(), true);
+        if (from.empty() || to.empty()) {
+            from = near(f->points.back(), false), to = near(f->points.front(), true);
+            if (!from.empty() && !to.empty()) std::reverse(f->points.begin(), f->points.end());
+        }
+        if (!from.empty() && !to.empty()) f->from = from, f->to = to;
+    }
+    if (f->from.empty()) return "cabo solto: ponha uma ponta perto de um predio e a outra perto do gerador";
+    const std::string from = f->from, to = f->to;
+    std::erase_if(doc.fences, [&](const Fence& k) { return k.kind == "cable" && k.from == from && k.name != name; });
+    return "cabo: " + from + " ligado a " + to;
 }
