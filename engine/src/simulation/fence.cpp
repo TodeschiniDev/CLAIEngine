@@ -11,6 +11,8 @@ namespace {
 
 constexpr double PART = 2, LONGEST = 10, LEVEL = 0.04;  // ground looked at every PART m; level parts joined up to LONGEST
 constexpr double FOOT = 0.3;                            // how deep a wall goes into the ground
+constexpr double POLE = 0.26;                           // a power line's pole, side (m)
+const char* const CABLE_POLE = "fence_cable_pole";
 
 double mm(double v) { return std::round(v * 1000) / 1000; }  // the same text, file and physics everywhere
 
@@ -26,9 +28,9 @@ struct Maker {
 
     double ground(double s) const { return w.terrain.enabled ? terrain_height(w.terrain, ax + dx * s, az + dz * s) : 0; }
     // A box along the stretch from s0 to s1 m, between two heights.
-    void box(double s0, double s1, double low, double high, double thick) {
+    void box(double s0, double s1, double low, double high, double thick, const char* archetype = nullptr) {
         Placement p;
-        p.name = f.name + "_" + std::to_string(pieces.size() + 1), p.archetype = "fence_" + f.kind;
+        p.name = f.name + "_" + std::to_string(pieces.size() + 1), p.archetype = archetype ? archetype : "fence_" + f.kind;
         const double s = (s0 + s1) / 2;
         p.x = mm(ax + dx * s), p.y = mm(low), p.z = mm(az + dz * s), p.yaw = yaw;
         p.box[0] = mm((s1 - s0) / 2), p.box[1] = mm((high - low) / 2), p.box[2] = thick / 2;
@@ -48,11 +50,21 @@ struct Maker {
             if (k.archetype == archetype && std::fabs(k.x - ax - dx * s) < 0.05 && std::fabs(k.z - az - dz * s) < 0.05) return;
         skin(archetype, s, 0, y, 1, f.height / look->height, false);
     }
-    void post(double s, double size) {
+    void post(double s, double size, const char* archetype = nullptr) {
         const double x = mm(ax + dx * s), z = mm(az + dz * s), g = ground(s);
         for (const Placement& p : pieces)
-            if (p.box[0] <= 0.1 && std::fabs(p.x - x) < 0.02 && std::fabs(p.z - z) < 0.02) return;  // a corner: the other stretch's
-        box(s - size / 2, s + size / 2, g - FOOT, g + f.height + 0.06, size);
+            if (p.box[0] <= std::max(0.1, size / 2 + 0.01) && std::fabs(p.x - x) < 0.02 && std::fabs(p.z - z) < 0.02) return;  // a corner: the other stretch's
+        box(s - size / 2, s + size / 2, g - FOOT, g + f.height + 0.06, size, archetype);
+    }
+    // A power line's stretch: a pole at each end, the wire straight from top to top (no sag yet), in level steps.
+    void cable(double length) {
+        post(0, POLE, CABLE_POLE), post(length, POLE, CABLE_POLE);
+        const double a = ground(0) + f.height - 0.3, b = ground(length) + f.height - 0.3;
+        const int n = std::clamp(int(std::ceil(std::fabs(b - a) / 0.15)), 1, std::max(1, int(length)));
+        for (int i = 0; i < n; i++) {
+            const double s0 = length * i / n, s1 = length * (i + 1) / n, h = a + (b - a) * (i + 0.5) / n;
+            box(s0, s1, h - 0.03, h + 0.03, 0.06);
+        }
     }
     void solid(double from, double to, double length) {  // no gap between these two
         const int n = std::max(1, int(std::lround((to - from) / PART)));  // the models stretch little
@@ -92,7 +104,10 @@ struct Maker {
 
 const float* color_of(const std::string& archetype) {
     static const float WALL[3] = {0.46f, 0.47f, 0.48f}, WOOD[3] = {0.42f, 0.30f, 0.18f}, WIRE[3] = {0.40f, 0.42f, 0.44f}, GATE[3] = {0.24f, 0.30f, 0.36f};
+    static const float POLE_[3] = {0.36f, 0.27f, 0.18f}, CABLE[3] = {0.08f, 0.08f, 0.09f};
     if (archetype == GATE_LEAF) return GATE;
+    if (archetype == CABLE_POLE) return POLE_;
+    if (archetype == "fence_cable") return CABLE;
     return archetype == "fence_wall" ? WALL : archetype == "fence_wood" ? WOOD : WIRE;
 }
 
@@ -102,7 +117,7 @@ const FencePoint& end_of(const Fence& f, int i) { return f.points[size_t(i + 1) 
 
 }  // namespace
 
-bool fence_kind(const std::string& kind) { return kind == "wall" || kind == "wood" || kind == "wire"; }
+bool fence_kind(const std::string& kind) { return kind == "wall" || kind == "wood" || kind == "wire" || kind == "cable"; }
 
 int fence_stretches(const Fence& f) {
     const int n = int(f.points.size());
@@ -153,6 +168,10 @@ std::vector<Placement> fence_pieces(const Fence& f, const World& w, std::vector<
         if (length < 0.05) continue;
         m.ax = a.x, m.az = a.z, m.dx = (b.x - a.x) / length, m.dz = (b.z - a.z) / length;
         m.yaw = std::round(mat::acos(std::clamp(m.dx, -1.0, 1.0)) * 18000 / 3.14159265358979323846) / 100 * (m.dz > 0 ? -1 : 1);
+        if (f.kind == "cable") {
+            m.cable(length);
+            continue;
+        }
         std::vector<std::pair<double, double>> open;
         for (const FenceGap& g : f.gaps)
             if (g.stretch == i) open.push_back({g.along * length - g.width / 2, g.along * length + g.width / 2});
@@ -253,7 +272,7 @@ void set_fences(World& w, const std::vector<Fence>& fences) {
 
 std::string read_fence(const std::string& points, const std::string& gaps, const std::string& gates, Fence& f) {
     if (!fence_kind(f.kind)) return "kind e wall, wood ou wire";
-    if (f.height < 0.3 || f.height > 8) return "height vai de 0.3 a 8";
+    if (f.height < 0.3 || f.height > (f.kind == "cable" ? 14 : 8)) return "height vai de 0.3 a 8 (cabo: 14)";
     std::istringstream a(points), b(gaps);
     for (FencePoint p; a >> p.x >> p.z;) f.points.push_back(p);
     for (FenceGap g; b >> g.stretch >> g.along >> g.width;) {

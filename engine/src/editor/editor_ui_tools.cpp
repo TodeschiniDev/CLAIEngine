@@ -163,6 +163,11 @@ void fence_panel(Editor& e, std::vector<std::string>& commands) {
     static const char* const KINDS[] = {"wall", "wood", "wire"}, *const NAMES[] = {"Muro", "Cerca de madeira", "Cerca de arame"};
     static const float HEIGHTS[] = {2.85f, 1.2f, 2.0f};
     const Fence* f = e.edits.fence(e.fence);  // the chosen one: these change it; none: they are the next one's
+    if (f && f->kind == "cable") {  // a power line (cables{}): its poles only
+        ImGui::TextWrapped("Cabo de %s: de %s até %s.", e.edits.cable_rule().label.c_str(), f->from.c_str(), f->to.c_str());
+        ImGui::TextDisabled("Arraste um poste. Clique embaixo do fio põe outro; clique direito tira. Esc: outro muro.");
+        return;
+    }
     if (f && !ImGui::IsAnyItemActive()) e.fence_look = f->kind, e.fence_height = float(f->height);
     bool set = false;
     for (int i = 0; i < 3; i++)

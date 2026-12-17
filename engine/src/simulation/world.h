@@ -130,7 +130,16 @@ struct Fence {
     bool closed = false;  // the last point joins the first
     std::vector<FencePoint> points;
     std::vector<FenceGap> gaps;
+    std::string from, to;  // kind "cable": the buildings at its ends (a power line: from is fed by to); its first point is beside from
     bool operator==(const Fence&) const = default;
+};
+// cables { to = { "Gerador" }, alone = { "Torre" }, height = 7, span = 25, label = "Energia" }: buildings (ready-made ones, or
+// their level family) the others link to by a cable on poles (the editor's building tab); a new building links to the nearest,
+// but those in alone (they can still be linked by hand).
+struct CableRule {
+    std::vector<std::string> to, alone;
+    double height = 7, span = 25;
+    std::string label = "Energia";
 };
 
 // adjust { "hero", "hold.support_at", 0, 0.03, 0.35 }: a number of an archetype that only changes the picture.
@@ -179,6 +188,7 @@ struct World {
     std::set<std::string> behaviors;        // names given to behavior()
     std::map<std::string, std::vector<Placement>> buildings;  // building{}: ready-made ones the editor puts down whole
     std::map<std::string, std::pair<std::string, int>> building_levels;  // building{ of, level }: "Gerador1" -> {"Gerador", 1}
+    CableRule cables;                       // cables{}: what buildings link to
     std::vector<Placement> placed;          // place{} (placed.lua, written by the editor), in order
     std::vector<Road> roads;                // game/roads/*.road (drawn in the editor); the shapes are in terrain.roads
     std::vector<Patrol> patrols;            // game/patrols/*.patrol (drawn in the editor), in name order

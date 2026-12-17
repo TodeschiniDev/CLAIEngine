@@ -171,6 +171,28 @@ void tests_fences() {
         check(e.run("fence_gate_width fence_001 1 16", j.world).ok && gaps.size() == 1 && e.fence_gap == 0, "alargar ate o outro: " + e.edits.to_lua());
         check(e.run("undo", j.world).ok && gaps.size() == 2, "desfazer");
     });
+    test("cabo de energia (cables{}): predio novo liga ao gerador mais perto em postes; segue o predio movido, renomeado, trocado de nivel, apagado", [] {
+        Game j;
+        Editor e;
+        open(j, e, std::string(FLAT) + "\narchetype { name = \"block_a\" }\ncables { to = { \"Gerador\" } }\n"
+                   "building { name = \"Gerador1\", of = \"Gerador\", level = 1, pieces = { { \"block_a\", 0, 0, 0, 4, 0.1, 4 } } }\n"
+                   "building { name = \"Gerador2\", of = \"Gerador\", level = 2, pieces = { { \"block_a\", 0, 0, 0, 5, 0.1, 5 }, { \"block_a\", 0, 0, 0, 1, 2, 1 } } }\n"
+                   "building { name = \"Casa\", pieces = { { \"block_a\", 0, 0, 0, 5, 0.1, 4 } } }");
+        check(e.run("place building/Gerador1 0 0 0", j.world).ok && e.run("place building/Casa 70 0 0", j.world).ok, e.message);
+        const Fence* c = e.edits.cable_of("Casa");
+        check(c, "sem cabo: " + e.edits.to_lua());
+        check(c->to == "Gerador1" && c->kind == "cable" && c->points.size() == 4, e.edits.to_lua());
+        check(std::fabs(c->points.front().x - 63.5) < 0.01 && std::fabs(c->points.back().x - 5.5) < 0.01, "pontas ao lado dos predios: " + e.edits.to_lua());
+        const double mid = c->points[1].x;
+        check(blocked(j.world, mid, 0, 3) && blocked(j.world, (mid + c->points[2].x) / 2, 0, 6.7) && !blocked(j.world, (mid + c->points[2].x) / 2, 0, 3), "poste e fio");
+        check(e.run("shift @Casa 10 0 0", j.world).ok && e.edits.cable_of("Casa") && std::fabs(e.edits.cable_of("Casa")->points.front().x - 73.5) < 0.01 && e.edits.cable_of("Casa")->points[1].x == mid, "movido");
+        check(e.run("renew @Gerador1 Gerador2", j.world).ok && e.edits.cable_of("Casa") && e.edits.cable_of("Casa")->to == "Gerador2", "nivel: " + e.edits.to_lua());
+        check(e.run("group @Casa Lar", j.world).ok && e.edits.cable_of("Lar") && e.edits.fed_by("Gerador2") == std::vector<std::string>{"Lar"}, "renomeado");
+        check(contains(e.edits.to_lua(), "kind = \"cable\", height = 7") && contains(e.edits.to_lua(), "from = \"Lar\", to = \"Gerador2\""), e.edits.to_lua());
+        check(e.run("cable @Lar -", j.world).ok && !e.edits.cable_of("Lar") && !blocked(j.world, mid, 0, 3), "sem energia");
+        check(!e.run("cable @Gerador2 @Lar", j.world).ok && e.run("cable_all", j.world).ok && e.edits.cable_of("Lar"), "ligar todos");
+        check(e.run("delete_set @Gerador2", j.world).ok && !e.edits.cable_of("Lar") && e.run("undo", j.world).ok && e.edits.cable_of("Lar"), "apagado e desfeito");
+    });
     test("predio pronto (building{}): entra inteiro, girado, com nome proprio; desfazer tira tudo", [] {
         Game j;
         Editor e;

@@ -149,6 +149,11 @@ EditResult Edits::renew_command(std::istringstream& in) {
     for (const auto& [piece, spot] : spots) find_mut(piece)->spot = spot, find_mut(piece)->group = group;
     std::erase_if(doc.placed, [&](const Placement& p) { return p.group == old_group && std::find(kept.begin(), kept.end(), p.name) == kept.end(); });
     for (Placement& q : fresh) q.name = next_name(), r.set.push_back(q.name), doc.placed.push_back(q);
+    for (Fence& f : doc.fences)  // its power lines keep it (all its pieces may be new)
+        if (f.kind == "cable") {
+            if (f.from == old_group) f.from = group;
+            if (f.to == old_group) f.to = group;
+        }
     r.objects = true;
     r.message = group + (name != was ? " (era " + was + ")" : "") + " atualizado: " + std::to_string(fresh.size()) + " peças novas, " + std::to_string(gone) + " tiradas" + (guessed ? ". Confira a direção dele (Q / E gira)" : "");
     return r;

@@ -53,6 +53,7 @@ public:
     // renew @Building: becomes the level's ready-made one as it is now, same place and direction
     // fence_new <wall|wood|wire> <height> <x> <z> | fence_add, fence_insert, fence_move, fence_erase, fence_set, fence_close,
     // fence_gate, fence_gate_leaf, fence_gate_width, fence_gate_erase, fence_delete (edits_fences.cpp)
+    // cable @Building @Source | cable @Building - | cable_all: power lines on poles (cables{}; edits_cables.cpp)
     // paint <piece> <side 0..5: +x -x +y -y +z -z> <rrggbb|none> [block] | paint_inside @Building <rrggbb|none>
     // trade_blocks: the level's trade{}: blocks become their models, one undo.
     EditResult run(const std::string& command);
@@ -83,6 +84,12 @@ public:
     void save_roads(const std::string& folder);
     const std::vector<Fence>& fences() const { return doc.fences; }  // edits_fences.cpp
     const Fence* fence(const std::string& name) const;
+    // Power lines (edits_cables.cpp): the level's rule; the buildings others link to; a building's cable; who links to one.
+    const CableRule& cable_rule() const { return cable_rules; }
+    bool source(const std::string& group) const;
+    std::vector<std::string> sources() const;
+    const Fence* cable_of(const std::string& group) const;
+    std::vector<std::string> fed_by(const std::string& group) const;
     const std::vector<Patrol>& patrols() const { return doc.patrols; }
     const Patrol* patrol(const std::string& name) const;
     // Writes the route files changed since the last call into <folder>/patrols/ (a deleted route: its file goes).
@@ -111,6 +118,13 @@ private:
     EditResult patrol_command(const std::string& verb, std::istringstream& in);  // edits_patrols.cpp
     EditResult fence_command(const std::string& verb, std::istringstream& in);  // edits_fences.cpp
     std::string fences_lua() const;
+    std::string next_fence() const;
+    EditResult cable_command(const std::string& verb, std::istringstream& in);  // edits_cables.cpp
+    void link(const std::string& from, const std::string& to);  // its cable, new poles (to "": none)
+    std::string nearest_source(const std::string& group) const;
+    bool alone(const std::string& group) const;  // cables{ alone }: not linked by itself
+    void follow_cables(const std::string& verb, const Doc& before);  // buildings renamed, moved, gone, new
+    CableRule cable_rules;
     EditResult paint_command(const std::string& verb, std::istringstream& in);  // edits_paint.cpp
     EditResult renew_command(std::istringstream& in);  // edits_renew.cpp
     EditResult set_command(const std::string& verb, std::istringstream& in);  // edits_groups.cpp

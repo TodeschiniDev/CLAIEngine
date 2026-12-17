@@ -9,7 +9,7 @@
 #include <sstream>
 
 void Edits::load(const World& w) {
-    doc.placed = w.placed, doc.adjustments = w.adjustments, doc.fences = w.fences, buildings = w.buildings, levels = w.building_levels, trades = w.trades;
+    doc.placed = w.placed, doc.adjustments = w.adjustments, doc.fences = w.fences, buildings = w.buildings, levels = w.building_levels, trades = w.trades, cable_rules = w.cables;
     rules = w.terrain, rules.layer = nullptr, rules.roads = nullptr;
     doc.terrain = saved = w.terrain.layer ? w.terrain.layer->tiles : TerrainTiles{};
     doc.roads = saved_roads = w.roads;
@@ -82,6 +82,9 @@ EditResult Edits::run(const std::string& command) {
     } else if (verb.rfind("fence_", 0) == 0) {
         r = fence_command(verb, in);
         if (!r.ok) return r;
+    } else if (verb == "cable" || verb == "cable_all") {
+        r = cable_command(verb, in);
+        if (!r.ok) return r;
     } else if (verb == "paint" || verb == "paint_inside") {
         r = paint_command(verb, in);
         if (!r.ok) return r;
@@ -132,8 +135,9 @@ EditResult Edits::run(const std::string& command) {
                 q.x += p.x, q.y += p.y, q.z += p.z, q.yaw += p.yaw, q.group = group, q.name = next_name();
                 r.set.push_back(q.name), doc.placed.push_back(q);
             }
+            follow_cables(verb, before);
             past.push_back(before), future.clear();
-            return r.objects = true, r.message = group + " colocado", r;
+            return r.objects = true, r.fences = doc.fences != before.fences, r.message = group + " colocado", r;
         }
         if (!box(p)) return fail("caixa: 1 numero (cubo) ou 3 (metades x y z), maiores que zero");
         p.name = next_name(), join(p);
@@ -181,8 +185,10 @@ EditResult Edits::run(const std::string& command) {
         r.archetype = a.archetype, r.field = a.field, r.values = a.values;
         r.message = a.archetype + "." + a.field + " ajustado";
     } else {
-        return fail("comando '" + verb + "' nao existe (place, move, turn, resize, copy, delete, shift, spin, copy_set, delete_set, renew, group, ungroup, level_set, paint, paint_inside, adjust, sculpt, road_..., patrol_..., fence_..., undo, redo)");
+        return fail("comando '" + verb + "' nao existe (place, move, turn, resize, copy, delete, shift, spin, copy_set, delete_set, renew, group, ungroup, level_set, paint, paint_inside, adjust, sculpt, road_..., patrol_..., fence_..., cable, cable_all, undo, redo)");
     }
+    if (r.objects) follow_cables(verb, before);
+    r.fences = r.fences || doc.fences != before.fences;
     past.push_back(before);
     future.clear();
     return r;

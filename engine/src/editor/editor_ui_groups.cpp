@@ -1,9 +1,50 @@
 // Propriedades of a building (or of several pieces), and the menu of the map's saved versions.
 #include "editor_icons.h"
+#include <algorithm>
 #include "editor_ui.h"
 #include "imgui.h"
 #include "editor_ui_words.h"
 #include "versions.h"
+
+namespace {
+
+std::string word(std::string group) {  // as a command takes it
+    std::replace(group.begin(), group.end(), ' ', '_');
+    return "@" + group;
+}
+
+// cables{}: the building's power line (Energia: Gerador / nenhum); a source: who it feeds.
+void power_row(Editor& e, const std::string& building, const std::string& who, std::vector<std::string>& commands) {
+    const CableRule& rule = e.edits.cable_rule();
+    if (e.edits.source(building)) {
+        const std::vector<std::string> fed = e.edits.fed_by(building);
+        std::string list;
+        for (const std::string& f : fed) list += (list.empty() ? "" : ", ") + f;
+        ImGui::TextWrapped("%s para: %s", rule.label.c_str(), list.empty() ? "nenhum prédio" : list.c_str());
+        if (ui::button("Ligar os sem " + rule.label + " ao mais perto")) commands.push_back("cable_all");
+        ui::tip("Cada prédio que ainda não tem cabo ganha um, até o " + rule.label + " mais perto (torres não: bateria própria). Ctrl+Z desfaz.");
+        return;
+    }
+    const Fence* cable = e.edits.cable_of(building);
+    const std::string now = cable ? cable->to : "";
+    ImGui::TextUnformatted((rule.label + ":").c_str());
+    ImGui::SameLine();
+    ImGui::SetNextItemWidth(160 * ImGui::GetStyle().FontScaleMain);
+    if (ImGui::BeginCombo("##energia", now.empty() ? "nenhum" : now.c_str())) {
+        if (ImGui::Selectable("nenhum", now.empty()) && cable) commands.push_back("cable " + who + " -");
+        for (const std::string& s : e.edits.sources())
+            if (ImGui::Selectable(s.c_str(), s == now) && s != now) commands.push_back("cable " + who + " " + word(s));
+        ImGui::EndCombo();
+    }
+    ui::tip("Cabo em postes até lá. Os postes se arrumam sozinhos; para mudar um de lugar, o botão ao lado.");
+    if (cable) {
+        ImGui::SameLine();
+        if (ui::button("Postes")) e.use_tool(Editor::Tool::fence), e.fence = cable->name, e.fence_point = -1, e.fence_gap = -1;
+        ui::tip("Abre a ferramenta Muros com este cabo: arraste um poste; clique embaixo do fio põe outro; clique direito tira.");
+    }
+}
+
+}  // namespace
 
 void building_panel(Editor& e, const World& w, std::vector<std::string>& commands) {
     const std::string who = e.edits.set_text(e.chosen), building = who[0] == '@' ? e.edits.find(e.selected)->group : "";
@@ -42,6 +83,7 @@ void building_panel(Editor& e, const World& w, std::vector<std::string>& command
             if (level != ready) ui::tip("Trocar pelo nível " + std::to_string(n) + " (" + level + "), no mesmo lugar e direção. Ctrl+Z desfaz.");
         }
     }
+    if (!building.empty() && !w.cables.to.empty()) power_row(e, building, who, commands);
     static char name[48] = "";
     static std::string of = "?";
     if (of != who) of = who, std::snprintf(name, sizeof name, "%s", building.c_str());

@@ -160,6 +160,17 @@ int l_group(lua_State* L) {
     return lua_pushnil(L), 1;
 }
 
+// game.linked("Gerador") -> the buildings whose cable goes to that one (cables{}, the editor's building tab), in map order.
+int l_linked(lua_State* L) {
+    const World& m = world(L);
+    const std::string to = luaL_checkstring(L, 1);
+    lua_newtable(L);
+    lua_Integer n = 0;
+    for (const Fence& f : m.fences)
+        if (f.kind == "cable" && f.to == to && !f.from.empty()) lua_pushstring(L, f.from.c_str()), lua_rawseti(L, -2, ++n);
+    return 1;
+}
+
 int l_seed(lua_State* L) {
     world(L).state.rng.s = (uint64_t)luaL_checkinteger(L, 1);
     return 0;
@@ -175,7 +186,7 @@ void install_objects(lua_State* L) {
     lua_register(L, "character", l_character);
     lua_register(L, "seed", l_seed);
     lua_getglobal(L, "game");
-    const luaL_Reg api[] = {{"create", l_create}, {"destroy", l_destroy}, {"find", l_find}, {"first", l_first}, {"all", l_all}, {"group", l_group}, {"step", l_step}};
+    const luaL_Reg api[] = {{"create", l_create}, {"destroy", l_destroy}, {"find", l_find}, {"first", l_first}, {"all", l_all}, {"group", l_group}, {"linked", l_linked}, {"step", l_step}};
     for (const luaL_Reg& r : api) lua_pushcfunction(L, r.func), lua_setfield(L, -2, r.name);
     lua_pop(L, 1);
 }

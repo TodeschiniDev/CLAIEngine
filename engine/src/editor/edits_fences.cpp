@@ -35,10 +35,7 @@ EditResult Edits::fence_command(const std::string& verb, std::istringstream& in)
     if (verb == "fence_new") {
         if (!(in >> kind) || !fence_kind(kind) || !numbers(in, 3, v) || v[0] < 0.3 || v[0] > 8)
             return fail("fence_new <wall|wood|wire> <altura> <x> <z>. Exemplo: fence_new wall 2.85 10 5");
-        int top = 0;
-        for (const Fence& f : doc.fences) top = std::max(top, f.name.size() > 6 ? std::atoi(f.name.c_str() + 6) : 0);
-        char b[32];
-        std::snprintf(b, sizeof b, "fence_%03d", top + 1);
+        const std::string b = next_fence();
         doc.fences.push_back(Fence{b, kind, v[0], false, {{v[1], v[2]}}, {}});
         r.fence = b, r.fence_point = 0;
     } else {
@@ -86,6 +83,14 @@ EditResult Edits::fence_command(const std::string& verb, std::istringstream& in)
     return r;
 }
 
+std::string Edits::next_fence() const {
+    int top = 0;
+    for (const Fence& f : doc.fences) top = std::max(top, f.name.size() > 6 ? std::atoi(f.name.c_str() + 6) : 0);
+    char b[32];
+    std::snprintf(b, sizeof b, "fence_%03d", top + 1);
+    return b;
+}
+
 const Fence* Edits::fence(const std::string& name) const {
     for (const Fence& f : doc.fences)
         if (f.name == name) return &f;
@@ -101,7 +106,7 @@ std::string Edits::fences_lua() const {
         for (size_t i = 0; i < f.gaps.size(); i++)
             if (f.gaps[i].gate) gates += (gates.empty() ? "" : " ") + std::to_string(i);
         s += "fence { name = \"" + f.name + "\", kind = \"" + f.kind + "\", height = " + num(f.height) + (f.closed ? ", closed = true" : "") +
-             ", points = \"" + points + "\"" + (gaps.empty() ? "" : ", gaps = \"" + gaps + "\"") + (gates.empty() ? "" : ", gates = \"" + gates + "\"") + " }\n";
+             ", points = \"" + points + "\"" + (f.from.empty() ? "" : ", from = \"" + f.from + "\"") + (f.to.empty() ? "" : ", to = \"" + f.to + "\"") + (gaps.empty() ? "" : ", gaps = \"" + gaps + "\"") + (gates.empty() ? "" : ", gates = \"" + gates + "\"") + " }\n";
     }
     return s;
 }
