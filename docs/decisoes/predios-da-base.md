@@ -20,6 +20,14 @@ Later: laboratory (genetics; injection), infirmary, radio (cut = no reinforcemen
 - Idea not decided: unarmed workers who run to raise the alarm.
 - To think about later (owner note 17/12/2026): recreation buildings and training ones, e.g. a shooting range. Not planned yet.
 
+## Generator design (owner, 17/12/2026; in talk, not blocked yet)
+- Grows to ~14 x 12 m reserved (was 8 x 8): machine hall 9 x 8, 5 m high, machine in the middle (cover); control room 5 x 5 with own side door, the lights switch + power study, inner window to the hall; tall chimney ~9 m (seen from afar/hill); back yard, 2 m wire fence, diesel tank + transformer (cover), cables out. Ways in: big front door, back door, control side door, windows.
+- Switch cuts only some buildings, not the whole base. Command may have its own generator (important building).
+- Base owner links buildings to the generator. Invader reads it two ways: thick floor cables from generator to each fed building + wall panel in the control room showing the fed buildings.
+- Lights back: a soldier walks to the switch and turns it on (invader knows where he goes). Lamp posts of fed buildings go dark too; tower searchlights do not (own battery).
+- Running machine hides steps near it (~8 m); off = silence.
+- Diesel tank explodes by shots: later, not now.
+
 ## First base (shipped with the game, offline)
 - Lot 80x80 m + 40 m around to watch from. Fence starts ~50x50.
 - Three steps joined by ramps: low 0 m (gate, depot, generator), middle +2.5 (greenhouse, dorm), high +5 (mine, command). Between steps: a wide watched way and a narrow hidden one.
