@@ -27,6 +27,7 @@ Later: laboratory (genetics; injection), infirmary, radio (cut = no reinforcemen
 - Lights back: a soldier walks to the switch and turns it on (invader knows where he goes). Lamp posts of fed buildings go dark too; tower searchlights do not (own battery).
 - Running machine hides steps near it (~8 m); off = silence.
 - Diesel tank explodes by shots: later, not now.
+- Switch working 17/12/2026 (ProjetoFOB `game/power.lua`, engine v0.9.101: `off = "broken dark"`, `game.group`). Until the editor tool to link buildings: feeds its own + every building with lamps within FEED_RANGE 60 m, except Comando. Floor cables come with that tool. Power study not on the desk yet: `SM_Base_Study` is the mission intel (F took it).
 
 ## First base (shipped with the game, offline)
 - Lot 80x80 m + 40 m around to watch from. Fence starts ~50x50.
