@@ -31,7 +31,7 @@ Direction: `visao-bases.md`; order: `plano-bases.md`.
 | Gameplay bots | DECIDED | `robot{}` script + queued commands |
 | Chunked world, terrain, far coordinates | DECIDED | game no longer open world (lots, 15/12/2026); kept in the engine. p5: chunks, deterministic Win × Linux; ~4 km without origin shift |
 | 3rd-person rendering at scale | OPEN | batching, culling, textures, shadows, `_N`, `_R`, sky light (`materiais.md`); urban area not measured |
-| Buildings, interiors light | OPEN | plan in `predios.md` (slice steps 3-5) |
+| Buildings, interiors light | OPEN | plan in `predios.md` (slice steps 3-5); first gap of `alvo-visual.md`; limit of 12 lamps shows in the new Command |
 | Night, lamps, day cycle | DONE (v0.9.66) | `noite-e-luz.md`; weak GPUs not measured; lamp out draws soldiers, lit seen farther (game) |
 | Character: control, shoulder cam, animation | DECIDED | p5 (`animacao.md`); aim/shoot with combat; foot IK missing |
 | Traversal | DECIDED | barrier, window, glass, wall (`travessia.md`); ladder, door the same way |

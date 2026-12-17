@@ -1,0 +1,15 @@
+# Visual target (owner, 16/12/2026)
+
+Owner: keep the four Command pictures "as reference for what we want with the engine". Judge every picture change against them.
+- Files: `ProjetoFOB/references/visual_target/command_{day,dusk,hall,top}.jpg` (private repo). Originals + Blender scripts: `inbox/conceito-comando/` (backup). Made offline in Blender Cycles (path traced, 10-50 s each): the look is the goal, not the method. Characters in them are stand-ins; banners and "C-01" are filler.
+- Order stays: gameplay first (`visao-bases.md`); this is the direction, no implementation without decision.
+
+## What the pictures have and the engine lacks (by gain; Claude's estimate, not measured)
+1. Light indoors: bounce of lamps and sky through windows. Today flat ambient + 12 nearest lamps: walls off the cone go dark, far rooms fade out (seen in the Command hall, 16/12/2026). First candidate: baked bounce per building, or a light grid; more lamps.
+2. Contact shade in corners (ambient occlusion).
+3. Film-like exposure and highlights: HDR + tone curve, glow around lamps.
+4. Wet ground and glass: reflections (puddles, windows). `_R` exists, only sun and sky shine.
+5. Fog with light in it: beams, dusk haze. Today distance fog only.
+6. Concrete, metal with relief on all pieces: `_N`/`_R` exist, the building kits need them.
+7. Denser pines, grass; people with gear (art, modeler).
+- Reference machine Steam Deck, 30 fps: each item needs a measured cost there or a switch.

@@ -82,6 +82,7 @@ One line per decision + cost to reverse (Low/Med/High). Detail: `docs/decisoes/<
 
 ## Art — `pedidos-de-modelos.md`, `materiais.md`
 - Realistic base; REQ/ENG requests to modeler chat (`docs/pedidos/`), headless vitrine; `docs/ART_GUIDE.md` (technical) + `docs/DESIGN_GUIDE.md` (game, building levels) = for an art AI; update when these change. Med.
+- Visual target (owner, 16/12/2026): the four Command pictures; gaps listed in `alvo-visual.md`. Low.
 - Materials: `_N` normal, `_R` roughness by name; sky light by direction, ground-colored from below. Low.
 
 ## Editor — `editor.md`
