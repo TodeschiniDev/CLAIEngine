@@ -1,4 +1,5 @@
 #include "gates.h"
+#include "stairs.h"
 #include "world.h"
 #include "collision_mesh.h"
 #include "road_walk.h"
@@ -128,6 +129,12 @@ uint32_t create_body(World& m, const Object& o, uint32_t index) {
         std::vector<float> points = c->second->points;
         for (size_t i = 1; i < points.size(); i += 3) points[i] -= float(o.half_height / scale);
         return m.physics.create_mesh(points, c->second->triangles, scale, o.origin, o.yaw, index);
+    }
+    if (o.shape == ShapeKind::box && !o.movable && a != m.archetypes.end() && a->second.stairs) {
+        std::vector<float> points;
+        std::vector<uint32_t> triangles;
+        stair_ramp({o.half_x, o.half_height, o.half_z, a->second.stairs_under}, points, triangles);
+        return m.physics.create_mesh(points, triangles, 1, o.origin, o.yaw, index);
     }
     const ShapeKind shape = o.shape == ShapeKind::mesh ? ShapeKind::box : o.shape;
     return m.physics.create(shape, o.half_height, o.origin, o.movable, index, o.radius, o.yaw, o.half_x, o.half_z);

@@ -2,6 +2,7 @@
 // The ground of the terrain (same spacing as its physics), the sidewalks, the still objects (their boxes turned
 // like the bodies, or their exact triangles). Deterministic: own sine and cosine, fixed order.
 #include "collision_mesh.h"
+#include "stairs.h"
 #include "detmath.h"
 #include "gates.h"
 #include "road_walk.h"
@@ -78,6 +79,16 @@ void navigation_input(const World& m, std::vector<float>& v, std::vector<int>& t
                 }
                 for (uint32_t q : col->second->triangles) t.push_back(base + int(q));
             }
+            continue;
+        }
+        if (o.shape == ShapeKind::box && arch != m.archetypes.end() && arch->second.stairs) {
+            std::vector<float> p;
+            std::vector<uint32_t> faces;
+            stair_ramp({o.half_x, o.half_height, o.half_z, arch->second.stairs_under}, p, faces);
+            const int base = int(v.size() / 3);
+            for (size_t i = 0; i + 2 < p.size(); i += 3)
+                soup.point(o.origin.x + c * p[i] + s * p[i + 2], o.origin.y + p[i + 1], o.origin.z - s * p[i] + c * p[i + 2]);
+            for (uint32_t q : faces) t.push_back(base + int(q));
             continue;
         }
         const double hx = o.half_x > 0 ? o.half_x : o.half_height, hz = o.half_z > 0 ? o.half_z : o.half_height;

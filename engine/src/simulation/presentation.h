@@ -210,6 +210,8 @@ struct Archetype {
     std::string name, visual;
     double scale = 1;  // model size multiplier (pivot at the base of the blockout; animated: over the capsule's height)
     float color[3] = {0.8f, 0.8f, 0.8f};  // of the block that stands in for the model (placed pieces)
+    bool stairs = false;  // the piece is seen as steps and walked as a ramp, up toward its +z (stairs.h)
+    double stairs_under = 0;  // m: how thick the flight is (0 = solid down to the floor)
     std::string texture;  // image with the colors of an .fbx model (palette of a static one, skin of an animated one)
     // Animated character: state -> clip, chosen by what the body does (locomotion.h): idle, walk, run, sprint,
     // jump (one clip) or jump_up, jump_loop, jump_land; "armed_<state>" while it holds its item. "armed": only the

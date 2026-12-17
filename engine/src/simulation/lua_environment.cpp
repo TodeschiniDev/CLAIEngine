@@ -166,6 +166,8 @@ int l_archetype(lua_State* L) {
     a.visual = field_text(L, "visual");
     a.scale = field_num(L, "scale", 1);
     a.texture = field_text(L, "texture");
+    lua_getfield(L, 1, "stairs"), a.stairs = lua_toboolean(L, -1), lua_pop(L, 1);
+    a.stairs_under = field_num(L, "under", 0);
     read_color(L, a.color);
     a.walk_speed = field_num(L, "walk_speed", a.walk_speed);
     a.run_speed = field_num(L, "run_speed", a.run_speed);

@@ -14,7 +14,7 @@ bool Editor::block_side(const World& w, const float from[3], const float dir[3],
         if (o.body != body) continue;
         auto kind = w.archetypes.find(o.archetype);
         const Placement* p = edits.find(o.name);
-        if (!p || o.shape != ShapeKind::box || kind == w.archetypes.end() || !kind->second.visual.empty()) return false;
+        if (!p || o.shape != ShapeKind::box || kind == w.archetypes.end() || !kind->second.visual.empty() || kind->second.stairs) return false;
         const double c = std::cos(o.yaw), s = std::sin(o.yaw), x = c * n[0] - s * n[2], z = s * n[0] + c * n[2];
         piece = o.name;
         if (std::fabs(n[1]) > 0.7) side = n[1] > 0 ? 2 : 3;

@@ -1,4 +1,5 @@
 #include "drawer.h"
+#include "stairs.h"
 #include "fence_skins.h"
 #include <algorithm>
 
@@ -31,6 +32,23 @@ Vector3 Smoothing::position(const World& w, const Object& o) const {
     return {b.x + (now.x - b.x) * alpha, b.y + (now.y - b.y) * alpha, b.z + (now.z - b.z) * alpha};
 }
 
+// A flight of stairs: its box (already in 'first', with its sides) becomes the steps; the first one there, the others in 'more'.
+static void add_steps(const World& w, const Object& o, DrawItem& first, std::vector<DrawItem>& more) {
+    const StairSide side{o.half_x, o.half_height, o.half_z, w.archetypes.at(o.archetype).stairs_under};
+    const Mat4 box = first.model;
+    for (int i = 0; i < stair_steps(o.half_height); i++) {
+        double middle[3], half[3];
+        stair_step(side, i, middle, half);
+        const double whole[3] = {o.half_x, o.half_height, o.half_z};
+        Mat4 step;
+        for (int k = 0; k < 3; k++) step.m[k * 5] = float(half[k] / whole[k]), step.m[12 + k] = float(middle[k] / whole[k]);
+        DrawItem d = first;
+        d.model = box * step;
+        if (i == 0) first.model = d.model;
+        else more.push_back(d);
+    }
+}
+
 std::vector<DrawItem> Drawer::scene(Video& video, const World& w, const Smoothing* smooth) {
     terrain.sync(video, w, wait_for_terrain);
     if (!terrain.notes.empty()) models.notes += terrain.notes, terrain.notes.clear();  // the window says them
@@ -52,7 +70,10 @@ std::vector<DrawItem> Drawer::scene(Video& video, const World& w, const Smoothin
         s[i].object = int(i);
         if (o.archetype.empty()) continue;
         const std::vector<int>& parts = models.parts_for(video, w, o.archetype);
-        if (parts.empty()) continue;
+        if (parts.empty()) {
+            if (o.shape == ShapeKind::box && w.archetypes.at(o.archetype).stairs) add_steps(w, o, s[i], more);
+            continue;
+        }
         const Vector3 p = smooth ? smooth->position(w, o) : w.physics.position(o.body);
         float q[4];
         w.physics.rotation(o.body, q);
