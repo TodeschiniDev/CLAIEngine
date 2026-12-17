@@ -12,6 +12,7 @@
 #include <Jolt/Physics/Body/BodyFilter.h>
 #include <Jolt/Physics/Collision/CastResult.h>
 #include <Jolt/Physics/Collision/CollisionCollectorImpl.h>
+#include <Jolt/Physics/Collision/ContactListener.h>
 #include <Jolt/Physics/Collision/RayCast.h>
 #include <Jolt/Physics/Collision/ShapeCast.h>
 #include <Jolt/Physics/Collision/TransformedShape.h>
@@ -24,7 +25,6 @@
 #include <Jolt/Physics/PhysicsSystem.h>
 #include <Jolt/Physics/StateRecorderImpl.h>
 #include <Jolt/RegisterTypes.h>
-#include "physics_contacts.h"
 
 namespace {
 
@@ -55,6 +55,16 @@ public:
     bool ShouldCollide(JPH::ObjectLayer a, JPH::ObjectLayer b) const override {
         return a != GHOST && b != GHOST && (a == MOVING || b == MOVING);
     }
+};
+
+// A character pressed against a wall does not hold on to it: friction is for what it stands on. Behaviors set its speed
+// each step, so walking into a wall in the air pushed hard enough to hang there (owner, 16/12/2026).
+class SlipperyWalls final : public JPH::ContactListener {
+    static bool character(const JPH::Body& b) { return b.GetShape()->GetSubType() == JPH::EShapeSubType::Capsule; }
+    void OnContactAdded(const JPH::Body& a, const JPH::Body& b, const JPH::ContactManifold& m, JPH::ContactSettings& s) override {
+        if ((character(a) || character(b)) && JPH::abs(m.mWorldSpaceNormal.GetY()) < 0.5f) s.mCombinedFriction = 0;  // steeper than 60 degrees
+    }
+    void OnContactPersisted(const JPH::Body& a, const JPH::Body& b, const JPH::ContactManifold& m, JPH::ContactSettings& s) override { OnContactAdded(a, b, m, s); }
 };
 
 bool init_jolt() {
@@ -127,7 +137,7 @@ namespace {
 
 // A still body made of 'r' at p, turned by yaw.
 uint32_t add_still(JPH::BodyInterface& bi, const JPH::Shape::ShapeResult& r, Vector3 p, double yaw, uint32_t index) {
-    if (r.HasError()) throw std::runtime_error(std::string("colisao do modelo: ") + r.GetError().c_str());
+    if (r.HasError()) throw std::runtime_error(std::string("forma recusada pela fisica: ") + r.GetError().c_str());
     const JPH::Quat turn = yaw == 0 ? JPH::Quat::sIdentity() : JPH::Quat::sRotation(JPH::Vec3::sAxisY(), float(yaw));
     JPH::BodyCreationSettings s(r.Get(), JPH::RVec3(float(p.x), float(p.y), float(p.z)), turn, JPH::EMotionType::Static, NON_MOVING);
     JPH::Body* body = bi.CreateBodyWithID(JPH::BodyID(index), s);
@@ -227,19 +237,10 @@ bool PhysicsWorld::restore(const std::string& bytes) {
     return d->reference_fn.RestoreState(recorder);
 }
 
-uint32_t PhysicsWorld::create_heightfield(double x0, double z0, int samples, double spacing, const float* heights,
-                                          uint32_t index) {
+uint32_t PhysicsWorld::create_heightfield(double x0, double z0, int samples, double spacing, const float* heights, uint32_t index) {
     JPH::HeightFieldShapeSettings hs(heights, JPH::Vec3::sZero(), JPH::Vec3(float(spacing), 1, float(spacing)),
                                      JPH::uint32(samples));
-    JPH::Shape::ShapeResult r = hs.Create();
-    if (r.HasError()) throw std::runtime_error("terreno recusado pela fisica: " + std::string(r.GetError().c_str()));
-    JPH::BodyCreationSettings s(r.Get(), JPH::RVec3(float(x0), 0, float(z0)), JPH::Quat::sIdentity(),
-                                JPH::EMotionType::Static, NON_MOVING);
-    JPH::BodyInterface& bi = d->reference_fn.GetBodyInterface();
-    JPH::Body* body = bi.CreateBodyWithID(JPH::BodyID(index), s);
-    if (!body) throw std::runtime_error("corpo " + std::to_string(index) + " ja existe ou passou do limite");
-    bi.AddBody(body->GetID(), JPH::EActivation::DontActivate);
-    return body->GetID().GetIndexAndSequenceNumber();
+    return add_still(d->reference_fn.GetBodyInterface(), hs.Create(), {x0, 0, z0}, 0, index);
 }
 
 namespace {
@@ -253,8 +254,7 @@ struct Skip : JPH::BodyFilter {  // the bodies a ray goes through
 };
 }  // namespace
 
-double PhysicsWorld::raycast(Vector3 from, Vector3 to, uint32_t* body, uint32_t ignore,
-                             const std::vector<uint32_t>& also) const {
+double PhysicsWorld::raycast(Vector3 from, Vector3 to, uint32_t* body, uint32_t ignore, const std::vector<uint32_t>& also) const {
     JPH::RRayCast ray{JPH::RVec3(float(from.x), float(from.y), float(from.z)),
                       JPH::Vec3(float(to.x - from.x), float(to.y - from.y), float(to.z - from.z))};
     JPH::RayCastResult hit;
@@ -279,8 +279,7 @@ bool PhysicsWorld::surface(Vector3 from, Vector3 to, Vector3& at, float normal[3
     return true;
 }
 
-double PhysicsWorld::spherecast(Vector3 from, Vector3 to, float radius, uint32_t* body, uint32_t ignore,
-                             const std::vector<uint32_t>& also) const {
+double PhysicsWorld::spherecast(Vector3 from, Vector3 to, float radius, uint32_t* body, uint32_t ignore, const std::vector<uint32_t>& also) const {
     JPH::SphereShape ball(radius);
     ball.SetEmbedded();
     const JPH::RShapeCast cast(&ball, JPH::Vec3::sReplicate(1), JPH::RMat44::sTranslation(JPH::RVec3(float(from.x), float(from.y), float(from.z))),
