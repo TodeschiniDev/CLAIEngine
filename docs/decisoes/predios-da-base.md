@@ -28,6 +28,7 @@ Later: laboratory (genetics; injection), infirmary, radio (cut = no reinforcemen
 - Running machine hides steps near it (~8 m); off = silence.
 - Diesel tank explodes by shots: later, not now.
 - Levels 1 and 2 (17/12/2026, blocks, `Gerador1`, `Gerador2`; level 3 = `Gerador`): L1 trailer under a tarp on posts (modeler camo net hangs to 1.5 m: not walkable), switch on a board, barrels; L2 closed machine room + switch booth right, tank behind. Same front door, machine spot, switch front right. Building names without spaces (editor command splits). Next (owner): editor tool to link buildings + floor cables. Command own generator: noted only.
+- Linking (owner 17/12/2026, NOT built yet): overhead cables on poles, replaces "floor cables" (seen from afar: plan the invasion from a hill). Cable straight pole to pole (diagonal ok), no sag at first, blocks; poles auto-placed, movable in editor; later modeler pole (REQ). Building tab: "Energia: <generator> / nenhum"; new building links to nearest generator; links replace power.lua auto feed (lamps within FEED_RANGE). Valley: existing buildings linked to nearest, check with owner. Cutting a cable: idea only. Panel stays.
 - Switch working 17/12/2026 (ProjetoFOB `game/power.lua`, engine v0.9.101: `off = "broken dark"`, `game.group`). Until the editor tool to link buildings: feeds its own + every building with lamps within FEED_RANGE 60 m, except Comando. Floor cables come with that tool. Power study not on the desk yet: `SM_Base_Study` is the mission intel (F took it).
 
 ## First base (shipped with the game, offline)
