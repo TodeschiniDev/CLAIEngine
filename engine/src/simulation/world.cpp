@@ -4,6 +4,7 @@
 #include "collision_mesh.h"
 #include "road_walk.h"
 #include <algorithm>
+#include <cmath>
 #include <stdexcept>
 
 Snapshot snapshot(const World& m) { return {m.state, m.physics.save()}; }
@@ -193,16 +194,34 @@ Object* find_object(World& m, const std::string& name) {
     return nullptr;
 }
 
+constexpr double FIT_MOST = 160;  // m, half side: the biggest a fitted map of paths gets (memory and time to build)
+
 void build_navigation(World& m) {
     if (!m.nav_config.enabled) return;
     std::vector<float> v;
     std::vector<int> t;
-    navigation_input(m, v, t);  // nav_input.cpp
     if (!m.steep.max.empty()) m.nav_config.slope = std::min(steepest(m), 89.0) - STEEP_EASE;
-    std::string error = m.navigation.build(v, t, m.nav_config, gate_zones(m));
+    NavConfig cfg = m.nav_config;
+    if (cfg.fit > 0) {  // the square asked, grown over all there is (a base made bigger in the editor: 17/12/2026)
+        double x0 = cfg.x - cfg.size, x1 = cfg.x + cfg.size, z0 = cfg.z - cfg.size, z1 = cfg.z + cfg.size;
+        auto take = [&](double x, double z) {
+            x0 = std::min(x0, x - cfg.fit), x1 = std::max(x1, x + cfg.fit), z0 = std::min(z0, z - cfg.fit), z1 = std::max(z1, z + cfg.fit);
+        };
+        for (const Placement& p : m.placed)  // buildings only: a stray piece far away does not drag the map (test_area has one at -777)
+            if (!p.group.empty()) take(p.x, p.z);
+        for (const Fence& f : m.fences)
+            for (const FencePoint& p : f.points) take(p.x, p.z);
+        for (const Patrol& r : m.patrols)
+            for (const PatrolPoint& p : r.points) take(p.x, p.z);
+        cfg.x = std::round((x0 + x1) / 2), cfg.z = std::round((z0 + z1) / 2);
+        cfg.size = std::min(std::ceil(std::max(x1 - x0, z1 - z0) / 2), std::max(cfg.size, FIT_MOST));
+    }
+    navigation_input(m, cfg, v, t);  // nav_input.cpp
+    std::string error = m.navigation.build(v, t, cfg, gate_zones(m));
     if (!error.empty()) throw std::runtime_error("navigation{}: " + error);
     sync_gates(m);
-    m.events.add(0, "mapa de caminhos: " + std::to_string(m.navigation.polygons()) + " poligonos");
+    m.events.add(0, "mapa de caminhos: " + std::to_string(m.navigation.polygons()) + " poligonos, x " + std::to_string(int(cfg.x - cfg.size)) + " a " +
+                          std::to_string(int(cfg.x + cfg.size)) + ", z " + std::to_string(int(cfg.z - cfg.size)) + " a " + std::to_string(int(cfg.z + cfg.size)));
 }
 
 std::string Strings::operator()(const std::string& key) const {

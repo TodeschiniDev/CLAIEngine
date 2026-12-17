@@ -243,7 +243,7 @@ void reset_tuning(World& m);
 std::string set_tuning(World& m, const std::string& name, double value);
 std::string tuning_file(const World& m);
 // The triangles the map is made from: the ground, sidewalks and still objects inside the map's square.
-void navigation_input(const World& m, std::vector<float>& v, std::vector<int>& t);
+void navigation_input(const World& m, const NavConfig& cfg, std::vector<float>& v, std::vector<int>& t);
 // Applies the step's requests: destroy first, then create, in request order.
 void apply_requests(World& m);
 

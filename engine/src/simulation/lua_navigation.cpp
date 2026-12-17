@@ -5,7 +5,7 @@
 
 namespace {
 
-// navigation { radius = 0.4, height = 1, step_height = 0.5, size = 30, cell = 0.2, x = 0, z = 0 }
+// navigation { radius = 0.4, height = 1, step_height = 0.5, size = 30, cell = 0.2, x = 0, z = 0, fit = 0 }
 int l_navigation(lua_State* L) {
     World& m = world(L);
     if (!m.loading) luaL_error(L, "navigation{} so pode aparecer na fase (ao carregar)");
@@ -20,6 +20,7 @@ int l_navigation(lua_State* L) {
     c.cell = field_num(L, "cell", c.cell);
     c.x = field_num(L, "x", c.x);
     c.z = field_num(L, "z", c.z);
+    c.fit = field_num(L, "fit", c.fit);
     if (c.radius <= 0 || c.height <= 0 || c.size <= 0 || c.cell <= 0 || c.step_height < 0)
         luaL_error(L, "navigation{}: raio, altura, tamanho e celula precisam ser maiores que zero");
     return 0;

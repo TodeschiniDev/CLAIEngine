@@ -51,6 +51,18 @@ void tests_navigation() {
         check(j.world.navigation.ready() && j.world.navigation.polygons() > 0, "mapa nao foi feito");
         check(contains(j.world.events.recent(5), "mapa de caminhos"), j.world.events.recent(5));
     });
+    test("fit: o mapa de caminhos cresce ate as patrulhas e pecas longe do quadrado pedido", [] {
+        for (const bool fit : {false, true}) {
+            Game j;
+            std::string level = WALL;
+            if (fit) level.replace(level.find("size = 8 }"), 10, "size = 8, fit = 4 }");
+            j.scripts.run_text(level, "muro.lua", j.world);
+            j.world.patrols.push_back(Patrol{"longe", {{30, 2, 0}, {34, -3, 0}}});
+            j.world.loading = false;
+            build_navigation(j.world);
+            check(j.world.navigation.path({-3, 0.5, 0.2}, {34, 0.5, -3}).empty() != fit, fit ? "nao cresceu" : "cresceu sem pedir");
+        }
+    });
     test("path contorna o muro", [] {
         Game j;
         prepare(j);

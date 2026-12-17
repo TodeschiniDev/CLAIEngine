@@ -31,8 +31,7 @@ struct Soup {
 
 }  // namespace
 
-void navigation_input(const World& m, std::vector<float>& v, std::vector<int>& t) {
-    const NavConfig& cfg = m.nav_config;
+void navigation_input(const World& m, const NavConfig& cfg, std::vector<float>& v, std::vector<int>& t) {
     Soup soup{v, t};
     const double x0 = cfg.x - cfg.size, z0 = cfg.z - cfg.size, x1 = cfg.x + cfg.size, z1 = cfg.z + cfg.size;
     auto inside = [&](const Vector3& p, double reach) { return p.x + reach >= x0 && p.x - reach <= x1 && p.z + reach >= z0 && p.z - reach <= z1; };

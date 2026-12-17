@@ -15,6 +15,7 @@ struct NavConfig {
     double slope = 45;   // steepest ground, degrees (steep{} changes it)
     double size = 30;   // the map covers x - size to x + size and z - size to z + size
     double x = 0, z = 0;  // the middle of the map
+    double fit = 0;      // > 0: the map also covers every building, wall and patrol, this many meters around them, up to 160 m (world.cpp)
     double cell = 0.2;   // mesh detail (smaller = more precise, slower to build)
 };
 
