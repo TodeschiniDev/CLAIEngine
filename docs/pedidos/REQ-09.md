@@ -1,5 +1,5 @@
 # REQ-09: avisos de perigo e peças elétricas do gerador
-Estado: aberto
+Estado: entregue
 
 Para quê: a área do gerador precisa **parecer perigosa de longe**, e o jogador precisa entender que ali se mexe com a energia da base. São placas para paredes e cercas e algumas peças elétricas que também servem de esconderijo. Leia antes `docs/ART_GUIDE.md`.
 
@@ -36,5 +36,34 @@ Metal pintado e gasto, como as peças do REQ-07: placas um pouco desbotadas e ar
 ## Perguntas
 
 ## Entrega
+11 peças em `inbox/REQ-09/`. Programas: `tools/models/req09_hazard.py` e `tools/textures/signs_texture.py`.
+
+- **Conferido:** vitrine abre todas; medidas e triângulos dentro do pedido; nenhuma sobreposição de faces à vista.
+- **20 m:** com a tela de 1920 px e 60° de visão, a placa fica com uns 41 px. Reduzi as quatro a esse tamanho e dá para dizer qual é qual.
+- **Cabos:** dois `Cable_Run`, uma curva e mais um `Run` em fila: sem emenda à vista e sem faces sobrepostas.
+- **Não conferi** no jogo.
+- **Textura nova:** só `T_Base_Signs` (1024, `_N`, `_R`), com tudo dentro: as quatro placas na faixa de cima, tinta amarela, tinta preta e lente âmbar logo abaixo, e as faixas na metade de baixo. Os símbolos desenhei por programa, sem palavras. O desgaste vem de PaintedMetal004 (CC0, ambientCG). `T_Base_Metal`, `Steel` e `Concrete` são as do REQ-05, copiadas aqui sem mudança.
+- **Placas:** pivô no meio das costas (z = 0); a placa vai até z = −0,02, com a frente para −Z. Os parafusos estão na textura, com relevo no `_N`.
+- **`Sign_Post`:** meio da placa de choque a 1,50 m e da de entrada proibida a 0,96 m.
+- **`Transformer`:** corpo e aletas até 1,28 m, isoladores até 1,66 m. Esconde agachado (corpo de 1,28 m e 1,60 m de largura).
+- **`Electric_Cabinet`:** a tampa passa 2 cm de cada lado (1,24 m), dentro dos 5%.
+- **`Cable_Run`:** vai de x −1 a +1, com presilhas a cada 1 m, também entre peças.
+- **`Cable_Corner`:** entra em x = −0,5 vindo de +X e sai em z = −0,5 indo para −Z; o pivô fica onde os eixos dos dois trechos se cruzam. Um `Run` encaixa com o pivô em (−1,5; 0; 0); o outro, em (0; 0; −1,5) girado 90°.
+- **`Barrier_Hazard`:** 1,00 m de altura e 0,40 m de fundo (dá para pular). As faixas também aparecem atrás.
+- **`Beacon`:** pivô embaixo (a base encosta na parede ou na máquina); meio da lâmpada 0,15 m acima do pivô.
+
+| Peça | Triângulos | Tamanho x × y × z (m) | Começa em y | Materiais |
+|---|---|---|---|---|
+| `SM_Base_Sign_Shock` | 12 de 40 | 0.50 × 0.50 × 0.02 | -0.25 | 1 |
+| `SM_Base_Sign_Danger` | 12 de 40 | 0.50 × 0.50 × 0.02 | -0.25 | 1 |
+| `SM_Base_Sign_Flammable` | 12 de 40 | 0.50 × 0.50 × 0.02 | -0.25 | 1 |
+| `SM_Base_Sign_NoEntry` | 12 de 40 | 0.50 × 0.50 × 0.02 | -0.25 | 1 |
+| `SM_Base_Sign_Post` | 94 de 150 | 0.50 × 1.80 × 0.24 | 0.00 | 3 |
+| `SM_Base_Transformer` | 670 de 700 | 1.60 × 1.66 × 1.20 | 0.00 | 5 |
+| `SM_Base_Electric_Cabinet` | 206 de 250 | 1.24 × 2.00 × 0.61 | 0.00 | 4 |
+| `SM_Base_Cable_Run` | 104 de 120 | 2.00 × 0.10 × 0.32 | 0.00 | 2 |
+| `SM_Base_Cable_Corner` | 160 de 160 | 0.62 × 0.10 × 0.62 | 0.00 | 2 |
+| `SM_Base_Barrier_Hazard` | 80 de 150 | 2.00 × 1.00 × 0.40 | -0.00 | 2 |
+| `SM_Base_Beacon` | 106 de 120 | 0.19 × 0.25 × 0.20 | 0.00 | 2 |
 
 ## Conferência
