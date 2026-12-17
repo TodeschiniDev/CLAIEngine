@@ -30,5 +30,6 @@ Working name ProjetoFOB (final name open). Stealth like MGSV forward bases. **In
 - **Command = hall of eight sides + arms; on top the command room, open all around (360 degrees: the base is commanded from there), where the intel is.** In blocks first, he judges the structure in the game: `ProjetoFOB/game/buildings.lua`, `building/Comando`, ~23 × 14 m (reserve was 16 × 12: to settle). On the lab map at -17, 29.
 - Stairs work: steps 0.195 × 0.27 m, 1.4 m wide, opening in the floor above to 2.2 m of headroom. Player, camera and path map all go up. `legs.keep_down` holds the feet on steps going down (he flew off and hit the floor above).
 - Intel = `base/SM_Base_Study` (mission.lua): a map with it wants it, not the keycard.
+- **Verdict on the first blocks (owner, 16/12/2026):** general design interesting; needs more inner space (many NPCs walk in it freely), more imposing (the center of the base), each room with its own purpose. **Agree on what a command center must have before building again** (program proposed in chat 16/12/2026, waiting).
 - Dorms: simple and functional.
 - Liked: greenhouse in two offset naves, Command E (offset blocks of uneven heights). Mine, depot, generator: concepts shown, not chosen.

@@ -32,6 +32,8 @@ Terrain (brush, trees, steep ground, height lines): `terreno.md`.
 ## Paint (owner 16/12/2026, `v0.9.85`)
 - Why: inside color = outside color, hard to orient on entering; later the player customizes. Colors only, no textures.
 - `Placement::paint`: a color per side of a block (+x -x +y -y +z -z), `paint = "c04030 - ..."` in placed.lua; drawn as an 8 mm sheet (`graphics/paint.cpp`), no shader; body kept (picture only). Models keep their own colors.
+- **Level the ground under one piece too (`v0.9.91`, owner: guard post and towers):** the "=" button also in a single piece's panel; `building/Torre` (tower + footing) in the Prédios list.
+- **To do (owner, 16/12/2026): a tool that plants trees where he wants, spread naturally** (brush with density, mix of models, random turn and size, off roads and buildings; props, not the terrain's own trees).
 - Tool 6: one side of the wall (blocks of the building in one plane that touch, slabs aside), only the block, or the whole inside (`inside_of`: wall sides with floor below and roof above). Commands `paint`, `paint_inside`.
 - Known: a wall shared by two rooms along one block face = one color for both; "only this block" splits it where blocks end.
 - Window with panels as a picture: `tools/window_photo.py <pid> <out.png>` (`photo` has only the game).

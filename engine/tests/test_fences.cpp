@@ -158,6 +158,17 @@ void tests_fences() {
         e.toggle(j.world);
         check(e.run("fence_gate_leaf fence_001 0 off", j.world).ok && !blocked(j.world, 0, 0, 1) && j.world.gates.empty(), "tirar o portao deixa o vao");
     });
+    test("portao largo: vaos encostados viram um so, com uma folha so; longe, continuam dois", [] {
+        Game j;
+        Editor e;
+        open(j, e, FLAT);
+        for (const char* c : {"fence_new wall 2.85 -30 0", "fence_add fence_001 30 0", "fence_gate fence_001 0 0.5 4 1", "fence_gate fence_001 0 0.75 4 1", "fence_gate fence_001 0 0.575 4"}) check(e.run(c, j.world).ok, c);
+        const auto& gaps = e.edits.fences()[0].gaps;
+        check(gaps.size() == 2 && j.world.gates.size() == 2 && std::fabs(gaps[0].width - 8.5) < 1e-6 && std::fabs(gaps[0].along * 60 - 32.25) < 1e-6 && gaps[0].gate, "juntou: " + e.edits.to_lua());
+        check(std::fabs(j.world.gates[0].travel - 8.65) < 1e-6 && blocked(j.world, 2.25, 0, 1), "uma folha so, que anda o vao todo");
+        check(e.run("fence_gate_width fence_001 1 16", j.world).ok && gaps.size() == 1 && e.fence_gap == 0, "alargar ate o outro: " + e.edits.to_lua());
+        check(e.run("undo", j.world).ok && gaps.size() == 2, "desfazer");
+    });
     test("predio pronto (building{}): entra inteiro, girado, com nome proprio; desfazer tira tudo", [] {
         Game j;
         Editor e;

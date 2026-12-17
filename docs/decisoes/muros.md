@@ -12,6 +12,7 @@
   - Paths: each gate is its own area in the navmesh; shut = those polygons off (`Navigation::shut`, `sync_gates` each step). No rebuild (0.5 s). Max 62 gates. Low.
   - ProjetoFOB `gate.lua`: F at `block_button` (nearest gate within `GATE_REACH` 30 m), `GATE_TIME` 3 s, soldiers hear at `NOISE_GATE` 20 m, waits for who stands in the way.
   - `building { name, pieces }` in the level = ready-made building in the Peças panel ("Prédios"), placed whole (`place building/<name>`). First: Guarita (kit model + button panel). Later the six buildings.
+  - **Wide gate (`v0.9.91`, owner: several gaps, one bigger gate):** a gap put (or widened) within 1 m of another of its stretch joins it: one gap, one leaf, the older one's name (`join_gaps`, `edits_fences.cpp`; up to 30 m). Not across a corner. Low.
   - Open: soldiers do not press the button (a route through a shut gate stops at it); hinged gates for people.
 - **Models (`v0.9.89`):** `fence_look { kind, piece, post, rail, height, length }` in the level; `fence_skins` = what to draw (picture only), blocks stay as collision and are hidden. One piece per ~2 m, stretched, outside (+z) turned outward by the points' winding; posts at corners, ends, gaps; gates have their own. Wide gates: several leaves side by side. No file = blocks.
 - Open: climbing uses one animation, made for ~3 m; a vault over the low fence.

@@ -22,7 +22,7 @@ Draft object_draft, archetype_draft;
 
 }  // namespace
 
-void selected_panel(Editor& e, std::vector<std::string>& commands) {
+void selected_panel(Editor& e, const World& w, std::vector<std::string>& commands) {
     const Placement* p = e.edits.find(e.selected);
     if (!p) return;
     if (object_draft.key != p->name || !ImGui::IsAnyItemActive())
@@ -34,6 +34,10 @@ void selected_panel(Editor& e, std::vector<std::string>& commands) {
     ImGui::SameLine();
     if (icon_button(ICON_COPY, "Duplicar ao lado (Ctrl+D)")) commands.push_back("copy " + p->name);
     ImGui::SameLine();
+    if (w.terrain.enabled) {
+        if (icon_button(ICON_FLATTEN, "Aplainar o chão embaixo, na altura do pé dela")) commands.push_back("level_set " + p->name);
+        ImGui::SameLine();
+    }
     if (kit) {
         if (icon_button(ICON_RELOAD, "Refazer a forma de colisão (linhas verdes) a partir do modelo")) commands.push_back("recollide " + p->archetype);
         ImGui::SameLine();

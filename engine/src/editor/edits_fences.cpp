@@ -3,7 +3,30 @@
 #include "edits_text.h"
 #include "fence.h"
 #include <algorithm>
+#include <cmath>
 #include <cstdlib>
+
+namespace {
+
+constexpr double SLIVER = 1;  // m of wall between two gaps: less is not worth keeping
+
+// A gap that touches another of its stretch (or leaves only a sliver of wall between) is one with it: one wide gate.
+// Returns where it is now.
+int join_gaps(Fence& f, int at) {
+    for (int i = 0; i < int(f.gaps.size()); i++) {
+        FenceGap &g = f.gaps[size_t(at)], &o = f.gaps[size_t(i)];
+        const double length = fence_length(f, g.stretch), a = g.along * length, b = o.along * length;
+        if (i == at || o.stretch != g.stretch || std::fabs(a - b) - (g.width + o.width) / 2 >= SLIVER) continue;
+        const double from = std::max(0.0, std::min(a - g.width / 2, b - o.width / 2)), to = std::min(length, std::max(a + g.width / 2, b + o.width / 2));
+        if (to - from > 30) continue;
+        o = {g.stretch, (from + to) / 2 / length, to - from, g.gate || o.gate};  // the older one stays: its gate keeps its name
+        f.gaps.erase(f.gaps.begin() + at);
+        at = i > at ? i - 1 : i, i = -1;  // the wider one may reach another
+    }
+    return at;
+}
+
+}  // namespace
 
 EditResult Edits::fence_command(const std::string& verb, std::istringstream& in) {
     EditResult r;
@@ -43,9 +66,9 @@ EditResult Edits::fence_command(const std::string& verb, std::istringstream& in)
             it->closed = kind == "on", keep_gaps(before, *it);
         } else if (verb == "fence_gate" && numbers(in, 3, v) && v[0] >= 0 && v[0] < fence_stretches(*it) && v[1] >= 0 && v[1] <= 1 && wide(v[2])) {
             int gate = 0;
-            it->gaps.push_back({int(v[0]), v[1], v[2], in >> gate && gate == 1}), r.fence_gap = int(it->gaps.size()) - 1;
+            it->gaps.push_back({int(v[0]), v[1], v[2], in >> gate && gate == 1}), r.fence_gap = join_gaps(*it, int(it->gaps.size()) - 1);
         } else if (verb == "fence_gate_width" && numbers(in, 2, v) && gap(v[0]) && wide(v[1])) {
-            it->gaps[size_t(v[0])].width = v[1], r.fence_gap = int(v[0]);
+            it->gaps[size_t(v[0])].width = v[1], r.fence_gap = join_gaps(*it, int(v[0]));
         } else if (verb == "fence_gate_leaf" && numbers(in, 1, v) && gap(v[0]) && in >> kind && (kind == "on" || kind == "off")) {
             it->gaps[size_t(v[0])].gate = kind == "on", r.fence_gap = int(v[0]);
         } else if (verb == "fence_gate_erase" && numbers(in, 1, v) && gap(v[0])) {

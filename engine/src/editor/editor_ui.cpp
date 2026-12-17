@@ -50,7 +50,7 @@ void editor_ui(Editor& e, World& w, Thumbnails& thumbs, std::vector<std::string>
             else if (t == Tool::paint) paint_panel(e);
             else if (t == Tool::fence) fence_panel(e, commands);
             else if (e.many()) building_panel(e, w, commands);
-            else selected_panel(e, commands);
+            else selected_panel(e, w, commands);
         }
         ImGui::End();
     }

@@ -24,6 +24,7 @@
 #include <Jolt/Physics/PhysicsSystem.h>
 #include <Jolt/Physics/StateRecorderImpl.h>
 #include <Jolt/RegisterTypes.h>
+#include "physics_contacts.h"
 
 namespace {
 
@@ -73,16 +74,17 @@ struct PhysicsWorld::Impl {
     BPLayers layers;
     ObjectVsBP object_vs_bp;
     ObjectVsObject object_vs_object;
+    SlipperyWalls contacts;
     JPH::PhysicsSystem reference_fn;
 };
 
 PhysicsWorld::PhysicsWorld() { clear_all(); }
 
 void PhysicsWorld::clear_all() {
-    static bool started = init_jolt();
-    (void)started;
+    [[maybe_unused]] static bool started = init_jolt();
     d = std::make_unique<Impl>();
     d->reference_fn.Init(MAX_BODIES, 0, 8192, 8192, d->layers, d->object_vs_bp, d->object_vs_object);
+    d->reference_fn.SetContactListener(&d->contacts);
 }
 
 PhysicsWorld::~PhysicsWorld() = default;
