@@ -1,6 +1,7 @@
 // The owner's recorded tests (recorded_test.h).
 #include "recorded_test.h"
 #include <algorithm>
+#include <ctime>
 #include <cmath>
 #include <cstdio>
 #include <filesystem>
@@ -107,7 +108,7 @@ std::string record_test(const Game& j, const std::string& name, const std::strin
     int n = 0;
     for (const auto& [k, v] : kept)
         if (n++ < 3) some += (some.empty() ? "" : ", ") + k + " = " + v;
-    if (problem) return "problema '" + name + "' gravado: " + std::to_string(g.finish / 60) + " s. Mande pelo Enviar ao Claude.";
+    if (problem) return "gravado (" + std::to_string(g.finish / 60) + " s): vai junto no proximo Enviar ao Claude";
     return "teste '" + name + "' gravado: " + std::to_string(g.finish / 60) + " s, " + std::to_string(kept.size()) + " fatos (" + some + (n > 3 ? "..." : "") + ")";
 }
 
@@ -116,10 +117,16 @@ std::string record_test_command(Game& j, const std::string& command, const std::
     std::string verb, name, says;
     in >> verb >> name;
     std::getline(in >> std::ws, says);
+    if (verb == "record") {  // the owner's button: a name from the clock, the words are all of it
+        char stamp[40];
+        const std::time_t now = std::time(nullptr);
+        std::strftime(stamp, sizeof stamp, "%d%m_%H%M%S", std::localtime(&now));
+        const std::string made = std::string("gravacao_") + stamp;
+        return record_test(j, made, name + (says.empty() ? "" : " " + says), folder + "/recordings/" + made + ".txt", start, true);
+    }
     if (verb == "record_test") return record_test(j, name, says, folder + "/recorded_tests/" + name + ".txt", start);
-    if (verb == "record_problem") return record_test(j, name, says, folder + "/recorded_problems/" + name + ".txt", start, true);
     if (verb != "follow") return "";
-    for (const char* place : {"/recorded_problems/", "/recorded_tests/"})
+    for (const char* place : {"/recordings/", "/recorded_tests/"})
         if (std::filesystem::exists(folder + place + name + ".txt")) return follow_recorded(j, read_text_file(folder + place + name + ".txt"));
     return "erro: nao ha gravacao '" + name + "'";
 }

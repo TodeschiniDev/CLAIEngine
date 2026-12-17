@@ -15,7 +15,7 @@ State (17/12/2026): engine `engine/` (`v0.9.94`); the game = `ProjetoFOB` (sibli
 
 ## Workflow
 1. Before code, give an opinion: "Sem ressalvas" (then do it) or "Ressalvas" (problem, recommendation, what changes) and wait.
-2. Every delivery: tests pass, every map opens (`python tools/game_test.py maps`), `python tools/metrics.py` with no alert, git commit, new decision = one line in `docs/DECISOES.md` + detail in `docs/decisoes/`; refresh the owner's list `ProjetoFOB/game/planning/next_steps.txt` (his `notes.txt` beside it: read only). End of each turn: `python tools/listen.py` in background (his "Enviar ao Claude", `editor-interface.md`).
+2. Every delivery: tests pass (game tests: only the areas the change can break, all of them on the day's first run: `tools/test_plan.py`, `ProjetoFOB/tests/areas.txt`), every map opens (`python tools/game_test.py maps`), `python tools/metrics.py` with no alert, git commit, new decision = one line in `docs/DECISOES.md` + detail in `docs/decisoes/`; refresh the owner's list `ProjetoFOB/game/planning/next_steps.txt` (his `notes.txt` beside it: read only). End of each turn: `python tools/listen.py` in background (his "Enviar ao Claude", `editor-interface.md`).
 3. Unasked: at the end of each task, point out architecture, organization or cost risks noticed. Record only; no implementation without decision.
 4. End of each planning stage: answer "what didn't the owner ask that he should have?".
 5. Event-driven cleanup (phase end, metrics warning): `docs/FAXINA.md`.

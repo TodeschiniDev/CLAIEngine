@@ -10,7 +10,7 @@ namespace {
 
 std::string folder_with(const char* name, const char* level) {
     const std::string p = std::string(CLAI_FAILED_PHOTOS) + "/" + name;
-    std::filesystem::remove_all(p + "/recorded_tests"), std::filesystem::remove_all(p + "/recorded_problems");
+    std::filesystem::remove_all(p + "/recorded_tests"), std::filesystem::remove_all(p + "/recordings");
     std::filesystem::create_directories(p);
     std::ofstream(p + "/behaviors.lua") << "behavior('b', function(eu)\n"
                                            "  if game.command(1) == 'press' then game.set(eu, 'pressed', game.value(eu, 'pressed', 0) + 1) end\n"
@@ -71,11 +71,13 @@ void tests_owner_tests() {
         const std::string text = read_text_file(f + "/recorded_tests/corte.txt");
         check(run_recorded_test(text, f).empty(), run_recorded_test(text, f));
         check(record_test(cut, "corte", "", f + "/x.txt").rfind("erro", 0) == 0, "sem o lugar de inicio a repeticao sai outra");
-        const std::string p = record_test_command(whole, "record_problem nada_acontece o botao nao faz nada", f, start);
-        check(p.rfind("problema", 0) == 0 && recorded_tests(f).size() == 1, p);  // not a test
+        const std::string p = record_test_command(whole, "record o botao nao faz nada", f, start);
+        check(p.rfind("gravado", 0) == 0 && recorded_tests(f).size() == 1, p);  // not a test
+        const auto made = *std::filesystem::directory_iterator(f + "/recordings");
+        check(recorded_test_says(read_text_file(made.path().string())) == "o botao nao faz nada", made.path().string());
         Game again;
         load(again, f);
-        const std::string followed = record_test_command(again, "follow nada_acontece", f, nullptr);
+        const std::string followed = record_test_command(again, "follow " + made.path().stem().string(), f, nullptr);
         for (int i = 0; i < 300; i++) step_once(again);
         check(followed.rfind("seguindo", 0) == 0 && pressed(again) == 2 && !again.follow, followed + " " + num(pressed(again)));
         check(std::fabs(again.world.physics.position(find_object(again.world, "a")->body).x - 3) < 0.5, "comecou no lugar do editor");

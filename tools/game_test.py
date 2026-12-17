@@ -21,6 +21,9 @@ import subprocess
 import sys
 import time
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import test_plan  # noqa: E402
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PORT = 7788  # the owner's game uses 7777
 LAB = "lab"  # the map to change at will (game/maps/lab)
@@ -84,18 +87,21 @@ def run(args, log, cwd):
         return subprocess.run(args, cwd=cwd, stdout=f, stderr=subprocess.STDOUT).returncode
 
 
-def build(folder):
-    """Compiles and runs the tests of a game folder; stops the script when something is wrong."""
+def build(folder, engine="work", extra=()):
+    """Compiles and runs the tests of a game folder (only the areas the change can break: test_plan.py); stops the
+    script when something is wrong."""
     log = os.path.join(folder, "build.log")
     made = os.path.exists(os.path.join(folder, "build", "ALL_BUILD.vcxproj")) or run([CMAKE, "-S", ".", "-B", "build"], log, folder) == 0
     if not made or run([CMAKE, "--build", "build", "--config", "Release", "--parallel"], log, folder):
         with open(log, encoding="utf-8", errors="replace") as f:
             sys.exit("\n".join([x.strip() for x in f if "error" in x.lower()][:15]) or f"nao compilou: {log}")
-    tests = subprocess.run([os.path.join(folder, "build", "Release", "tests.exe")], cwd=folder,
-                           capture_output=True, text=True, errors="replace")
-    print("testes do jogo:", tests.stdout.strip()[-1500:])
-    if tests.returncode:
+    areas, why = test_plan.plan(engine=engine, extra=extra)
+    ok, said = test_plan.run_tests(folder, areas)
+    print("testes do jogo:", said[-1500:], f"({'todos' if areas is None else ', '.join(['base'] + areas)}: {why})")
+    if not ok:
         sys.exit("testes falharam")
+    if areas is None:
+        test_plan.passed_full()
 
 
 class Cycle:
@@ -145,7 +151,8 @@ class Cycle:
         if clips.returncode:
             sys.exit(clips.stderr.strip()[-400:])
         print(f"pasta de teste: {changed} arquivos mudados")
-        build(self.twin)
+        extra = [os.path.relpath(os.path.join(d, f), over).replace(os.sep, "/") for d, _, fs in os.walk(over) for f in fs] if over else []
+        build(self.twin, "work" if with_engine else None, extra)
         self.open(map_name)
 
     def open(self, map_name):
@@ -212,7 +219,7 @@ class Cycle:
         git("checkout", "--force", "--detach", commit)
         git("clean", "-fdq", "engine/src", "engine/shaders")
         print("engine do jogo em", git("log", "-1", "--format=%h %s")[:80], "|", git("status", "--short") or "limpa")
-        build(self.game)
+        build(self.game, commit)
 
 
 def main():

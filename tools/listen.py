@@ -85,12 +85,12 @@ def main():
     if os.path.exists(mark) and time.time() - os.path.getmtime(mark) < 4 * BEAT:
         sys.exit("ja ha um ouvindo")
     print("O dono enviou pelo editor:\n" + listen(folder))
-    problems = os.path.join(a.game, "game", "recorded_problems")  # matches he recorded to show Claude (recorded_test.h)
+    problems = os.path.join(a.game, "game", "recordings")  # matches he recorded to show Claude (recorded_test.h)
     since = float(open(SEEN + ".problems").read()) if os.path.exists(SEEN + ".problems") else 0.0
     if os.path.isdir(problems):
         for name in sorted(os.listdir(problems)):
             if os.path.getmtime(os.path.join(problems, name)) > since:
-                print(f"Problema gravado: {name[:-4]} (edit follow {name[:-4]} no gemeo; {os.path.join(problems, name)})")
+                print(f"Gravacao do dono: {name[:-4]} (edit follow {name[:-4]} no gemeo; {os.path.join(problems, name)})")
     write(SEEN + ".problems", str(time.time()))
     if (notes := notes_news(folder)) is not None:
         print("Anotações do dono (novas ou mudadas; " + os.path.join(folder, "notes.txt") + "):\n" + notes)
