@@ -75,4 +75,18 @@ void tests_power() {
         check(!e.run("fence_add fence_002 30 -33", j.world).ok && e.run("fence_add fence_002 30 -29", j.world).ok, "1,5 m da calcada: " + e.message);
         check(e.edits.pole_problem(30, -33) != "" && e.edits.pole_problem(30, -29) == "", "o x vermelho do editor");
     });
+    test("rede de energia: atualizar o predio leva o poste ao ponto de conexao novo", [] {
+        Game j;
+        Editor e;
+        open(j, e, std::string(FLAT) + "\narchetype { name = \"block_a\" }\narchetype { name = \"block_power_point\" }\ncables { to = { \"Gerador\" } }\n"
+                   "building { name = \"Gerador\", pieces = { { \"block_a\", 0, 0, 0, 4, 0.1, 4 } } }\n"
+                   "building { name = \"Casa1\", of = \"Casa\", level = 1, pieces = { { \"block_a\", 0, 0, 0, 5, 0.1, 4 } } }\n"
+                   "building { name = \"Casa2\", of = \"Casa\", level = 2, pieces = { { \"block_a\", 0, 0, 0, 5, 0.1, 4 }, { \"block_power_point\", 0, 1, 4, 0.2, 0.2, 0.1 } } }");
+        check(e.run("place building/Gerador 0 0 0", j.world).ok && e.run("place building/Casa1 60 0 0", j.world).ok && !e.edits.powered_by("Casa1").empty(), "pelos lados: " + e.edits.to_lua());
+        check(e.run("renew @Casa1 Casa2", j.world).ok, e.message);
+        std::string casa;
+        for (const std::string& g : e.edits.groups())
+            if (g != "Gerador") casa = g;
+        check(!e.edits.powered_by(casa).empty() && std::fabs(e.edits.fences()[0].points.front().z - 5.5) < 0.01, "o poste foi para o ponto: " + e.edits.to_lua());
+    });
 }

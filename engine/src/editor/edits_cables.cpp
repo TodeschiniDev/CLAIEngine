@@ -223,6 +223,45 @@ void Edits::follow_cables(const std::string& verb, const Doc& before) {
                         }
         }
     }
+    // Renewed (or a level swapped): a pole that reached it and reaches it no more goes to its nearest connection point
+    // (the lines starting at that pole come along).
+    if (verb == "renew" && lines) {
+        std::map<std::string, std::vector<const Placement*>> was;
+        for (const Placement& p : before.placed)
+            if (!p.group.empty()) was[p.group].push_back(&p);
+        auto middle = [&](const std::vector<const Placement*>& ps) {
+            double x0 = 1e18, x1 = -1e18, z0 = 1e18, z1 = -1e18;
+            for (const Placement* p : ps) {
+                const double r = std::max(p->box[0], p->box[2]);
+                x0 = std::min(x0, p->x - r), x1 = std::max(x1, p->x + r), z0 = std::min(z0, p->z - r), z1 = std::max(z1, p->z + r);
+            }
+            return FencePoint{(x0 + x1) / 2, (z0 + z1) / 2};
+        };
+        for (const auto& [old, pieces] : was) {
+            const FencePoint c = middle(pieces);
+            std::string now;  // the building there now (a level of another size: its middle a little off)
+            double off = 4;
+            for (const std::string& g : has)
+                if (const FencePoint d = middle(parts(g)); std::hypot(d.x - c.x, d.z - c.z) < off) now = g, off = std::hypot(d.x - c.x, d.z - c.z);
+            if (now.empty()) continue;
+            const auto mine = parts(now);
+            for (Fence& f : doc.fences) {
+                if (f.kind != "cable") continue;
+                for (FencePoint& q : f.points) {
+                    if (!power_touches(pieces, cable_rules, q.x, q.z) || power_touches(mine, cable_rules, q.x, q.z)) continue;
+                    const Placement* best = nullptr;
+                    for (const Placement* p : mine)
+                        if (p->archetype == cable_rules.point && (!best || std::hypot(p->x - q.x, p->z - q.z) < std::hypot(best->x - q.x, best->z - q.z))) best = p;
+                    if (!best) continue;
+                    const FencePoint from = q, to = power_out(*best, c.x, c.z, OUT);
+                    for (Fence& o : doc.fences)
+                        if (o.kind == "cable")
+                            for (FencePoint& k : o.points)
+                                if (std::hypot(k.x - from.x, k.z - from.z) <= POWER_JOIN) k = {std::round(to.x * 100) / 100, std::round(to.z * 100) / 100};
+                }
+            }
+        }
+    }
     // New (put down, copied): to the nearest network.
     if ((verb == "place" || verb == "copy_set") && !cable_rules.to.empty())
         for (const std::string& g : has)
