@@ -103,6 +103,8 @@ void step_once(Game& j) {
     State& e = j.world.state;
     e.inputs.clear();
     if (std::string r = robot_command(j.world); !r.empty()) j.queue.push_back({0, j.world.robot.player, r});
+    for (; j.follow && j.follow_next < j.follow->inputs.size() && j.follow->inputs[j.follow_next].step == e.step; j.follow_next++)
+        j.queue.push_back(j.follow->inputs[j.follow_next]);
     for (InputEntry& en : j.queue) {
         en.step = e.step;
         e.inputs.push_back(en);
@@ -112,6 +114,7 @@ void step_once(Game& j) {
     step(j.scripts, j.world);
     e.inputs.clear();
     j.recording.finish = e.step;
+    if (j.follow && e.step >= j.follow->finish) j.follow.reset();  // the followed match is over: the controls are back
     if (e.step % Recording::CHECKPOINT_EVERY == 0) j.recording.checkpoints.push_back({e.step, fingerprint(j.world)});
 }
 

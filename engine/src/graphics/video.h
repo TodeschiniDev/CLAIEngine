@@ -132,6 +132,7 @@ struct Controls {
     bool duplicate = false, select_all = false, bring = false;  // Ctrl+D, Ctrl+A, M (the editor)
     bool edit_toggle = false, undo = false, redo = false, erase = false, rotate_left = false, rotate_right = false;
     bool grid_toggle = false, raise = false, lower = false, settle = false;  // G, Page Up, Page Down, B or End (the editor)
+    bool restart_dev = false;  // F9: start the match again (making the game only: creation.h)
 };
 
 // Drawn last over each frame by its own code (the editor's panels), with the SDL objects passed as void*:

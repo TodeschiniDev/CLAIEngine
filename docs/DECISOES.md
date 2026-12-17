@@ -126,3 +126,4 @@ One line per decision + cost to reverse (Low/Med/High). Detail: `docs/decisoes/<
 - GitHub public (CI: Win × Linux + determinism). Push, never wait; read last run before next push; tag green ones in the next delivery. Low.
 - Metrics with limits; raise a limit only with written reason. Low.
 - Engine in `engine/` with tags, games by submodule (Med); prototypes kept as proof; event-driven cleanup (`FAXINA.md`). Low.
+- Creation-only tools (editor, F3, F5-F9...) never in the shipped game: one switch `GameConfig::editor`, `app/creation.*` (`decisoes/ferramentas-de-criacao.md`). Low.

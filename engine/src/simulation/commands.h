@@ -16,6 +16,8 @@ struct Game {
     std::optional<Snapshot> saved;
     bool paused = false;
     bool quit = false;
+    std::optional<Recording> follow;  // a recorded match whose inputs it plays (recorded_test.h: "follow")
+    size_t follow_next = 0;
     std::function<void(const Game&)> stepped;  // after each step of the command "step" (the app keeps it: rewind.h)
 };
 

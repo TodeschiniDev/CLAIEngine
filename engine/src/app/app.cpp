@@ -12,6 +12,7 @@
 #include "editor_ui.h"
 #include "editor_ui_words.h"
 #include "ghost.h"
+#include "creation.h"
 #include "recorded_test.h"
 #include <fstream>
 #include <chrono>
@@ -112,7 +113,9 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
             return made ? "colisao refeita: " + std::string(arch) : "colisao nao refeita " + note;
         }
         if (std::sscanf(command.c_str(), "switch %199s", arch) == 1) return toggle_switch(*j, arch);  // panel: Testes
-        if (std::string said = record_test_command(*j, command, cfg.folder); !said.empty()) return watcher.changed(), said;  // "Gravar teste"
+        if (command.rfind("follow ", 0) == 0) restart("seguir uma gravacao", false);  // a recorded match played again, to watch
+        if (std::string said = record_test_command(*j, command, cfg.folder, editor.player_moved ? editor.player_at.data() : nullptr); !said.empty())
+            return watcher.changed(), said;  // "Gravar teste", "follow": recorded_test.h
         if (std::string said = time_command(history, watch, *j, command); !said.empty()) return said;  // time bar
         std::string note;
         if (std::sscanf(command.c_str(), "place %199s", arch) == 1)  // a kit piece: its collision first
@@ -161,11 +164,11 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
         double dt = std::chrono::duration<double>(now - last).count();
         last = now;
         if (!c.notice.empty()) std::printf("%s", c.notice.c_str()), std::fflush(stdout);
+        strip_creation(c, cfg.editor);  // the shipped game: no making-the-game keys
         if (c.stats) show_stats = !show_stats;
         if (c.edit_toggle && !menus.is_open()) notify(toggle_editor());
         int jl = 0, ja = 0;
-        v.window_size(jl, ja);
-        if (editor.on) {
+        if (v.window_size(jl, ja); editor.on) {
             std::vector<std::string> todo = editor.input(j->world, view, c, float(dt), jl, ja);
             todo.insert(todo.end(), panel_commands.begin(), panel_commands.end());
             panel_commands.clear();
@@ -183,13 +186,12 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
             if (!act(menus.handle(c))) return 0;
         } else if (c.toggle_pause) {
             menus.show_pause();
-        } else if (c.restart && !j->world.aim_controls) {
-            restart("R", false);
+        } else if ((c.restart && !j->world.aim_controls) || c.restart_dev) {
+            restart(c.restart_dev ? "F9" : "R", false);
         }
         if (c.photo) notify("foto salva: " + take_photo("foto_" + std::to_string(++photos)));
         for (const TestSwitch& s : j->world.test_switches)  // F5..F8: the game's test switches
             if (c.test_key && s.key == "F" + std::to_string(c.test_key)) notify(toggle_switch(*j, s.name));
-
         const std::array<std::string, 2> aims = keys.gather(c, j->world.aim_controls);
         std::string commands[2];
         for (int k = 0; k < 2; k++) commands[k] = keys.due(k, player_command(c.player[k], view, walking[k], j->world.key_walk));

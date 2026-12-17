@@ -104,18 +104,24 @@ std::string plain(std::string s) {
 void record_box(std::vector<std::string>& commands) {
     if (ui::button(ICON_RING " Gravar teste")) ImGui::OpenPopup("gravar");
     ImGui::SameLine();
-    help_mark("Faça a coisa jogando (aperte R antes para começar do zero), abra o editor e grave.\n"
-              "Os testes do jogo repetem a sua partida e conferem se termina igual.");
+    help_mark("Aperte F9 (começa de novo), faça a coisa jogando, abra o editor e grave.\n"
+              "Para terminar antes, volte a Linha do tempo até o quadro certo: o teste acaba ali.\n"
+              "Teste: os testes do jogo repetem a sua partida a cada entrega e conferem se termina igual.\n"
+              "Problema: é só para o Claude ver o que deu errado; mande pelo Enviar ao Claude.");
     if (!ImGui::BeginPopup("gravar")) return;
     static char name[48] = "", says[160] = "";
-    ui::text("O que deve acontecer?");
+    static bool problem = false;
+    ImGui::Checkbox("##problema", &problem);
+    ImGui::SameLine();
+    ui::text("É um problema para o Claude ver (não um teste)");
+    ui::text(problem ? "O que deu errado?" : "O que deve acontecer?");
     ImGui::SetNextItemWidth(320);
     ImGui::InputTextWithHint("##says", "ex.: tiro no poste apaga a luz", says, sizeof says);
     ui::text("Nome curto (sem acento nem espaço)");
     ImGui::SetNextItemWidth(320);
     ImGui::InputTextWithHint("##name", "ex.: poste_apaga", name, sizeof name);
     if (ui::button("Gravar") && name[0]) {
-        commands.push_back(std::string("record_test ") + name + " " + says);
+        commands.push_back(std::string(problem ? "record_problem " : "record_test ") + name + " " + says);
         name[0] = says[0] = 0;
         ImGui::CloseCurrentPopup();
     }
