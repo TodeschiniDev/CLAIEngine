@@ -215,6 +215,19 @@ void tests_fences() {
             check(std::fabs(floor->x - 10) < 0.4 && std::fabs(floor->y - 1) < 0.01 && std::fabs(floor->z - 5) < 0.4 && std::fabs(floor->yaw - 90) < 0.01, after.edits.to_lua());
         }
     });
+    test("predio: niveis (building{ of, level }): renew @Predio Outro troca de nivel no mesmo lugar e giro; nome segue o nivel", [] {
+        Game j;
+        Editor e;
+        open(j, e, std::string(FLAT) + "\narchetype { name = \"block_a\" }\nbuilding { name = \"G1\", of = \"G\", level = 1, pieces = { { \"block_a\", 0, 0, 0, 2, 0.1, 2 }, { \"block_a\", 1, 0.2, 0, 0.5, 0.5, 0.5 } } }"
+                     "\nbuilding { name = \"G2\", of = \"G\", level = 2, pieces = { { \"block_a\", 0, 0, 0, 3, 0.1, 2 }, { \"block_a\", 2, 0.2, 0, 0.5, 1, 0.5 }, { \"block_a\", -2, 0.2, 0, 0.5, 1, 0.5 } } }");
+        check(e.edits.levels_of("G1").size() == 2 && e.edits.levels_of("G2")[1].second == "G2" && e.edits.levels_of("X").empty(), "niveis");
+        check(e.run("place building/G1 10 1 5 90", j.world).ok && e.run("renew @G1 G2", j.world).ok, e.message);
+        const auto them = e.edits.pieces_of("G2");
+        check(them.size() == 3 && e.edits.pieces_of("G1").empty() && e.edits.ready_made("G2") == "G2", e.edits.to_lua());
+        const Placement* side = e.edits.find(them.back());
+        check(std::fabs(side->x - 10) < 0.01 && std::fabs(std::fabs(side->z - 5) - 2) < 0.01 && std::fabs(side->y - 1.2) < 0.01, "girado no lugar: " + e.edits.to_lua());
+        check(e.run("renew @G2 G1", j.world).ok && e.edits.pieces_of("G1").size() == 2 && e.run("undo", j.world).ok && e.edits.pieces_of("G2").size() == 3, "volta e desfaz");
+    });
     test("muro com modelos (fence_look{}): cobrem o muro inteiro, o lado de fora para fora; a folha do portao anda junto", [] {
         Game j;
         Editor e;

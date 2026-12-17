@@ -98,6 +98,7 @@ int l_fence_look(lua_State* L) {
 
 // building { name = "Guarita", pieces = { { "block_floor", x, y, z, hx, hy, hz }, ... } }: boxes (y: their base, over the
 // ground where it goes; h: half sides) the editor puts down together, as one building.
+// of = "Gerador", level = 1: one level of a building; the editor swaps levels in place (renew @Building Other).
 int l_building(lua_State* L) {
     World& m = world(L);
     if (!m.loading) luaL_error(L, "building{} so pode aparecer ao carregar");
@@ -115,7 +116,9 @@ int l_building(lua_State* L) {
         if (!ensure_archetype(m, p.archetype)) luaL_error(L, "building{}: archetype '%s' nao existe", p.archetype.c_str());
         pieces.push_back(p);
     }
+    lua_pop(L, 1);
     m.buildings[name] = pieces;
+    if (const std::string of = field_text(L, "of"); !of.empty()) m.building_levels[name] = {of, int(field_num(L, "level", 1))};
     return 0;
 }
 

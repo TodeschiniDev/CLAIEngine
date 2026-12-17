@@ -1,5 +1,5 @@
-// renew @Building: a building already on the map becomes the ready-made one of the level as it is now (building{}),
-// same place and direction. Where that is: kept in three of its pieces (Placement::spot); in older maps, from the pieces
+// renew @Building [Other]: a building already on the map becomes the ready-made one of the level as it is now (building{}),
+// or another one (one of its levels: building{ of, level }), same place and direction. Where that is: kept in three of its pieces (Placement::spot); in older maps, from the pieces
 // that did not change between the two; else the middle of what is there.
 #include "edits.h"
 #include "edits_text.h"
@@ -99,22 +99,36 @@ std::string Edits::ready_made(const std::string& group) const {
     return found;
 }
 
+std::vector<std::pair<int, std::string>> Edits::levels_of(const std::string& building) const {
+    std::vector<std::pair<int, std::string>> all;
+    const auto me = levels.find(building);
+    if (me == levels.end()) return all;
+    for (const auto& [name, l] : levels)
+        if (l.first == me->second.first) all.push_back({l.second, name});
+    std::sort(all.begin(), all.end());
+    return all;
+}
+
 EditResult Edits::renew_command(std::istringstream& in) {
     EditResult r;
-    std::string word, group;
-    in >> word;
+    std::string word, group, other;
+    in >> word >> other;
     for (const std::string& g : groups())
         if (set_text(pieces_of(g)) == word) group = g;
     if (group.empty()) return fail("renew @Predio. Nao ha predio '" + word + "'");
-    const std::string name = ready_made(group);
-    if (name.empty()) return fail(group + " não veio da lista de prédios prontos");
+    const std::string was = ready_made(group), name = other.empty() ? was : other;
+    if (was.empty()) return fail(group + " não veio da lista de prédios prontos");
+    if (!buildings.count(name)) return fail("não há prédio pronto '" + name + "'");
     std::vector<const Placement*> there;
     for (const Placement& p : doc.placed)
         if (p.group == group) there.push_back(&p);
     const std::vector<Placement>& ready = buildings.at(name);
-    Spot at = spot_of(there, ready);
-    const bool guessed = at.votes < 3 && at.votes < int(ready.size());  // one or two alike: chance
-    if (guessed) at = guess(there, ready);
+    const std::vector<Placement>& before = buildings.at(was);  // where it is: from what it was
+    Spot at = spot_of(there, before);
+    const bool guessed = at.votes < 3 && at.votes < int(before.size());  // one or two alike: chance
+    if (guessed) at = guess(there, before);
+    const std::string old_group = group;
+    if (name != was && group == was) group = name;  // named as the building: takes the new level's name
     std::vector<std::string> kept;
     std::vector<Placement> fresh;
     std::map<std::string, std::string> spots;  // of the kept ones
@@ -131,11 +145,11 @@ EditResult Edits::renew_command(std::istringstream& in) {
     }
     r.set = kept;
     const size_t gone = there.size() - kept.size();
-    if (fresh.empty() && gone == 0) return r.message = group + " já está na versão mais nova", r;
-    for (const auto& [piece, spot] : spots) find_mut(piece)->spot = spot;
-    std::erase_if(doc.placed, [&](const Placement& p) { return p.group == group && std::find(kept.begin(), kept.end(), p.name) == kept.end(); });
+    if (fresh.empty() && gone == 0 && group == old_group) return r.message = group + " já está na versão mais nova", r;
+    for (const auto& [piece, spot] : spots) find_mut(piece)->spot = spot, find_mut(piece)->group = group;
+    std::erase_if(doc.placed, [&](const Placement& p) { return p.group == old_group && std::find(kept.begin(), kept.end(), p.name) == kept.end(); });
     for (Placement& q : fresh) q.name = next_name(), r.set.push_back(q.name), doc.placed.push_back(q);
     r.objects = true;
-    r.message = group + " atualizado: " + std::to_string(fresh.size()) + " peças novas, " + std::to_string(gone) + " tiradas" + (guessed ? ". Confira a direção dele (Q / E gira)" : "");
+    r.message = group + (name != was ? " (era " + was + ")" : "") + " atualizado: " + std::to_string(fresh.size()) + " peças novas, " + std::to_string(gone) + " tiradas" + (guessed ? ". Confira a direção dele (Q / E gira)" : "");
     return r;
 }

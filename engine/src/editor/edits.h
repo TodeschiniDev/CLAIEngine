@@ -63,6 +63,7 @@ public:
     std::vector<std::string> pieces_of(const std::string& group) const;
     std::vector<std::string> groups() const;
     std::string ready_made(const std::string& group) const;  // the building{} of the level it came from ("" = none)
+    std::vector<std::pair<int, std::string>> levels_of(const std::string& building) const;  // its levels, in order; empty = none
     std::string set_text(const std::vector<std::string>& names) const;
     struct Bounds { double x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9; };
     // Paint (edits_paint.cpp): a side of a block; the side of the wall it is in; the walls' sides inside a building.
@@ -102,6 +103,7 @@ private:
         std::vector<Fence> fences;
     };
     std::map<std::string, std::vector<Placement>> buildings;  // building{} of the level
+    std::map<std::string, std::pair<std::string, int>> levels;  // building{ of, level }
     std::vector<Trade> trades;
     std::vector<Road> saved_roads;  // the roads as the files have them
     std::vector<Patrol> saved_patrols;

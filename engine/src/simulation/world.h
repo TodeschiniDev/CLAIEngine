@@ -178,6 +178,7 @@ struct World {
     std::vector<Gate> gates;                // of those fences, in order
     std::set<std::string> behaviors;        // names given to behavior()
     std::map<std::string, std::vector<Placement>> buildings;  // building{}: ready-made ones the editor puts down whole
+    std::map<std::string, std::pair<std::string, int>> building_levels;  // building{ of, level }: "Gerador1" -> {"Gerador", 1}
     std::vector<Placement> placed;          // place{} (placed.lua, written by the editor), in order
     std::vector<Road> roads;                // game/roads/*.road (drawn in the editor); the shapes are in terrain.roads
     std::vector<Patrol> patrols;            // game/patrols/*.patrol (drawn in the editor), in name order

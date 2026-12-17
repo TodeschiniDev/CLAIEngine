@@ -32,6 +32,16 @@ void building_panel(Editor& e, const World& w, std::vector<std::string>& command
     ImGui::SameLine();
     help_mark("Arrastar leva tudo junto; M traz para onde o mouse aponta; e o anel ou Q / E gira. Os pontos de patrulha de dentro do prédio vão junto.\n"
               "Clique duplo numa peça: mexer só nela.");
+    if (const auto levels = e.edits.levels_of(ready); !building.empty() && levels.size() > 1) {  // building{ of, level }
+        ImGui::TextUnformatted("Nível");
+        for (const auto& [n, level] : levels) {
+            ImGui::SameLine();
+            ImGui::BeginDisabled(level == ready);
+            if (ui::button(std::to_string(n) + "##nivel")) commands.push_back("renew " + who + " " + level);
+            ImGui::EndDisabled();
+            if (level != ready) ui::tip("Trocar pelo nível " + std::to_string(n) + " (" + level + "), no mesmo lugar e direção. Ctrl+Z desfaz.");
+        }
+    }
     static char name[48] = "";
     static std::string of = "?";
     if (of != who) of = who, std::snprintf(name, sizeof name, "%s", building.c_str());
