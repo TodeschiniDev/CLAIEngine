@@ -1,7 +1,7 @@
 # CLAIEngine — Claude instructions
 
 3D game engine built for Claude to work efficiently (few tokens, headless tests, all text). Owner (Rodrigo) is NOT a programmer; technical decisions delegated to Claude. Owner decisions: single player (multiplayer deferred, door open); stealth, invading player bases (`docs/decisoes/visao-bases.md`); tools for him to make content; his own assets.
-State (17/12/2026): engine `engine/` (`v0.9.94`); the game = `ProjetoFOB` (sibling repo, was Fatia1; open/ask/close it only via `python tools/game_test.py`); plan `docs/decisoes/plano-bases.md`, OPEN items in `docs/COBERTURA.md`; prototypes `prototipos/`; libs `third_party/`, big ones via `python tools/download.py`; owner assets `inbox/` (outside git; `python tools/backup.py` copies them to OneDrive, run it when they change); modeler requests `docs/pedidos/` (`LEIAME.md`).
+State: engine `engine/` (version: latest git tag); the game = `ProjetoFOB` (sibling repo, was Fatia1; open/ask/close it only via `python tools/game_test.py`); plan `docs/decisoes/plano-bases.md`, OPEN items in `docs/COBERTURA.md`; prototypes `prototipos/`; libs `third_party/`, big ones via `python tools/download.py`; owner assets `inbox/` (outside git; `python tools/backup.py` copies them to OneDrive, run it when they change); modeler requests `docs/pedidos/` (`LEIAME.md`).
 
 ## Read first
 - `docs/DECISOES.md`: decisions + cost to reverse. Don't contradict without telling the owner. Detail in `docs/decisoes/<topic>.md`: only the topic at hand.
@@ -14,9 +14,10 @@ State (17/12/2026): engine `engine/` (`v0.9.94`); the game = `ProjetoFOB` (sibli
 - He tests by playing: say exactly what to test and what to look for (you can't see his screen).
 
 ## Workflow
-1. Before code, give an opinion: "Sem ressalvas" (then do it) or "Ressalvas" (problem, recommendation, what changes) and wait.
-2. Every delivery: tests pass (game tests: only the areas the change can break, all of them on the day's first run: `tools/test_plan.py`, `ProjetoFOB/tests/areas.txt`), every map opens (`python tools/game_test.py maps`), `python tools/metrics.py` with no alert, git commit, new decision = one line in `docs/DECISOES.md` + detail in `docs/decisoes/`; refresh the owner's list `ProjetoFOB/game/planning/next_steps.txt` (his `notes.txt` beside it: read only). End of each turn: `python tools/listen.py` in background (his "Enviar ao Claude", `editor-interface.md`).
-3. Unasked: at the end of each task, point out architecture, organization or cost risks noticed. Record only; no implementation without decision.
+1. Small and clear request: just do it. Big, costly or hard to reverse: opinion first ("Ressalvas": problem, recommendation, size pequeno/medio/grande) and wait. Report (17/12/2026): done as asked = only "feito" (he checks in the engine's test list); explain only where I did something different, and only if it is design, art or gameplay (technical: he doesn't need it).
+1b. One conversation per big topic: start fresh when the topic changes (long chats lose details and cost more). Parallel work: I am the manager, collaborators are subagents (`docs/decisoes/colaboradores.md`).
+2. Every delivery: tests pass (game tests: only the areas the change can break, all of them on the day's first run: `tools/test_plan.py`, `ProjetoFOB/tests/areas.txt`), every map opens (`python tools/game_test.py maps`), `python tools/metrics.py` with no alert, git commit. Paperwork (owner, 17/12/2026: less): `docs/DECISOES.md` line + `docs/decisoes/` only for owner decisions or costly-to-reverse choices; tool/feature detail lives in code comments and the commit message. Owner's list `ProjetoFOB/game/planning/next_steps.txt` only when he has something to test or decide (his `notes.txt` beside it: read only). End of each turn: `python tools/listen.py` in background (his "Enviar ao Claude", `editor-interface.md`).
+3. Unasked: point out architecture, organization or cost risks only when there is one (no "no risks" lines). Record only; no implementation without decision.
 4. End of each planning stage: answer "what didn't the owner ask that he should have?".
 5. Event-driven cleanup (phase end, metrics warning): `docs/FAXINA.md`.
 

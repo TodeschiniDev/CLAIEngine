@@ -19,7 +19,7 @@ LIMITES = {
     "documentos iniciais": (15, 25),        # KB: CLAUDE.md + DECISOES + COBERTURA (lidos em toda conversa)
     "CLAUDE.md": (3, 4),                     # KB
     "maior detalhe de decisao": (5, 10),     # KB, docs/decisoes/*.md (lidos sob demanda)
-    "registros desde a ultima faxina": (20, None),  # ver docs/FAXINA.md
+    "registros desde a ultima faxina": (60, None),  # many deliveries a day (17/12/2026): 20 was every two days  # ver docs/FAXINA.md
     "arquivos acima de 300 linhas": (0, None),
     "maior arquivo": (500, 500),             # linhas
     "modulos incluidos por arquivo": (6, 10),

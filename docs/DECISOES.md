@@ -127,3 +127,4 @@ One line per decision + cost to reverse (Low/Med/High). Detail: `docs/decisoes/<
 - Metrics with limits; raise a limit only with written reason. Low.
 - Engine in `engine/` with tags, games by submodule (Med); prototypes kept as proof; event-driven cleanup (`FAXINA.md`). Low.
 - Creation-only tools (editor, F3, F5-F9...) never in the shipped game: one switch `GameConfig::editor`, `app/creation.*` (`decisoes/ferramentas-de-criacao.md`). Low.
+- 17/12/2026 Manager + collaborators: owner talks only to the main session; it starts subagents (readers, makers in worktrees via `tools/worker.py`), split by area, one delivery per batch. His game stays open on install (pin renames the running exe). Small requests without asking; report "feito". `decisoes/colaboradores.md`. Low.

@@ -240,7 +240,7 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
             }
             if (line == "screen") return menus.describe(j->world.strings);
             if (std::string said = eyes_answer(line, {*j, view, rig, drawer, keys, look}, jl, ja); !said.empty()) return said;
-            if (line.rfind("frames ", 0) == 0) return frames(*j, drawer, v, line.substr(7), photos_dir);
+            if (std::string said = photo_command(*j, drawer, v, line, photos_dir); !said.empty()) return said;  // frames, plan, room
             if (line == "meter") {  // what F3 shows
                 std::string all;
                 for (const std::string& l : meter.lines(v.stats(), drawer.terrain.loaded())) all += l + "; ";

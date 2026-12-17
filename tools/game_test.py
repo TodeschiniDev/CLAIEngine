@@ -207,10 +207,27 @@ class Cycle:
         mine = self.mine()
         print(f"de teste: {mine or 'nao'}; do dono: {[p for p in open_games() if p != mine] or 'nenhum'}")
 
+    def step_aside(self, running, root=None):
+        """His game may stay open (owner, 17/12/2026): a running exe can't be overwritten but can be renamed, so the
+        build writes a new one beside it and his next open is the new version. Old ones go when no longer running."""
+        folder = os.path.join(root or self.game, "build", "Release")
+        name = os.path.basename(self.exe)[:-4]
+        for old in [f for f in os.listdir(folder) if f.startswith(name + ".velho")]:
+            try:
+                os.remove(os.path.join(folder, old))
+            except OSError:
+                pass  # still open
+        exe = os.path.join(folder, name + ".exe")
+        if running and os.path.exists(exe):
+            n = 1
+            while os.path.exists(os.path.join(folder, f"{name}.velho{n}.exe")):
+                n += 1
+            os.rename(exe, os.path.join(folder, f"{name}.velho{n}.exe"))
+            print("jogo do dono aberto: a versao nova vale na proxima vez que ele abrir")
+
     def pin(self, commit):
         mine = self.mine()
-        if games := [p for p in open_games() if p != mine]:
-            sys.exit(f"recusado, jogo do dono aberto: {games}: pedir para fechar")
+        self.step_aside(bool([p for p in open_games() if p != mine]))
         sub = os.path.join(self.game, "claiengine")
         git = lambda *a: subprocess.run(["git", "-C", sub, *a], check=True, capture_output=True, text=True).stdout.strip()
         git("fetch", "origin")

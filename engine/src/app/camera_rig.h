@@ -65,6 +65,9 @@ bool aim(const Look& look, const World& w, View& view);
 // steps, all in one picture (a row per moment, a column per side) at <dir>/<file>.png. Default sides: side, front.
 // A side may say its distance and height: "side:6:1.8".
 std::string frames(Game& j, Drawer& drawer, Video& v, const std::string& args, const std::string& dir);  // look.cpp
+// "frames ...", "plan <file> <cut m> <building>" (from above, what is over the cut hidden), "room <file> <x> <z> [y]"
+// (six photos around a point): plan_photo.cpp. "" = not one of them.
+std::string photo_command(Game& j, Drawer& drawer, Video& v, const std::string& line, const std::string& dir);
 // "camera": where the view is, how far, and where 'point' (e.g. the hips) falls on a width x height screen
 // (0..1 from the top left; outside = off screen). point nullptr = only the view.
 std::string describe_view(const View& view, const float* point, int width, int height);

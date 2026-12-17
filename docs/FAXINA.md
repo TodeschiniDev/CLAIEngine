@@ -2,7 +2,7 @@
 
 When: by event, not calendar.
 1. End of each phase in `COBERTURA.md`.
-2. Metrics warn: > 20 commits since the last cleanup.
+2. Metrics warn: > 60 commits since the last cleanup (many deliveries a day).
 3. A document metric warns.
 
 Steps (in order; note changes in the commit):
