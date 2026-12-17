@@ -4,7 +4,7 @@ but only when he sends: he may write and pause without wanting anything done yet
 
 python tools/listen.py [--game ../ProjetoFOB]    run it in the background, one at a time; again after each answer
 python tools/listen.py --reply "text"            shown to him in the editor, under the button (Portuguese, short)
-The editor shows "ouvindo" while game/planning/listening is fresh.
+The editor shows "ouvindo" while game/planning/listening is fresh. A newer listener takes over; the old one ends quietly.
 """
 import argparse
 import hashlib
@@ -55,19 +55,32 @@ def take(folder):
     return text
 
 
+def owner_of(mark):
+    try:
+        with open(mark, encoding="utf-8") as f:
+            return f.read().strip()
+    except OSError:
+        return ""
+
+
 def listen(folder, beat=BEAT, look=0.5):
-    """Until he sends something."""
-    mark, last = os.path.join(folder, "listening"), 0.0
+    """Until he sends something (text), or a newer listener took over (None). The newest always wins (owner,
+    17/12/2026): a new chat takes the button without him archiving the old one."""
+    mark, me = os.path.join(folder, "listening"), str(os.getpid())
+    write(mark, me)
+    last = time.time()
     try:
         while True:
+            if owner_of(mark) not in (me, ""):
+                return None
             if (text := take(folder)) is not None:
                 return text
             if time.time() - last >= beat:
-                write(mark, str(os.getpid()))
+                write(mark, me)
                 last = time.time()
             time.sleep(look)
     finally:
-        if os.path.exists(mark):
+        if owner_of(mark) == me:
             os.remove(mark)
 
 
@@ -81,10 +94,9 @@ def main():
     os.makedirs(folder, exist_ok=True)
     if a.reply:
         return write(os.path.join(folder, "reply.txt"), a.reply)
-    mark = os.path.join(folder, "listening")
-    if os.path.exists(mark) and time.time() - os.path.getmtime(mark) < 4 * BEAT:
-        sys.exit("ja ha um ouvindo")
-    print("O dono enviou pelo editor:\n" + listen(folder))
+    if (sent := listen(folder)) is None:
+        return print("Outro chat assumiu o botao Enviar ao Claude. NAO reinicie o ouvinte neste chat; so se o dono voltar a falar aqui.")
+    print("O dono enviou pelo editor:\n" + sent)
     problems = os.path.join(a.game, "game", "recordings")  # matches he recorded to show Claude (recorded_test.h)
     since = float(open(SEEN + ".problems").read()) if os.path.exists(SEEN + ".problems") else 0.0
     if os.path.isdir(problems):
