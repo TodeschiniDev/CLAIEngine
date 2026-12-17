@@ -1,5 +1,5 @@
 // The editor by conversation, to see it without a hand on the mouse: "tool pick|place|brush|road|patrol|paint|fence",
-// "hand <piece>", "choose <piece, @Building or *>", "frame" (as F), "contours" (as L), "panel objects|tuning|time|models|help|versions", "word <text>", "point <x> <y> [click|ctrl|bring]" (ctrl = Ctrl+click, bring = M; parts of the window, 0 to 1) and
+// "hand <piece>", "choose <piece, @Building or *>", "frame" (as F), "contours" (as L), "panel objects|tuning|time|models|help|versions", "word <text>", "point <x> <y> [click|ctrl|bring]" (ctrl = Ctrl+click, bring = M; parts of the window, 0 to 1), "settle" (as B) and
 // "point off". Nothing here changes the map (a click does, as the mouse's).
 #include "editor.h"
 #include "editor_ui_words.h"
@@ -35,6 +35,7 @@ std::string Editor::show_command(const std::string& command) {
     }
     if (verb == "contours") return contours = !contours, contours ? "curvas de nivel ligadas" : "curvas de nivel desligadas";
     if (verb == "frame") return frame_selected = true, "camera na escolha (como F)";
+    if (verb == "settle") return pretend_settle = true, "assenta a escolha (como B)";
     if (verb == "hand") return use_tool(Tool::place), place_archetype = what, "na mao: " + what;
     if (verb == "panel") {
         bool* const which = what == "objects" ? &open.objects : what == "tuning" ? &open.tuning : what == "time" ? &open.time
@@ -59,6 +60,7 @@ std::string Editor::show_command(const std::string& command) {
 
 Controls Editor::pretended(const Controls& real, int width, int height) {
     Controls c = real;
+    c.settle = c.settle || pretend_settle, pretend_settle = false;
     if (!pretend) return c;
     c.mouse_x = pretend_at[0] * float(width), c.mouse_y = pretend_at[1] * float(height), c.mouse_away = false;
     c.mouse_left = c.mouse_left_down = pretend_click, c.ctrl = pretend_ctrl, c.bring = pretend_bring;

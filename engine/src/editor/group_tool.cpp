@@ -89,7 +89,7 @@ void Editor::pick_input(const World& w, const Controls& c, float dt, const float
         }
     }
     const Placement* p = dragging ? edits.find(selected) : nullptr;
-    if (p && c.mouse_left) drag_hit = land(w, from, dir, p->archetype, selected, drag_at);
+    if (p && c.mouse_left && (drag_hit = land(w, from, dir, p->archetype, selected, drag_at)) && !loose) stick(w, p->archetype, float(p->yaw), p->box, selected, drag_at);
     if (p && far && drag_hit)
         moved = {true, {drag_at[0] - float(p->x), drag_at[1] - float(p->y), drag_at[2] - float(p->z)}, 0, {float(p->x), float(p->y), float(p->z)}};
     if (dragging && let_go) {
@@ -110,6 +110,7 @@ void Editor::bring(const World& w, const float from[3], const float dir[3], std:
         const float dy = ground_at(w, middle[0] + dx, middle[2] + dz) - ground_at(w, middle[0], middle[2]);
         out.push_back("shift " + edits.set_text(chosen) + " " + fixed(dx) + " " + fixed(dy) + " " + fixed(dz));
     } else if (const Placement* p = edits.find(selected); p && land(w, from, dir, p->archetype, selected, at)) {
+        if (!loose) stick(w, p->archetype, float(p->yaw), p->box, selected, at);
         out.push_back("move " + selected + " " + fixed(at[0]) + " " + fixed(at[1]) + " " + fixed(at[2]));
     }
 }

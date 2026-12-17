@@ -1,6 +1,7 @@
 // The Colocar tool: the chosen piece follows the mouse (drawn by ghost.cpp) and each click puts one there, on
 // the ground or on top of another piece. Also where a dragged piece lands, and the exact pick.
 #include "editor.h"
+#include "still_hit.h"
 #include "terrain.h"
 #include <algorithm>
 #include <cmath>
@@ -14,17 +15,16 @@ std::string fixed(float v) {
     return b;
 }
 
-struct Hit {
-    const Object* object = nullptr;  // nullptr: the ground (or a sidewalk)
-    bool any = false;
-    Vector3 at;
-};
+constexpr double FAR_AWAY = 600;  // meters the mouse ray goes
 
-// The first still thing between two points; people and loose things do not count, nor the piece called 'ignore'.
-Hit still_hit(const World& w, Vector3 a, Vector3 b, const std::string& ignore) {
+}  // namespace
+
+Hit still_hit(const World& w, Vector3 a, Vector3 b, const std::string& ignore) { return still_hit(w, a, b, std::vector<std::string>{ignore}); }
+
+Hit still_hit(const World& w, Vector3 a, Vector3 b, const std::vector<std::string>& ignore) {
     std::vector<uint32_t> skip;
     for (const Object& o : w.state.objects)
-        if (o.movable || o.name == ignore) skip.push_back(o.body);
+        if (o.movable || std::find(ignore.begin(), ignore.end(), o.name) != ignore.end()) skip.push_back(o.body);
     Hit h;
     uint32_t body = PhysicsWorld::NO_BODY;
     const double f = w.physics.raycast(a, b, &body, PhysicsWorld::NO_BODY, skip);
@@ -34,10 +34,6 @@ Hit still_hit(const World& w, Vector3 a, Vector3 b, const std::string& ignore) {
         if (o.body == body) h.object = &o;
     return h;
 }
-
-constexpr double FAR_AWAY = 600;  // meters the mouse ray goes
-
-}  // namespace
 
 bool Editor::placing() const { return click_places && !place_archetype.empty() && !player_pick; }
 
@@ -86,6 +82,11 @@ void Editor::place_input(const World& w, const Controls& c, const float from[3],
     if (c.raise || c.lower) place_lift += (grid ? floor_step : 0.25f) * (c.raise ? 1.0f : -1.0f);
     if (c.mouse_away) return;
     ghost = land(w, from, dir, place_archetype, "", ghost_at);
+    if (ghost && !loose) {
+        double half[3] = {0.5, 0.5, 0.5};
+        if (float m[3]; measure && measure(place_archetype, m)) half[0] = m[0], half[1] = m[1], half[2] = m[2];
+        stick(w, place_archetype, place_yaw, half, "", ghost_at);
+    }
     ghost_at[1] += place_lift;
     if (ghost && c.mouse_left_down) out.push_back(place_command(ghost_at[0], ghost_at[1], ghost_at[2]));
 }

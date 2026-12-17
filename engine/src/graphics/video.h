@@ -131,7 +131,7 @@ struct Controls {
     bool ctrl = false;  // Ctrl (held): Ctrl+click on a character or a patrol point opens its window (the editor)
     bool duplicate = false, select_all = false, bring = false;  // Ctrl+D, Ctrl+A, M (the editor)
     bool edit_toggle = false, undo = false, redo = false, erase = false, rotate_left = false, rotate_right = false;
-    bool grid_toggle = false, raise = false, lower = false;  // G, Page Up, Page Down (the editor)
+    bool grid_toggle = false, raise = false, lower = false, settle = false;  // G, Page Up, Page Down, B or End (the editor)
 };
 
 // Drawn last over each frame by its own code (the editor's panels), with the SDL objects passed as void*:

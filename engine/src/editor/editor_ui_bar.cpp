@@ -24,6 +24,8 @@ const std::vector<Line>& lines_of(Tool t) {
          {"Clique duplo", "entra no prédio: escolhe só aquela peça (clicar fora sai)"},
          {"Arrastar", "numa peça: move; do chão vazio: escolhe tudo no retângulo"},
          {"M", "traz o que está escolhido para onde o mouse aponta"},
+         {"B ou End", "assenta no chão (ou no que estiver embaixo); um prédio desce inteiro"},
+         {"Alt + arrastar", "sem grudar nas peças vizinhas"},
          {"Shift + clique", "junta ou tira da escolha"},
          {"Shift + arrastar", "retângulo em qualquer lugar, somando à escolha"},
          {"Ctrl+A", "escolhe tudo"},

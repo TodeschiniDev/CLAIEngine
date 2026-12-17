@@ -6,6 +6,10 @@ void connect_models(Editor& editor, Video& video, ModelCache& models, std::funct
     editor.measure = [&video, &models, world](const std::string& archetype, float half[3]) {
         return ensure_archetype(world(), archetype) && models.half_size(video, world(), archetype, half);
     };
+    editor.extent = [&video, &models, world](const std::string& archetype, float middle[3], float half[3]) {
+        World& w = world();
+        return ensure_archetype(w, archetype) && models.box_of(video, w.archetypes.at(archetype), middle, half);
+    };
     // Pivot in the middle of its base: a prop. On a corner: made to fit the grid (walls, floors, roofs).
     editor.centered = [&video, &models, world](const std::string& archetype) {
         float middle[3], half[3];

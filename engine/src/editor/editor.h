@@ -115,6 +115,9 @@ public:
     // (no model file): a cube. Set by the window (the models are in the drawing side).
     std::function<bool(const std::string& archetype, float half[3])> measure;
     std::function<bool(const std::string& object, float hips[3])> drawn;  // where a character is drawn (in a climb, far from its body)
+    // The model's box: its middle seen from the pivot, and half sides (the faces a piece sticks to; none: the
+    // collision box, middle on the pivot).
+    std::function<bool(const std::string& archetype, float middle[3], float half[3])> extent;
     std::function<bool(const std::string& archetype)> centered;  // a prop (pivot in the middle): off the grid on top of pieces
     std::string assets;                  // the owner's assets folder (where the kits' pieces are)
     std::vector<std::string> catalog;    // what can be placed: still archetypes and kit pieces ("city/SM_Door")
@@ -149,11 +152,17 @@ public:
     bool frame_selected = false;  // F (panels): the camera goes to the selected object
     int picture_width = 0, picture_height = 0;  // the game's picture in pixels (set by input), for the gizmo
 
+    // snap_tool.cpp. Placed or dragged, a piece sticks to the pieces beside it: within STICK of touching or of
+    // lining up, face to face or flush, when turned like them (Alt held: it does not, 'loose'). B or End: what is
+    // chosen sits down on what is under it (the ground, a floor), several as one (a building keeps its shape).
+    bool loose = false;
+    void stick(const World& w, const std::string& archetype, float yaw, const double half[3], const std::string& ignore, float at[3]) const;
+    void settle(const World& w, std::vector<std::string>& out) const;
 private:
     // The editor by conversation (editor_show.cpp): tools, panels and a pretended mouse, to see it in pictures.
     std::string show_command(const std::string& command);
     Controls pretended(const Controls& real, int width, int height);
-    bool pretend = false, pretend_click = false, pretend_ctrl = false, pretend_bring = false;
+    bool pretend = false, pretend_click = false, pretend_ctrl = false, pretend_bring = false, pretend_settle = false;
     float pretend_at[2] = {0, 0};
     bool just_opened = false;  // Tab: the first frame moves the camera away (open_view)
     bool loaded = false, dragging = false, drag_hit = false, painting = false;

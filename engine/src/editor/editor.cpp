@@ -85,6 +85,7 @@ std::vector<std::string> Editor::input(const World& w, View& view, const Control
     std::vector<std::string> out;
     if (width <= 0 || height <= 0) return out;
     Controls c = pretended(real, width, height);
+    loose = c.free;
     if (just_opened) open_view(view), just_opened = false;
     // Flying camera (as in Unity). Right button held: looks around (the eye stays, what it looks at turns), and
     // Q / E go straight down / up. W/S go where it looks (up and down too), A/D to the sides; faster when far,
@@ -136,6 +137,7 @@ std::vector<std::string> Editor::input(const World& w, View& view, const Control
     pick_input(w, c, dt, from, dir, brush == none && !road_tool && !patrol_tool && !paint_tool && !fence_tool && !on_gizmo && !took && !placing(), out);
     if (frame_drag) frame_pieces(w, view, c, width, height);
     if (c.bring && !c.mouse_away && tool() == Tool::pick && !dragging && !set_drag) bring(w, from, dir, out);
+    if (c.settle && tool() == Tool::pick && !dragging && !set_drag) settle(w, out);
     if (many()) set_lines(view, width, height);
     if (const Placement* p = road_tool || patrol_tool || paint_tool || fence_tool || placing() || set_keys(w, c, out) ? nullptr : edits.find(selected)) {
         if (!c.mouse_right && (c.rotate_left || c.rotate_right)) {

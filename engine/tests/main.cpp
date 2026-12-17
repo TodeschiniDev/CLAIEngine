@@ -24,6 +24,7 @@ void tests_models();  // test_models.cpp
 void tests_character();  // test_character.cpp
 void tests_locomotion();  // test_locomotion.cpp
 void tests_editor();  // test_editor.cpp
+void tests_snap();  // test_snap.cpp
 void tests_notebook();  // test_notebook.cpp
 void tests_groups();  // test_groups.cpp
 void tests_words();  // test_words.cpp
@@ -233,6 +234,7 @@ int main(int argc, char** argv) {
     tests_models();
     tests_locomotion();
     tests_editor();
+    tests_snap();
     tests_groups();
     tests_words();
     tests_fences();
