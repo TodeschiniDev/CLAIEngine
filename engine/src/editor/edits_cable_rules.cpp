@@ -13,6 +13,7 @@
 namespace {
 
 constexpr double ROAD_CLEAR = 1.5;
+const char* const WALL = "poste em cima de um muro (no mínimo 1 m dele)";
 const char* const RING = "poste dentro do círculo de uma caixa de ligação: só no ponto dela";
 
 bool same(const FencePoint& a, const FencePoint& b) { return std::fabs(a.x - b.x) < 0.005 && std::fabs(a.z - b.z) < 0.005; }
@@ -66,6 +67,7 @@ std::string Edits::pole_problem(double x, double z) const {
             if (!on.empty() && std::find(on.begin(), on.end(), s) == on.end()) return g + " já está ligado em outro lado (tire o fio de lá antes)";
         }
     if (in_ring(x, z)) return RING;
+    if (on_wall(x, z)) return WALL;
     return "";
 }
 
@@ -125,6 +127,7 @@ std::string Edits::cable_problem(const std::vector<Fence>& was, const std::vecto
         for (const FencePoint& p : f.points)
             if (fresh(p) && near_road(p.x, p.z)) return "poste perto demais da estrada ou da calçada (no mínimo 1,5 m)";
             else if (fresh(p) && in_ring(p.x, p.z)) return RING;
+            else if (fresh(p) && on_wall(p.x, p.z)) return WALL;
         for (size_t i = 0; i + 1 < f.points.size(); i++)  // a stretch with a new end: its wire clear of the ground
             if ((fresh(f.points[i]) || fresh(f.points[i + 1])) && wire_low(f.points[i], f.points[i + 1], f.height))
                 return "o fio passaria a menos de 3 m do chão (morro no meio): ponha um poste no alto";

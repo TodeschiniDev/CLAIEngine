@@ -142,5 +142,6 @@ void tests_power() {
         check(!e.run("place building/Casa 40 0 12", j.world).ok && e.run("place building/Casa 40 0 15", j.world).ok, "predio perto do muro: nao; " + e.message);
         check(!e.run("shift @Casa_2 0 0 -3", j.world).ok, "mover para perto: nao");
         check(e.run("place building/Posto 45 0 9.5", j.world).ok, "posto fica junto do muro: " + e.message);
+        check(e.edits.pole_problem(45, 7.9) != "" && e.edits.pole_problem(45, 6.2) == "", "poste em cima do muro: nao");
     });
 }

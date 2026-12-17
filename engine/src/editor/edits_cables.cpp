@@ -138,7 +138,7 @@ void Edits::link(const std::string& from, const std::string& to) {
             }
         auto inside = [&](double s) {  // or near a road
             const double x = start.x + dx * s, z = start.z + dz * s;
-            return near_road(x, z) || in_ring(x, z) || std::any_of(others.begin(), others.end(), [&](const Box& k) { return x > k.x0 - 1 && x < k.x1 + 1 && z > k.z0 - 1 && z < k.z1 + 1; });
+            return near_road(x, z) || in_ring(x, z) || on_wall(x, z) || std::any_of(others.begin(), others.end(), [&](const Box& k) { return x > k.x0 - 1 && x < k.x1 + 1 && z > k.z0 - 1 && z < k.z1 + 1; });
         };
         const int n = int(std::ceil(length / cable_rules.span));
         for (int i = 1; i < n; i++) {

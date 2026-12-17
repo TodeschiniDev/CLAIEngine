@@ -109,7 +109,8 @@ public:
     // Walls keep walls{ clear } m from buildings (edits_wall_rules.cpp): a new nearness ("" = none); a wall point there too near.
     std::string wall_problem(const std::vector<Fence>& was, const std::vector<Placement>& placed_was) const;
     bool near_building(double x, double z) const;
-    bool by_walls(const std::string& group) const;  // walls{ beside }: it stands by the walls (a guard post)  // a line's wire too low over a hill: a pole more at the top
+    bool by_walls(const std::string& group) const;
+    bool on_wall(double x, double z) const;  // a power pole there would stand on a wall (within 1 m of one)  // walls{ beside }: it stands by the walls (a guard post)  // a line's wire too low over a hill: a pole more at the top
     GroundAt ground;
     bool pole_powered(double x, double z) const;
     const std::vector<Patrol>& patrols() const { return doc.patrols; }

@@ -57,6 +57,20 @@ std::set<std::pair<std::string, std::string>> close(const std::vector<Fence>& fe
 
 }  // namespace
 
+bool Edits::on_wall(double x, double z) const {
+    constexpr double POLE_WALL = 1;  // m: a power pole no nearer a wall (owner, 17/12/2026: a guard post's landed on it)
+    for (const Fence& f : doc.fences) {
+        if (f.kind == "cable") continue;
+        for (int i = 0; i < fence_stretches(f); i++) {
+            const FencePoint &a = f.points[size_t(i)], &b = f.points[size_t(i + 1) % f.points.size()];
+            const double dx = b.x - a.x, dz = b.z - a.z, l2 = dx * dx + dz * dz;
+            const double t = l2 > 0 ? std::clamp(((x - a.x) * dx + (z - a.z) * dz) / l2, 0.0, 1.0) : 0;
+            if (std::hypot(a.x + dx * t - x, a.z + dz * t - z) < POLE_WALL) return true;
+        }
+    }
+    return false;
+}
+
 bool Edits::by_walls(const std::string& group) const {
     const std::string ready = ready_made(group);
     const auto family = levels.find(ready);
