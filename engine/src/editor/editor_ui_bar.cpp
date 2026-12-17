@@ -38,6 +38,7 @@ const std::vector<Line>& lines_of(Tool t) {
          {"Ctrl+clique", "num soldado ou no jogador: o que ele faz e os ajustes dele"}},
         {{"Peças", "escolha uma: ela passa a seguir o mouse"},
          {"Clique", "põe no chão ou em cima de outra peça"},
+         {"Segurar e arrastar", "gira a peça para o lado do mouse; solte para pôr"},
          {"Q / E", "gira antes de pôr"},
          {"Page Up / Down", "sobe e desce um andar"},
          {"Esc", "solta a peça"}},

@@ -18,6 +18,7 @@ Later: laboratory (genetics; injection), infirmary, radio (cut = no reinforcemen
 - Two stored resources only: food, material. Power = limit. Studies = unlocks.
 - Look: 1 tents and containers, 2 prefab, 3 concrete.
 - Idea not decided: unarmed workers who run to raise the alarm.
+- To think about later (owner note 17/12/2026): recreation buildings and training ones, e.g. a shooting range. Not planned yet.
 
 ## First base (shipped with the game, offline)
 - Lot 80x80 m + 40 m around to watch from. Fence starts ~50x50.

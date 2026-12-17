@@ -100,11 +100,34 @@ std::string plain(std::string s) {
     return s;
 }
 
+// "Gravar teste" (recorded_test.h): this match, what should happen, a name. The game's tests play it again.
+void record_box(std::vector<std::string>& commands) {
+    if (ui::button(ICON_RING " Gravar teste")) ImGui::OpenPopup("gravar");
+    ImGui::SameLine();
+    help_mark("Faça a coisa jogando (aperte R antes para começar do zero), abra o editor e grave.\n"
+              "Os testes do jogo repetem a sua partida e conferem se termina igual.");
+    if (!ImGui::BeginPopup("gravar")) return;
+    static char name[48] = "", says[160] = "";
+    ui::text("O que deve acontecer?");
+    ImGui::SetNextItemWidth(320);
+    ImGui::InputTextWithHint("##says", "ex.: tiro no poste apaga a luz", says, sizeof says);
+    ui::text("Nome curto (sem acento nem espaço)");
+    ImGui::SetNextItemWidth(320);
+    ImGui::InputTextWithHint("##name", "ex.: poste_apaga", name, sizeof name);
+    if (ui::button("Gravar") && name[0]) {
+        commands.push_back(std::string("record_test ") + name + " " + says);
+        name[0] = says[0] = 0;
+        ImGui::CloseCurrentPopup();
+    }
+    ImGui::EndPopup();
+}
+
 }  // namespace
 
 // Back in time: the last seconds played, frame by frame, and the same moves again with the numbers changed.
 void time_panel(const Editor::TimeBar& t, std::vector<std::string>& commands) {
     const bool any = t.last > t.first;
+    record_box(commands);
     if (icon_button(ICON_BACK, "Quadro anterior", false, any)) commands.push_back("rewind " + std::to_string(t.now > t.first ? t.now - 1 : t.first));
     ImGui::SameLine();
     if (icon_button(t.watching ? ICON_PAUSE : ICON_LOOP, t.watching ? "Parar" : "Repetir esta animação sem parar.\nMude os ajustes enquanto ela roda e veja na hora.", t.watching, any))

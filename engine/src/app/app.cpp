@@ -12,6 +12,7 @@
 #include "editor_ui.h"
 #include "editor_ui_words.h"
 #include "ghost.h"
+#include "recorded_test.h"
 #include <fstream>
 #include <chrono>
 #include <cmath>
@@ -20,11 +21,7 @@
 #include <filesystem>
 #include <stdexcept>
 
-namespace {
-
-void notify(const std::string& text) { session_log(text); }
-
-}  // namespace
+static void notify(const std::string& text) { session_log(text); }
 
 int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the robot{} of the level plays
     session_log_open(cfg.folder + (own_port ? "/../ultimo_teste.txt" : "/../ultima_sessao.txt"));  // a test keeps the owner's
@@ -115,6 +112,7 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
             return made ? "colisao refeita: " + std::string(arch) : "colisao nao refeita " + note;
         }
         if (std::sscanf(command.c_str(), "switch %199s", arch) == 1) return toggle_switch(*j, arch);  // panel: Testes
+        if (std::string said = record_test_command(*j, command, cfg.folder); !said.empty()) return watcher.changed(), said;  // "Gravar teste"
         if (std::string said = time_command(history, watch, *j, command); !said.empty()) return said;  // time bar
         std::string note;
         if (std::sscanf(command.c_str(), "place %199s", arch) == 1)  // a kit piece: its collision first

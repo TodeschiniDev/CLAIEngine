@@ -16,6 +16,7 @@ std::string fixed(float v) {
 }
 
 constexpr double FAR_AWAY = 600;  // meters the mouse ray goes
+constexpr float HOLD_TURN = 0.6f;  // m the mouse goes from the spot, button held, before the piece turns
 
 }  // namespace
 
@@ -74,12 +75,25 @@ bool Editor::land(const World& w, const float from[3], const float dir[3], const
 void Editor::place_input(const World& w, const Controls& c, const float from[3], const float dir[3], std::vector<std::string>& out) {
     ghost = false;
     if (!placing()) return;
-    if (c.toggle_pause) return place_archetype.clear();  // Esc: nothing in the hand
+    if (c.toggle_pause) return holding = false, place_archetype.clear();  // Esc: nothing in the hand (nor put)
     if (!c.mouse_right && (c.rotate_left || c.rotate_right)) {
         const float step = grid ? 90.0f : 15.0f;
         place_yaw = std::fmod(std::round((place_yaw + (c.rotate_left ? step : -step)) / step) * step + 360, 360.0f);
     }
     if (c.raise || c.lower) place_lift += (grid ? floor_step : 0.25f) * (c.raise ? 1.0f : -1.0f);
+    if (holding) {  // pressed: the piece stays there and turns toward the mouse; let go: it is put down
+        ghost = true;
+        for (int i = 0; i < 3; i++) ghost_at[i] = hold_at[i];
+        if (dir[1] < -1e-4f) {
+            const float s = (hold_at[1] - from[1]) / dir[1], dx = from[0] + dir[0] * s - hold_at[0], dz = from[2] + dir[2] * s - hold_at[2];
+            if (s > 0 && std::hypot(dx, dz) > HOLD_TURN) {  // yaw: local x -> (cos, 0, -sin)
+                const float step = grid ? 15.0f : 5.0f, a = std::atan2(-dz, dx) * 180 / 3.14159265f;
+                place_yaw = std::fmod(std::round(a / step) * step + 360, 360.0f);
+            }
+        }
+        if (!c.mouse_left) out.push_back(place_command(hold_at[0], hold_at[1], hold_at[2])), holding = false;
+        return;
+    }
     if (c.mouse_away) return;
     ghost = land(w, from, dir, place_archetype, "", ghost_at);
     if (ghost && !loose) {
@@ -88,7 +102,10 @@ void Editor::place_input(const World& w, const Controls& c, const float from[3],
         stick(w, place_archetype, place_yaw, half, "", ghost_at);
     }
     ghost_at[1] += place_lift;
-    if (ghost && c.mouse_left_down) out.push_back(place_command(ghost_at[0], ghost_at[1], ghost_at[2]));
+    if (ghost && c.mouse_left_down) {
+        holding = true;
+        for (int i = 0; i < 3; i++) hold_at[i] = ghost_at[i];
+    }
 }
 
 std::string Editor::place_command(float x, float y, float z) const {

@@ -1,0 +1,142 @@
+// The owner's recorded tests (recorded_test.h).
+#include "recorded_test.h"
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <filesystem>
+#include <fstream>
+#include <map>
+#include <sstream>
+
+namespace {
+
+using Facts = std::map<std::string, std::string>;  // "object key" -> value as text ("*exists" for being there)
+
+std::string text_of(const Value& v) {
+    if (v.text) return v.str.empty() ? "\"\"" : v.str;
+    char b[32];
+    std::snprintf(b, sizeof b, "%.4g", v.number);
+    return b;
+}
+
+Facts facts_of(const World& w) {
+    Facts f;
+    for (const Object& o : w.state.objects) {
+        f[o.name + " *exists"] = "1";
+        for (const auto& [key, v] : o.values)
+            if (key.find(' ') == std::string::npos && o.name.find(' ') == std::string::npos) f[o.name + " " + key] = text_of(v);
+    }
+    return f;
+}
+
+bool same(const std::string& a, const std::string& b) {  // numbers: a little off is the same
+    char* end = nullptr;
+    const double x = std::strtod(a.c_str(), &end);
+    if (end == a.c_str() || *end) return a == b;
+    const double y = std::strtod(b.c_str(), &end);
+    if (end == b.c_str() || *end) return false;
+    return std::fabs(x - y) <= 0.02 * std::max(1.0, std::fabs(x));
+}
+
+// Runs the inputs in r until step 'to'.
+void play(Game& r, const Recording& g, size_t& next, uint64_t to) {
+    while (r.world.state.step < to) {
+        while (next < g.inputs.size() && g.inputs[next].step == r.world.state.step) r.queue.push_back(g.inputs[next++]);
+        step_once(r);
+    }
+}
+
+std::string line_after(const std::string& text, const std::string& key) {
+    std::istringstream in(text);
+    for (std::string line; std::getline(in, line);)
+        if (line.rfind(key + " ", 0) == 0) return line.substr(key.size() + 1);
+        else if (line == "recording") break;
+    return "";
+}
+
+}  // namespace
+
+std::string record_test(const Game& j, const std::string& name, const std::string& says, const std::string& path) {
+    if (name.empty() || !std::all_of(name.begin(), name.end(), [](char c) { return std::isalnum((unsigned char)c) || c == '_' || c == '-'; }))
+        return "erro: o nome do teste so pode ter letras sem acento, numeros, _ e -";
+    const Recording& g = j.recording;
+    if (g.finish < 2 * Recording::CHECKPOINT_EVERY) return "erro: partida curta demais (jogue pelo menos 2 segundos)";
+    Game r;
+    load(r, j.folder, j.map);
+    if (r.recording.level != g.level) return "erro: o mapa ou o jogo mudou durante esta partida. Aperte R, faca de novo e grave.";
+    Facts start = facts_of(r.world);
+    size_t next = 0;
+    play(r, g, next, Recording::CHECKPOINT_EVERY);  // what the first second sets up (a soldier's status) is not news
+    start.merge(facts_of(r.world));
+    play(r, g, next, g.finish - Recording::CHECKPOINT_EVERY);
+    const Facts before = facts_of(r.world);
+    play(r, g, next, g.finish);
+    if (fingerprint(r.world) != fingerprint(j.world)) return "erro: a repeticao nao saiu igual a sua partida (voltou no tempo?). Aperte R e faca de novo.";
+    Facts end = facts_of(r.world), kept;
+    for (const auto& [k, v] : start)
+        if (!end.count(k)) end[k] = k.size() > 7 && k.compare(k.size() - 7, 7, "*exists") == 0 ? "0" : "";
+    for (const auto& [k, v] : end) {
+        const auto s = start.find(k);
+        const auto b = before.find(k);
+        if (v.empty() || (s != start.end() && s->second == v) || (b != before.end() && b->second != v && v != "0")) continue;
+        kept[k] = v;
+    }
+    if (kept.empty()) return "erro: nada mudou e ficou parado no fim da partida: nao ha o que conferir";
+    std::filesystem::create_directories(std::filesystem::path(path).parent_path());
+    std::ofstream f(path, std::ios::binary);
+    if (!f) return "erro: nao consegui escrever " + path;
+    f << "# Teste gravado pelo dono no editor (Gravar teste). Os testes do jogo repetem a partida e conferem os fatos.\n";
+    f << "says " << says << "\nmap " << j.map << "\n";
+    for (const auto& [k, v] : kept) f << "fact " << k << " " << v << "\n";
+    f << "recording\n" << to_text(g);
+    std::string some;
+    int n = 0;
+    for (const auto& [k, v] : kept)
+        if (n++ < 3) some += (some.empty() ? "" : ", ") + k + " = " + v;
+    return "teste '" + name + "' gravado: " + std::to_string(g.finish / 60) + " s, " + std::to_string(kept.size()) + " fatos (" + some + (n > 3 ? "..." : "") + ")";
+}
+
+std::string record_test_command(const Game& j, const std::string& command, const std::string& folder) {
+    std::istringstream in(command);
+    std::string verb, name, says;
+    in >> verb >> name;
+    if (verb != "record_test") return "";
+    std::getline(in >> std::ws, says);
+    return record_test(j, name, says, folder + "/recorded_tests/" + name + ".txt");
+}
+
+std::string recorded_test_says(const std::string& text) { return line_after(text, "says"); }
+
+std::string run_recorded_test(const std::string& text, const std::string& folder) {
+    const size_t at = text.find("\nrecording\n");
+    if (at == std::string::npos) return "arquivo sem gravacao";
+    const Recording g = from_text(text.substr(at + 11));
+    Game r;
+    load(r, folder, line_after(text, "map"));
+    size_t next = 0;
+    play(r, g, next, g.finish);
+    const Facts now = facts_of(r.world);
+    std::string wrong;
+    std::istringstream in(text.substr(0, at));
+    for (std::string line; std::getline(in, line);) {
+        if (line.rfind("fact ", 0) != 0) continue;
+        std::istringstream l(line.substr(5));
+        std::string who, key, want;
+        l >> who >> key;
+        std::getline(l >> std::ws, want);
+        auto it = now.find(who + " " + key);
+        const std::string got = it != now.end() ? it->second : key == "*exists" ? "0" : "(nada)";
+        if (!same(want, got)) wrong += (wrong.empty() ? "" : "; ") + who + " " + key + " era " + want + ", ficou " + got;
+    }
+    return wrong;
+}
+
+std::vector<std::string> recorded_tests(const std::string& folder) {
+    std::vector<std::string> out;
+    const std::filesystem::path dir = std::filesystem::path(folder) / "recorded_tests";
+    if (std::filesystem::is_directory(dir))
+        for (const auto& e : std::filesystem::directory_iterator(dir))
+            if (e.path().extension() == ".txt") out.push_back(e.path().string());
+    std::sort(out.begin(), out.end());
+    return out;
+}

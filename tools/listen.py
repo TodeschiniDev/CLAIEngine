@@ -1,16 +1,47 @@
 """Waits for the owner's "Enviar ao Claude" in the editor, prints what he sent and ends (which wakes Claude's chat).
+Also wakes when his notes.txt changed and he stopped writing (QUIET s): he expects them read (17/12/2026).
 
 python tools/listen.py [--game ../ProjetoFOB]    run it in the background, one at a time; again after each answer
 python tools/listen.py --reply "text"            shown to him in the editor, under the button (Portuguese, short)
 The editor shows "ouvindo" while game/planning/listening is fresh.
 """
 import argparse
+import hashlib
 import os
 import sys
+import tempfile
 import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BEAT = 5  # s; the editor takes 20 s without one as "not listening"
+QUIET = 90  # s without a change in notes.txt: he is done writing
+SEEN = os.path.join(tempfile.gettempdir(), "claie_notes_seen.txt")  # hash of the notes Claude has read
+
+
+def notes_hash(folder):
+    path = os.path.join(folder, "notes.txt")
+    if not os.path.exists(path):
+        return ""
+    with open(path, "rb") as f:
+        return hashlib.sha1(f.read()).hexdigest()
+
+
+def notes_news(folder):
+    """His notes, when they changed since Claude last read them (None: no news). Marks them read."""
+    now = notes_hash(folder)
+    old = open(SEEN, encoding="utf-8").read().strip() if os.path.exists(SEEN) else ""
+    if not now or now == old:
+        return None
+    write(SEEN, now)
+    with open(os.path.join(folder, "notes.txt"), encoding="utf-8") as f:
+        return f.read()
+
+
+def notes_ready(folder):
+    """Changed since read, and untouched for QUIET seconds."""
+    path = os.path.join(folder, "notes.txt")
+    old = open(SEEN, encoding="utf-8").read().strip() if os.path.exists(SEEN) else ""
+    return os.path.exists(path) and notes_hash(folder) != old and time.time() - os.path.getmtime(path) > QUIET
 
 
 def write(path, text):
@@ -38,6 +69,8 @@ def listen(folder, beat=BEAT, look=0.5):
         while True:
             if (text := take(folder)) is not None:
                 return text
+            if notes_ready(folder):
+                return ""
             if time.time() - last >= beat:
                 write(mark, str(os.getpid()))
                 last = time.time()
@@ -60,7 +93,11 @@ def main():
     mark = os.path.join(folder, "listening")
     if os.path.exists(mark) and time.time() - os.path.getmtime(mark) < 4 * BEAT:
         sys.exit("ja ha um ouvindo")
-    print("O dono enviou pelo editor:\n" + listen(folder))
+    sent = listen(folder)
+    if sent:
+        print("O dono enviou pelo editor:\n" + sent)
+    if (notes := notes_news(folder)) is not None:
+        print("Anotações do dono (novas ou mudadas; " + os.path.join(folder, "notes.txt") + "):\n" + notes)
     texts = os.path.join(folder, "texts.txt")  # the panels' texts he changed (Ctrl+click): to move into the code
     if os.path.exists(texts):
         with open(texts, encoding="utf-8") as f:

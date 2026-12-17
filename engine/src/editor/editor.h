@@ -50,6 +50,10 @@ public:
     bool placing() const;         // a piece is in the hand: clicks place it (Esc lets it go)
     bool ghost = false;           // it shows at ghost_at, turned by place_yaw (Q/E), place_lift over what holds it
     float ghost_at[3] = {0, 0, 0}, place_yaw = 0, place_lift = 0;
+    // The button held after the click (owner, 17/12/2026): the piece stays at hold_at and turns toward the mouse
+    // (15 degrees, 5 without the grid); let go: it is put down. Esc while holding: not put.
+    bool holding = false;
+    float hold_at[3] = {0, 0, 0};
     void open_view(View& view) const;  // the camera when the editor opens
     // Grid (G turns it on and off): places and drags land on points every grid_step meters (the urban kit is
     // 2 m wide, pivot on a corner: walls meet with no gap), heights in steps of 25 cm (rounded down: a piece
