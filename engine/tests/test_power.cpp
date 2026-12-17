@@ -89,4 +89,24 @@ void tests_power() {
             if (g != "Gerador") casa = g;
         check(!e.edits.powered_by(casa).empty() && std::fabs(e.edits.fences()[0].points.front().z - 5.5) < 0.01, "o poste foi para o ponto: " + e.edits.to_lua());
     });
+    test("rede de energia: poste de luz (cables{ poles }) fica na linha como poste, pega a energia dela e leva o ponto junto", [] {
+        Game j;
+        Editor e;
+        open(j, e, std::string(FLAT) + "\narchetype { name = \"block_a\" }\narchetype { name = \"block_lamp\" }\ncables { to = { \"Gerador\" }, poles = { \"block_lamp\" } }\n"
+                   "building { name = \"Gerador\", pieces = { { \"block_a\", 0, 0, 0, 4, 0.1, 4 } } }");
+        check(e.run("place building/Gerador 0 0 0", j.world).ok && e.run("place block_lamp 30 0 0 0 2.25", j.world).ok && e.run("place block_lamp 30 0 20 0 2.25", j.world).ok, e.message);
+        check(e.run("road_new street 8 20 24", j.world).ok && e.run("road_add road_001 40 24", j.world).ok, "estrada: " + e.message);
+        check(e.run("fence_new cable 7 6 3", j.world).ok && e.run("fence_add fence_001 30.4 0.3", j.world).ok, "ate o poste de luz: " + e.message);
+        PowerGrid g = e.edits.power_nets();
+        check(g.poles.size() == 1 && g.poles[0] == std::vector<std::string>{"placed_2"}, "na rede: " + e.edits.to_lua());
+        auto count = [&](const char* kind) { return std::count_if(j.world.fence_pieces.begin(), j.world.fence_pieces.end(), [&](const Placement& q) { return q.archetype == kind; }); };
+        check(count("fence_cable_pole") == 1, "nenhum poste novo em cima do poste de luz");
+        double top = 0;
+        for (const Placement& q : j.world.fence_pieces)
+            if (q.archetype == "fence_cable" && q.x > 29) top = q.y;
+        check(top > 4 && top < 4.5, "o fio chega no alto dele: " + std::to_string(top));
+        check(e.edits.pole_problem(30, 20) == "" && e.edits.pole_problem(31.5, 20) != "", "perto da estrada: so em cima do poste de luz");
+        check(e.run("fence_add fence_001 30 20", j.world).ok && e.edits.power_nets().poles[0].size() == 2, "outro poste de luz, junto da estrada: " + e.edits.to_lua());
+        check(e.run("shift placed_2 0 0 3", j.world).ok && e.edits.fences()[0].points[1].z == 3 && e.edits.power_nets().poles[0].size() == 2, "movido: " + e.edits.to_lua());
+    });
 }

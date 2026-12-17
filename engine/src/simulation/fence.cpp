@@ -91,11 +91,15 @@ struct Maker {
             }
         }
     }
-    // A power line's stretch: a pole at each end, the wire straight from top to top (no sag yet), in level steps.
+    // A power line's stretch: a pole at each end (or a lamp post standing there, cables{ poles }: the wire to its top), the
+    // wire straight from top to top (no sag yet), in level steps.
+    double cable_end(double s) {
+        if (const Placement* p = power_pole(w.placed, w.cables, ax + dx * s, az + dz * s)) return p->y + 2 * p->box[1] - 0.15;
+        post(s, POLE, CABLE_POLE), drops(s);
+        return ground(s) + f.height - 0.3;
+    }
     void cable(double length) {
-        post(0, POLE, CABLE_POLE), post(length, POLE, CABLE_POLE);
-        drops(0), drops(length);
-        const double a = ground(0) + f.height - 0.3, b = ground(length) + f.height - 0.3;
+        const double a = cable_end(0), b = cable_end(length);
         const int n = std::clamp(int(std::ceil(std::fabs(b - a) / 0.15)), 1, std::max(1, int(length)));
         for (int i = 0; i < n; i++) {
             const double s0 = length * i / n, s1 = length * (i + 1) / n, h = a + (b - a) * (i + 0.5) / n;

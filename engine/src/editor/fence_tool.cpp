@@ -169,6 +169,15 @@ void Editor::fence_input(const World& w, const Controls& c, const View& view, in
                 if (stretch < 0 && hit && std::hypot(place[0] - spot.x, place[2] - spot.z) < 3) place[0] = float(spot.x), place[2] = float(spot.z);
             }
         }
+        // Lamp posts (cables{ poles }): yellow, green when in a line; a pole put near one is that post.
+        const PowerGrid grid = edits.power_nets();
+        for (const Placement& q : edits.placed()) {
+            const auto& kinds = edits.cable_rule().poles;
+            if (std::find(kinds.begin(), kinds.end(), q.archetype) == kinds.end()) continue;
+            const bool on = std::any_of(grid.poles.begin(), grid.poles.end(), [&](const auto& net) { return std::find(net.begin(), net.end(), q.name) != net.end(); });
+            draw.circle({q.x, q.z}, 7, on ? PLUGGED : PLUG, 3);
+            if (stretch < 0 && hit && std::hypot(place[0] - q.x, place[2] - q.z) < 1.5) place[0] = float(q.x), place[2] = float(q.z);
+        }
         if (hit && (fence_drag || (fence_hover < 0 && gap_hover < 0 && !away))) {
             refused = fence_drag ? (edits.near_road(place[0], place[2]) ? "perto demais da estrada" : "") : edits.pole_problem(place[0], place[2]);
             if (refused.empty() && !r && !edits.pole_powered(place[0], place[2])) refused = "o fio começa num poste ou prédio ligado ao gerador";

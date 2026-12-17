@@ -64,13 +64,13 @@ int l_fence(lua_State* L) {
     return 0;
 }
 
-// cables { to = { "Gerador" }, alone = { "Torre" }, height = 7, span = 25, label = "Energia" } (world.h CableRule)
+// cables { to = { "Gerador" }, alone = { "Torre" }, poles = { "base/SM_Base_Lamp" }, height = 7, span = 25, label = "Energia" } (world.h CableRule)
 int l_cables(lua_State* L) {
     World& m = world(L);
     if (!m.loading) luaL_error(L, "cables{} so pode aparecer ao carregar");
     luaL_checktype(L, 1, LUA_TTABLE);
     CableRule c;
-    for (auto [field, list] : {std::pair{"to", &c.to}, {"alone", &c.alone}}) {
+    for (auto [field, list] : {std::pair{"to", &c.to}, {"alone", &c.alone}, {"poles", &c.poles}}) {
         if (lua_getfield(L, 1, field) == LUA_TTABLE)
             for (lua_Integer i = 1; lua_rawgeti(L, -1, i) == LUA_TSTRING; i++, lua_pop(L, 1)) list->push_back(lua_tostring(L, -1));
         lua_settop(L, 1);

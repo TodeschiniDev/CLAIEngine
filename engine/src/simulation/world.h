@@ -135,9 +135,10 @@ struct Fence {
 // cables { to = { "Gerador" }, alone = { "Torre" }, point = "block_power_point", height = 7, span = 25, label = "Energia" }:
 // buildings (ready-made ones, or their level family) that give power to their network of cables on poles (power_grid.h); a new
 // building links to the nearest network, but those in alone (own power; they can still be linked by hand). point: the
-// archetype of a building's connection point.
+// archetype of a building's connection point. poles: pieces that stand in a line as its pole and take its power (lamp posts;
+// owner 17/12/2026): a line's point on one is that piece, no pole made there.
 struct CableRule {
-    std::vector<std::string> to, alone;
+    std::vector<std::string> to, alone, poles;
     std::string point = "block_power_point";
     double height = 7, span = 25;
     std::string label = "Energia";

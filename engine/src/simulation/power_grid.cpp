@@ -30,6 +30,15 @@ bool power_touches(const std::vector<const Placement*>& pieces, const CableRule&
     return false;
 }
 
+const Placement* power_pole(const std::vector<Placement>& placed, const CableRule& rule, double x, double z) {
+    const Placement* best = nullptr;
+    if (rule.poles.empty()) return best;
+    for (const Placement& p : placed)
+        if (std::find(rule.poles.begin(), rule.poles.end(), p.archetype) != rule.poles.end() && std::hypot(p.x - x, p.z - z) <= POWER_JOIN)
+            if (!best || std::hypot(p.x - x, p.z - z) < std::hypot(best->x - x, best->z - z)) best = &p;
+    return best;
+}
+
 int PowerGrid::of(const std::string& building) const {
     for (size_t i = 0; i < nets.size(); i++)
         if (std::find(nets[i].begin(), nets[i].end(), building) != nets[i].end()) return int(i);
@@ -77,5 +86,15 @@ PowerGrid power_grid(const std::vector<Placement>& placed, const std::vector<Fen
     }
     for (size_t b = 0; b < names.size(); b++)
         if (auto k = number.find(root(n + b)); k != number.end()) g.nets[size_t(k->second)].push_back(names[b]);
+    g.poles.resize(g.nets.size());
+    if (!rule.poles.empty())
+        for (const Placement& p : placed) {
+            if (std::find(rule.poles.begin(), rule.poles.end(), p.archetype) == rule.poles.end()) continue;
+            for (size_t i = 0; i < n; i++)
+                if (std::any_of(lines[i]->points.begin(), lines[i]->points.end(), [&](const FencePoint& q) { return std::hypot(q.x - p.x, q.z - p.z) <= POWER_JOIN; })) {
+                    g.poles[size_t(g.line[index[i]])].push_back(p.name);
+                    break;
+                }
+        }
     return g;
 }

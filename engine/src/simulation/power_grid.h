@@ -9,9 +9,10 @@
 
 constexpr double POWER_NEAR = 3, POWER_JOIN = 1;
 
-// The buildings of each network that has at least one line, in map order; and the network of each fence (-1: not a line).
+// The buildings of each network that has at least one line, in map order; and the network of each fence (-1: not a line);
+// the pieces of cables{ poles } standing in its lines (lamp posts), in map order.
 struct PowerGrid {
-    std::vector<std::vector<std::string>> nets;
+    std::vector<std::vector<std::string>> nets, poles;
     std::vector<int> line;
     int of(const std::string& building) const;  // its network, -1 = none
 };
@@ -19,6 +20,8 @@ PowerGrid power_grid(const std::vector<Placement>& placed, const std::vector<Fen
 inline std::vector<std::vector<std::string>> power_networks(const std::vector<Placement>& placed, const std::vector<Fence>& fences, const CableRule& rule) {
     return power_grid(placed, fences, rule).nets;
 }
+// The piece of cables{ poles } a line's point at x, z stands on (within POWER_JOIN), or none.
+const Placement* power_pole(const std::vector<Placement>& placed, const CableRule& rule, double x, double z);
 // Is a pole at x, z on that building (its pieces)?
 bool power_touches(const std::vector<const Placement*>& pieces, const CableRule& rule, double x, double z);
 // Where the pole of a connection point stands: 'out' m from it, straight out of its wall (its thin side, away from the

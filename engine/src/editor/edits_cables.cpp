@@ -223,6 +223,21 @@ void Edits::follow_cables(const std::string& verb, const Doc& before) {
                         }
         }
     }
+    // A lamp post standing in a line (cables{ poles }) moved: the line's point there goes with it.
+    if ((verb == "shift" || verb == "spin") && lines && !cable_rules.poles.empty()) {
+        std::map<std::string, const Placement*> now;
+        for (const Placement& p : doc.placed) now[p.name] = &p;
+        for (const Placement& a : before.placed) {
+            const auto b = now.find(a.name);
+            if (b == now.end() || (a.x == b->second->x && a.z == b->second->z) ||
+                std::find(cable_rules.poles.begin(), cable_rules.poles.end(), a.archetype) == cable_rules.poles.end())
+                continue;
+            for (Fence& f : doc.fences)
+                if (f.kind == "cable")
+                    for (FencePoint& q : f.points)
+                        if (std::hypot(q.x - a.x, q.z - a.z) <= POWER_JOIN) q = {b->second->x, b->second->z};
+        }
+    }
     // Renewed (or a level swapped): a pole that reached it and reaches it no more goes to its nearest connection point
     // (the lines starting at that pole come along).
     if (verb == "renew" && lines) {

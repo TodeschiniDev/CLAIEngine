@@ -1,5 +1,5 @@
 // The rules of a power line in the editor (owner, 17/12/2026): every line reaches a generator, through poles or powered
-// buildings; no pole within ROAD_CLEAR m of a road's edge (its sidewalk included); a building takes power at one of its
+// buildings; no pole within ROAD_CLEAR m of a road's edge (its sidewalk included; a lamp post of cables{ poles } may); a building takes power at one of its
 // connection points only. A command that breaks one is refused (Edits::run puts the fences back).
 #include "edits.h"
 #include "power_grid.h"
@@ -18,6 +18,7 @@ bool same(const FencePoint& a, const FencePoint& b) { return std::fabs(a.x - b.x
 }  // namespace
 
 bool Edits::near_road(double x, double z) const {
+    if (power_pole(doc.placed, cable_rules, x, z)) return false;  // a lamp post already standing there
     for (const Road& r : doc.roads) {
         double d = 1e9;
         if (r.points.size() >= 2) road_piece_near(r, x, z, d);
