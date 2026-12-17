@@ -144,6 +144,13 @@ struct CableRule {
     std::string label = "Energia";
 };
 
+// walls { clear = 3, beside = { "Guarita", "Torre" } }: no wall (fence{} but power lines) nearer than clear m to a building,
+// but those in beside (ready-made ones, or their level family), which stand by the walls. clear 0: no rule.
+struct WallRule {
+    double clear = 0;
+    std::vector<std::string> beside;
+};
+
 // adjust { "hero", "hold.support_at", 0, 0.03, 0.35 }: a number of an archetype that only changes the picture.
 struct Adjustment {
     std::string archetype, field;
@@ -191,6 +198,7 @@ struct World {
     std::map<std::string, std::vector<Placement>> buildings;  // building{}: ready-made ones the editor puts down whole
     std::map<std::string, std::pair<std::string, int>> building_levels;  // building{ of, level }: "Gerador1" -> {"Gerador", 1}
     CableRule cables;                       // cables{}: what buildings link to
+    WallRule walls;                         // walls{}: how near a building a wall may be
     std::vector<Placement> placed;          // place{} (placed.lua, written by the editor), in order
     std::vector<Road> roads;                // game/roads/*.road (drawn in the editor); the shapes are in terrain.roads
     std::vector<Patrol> patrols;            // game/patrols/*.patrol (drawn in the editor), in name order

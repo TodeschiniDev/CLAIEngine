@@ -81,6 +81,21 @@ int l_cables(lua_State* L) {
     return 0;
 }
 
+// walls { clear = 3, beside = { "Guarita" } } (world.h WallRule)
+int l_walls(lua_State* L) {
+    World& m = world(L);
+    if (!m.loading) luaL_error(L, "walls{} so pode aparecer ao carregar");
+    luaL_checktype(L, 1, LUA_TTABLE);
+    WallRule r;
+    if (lua_getfield(L, 1, "beside") == LUA_TTABLE)
+        for (lua_Integer i = 1; lua_rawgeti(L, -1, i) == LUA_TSTRING; i++, lua_pop(L, 1)) r.beside.push_back(lua_tostring(L, -1));
+    lua_settop(L, 1);
+    r.clear = field_num(L, "clear", 3);
+    if (r.clear < 0 || r.clear > 30) luaL_error(L, "walls{}: clear de 0 a 30 m");
+    m.walls = r;
+    return 0;
+}
+
 // trade { from = "block_trunk", to = { "nature/SM_Nature_Pine_A" }, lift = 0.4, drop = { "block_pine" } }
 int l_trade(lua_State* L) {
     World& m = world(L);
@@ -192,4 +207,5 @@ void install_editing(lua_State* L) {
     lua_register(L, "fence_look", l_fence_look);
     lua_register(L, "fence", l_fence);
     lua_register(L, "cables", l_cables);
+    lua_register(L, "walls", l_walls);
 }

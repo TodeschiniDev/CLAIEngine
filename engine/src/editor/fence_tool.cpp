@@ -175,15 +175,17 @@ void Editor::fence_input(const World& w, const Controls& c, const View& view, in
                 draw.circle({q.x, q.z}, 9, mine ? PLUGGED : PLUG, 3);
                 draw.ring({q.x, q.z}, POWER_NEAR, mine ? PLUGGED : PLUG);
                 const Edits::Bounds b = edits.bounds(edits.pieces_of(g));
-                const FencePoint spot = power_out(q, (b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2, 1.5);
+                const FencePoint spot = power_out(q, (b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2, POWER_OUT);
                 if (stretch < 0 && hit && std::hypot(place[0] - spot.x, place[2] - spot.z) < 3) place[0] = float(spot.x), place[2] = float(spot.z);
             }
         }
-        // Lamp posts (cables{ poles }): yellow, green when in a line; a pole put near one is that post.
+        // Lamp posts (cables{ poles }) near the mouse only (owner: marks all over pulled the eye): yellow, green when in a
+        // line; a pole put near one is that post.
         const PowerGrid grid = edits.power_nets();
         for (const Placement& q : edits.placed()) {
             const auto& kinds = edits.cable_rule().poles;
             if (std::find(kinds.begin(), kinds.end(), q.archetype) == kinds.end()) continue;
+            if (!hit || std::hypot(place[0] - q.x, place[2] - q.z) > 12) continue;
             const bool on = std::any_of(grid.poles.begin(), grid.poles.end(), [&](const auto& net) { return std::find(net.begin(), net.end(), q.name) != net.end(); });
             draw.circle({q.x, q.z}, 7, on ? PLUGGED : PLUG, 3);
             if (stretch < 0 && hit && std::hypot(place[0] - q.x, place[2] - q.z) < 1.5) place[0] = float(q.x), place[2] = float(q.z);
@@ -199,11 +201,13 @@ void Editor::fence_input(const World& w, const Controls& c, const View& view, in
                                                : low(fence_point > 0 && fence_point + 1 < int(n) ? i : fence_point == 0 && n > 1 ? 0 : n - 1);
                 if (is_low) refused = "o fio passaria a menos de 3 m do chão: ponha um poste no alto";
             }
-            float x, y;
-            if (!refused.empty() && draw.at(place[0], place[2], 0.3, x, y))
-                draw.line(x - 9, y - 9, x + 9, y + 9, NO, 4), draw.line(x - 9, y + 9, x + 9, y - 9, NO, 4);
         }
+    } else if (hit && !fence_gate && (fence_drag || (fence_hover < 0 && gap_hover < 0 && !away)) && edits.near_building(place[0], place[2])) {
+        refused = "muro a menos de 3 m de um prédio";
     }
+    float rx, ry;
+    if (!refused.empty() && draw.at(place[0], place[2], 0.3, rx, ry))
+        draw.line(rx - 9, ry - 9, rx + 9, ry + 9, NO, 4), draw.line(rx - 9, ry + 9, rx + 9, ry - 9, NO, 4);
     if (right_click(c) && !away) {
         const std::string whole = fence_hover >= 0 || gap_hover >= 0 ? hover_fence : on_wall;
         if (c.fast && !whole.empty()) out.push_back("fence_delete " + whole);

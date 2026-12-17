@@ -1,6 +1,7 @@
 // The rules of a power line in the editor (owner, 17/12/2026): every line reaches a generator, through poles or powered
 // buildings; no pole within ROAD_CLEAR m of a road's edge (its sidewalk included; a lamp post of cables{ poles } may); a building takes power at one of its
-// connection points only; the wire at least CABLE_CLEAR m over the ground (a new stretch). A command that breaks one is refused (Edits::run puts the fences back).
+// connection points only; no pole inside a connection point's circle but at its spot (owner: it snapped there instead of
+// to the pole); the wire at least CABLE_CLEAR m over the ground (a new stretch). A command that breaks one is refused (Edits::run puts the fences back).
 #include "edits.h"
 #include "power_grid.h"
 #include "road.h"
@@ -12,6 +13,7 @@
 namespace {
 
 constexpr double ROAD_CLEAR = 1.5;
+const char* const RING = "poste dentro do círculo de uma caixa de ligação: só no ponto dela";
 
 bool same(const FencePoint& a, const FencePoint& b) { return std::fabs(a.x - b.x) < 0.005 && std::fabs(a.z - b.z) < 0.005; }
 
@@ -44,6 +46,18 @@ std::vector<const Placement*> Edits::plugged(const std::string& group) const {
     return all;
 }
 
+bool Edits::in_ring(double x, double z) const {
+    std::map<std::string, Bounds> of;
+    for (const Placement& q : doc.placed) {
+        if (q.group.empty() || q.archetype != cable_rules.point || std::hypot(q.x - x, q.z - z) > POWER_NEAR) continue;
+        if (!of.count(q.group)) of[q.group] = bounds(pieces_of(q.group));
+        const Bounds& b = of[q.group];
+        const FencePoint spot = power_out(q, (b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2, POWER_OUT);
+        if (std::hypot(spot.x - x, spot.z - z) > 0.3) return true;
+    }
+    return false;
+}
+
 std::string Edits::pole_problem(double x, double z) const {
     if (near_road(x, z)) return "poste perto demais da estrada ou da calçada (no mínimo 1,5 m)";
     for (const std::string& g : groups())
@@ -51,6 +65,7 @@ std::string Edits::pole_problem(double x, double z) const {
             const auto on = plugged(g);
             if (!on.empty() && std::find(on.begin(), on.end(), s) == on.end()) return g + " já está ligado em outro lado (tire o fio de lá antes)";
         }
+    if (in_ring(x, z)) return RING;
     return "";
 }
 
@@ -109,6 +124,7 @@ std::string Edits::cable_problem(const std::vector<Fence>& was, const std::vecto
         };
         for (const FencePoint& p : f.points)
             if (fresh(p) && near_road(p.x, p.z)) return "poste perto demais da estrada ou da calçada (no mínimo 1,5 m)";
+            else if (fresh(p) && in_ring(p.x, p.z)) return RING;
         for (size_t i = 0; i + 1 < f.points.size(); i++)  // a stretch with a new end: its wire clear of the ground
             if ((fresh(f.points[i]) || fresh(f.points[i + 1])) && wire_low(f.points[i], f.points[i + 1], f.height))
                 return "o fio passaria a menos de 3 m do chão (morro no meio): ponha um poste no alto";

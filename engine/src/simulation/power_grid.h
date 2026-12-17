@@ -9,6 +9,7 @@
 #include <vector>
 
 constexpr double POWER_NEAR = 3, POWER_JOIN = 1;
+constexpr double POWER_OUT = 1.5;  // m from a building's connection point, out of its wall, to the pole that reaches it
 constexpr double CABLE_CLEAR = 3;  // m: the wire never lower over the ground (owner, 17/12/2026: near the player's head on a steep hill)
 using GroundAt = std::function<double(double x, double z)>;
 

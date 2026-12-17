@@ -102,9 +102,14 @@ public:
     const Placement* power_spot(const std::string& group, double x, double z) const;
     std::vector<const Placement*> plugged(const std::string& group) const;
     std::string pole_problem(double x, double z) const;
+    bool in_ring(double x, double z) const;  // within POWER_NEAR of a connection point, not at its spot
     // The wire from a to b of a line that high would pass lower than CABLE_CLEAR over the ground (ground: set by the editor).
     bool wire_low(const FencePoint& a, const FencePoint& b, double height) const;
-    void over_hills(std::vector<FencePoint>& points) const;  // a line's wire too low over a hill: a pole more at the top
+    void over_hills(std::vector<FencePoint>& points) const;
+    // Walls keep walls{ clear } m from buildings (edits_wall_rules.cpp): a new nearness ("" = none); a wall point there too near.
+    std::string wall_problem(const std::vector<Fence>& was, const std::vector<Placement>& placed_was) const;
+    bool near_building(double x, double z) const;
+    bool by_walls(const std::string& group) const;  // walls{ beside }: it stands by the walls (a guard post)  // a line's wire too low over a hill: a pole more at the top
     GroundAt ground;
     bool pole_powered(double x, double z) const;
     const std::vector<Patrol>& patrols() const { return doc.patrols; }
@@ -146,6 +151,7 @@ private:
     void follow_cables(const std::string& verb, const Doc& before);  // buildings renamed, moved, gone, new
     std::string cable_problem(const std::vector<Fence>& was, const std::vector<Placement>& placed_was) const;  // "" = the rules hold
     CableRule cable_rules;
+    WallRule wall_rules;
     EditResult paint_command(const std::string& verb, std::istringstream& in);  // edits_paint.cpp
     EditResult renew_command(std::istringstream& in);  // edits_renew.cpp
     EditResult set_command(const std::string& verb, std::istringstream& in);  // edits_groups.cpp

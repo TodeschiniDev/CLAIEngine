@@ -9,7 +9,7 @@
 #include <sstream>
 
 void Edits::load(const World& w) {
-    doc.placed = w.placed, doc.adjustments = w.adjustments, doc.fences = w.fences, buildings = w.buildings, levels = w.building_levels, trades = w.trades, cable_rules = w.cables;
+    doc.placed = w.placed, doc.adjustments = w.adjustments, doc.fences = w.fences, buildings = w.buildings, levels = w.building_levels, trades = w.trades, cable_rules = w.cables, wall_rules = w.walls;
     rules = w.terrain, rules.layer = nullptr, rules.roads = nullptr;
     doc.terrain = saved = w.terrain.layer ? w.terrain.layer->tiles : TerrainTiles{};
     doc.roads = saved_roads = w.roads;
@@ -83,6 +83,7 @@ EditResult Edits::run(const std::string& command) {
         r = verb.rfind("fence_", 0) == 0 ? fence_command(verb, in) : cable_command(verb, in);
         if (!r.ok) return r;
         if (const std::string why = cable_problem(before.fences, before.placed); !why.empty()) return doc.fences = before.fences, fail(why);
+        if (const std::string why = wall_problem(before.fences, before.placed); !why.empty()) return doc.fences = before.fences, fail(why);
     } else if (verb == "paint" || verb == "paint_inside") {
         r = paint_command(verb, in);
         if (!r.ok) return r;
@@ -133,6 +134,7 @@ EditResult Edits::run(const std::string& command) {
                 q.x += p.x, q.y += p.y, q.z += p.z, q.yaw += p.yaw, q.group = group, q.name = next_name();
                 r.set.push_back(q.name), doc.placed.push_back(q);
             }
+            if (const std::string why = wall_problem(before.fences, before.placed); !why.empty()) return doc = before, fail(why);
             follow_cables(verb, before);
             past.push_back(before), future.clear();
             return r.objects = true, r.fences = doc.fences != before.fences, r.message = group + " colocado", r;
@@ -185,6 +187,8 @@ EditResult Edits::run(const std::string& command) {
     } else {
         return fail("comando '" + verb + "' nao existe (place, move, turn, resize, copy, delete, shift, spin, copy_set, delete_set, renew, group, ungroup, level_set, paint, paint_inside, adjust, sculpt, road_..., patrol_..., fence_..., cable, cable_all, undo, redo)");
     }
+    if (r.objects)
+        if (const std::string why = wall_problem(before.fences, before.placed); !why.empty()) return doc = before, fail(why);
     if (r.objects) follow_cables(verb, before);
     r.fences = r.fences || doc.fences != before.fences;
     past.push_back(before);

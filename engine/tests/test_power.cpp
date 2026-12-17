@@ -127,4 +127,20 @@ void tests_power() {
         for (const FencePoint& p : f.points) on_top = on_top || std::hypot(p.x - 30, p.z) < 8;
         check(on_top, "poste no alto: " + e.edits.to_lua());
     });
+    test("rede de energia: poste so no ponto da caixa dentro do circulo dela; muro a 3 m ou mais dos predios, nos dois sentidos", [] {
+        Game j;
+        Editor e;
+        open(j, e, std::string(FLAT) + "\narchetype { name = \"block_a\" }\narchetype { name = \"block_power_point\" }\ncables { to = { \"Gerador\" } }\n"
+                   "walls { clear = 3, beside = { \"Posto\" } }\n"
+                   "building { name = \"Gerador\", pieces = { { \"block_a\", 0, 0, 0, 4, 0.1, 4 } } }\n"
+                   "building { name = \"Posto\", pieces = { { \"block_a\", 0, 0, 0, 1, 1, 1 } } }\n"
+                   "building { name = \"Casa\", pieces = { { \"block_a\", 0, 0, 0, 5, 0.1, 4 }, { \"block_power_point\", 5, 1, 0, 0.1, 0.2, 0.2 } } }");
+        check(e.run("place building/Gerador 0 0 0", j.world).ok && e.run("place building/Casa 40 0 0", j.world).ok, e.message);
+        check(e.edits.pole_problem(46.5, 0) == "" && e.edits.pole_problem(46, 2) != "" && e.edits.pole_problem(49, 0) == "", "circulo da caixa: so no ponto");
+        check(!e.run("fence_new wall 2.85 40 6", j.world).ok && e.run("fence_new wall 2.85 40 7.5", j.world).ok, "muro novo perto: nao; " + e.message);
+        { auto a = e.run("fence_add fence_002 44 6", j.world); auto b = e.run("fence_add fence_002 50 7.5", j.world); check(!a.ok && b.ok, "trecho passando perto: nao; " + a.message + " | " + b.message); }
+        check(!e.run("place building/Casa 40 0 12", j.world).ok && e.run("place building/Casa 40 0 15", j.world).ok, "predio perto do muro: nao; " + e.message);
+        check(!e.run("shift @Casa_2 0 0 -3", j.world).ok, "mover para perto: nao");
+        check(e.run("place building/Posto 45 0 9.5", j.world).ok, "posto fica junto do muro: " + e.message);
+    });
 }
