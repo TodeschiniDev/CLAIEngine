@@ -5,6 +5,7 @@ but only when he sends: he may write and pause without wanting anything done yet
 python tools/listen.py [--game ../ProjetoFOB]    run it in the background, one at a time; again after each answer
 python tools/listen.py --reply "text"            shown to him in the editor, under the button (Portuguese, short)
 The editor shows "ouvindo" while game/planning/listening is fresh. A newer listener takes over; the old one ends quietly.
+It will not listen while his last message has no --reply yet (owner, 17/12/2026: Claude forgot to answer in the editor).
 """
 import argparse
 import hashlib
@@ -15,6 +16,7 @@ import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BEAT = 5  # s; the editor takes 20 s without one as "not listening"
+WORKING = "trabalhando nisso."
 SEEN = os.path.join(tempfile.gettempdir(), "claie_notes_seen.txt")  # hash of the notes Claude has read
 
 
@@ -51,8 +53,20 @@ def take(folder):
     with open(path, encoding="utf-8") as f:
         text = f.read()
     os.replace(path, os.path.join(folder, "sent_last.txt"))
-    write(os.path.join(folder, "reply.txt"), time.strftime("recebido às %H:%M, trabalhando nisso."))
+    write(os.path.join(folder, "reply.txt"), time.strftime("recebido às %H:%M, " + WORKING))
     return text
+
+
+def unanswered(folder):
+    """His last message, when the editor still says "working on it" (no --reply since); else None."""
+    try:
+        with open(os.path.join(folder, "reply.txt"), encoding="utf-8") as f:
+            if not f.read().endswith(WORKING):
+                return None
+        with open(os.path.join(folder, "sent_last.txt"), encoding="utf-8") as f:
+            return f.read()
+    except OSError:
+        return None
 
 
 def owner_of(mark):
@@ -94,6 +108,10 @@ def main():
     os.makedirs(folder, exist_ok=True)
     if a.reply:
         return write(os.path.join(folder, "reply.txt"), a.reply)
+    if (old := unanswered(folder)) is not None:
+        print("FALTA RESPONDER NO EDITOR a mensagem do dono:\n" + old.strip()[:300] +
+              '\nResponda: python tools/listen.py --reply "curto, em portugues"; depois ligue o ouvinte de novo.')
+        sys.exit(1)
     if (sent := listen(folder)) is None:
         return print("Outro chat assumiu o botao Enviar ao Claude. NAO reinicie o ouvinte neste chat; so se o dono voltar a falar aqui.")
     print("O dono enviou pelo editor:\n" + sent)

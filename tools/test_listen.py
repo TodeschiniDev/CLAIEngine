@@ -22,4 +22,8 @@ with tempfile.TemporaryDirectory() as t:
     with open(os.path.join(t, "reply.txt"), encoding="utf-8") as f:
         assert f.read().startswith("recebido às ")
     assert os.path.exists(os.path.join(t, "sent_last.txt"))
+    # not answered yet: no listening until --reply (it forgot once, 17/12/2026)
+    assert listen.unanswered(t) == "estrada torta\nção"
+    listen.write(os.path.join(t, "reply.txt"), "feito")
+    assert listen.unanswered(t) is None
 print("listen ok")
