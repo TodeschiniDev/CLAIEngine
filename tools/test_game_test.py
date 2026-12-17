@@ -51,7 +51,15 @@ with tempfile.TemporaryDirectory() as t:
 
     g.open_games = lambda: {42: "projetofob.exe"}
     assert "nao esta aberto" in refused(lambda: c.ask(["where player"]))  # his game is never asked
-    assert "pedir para fechar" in refused(lambda: c.pin("abc"))
+    # his game open: the install renames his exe and builds beside it, never asks him to close (owner, 17/12/2026)
+    c.step_aside(True)  # never built: nothing to do
+    release = os.path.join(game, "build", "Release")
+    write(os.path.join(release, "jogo.exe"), "rodando")
+    write(os.path.join(release, "jogo.velho1.exe"), "fechado")
+    c.step_aside(True)
+    assert sorted(os.listdir(release)) == ["jogo.velho1.exe"]
+    with open(os.path.join(release, "jogo.velho1.exe")) as f:
+        assert f.read() == "rodando"
     # the crossings' paths: only lines whose animation exists, only inside the block
     write(os.path.join(t, "assets", "a.fbx"), "")
     row = '  if kind == "%s" then return { 0, 0 } end  -- %s from 0.45\n'

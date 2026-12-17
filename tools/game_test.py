@@ -212,6 +212,8 @@ class Cycle:
         build writes a new one beside it and his next open is the new version. Old ones go when no longer running."""
         folder = os.path.join(root or self.game, "build", "Release")
         name = os.path.basename(self.exe)[:-4]
+        if not os.path.isdir(folder):
+            return  # never built: nothing to step aside
         for old in [f for f in os.listdir(folder) if f.startswith(name + ".velho")]:
             try:
                 os.remove(os.path.join(folder, old))

@@ -112,7 +112,15 @@ def achar_testes(nome):
     return None
 
 
+FERRAMENTAS = ["test_cache_dates.py", "test_game_test.py", "test_backup.py", "test_listen.py"]  # os mesmos do GitHub (testes.yml)
+
+
 def medir_execucao():
+    for t in FERRAMENTAS:  # ~2 s: falha aqui, antes do envio, e nao so no GitHub (17/12/2026)
+        r = subprocess.run([sys.executable, os.path.join(RAIZ, "tools", t)], capture_output=True, text=True, errors="replace")
+        if r.returncode != 0:
+            medidas.append(dict(nome=f"testes: {t}", valor=r.returncode, unidade="", limite="0", estado="ALERTA",
+                                detalhe=(r.stderr or r.stdout).strip()[-120:]))
     for p in ["engine"] + sorted(os.listdir(os.path.join(RAIZ, "prototipos"))):
         exe = achar_testes(p)
         if not exe:
