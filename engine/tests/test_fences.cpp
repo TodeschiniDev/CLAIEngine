@@ -182,6 +182,7 @@ void tests_fences() {
         const Fence* c = e.edits.cable_of("Casa");
         check(c && e.edits.powered_by("Casa") == std::vector<std::string>{"Gerador1"}, "sem rede: " + e.edits.to_lua());
         check(c->points.size() == 4 && std::fabs(c->points.front().x - 63.5) < 0.01 && std::fabs(c->points.back().x - 5.5) < 0.01, "pelo ponto de conexao: " + e.edits.to_lua());
+        check(std::count_if(j.world.fence_pieces.begin(), j.world.fence_pieces.end(), [](const Placement& q) { return q.archetype == "fence_cable" && q.x > 63.55 && q.x < 65 && std::fabs(q.z) < 0.01 && q.yaw == 0; }) >= 5, "fio do poste ate a caixa");
         const double mid = c->points[1].x, next = c->points[2].x;
         check(blocked(j.world, mid, 0, 3) && blocked(j.world, (mid + next) / 2, 0, 6.7) && !blocked(j.world, (mid + next) / 2, 0, 3), "poste e fio");
         check(e.run("place building/Casa 70 0 40", j.world).ok && e.edits.powered_by("Casa 2") == std::vector<std::string>{"Gerador1"}, "segunda: " + e.edits.to_lua());

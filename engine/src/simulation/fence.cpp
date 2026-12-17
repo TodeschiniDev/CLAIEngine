@@ -2,6 +2,7 @@
 #include "detmath.h"
 #include "editing.h"
 #include "gates.h"
+#include "power_grid.h"
 #include "terrain.h"
 #include <algorithm>
 #include <cmath>
@@ -56,9 +57,34 @@ struct Maker {
             if (p.box[0] <= std::max(0.1, size / 2 + 0.01) && std::fabs(p.x - x) < 0.02 && std::fabs(p.z - z) < 0.02) return;  // a corner: the other stretch's
         box(s - size / 2, s + size / 2, g - FOOT, g + f.height + 0.06, size, archetype);
     }
+    // A short wire from a pole's top down to a building's connection point near it (cables{ point }): seen = connected.
+    std::vector<std::pair<double, double>> dropped;  // the poles that have theirs
+    void drops(double s) {
+        const double px = ax + dx * s, pz = az + dz * s, top = ground(s) + f.height - 0.3;
+        for (const auto& [x, z] : dropped)
+            if (std::fabs(x - px) < 0.02 && std::fabs(z - pz) < 0.02) return;
+        dropped.push_back({px, pz});
+        if (w.cables.point.empty()) return;
+        for (const Placement& q : w.placed) {
+            if (q.archetype != w.cables.point) continue;
+            const double ex = q.x - px, ez = q.z - pz, length = std::hypot(ex, ez), end = q.y + q.box[1];
+            if (length > POWER_NEAR || length < 0.05) continue;
+            const double yaw = std::round(mat::acos(std::clamp(ex / length, -1.0, 1.0)) * 18000 / 3.14159265358979323846) / 100 * (ez > 0 ? -1 : 1);
+            const int n = std::clamp(int(std::ceil(std::fabs(top - end) / 0.15)), 1, std::max(1, int(length / 0.2)));
+            for (int i = 0; i < n; i++) {
+                const double t = (i + 0.5) / n, h = top + (end - top) * t;
+                Placement p;
+                p.name = f.name + "_" + std::to_string(pieces.size() + 1), p.archetype = "fence_cable";
+                p.x = mm(px + ex * t), p.y = mm(h - 0.03), p.z = mm(pz + ez * t), p.yaw = yaw;
+                p.box[0] = mm(length / n / 2), p.box[1] = 0.03, p.box[2] = 0.03;
+                pieces.push_back(p);
+            }
+        }
+    }
     // A power line's stretch: a pole at each end, the wire straight from top to top (no sag yet), in level steps.
     void cable(double length) {
         post(0, POLE, CABLE_POLE), post(length, POLE, CABLE_POLE);
+        drops(0), drops(length);
         const double a = ground(0) + f.height - 0.3, b = ground(length) + f.height - 0.3;
         const int n = std::clamp(int(std::ceil(std::fabs(b - a) / 0.15)), 1, std::max(1, int(length)));
         for (int i = 0; i < n; i++) {

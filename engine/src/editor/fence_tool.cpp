@@ -2,6 +2,7 @@
 // armed: each click on a wall opens a gap there, until Esc or the button again. Points (squares) and gaps (circles) are picked in screen pixels.
 #include "editor.h"
 #include "fence.h"
+#include "power_grid.h"
 #include "terrain.h"
 #include <cmath>
 #include <cstdio>
@@ -9,7 +10,7 @@
 namespace {
 
 constexpr uint32_t rgba(int r, int g, int b, int a = 255) { return uint32_t(a) << 24 | uint32_t(b) << 16 | uint32_t(g) << 8 | uint32_t(r); }
-const uint32_t POINT = rgba(255, 140, 30), CHOSEN = rgba(255, 215, 40), PREVIEW = rgba(60, 220, 255), GAP = rgba(235, 60, 200), DARK = rgba(15, 15, 15, 170);
+const uint32_t PLUG = rgba(255, 210, 40), PLUGGED = rgba(70, 230, 90), POINT = rgba(255, 140, 30), CHOSEN = rgba(255, 215, 40), PREVIEW = rgba(60, 220, 255), GAP = rgba(235, 60, 200), DARK = rgba(15, 15, 15, 170);
 constexpr float PICK = 12;  // pixels
 
 std::string two(double a, double b) {
@@ -50,6 +51,16 @@ struct Draw {
         for (int k = 0; k < 12; k++) {
             const float u = float(k) * 0.5235988f, v = u + 0.5235988f;
             line(x + s * std::cos(u), y + s * std::sin(u), x + s * std::cos(v), y + s * std::sin(v), color, thick);
+        }
+    }
+    void ring(const FencePoint& c, double radius, uint32_t color) const {  // on the ground, radius in m
+        float x0 = 0, y0 = 0, x1, y1;
+        bool had = false;
+        for (int k = 0; k <= 32; k++) {
+            const double a = k * 3.14159265358979323846 / 16;
+            const bool seen = at(c.x + radius * std::cos(a), c.z + radius * std::sin(a), 0.1, x1, y1);
+            if (seen && had) lines.push_back({x0, y0, x1, y1, color, 1.5f});
+            had = seen, x0 = x1, y0 = y1;
         }
     }
     // Where a stretch will be: its foot, its top, both ends, and how long it is.
@@ -136,6 +147,24 @@ void Editor::fence_input(const World& w, const Controls& c, const View& view, in
         place[0] = float(p.x), place[2] = float(p.z);
     } else {
         snap(place);  // the buildings' grid (G)
+    }
+    // A power line: the buildings' connection points, yellow (none of its poles near) or green; a pole put near one goes
+    // to its spot, OUT m from the wall.
+    if ((r && r->kind == "cable") || (!r && fence_look == "cable")) {
+        const std::string& kind = edits.cable_rule().point;
+        for (const Placement& q : edits.placed()) {
+            if (kind.empty() || q.archetype != kind) continue;
+            const Edits::Bounds b = edits.bounds(edits.pieces_of(q.group));
+            double ox = q.x - (b.x0 + b.x1) / 2, oz = q.z - (b.z0 + b.z1) / 2;
+            const double l = std::max(0.1, std::hypot(ox, oz));
+            const FencePoint spot{q.x + ox / l * 1.5, q.z + oz / l * 1.5};
+            bool plugged = false;
+            for (const Fence& f : edits.fences())
+                for (const FencePoint& p : f.points) plugged = plugged || (f.kind == "cable" && std::hypot(p.x - q.x, p.z - q.z) <= POWER_NEAR);
+            draw.circle({q.x, q.z}, 9, plugged ? PLUGGED : PLUG, 3);
+            draw.ring({q.x, q.z}, POWER_NEAR, plugged ? PLUGGED : PLUG);
+            if (stretch < 0 && hit && std::hypot(place[0] - spot.x, place[2] - spot.z) < 3) place[0] = float(spot.x), place[2] = float(spot.z);
+        }
     }
     if (right_click(c) && !away) {
         const std::string whole = fence_hover >= 0 || gap_hover >= 0 ? hover_fence : on_wall;

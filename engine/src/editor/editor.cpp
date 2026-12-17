@@ -181,7 +181,7 @@ EditResult Editor::run(const std::string& command, World& w) {
     if (r.objects) apply_placements(w, edits.placed());
     if (!r.terrain.empty()) w.terrain.layer = edits.layer(), refresh_chunks(w, r.terrain);
     if (r.roads || (!r.terrain.empty() && !w.roads.empty())) set_roads(w, edits.roads());  // roads sit on the ground
-    if (r.fences || ((r.roads || !r.terrain.empty()) && !w.fences.empty())) set_fences(w, edits.fences());  // they follow the ground
+    if (r.fences || ((r.roads || !r.terrain.empty() || r.objects) && !w.fences.empty())) set_fences(w, edits.fences());  // they follow the ground (and power points)
     if (r.fences) fence = r.fence, fence_point = r.fence_point, fence_gap = r.fence_gap;
     if (r.roads) road = r.road, road_point = r.road_point;
     if ((r.objects || r.roads || r.fences || !r.terrain.empty()) && w.nav_config.enabled) {  // the soldiers' paths follow the pieces
