@@ -27,6 +27,7 @@ Later: laboratory (genetics; injection), infirmary, radio (cut = no reinforcemen
 - Lights back: a soldier walks to the switch and turns it on (invader knows where he goes). Lamp posts of fed buildings go dark too; tower searchlights do not (own battery).
 - Running machine hides steps near it (~8 m); off = silence.
 - Diesel tank explodes by shots: later, not now.
+- Levels 1 and 2 (17/12/2026, blocks, `Gerador1`, `Gerador2`; level 3 = `Gerador`): L1 trailer under a tarp on posts (modeler camo net hangs to 1.5 m: not walkable), switch on a board, barrels; L2 closed machine room + switch booth right, tank behind. Same front door, machine spot, switch front right. Building names without spaces (editor command splits). Next (owner): editor tool to link buildings + floor cables. Command own generator: noted only.
 - Switch working 17/12/2026 (ProjetoFOB `game/power.lua`, engine v0.9.101: `off = "broken dark"`, `game.group`). Until the editor tool to link buildings: feeds its own + every building with lamps within FEED_RANGE 60 m, except Comando. Floor cables come with that tool. Power study not on the desk yet: `SM_Base_Study` is the mission intel (F took it).
 
 ## First base (shipped with the game, offline)
