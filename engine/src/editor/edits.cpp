@@ -192,6 +192,10 @@ EditResult Edits::run(const std::string& command) {
     return r;
 }
 
+void Edits::rest(const std::string& name, double y) {
+    if (Placement* p = find_mut(name)) p->y = std::round(y * 1000) / 1000;
+}
+
 int Edits::tradable() const {
     int n = 0;
     for (const Trade& t : trades)

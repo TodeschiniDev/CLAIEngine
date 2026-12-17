@@ -8,6 +8,7 @@ namespace {
 const char* LEVEL = R"(
 ground {}
 archetype { name = "rock", visual = "rock.glb" }
+archetype { name = "k/lamp" }
 )";
 
 const Placement& at(Editor& e, const char* name) { return *e.edits.find(name); }
@@ -59,5 +60,20 @@ void tests_snap() {
         float s[3] = {2.1f, 0, 0};
         e.stick(j.world, "rock", 30, half, "", s);
         check(s[0] == 2.1f, "girada de outro jeito nao gruda");
+    });
+    test("editor: modelo de kit solto nunca flutua: posto, movido ou copiado, pousa no chao ou no que esta embaixo; blocos nao", [] {
+        Game j;
+        j.scripts.run_text(LEVEL, "level.lua", j.world);
+        Editor e;
+        e.run("place k/lamp 0 2.5 0 0 0.2 1 0.2", j.world);  // in the air
+        check(std::fabs(at(e, "placed_1").y) < 0.02, "posto no ar: " + num(at(e, "placed_1").y));
+        e.run("place rock 5 0 0 0 1 0.5 1", j.world);  // a table, 1 m high
+        e.run("move placed_1 5 3 0", j.world);
+        check(std::fabs(at(e, "placed_1").y - 1) < 0.02, "na mesa: " + num(at(e, "placed_1").y));
+        e.run("copy placed_1 -5 0", j.world);
+        check(std::fabs(at(e, "placed_3").y) < 0.02, "copia ao lado da mesa: " + num(at(e, "placed_3").y));
+        e.run("place rock 0 3 8 0 1 0.5 1", j.world);
+        check(std::fabs(at(e, "placed_4").y - 3) < 0.02, "bloco fica onde foi posto: " + num(at(e, "placed_4").y));
+        check(e.run("undo", j.world).ok && e.run("undo", j.world).ok && std::fabs(at(e, "placed_1").y - 1) < 0.02, "desfaz num passo");
     });
 }

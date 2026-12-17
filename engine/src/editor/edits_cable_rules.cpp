@@ -1,6 +1,6 @@
 // The rules of a power line in the editor (owner, 17/12/2026): every line reaches a generator, through poles or powered
 // buildings; no pole within ROAD_CLEAR m of a road's edge (its sidewalk included; a lamp post of cables{ poles } may); a building takes power at one of its
-// connection points only. A command that breaks one is refused (Edits::run puts the fences back).
+// connection points only; the wire at least CABLE_CLEAR m over the ground (a new stretch). A command that breaks one is refused (Edits::run puts the fences back).
 #include "edits.h"
 #include "power_grid.h"
 #include "road.h"
@@ -54,6 +54,27 @@ std::string Edits::pole_problem(double x, double z) const {
     return "";
 }
 
+bool Edits::wire_low(const FencePoint& a, const FencePoint& b, double height) const {
+    return ground && cable_clear(doc.placed, cable_rules, height, a, b, ground) < CABLE_CLEAR;
+}
+
+void Edits::over_hills(std::vector<FencePoint>& points) const {
+    for (int tries = 0; tries < 16 && ground; tries++) {
+        size_t bad = 0;
+        while (bad + 1 < points.size() && !wire_low(points[bad], points[bad + 1], cable_rules.height)) bad++;
+        if (bad + 1 >= points.size()) return;
+        const FencePoint a = points[bad], b = points[bad + 1];
+        FencePoint top = a;
+        double best = -1e9;
+        for (int k = 1; k < 20; k++) {
+            const FencePoint q{a.x + (b.x - a.x) * k / 20, a.z + (b.z - a.z) * k / 20};
+            if (const double g = ground(q.x, q.z); g > best && !near_road(q.x, q.z)) best = g, top = q;
+        }
+        if (best < -1e8) return;
+        points.insert(points.begin() + long(bad) + 1, top);
+    }
+}
+
 bool Edits::pole_powered(double x, double z) const {
     std::vector<Fence> fences = doc.fences;
     fences.push_back(Fence{"_try", "cable", cable_rules.height, false, {{x, z}}, {}});
@@ -82,10 +103,15 @@ std::string Edits::cable_problem(const std::vector<Fence>& was, const std::vecto
         const bool changed = o == old.end() || o->second->points != f.points;
         if (changed && !now.at(f.name)) return "o fio tem que sair de um poste ou prédio ligado ao gerador";
         if (!changed && before.count(f.name) && before.at(f.name) && !now.at(f.name)) return "assim o fio " + f.name + " fica solto do gerador: apague ele antes";
-        if (changed)
-            for (const FencePoint& p : f.points)
-                if (o == old.end() || std::none_of(o->second->points.begin(), o->second->points.end(), [&](const FencePoint& q) { return same(p, q); }))
-                    if (near_road(p.x, p.z)) return "poste perto demais da estrada ou da calçada (no mínimo 1,5 m)";
+        if (!changed) continue;
+        auto fresh = [&](const FencePoint& p) {
+            return o == old.end() || std::none_of(o->second->points.begin(), o->second->points.end(), [&](const FencePoint& q) { return same(p, q); });
+        };
+        for (const FencePoint& p : f.points)
+            if (fresh(p) && near_road(p.x, p.z)) return "poste perto demais da estrada ou da calçada (no mínimo 1,5 m)";
+        for (size_t i = 0; i + 1 < f.points.size(); i++)  // a stretch with a new end: its wire clear of the ground
+            if ((fresh(f.points[i]) || fresh(f.points[i + 1])) && wire_low(f.points[i], f.points[i + 1], f.height))
+                return "o fio passaria a menos de 3 m do chão (morro no meio): ponha um poste no alto";
     }
     // Two connection points of one building reached (and not before): a building takes power at one.
     auto points_of = [&](const std::vector<Placement>& placed, const std::vector<Fence>& fences) {

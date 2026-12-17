@@ -64,6 +64,8 @@ public:
     bool contours = false;  // height lines on the ground (L)
     float grid_step = 2, floor_step = 3;
     void snap(float p[3]) const;
+    // After a command that put, moved or sculpted: loose kit models onto what is below (resting.cpp).
+    void rest_loose(World& w, const std::map<std::string, Placement>& before, const std::string& command);
     // Terrain brush (panel): while one is chosen, the left button sculpts the ground instead of picking.
     // raise / lower: brush_strength meters per second at the middle; smooth / flatten: how fast it gets there
     // (flatten: to the height where the stroke began). A stroke is one undo.

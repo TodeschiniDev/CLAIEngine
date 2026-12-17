@@ -172,6 +172,9 @@ EditResult Editor::run(const std::string& command, World& w) {
     if (command.rfind("version_", 0) == 0 && command.rfind("version_load ", 0) != 0) return version_command(command, w);  // versions.cpp
     if (command == "player_here" || command == "player_reset" || command.rfind("player_at ", 0) == 0) return player_command(command, w);
     if (command.rfind("tune", 0) == 0 || command.rfind("inspect", 0) == 0) return tune_command(command, w);  // editor_tuning.cpp
+    edits.ground = [&w](double x, double z) { return w.terrain.enabled ? terrain_height(w.terrain, x, z) : 0.0; };  // power lines' rules
+    std::map<std::string, Placement> before;  // nothing loose floats after it (resting.cpp)
+    for (const Placement& p : edits.placed()) before[p.name] = p;
     EditResult r = command.rfind("version_load ", 0) == 0 ? version_command(command, w) : edits.run(command);
     message = r.ok && command != "undo" && command != "redo" && command[0] != 'v' && command.rfind("renew", 0) != 0 ? "" : r.message;  // what went right shows by itself
     if (r.ok && !r.archetype.empty()) {
@@ -180,6 +183,7 @@ EditResult Editor::run(const std::string& command, World& w) {
     }
     if (r.objects) apply_placements(w, edits.placed());
     if (!r.terrain.empty()) w.terrain.layer = edits.layer(), refresh_chunks(w, r.terrain);
+    if (r.ok && (r.objects || !r.terrain.empty())) rest_loose(w, before, command);
     if (r.roads || (!r.terrain.empty() && !w.roads.empty())) set_roads(w, edits.roads());  // roads sit on the ground
     if (r.fences || ((r.roads || !r.terrain.empty() || r.objects) && !w.fences.empty())) set_fences(w, edits.fences());  // they follow the ground (and power points)
     if (r.fences) fence = r.fence, fence_point = r.fence_point, fence_gap = r.fence_gap;

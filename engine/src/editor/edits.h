@@ -102,6 +102,10 @@ public:
     const Placement* power_spot(const std::string& group, double x, double z) const;
     std::vector<const Placement*> plugged(const std::string& group) const;
     std::string pole_problem(double x, double z) const;
+    // The wire from a to b of a line that high would pass lower than CABLE_CLEAR over the ground (ground: set by the editor).
+    bool wire_low(const FencePoint& a, const FencePoint& b, double height) const;
+    void over_hills(std::vector<FencePoint>& points) const;  // a line's wire too low over a hill: a pole more at the top
+    GroundAt ground;
     bool pole_powered(double x, double z) const;
     const std::vector<Patrol>& patrols() const { return doc.patrols; }
     const Patrol* patrol(const std::string& name) const;
@@ -110,6 +114,7 @@ public:
     const std::vector<Placement>& placed() const { return doc.placed; }
     const std::vector<Adjustment>& adjustments() const { return doc.adjustments; }
     const Placement* find(const std::string& name) const;
+    void rest(const std::string& name, double y);  // its height, in the step of the last command (Editor::rest_loose)
     bool can_undo() const { return !past.empty(); }
     bool can_redo() const { return !future.empty(); }
 

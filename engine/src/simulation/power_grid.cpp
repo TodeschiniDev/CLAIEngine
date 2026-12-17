@@ -39,6 +39,22 @@ const Placement* power_pole(const std::vector<Placement>& placed, const CableRul
     return best;
 }
 
+double cable_top(const std::vector<Placement>& placed, const CableRule& rule, double height, double x, double z, const GroundAt& ground) {
+    if (const Placement* p = power_pole(placed, rule, x, z)) return p->y + 2 * p->box[1] - 0.15;
+    return ground(x, z) + height - 0.3;
+}
+
+double cable_clear(const std::vector<Placement>& placed, const CableRule& rule, double height, const FencePoint& a, const FencePoint& b, const GroundAt& ground) {
+    const double ya = cable_top(placed, rule, height, a.x, a.z, ground), yb = cable_top(placed, rule, height, b.x, b.z, ground);
+    const int n = std::max(1, int(std::ceil(std::hypot(b.x - a.x, b.z - a.z))));
+    double low = 1e9;
+    for (int i = 1; i < n; i++) {
+        const double t = double(i) / n;
+        low = std::min(low, ya + (yb - ya) * t - ground(a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t));
+    }
+    return low;
+}
+
 int PowerGrid::of(const std::string& building) const {
     for (size_t i = 0; i < nets.size(); i++)
         if (std::find(nets[i].begin(), nets[i].end(), building) != nets[i].end()) return int(i);

@@ -94,7 +94,8 @@ void tests_power() {
         Editor e;
         open(j, e, std::string(FLAT) + "\narchetype { name = \"block_a\" }\narchetype { name = \"block_lamp\" }\ncables { to = { \"Gerador\" }, poles = { \"block_lamp\" } }\n"
                    "building { name = \"Gerador\", pieces = { { \"block_a\", 0, 0, 0, 4, 0.1, 4 } } }");
-        check(e.run("place building/Gerador 0 0 0", j.world).ok && e.run("place block_lamp 30 0 0 0 2.25", j.world).ok && e.run("place block_lamp 30 0 20 0 2.25", j.world).ok, e.message);
+        const double g0 = terrain_height(j.world.terrain, 30, 0);
+        check(e.run("place building/Gerador 0 0 0", j.world).ok && e.run("place block_lamp 30 " + std::to_string(g0) + " 0 0 2.25", j.world).ok && e.run("place block_lamp 30 " + std::to_string(g0) + " 20 0 2.25", j.world).ok, e.message);
         check(e.run("road_new street 8 20 24", j.world).ok && e.run("road_add road_001 40 24", j.world).ok, "estrada: " + e.message);
         check(e.run("fence_new cable 7 6 3", j.world).ok && e.run("fence_add fence_001 30.4 0.3", j.world).ok, "ate o poste de luz: " + e.message);
         PowerGrid g = e.edits.power_nets();
@@ -104,9 +105,26 @@ void tests_power() {
         double top = 0;
         for (const Placement& q : j.world.fence_pieces)
             if (q.archetype == "fence_cable" && q.x > 29) top = q.y;
-        check(top > 4 && top < 4.5, "o fio chega no alto dele: " + std::to_string(top));
+        check(top - g0 > 4 && top - g0 < 4.5, "o fio chega no alto dele: " + std::to_string(top));
         check(e.edits.pole_problem(30, 20) == "" && e.edits.pole_problem(31.5, 20) != "", "perto da estrada: so em cima do poste de luz");
         check(e.run("fence_add fence_001 30 20", j.world).ok && e.edits.power_nets().poles[0].size() == 2, "outro poste de luz, junto da estrada: " + e.edits.to_lua());
         check(e.run("shift placed_2 0 0 3", j.world).ok && e.edits.fences()[0].points[1].z == 3 && e.edits.power_nets().poles[0].size() == 2, "movido: " + e.edits.to_lua());
+    });
+    test("rede de energia: o fio nunca passa a menos de 3 m do chao; num morro, a linha automatica poe um poste no alto", [] {
+        Game j;
+        Editor e;
+        open(j, e, std::string(FLAT) + "\narchetype { name = \"block_a\" }\ncables { to = { \"Gerador\" } }\n"
+                   "building { name = \"Gerador\", pieces = { { \"block_a\", 0, 0, 0, 4, 0.1, 4 } } }\n"
+                   "building { name = \"Casa\", pieces = { { \"block_a\", 0, 0, 0, 5, 0.1, 4 } } }");
+        check(e.run("place building/Gerador 0 0 0", j.world).ok, e.message);
+        check(e.run("sculpt raise 30 0 12 4", j.world).ok && e.run("sculpt raise 30 0 8 4", j.world).ok, "morro: " + e.message);
+        const double hill = terrain_height(j.world.terrain, 30, 0) - terrain_height(j.world.terrain, 6, 3);
+        check(hill > 4, "morro baixo: " + std::to_string(hill));
+        check(!e.run("fence_new cable 7 6 3", j.world).ok || !e.run("fence_add fence_001 55 0", j.world).ok, "por cima do morro: nao");
+        check(e.run("place building/Casa 62 0 0", j.world).ok && !e.edits.powered_by("Casa").empty(), "ligada pelo morro: " + e.edits.to_lua());
+        const Fence& f = e.edits.fences().back();
+        bool on_top = false;
+        for (const FencePoint& p : f.points) on_top = on_top || std::hypot(p.x - 30, p.z) < 8;
+        check(on_top, "poste no alto: " + e.edits.to_lua());
     });
 }

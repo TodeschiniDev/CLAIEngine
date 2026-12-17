@@ -150,6 +150,7 @@ void Edits::link(const std::string& from, const std::string& to) {
         }
         points.push_back(target);
     }
+    over_hills(points);
     for (size_t i = 0; i < points.size(); i++)
         if (!pole || i + 1 < points.size()) points[i].x = std::round(points[i].x * 100) / 100, points[i].z = std::round(points[i].z * 100) / 100;
     doc.fences.push_back(Fence{next_fence(), "cable", cable_rules.height, false, points, {}});

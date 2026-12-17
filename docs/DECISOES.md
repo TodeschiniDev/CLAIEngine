@@ -70,7 +70,7 @@ One line per decision + cost to reverse (Low/Med/High). Detail: `docs/decisoes/<
 - Buildings = piece groups moved whole; `building{}` ready-made, `renew`, levels `building{ of, level }`; saved map versions. Med.
 - Shapes: right angles, interest from the vertical; Command 8-sided tower; stairs one piece with ramp (`visao-bases.md`). Med.
 - Power network (owner 17/12/2026): lines of poles branch from any pole; buildings join by a connection point; no network = no power. Low.
-- Power users (owner 17/12/2026): base lamp posts are poles of a line (`cables{ poles }`), lit by its network; guard post unpowered = gate stuck, soldiers open by hand; buildings only lose lights until resources; tower searchlights own battery; extra generator (fence lamps) = player's choice, with cost (resources stage). Low.
+- Power users (owner 17/12/2026): base lamp posts are poles of a line (`cables{ poles }`), lit by its network; guard post unpowered = gate stuck, soldiers open by hand; buildings only lose lights until resources; tower searchlights own battery; extra generator (fence lamps) = player's choice, with cost (resources stage). Guard post has connection points like any building; wire >= 3 m over ground; loose kit models never float (`energia.md`). Low.
 - Interiors, light (`predios.md`): generator over modular kit; baked layered light with day/night; content per area. High.
 
 ## Language, tools — `nomes-em-ingles.md`, `ferramentas.md`

@@ -11,7 +11,7 @@
 namespace {
 
 constexpr uint32_t rgba(int r, int g, int b, int a = 255) { return uint32_t(a) << 24 | uint32_t(b) << 16 | uint32_t(g) << 8 | uint32_t(r); }
-const uint32_t NO = rgba(255, 30, 20), PLUG = rgba(255, 210, 40), PLUGGED = rgba(70, 230, 90), POINT = rgba(255, 140, 30), CHOSEN = rgba(255, 215, 40), PREVIEW = rgba(60, 220, 255), GAP = rgba(235, 60, 200), DARK = rgba(15, 15, 15, 170);
+const uint32_t NO = rgba(255, 30, 20), PLUG = rgba(255, 210, 40), PLUGGED = rgba(70, 230, 90), WALL_POINT = rgba(215, 215, 225), CABLE_POINT = rgba(70, 165, 255), CHOSEN = rgba(255, 215, 40), PREVIEW = rgba(60, 220, 255), GAP = rgba(235, 60, 200), DARK = rgba(15, 15, 15, 170);
 constexpr float PICK = 12;  // pixels
 
 std::string two(double a, double b) {
@@ -40,11 +40,20 @@ struct Draw {
     void line(float x0, float y0, float x1, float y1, uint32_t color, float thick) const {
         lines.push_back({x0, y0, x1, y1, DARK, thick + 2}), lines.push_back({x0, y0, x1, y1, color, thick});
     }
-    void square(const FencePoint& p, float s, uint32_t color, float thick) const {
+    // A point's mark by kind (owner, 17/12/2026: roads keep the orange square): a power line's a blue diamond, a wall's a
+    // light triangle.
+    void mark(const FencePoint& p, bool cable, float s, uint32_t color, float thick) const {
         float x, y;
         if (!at(p.x, p.z, 0.3, x, y)) return;
-        line(x - s, y - s, x + s, y - s, color, thick), line(x + s, y - s, x + s, y + s, color, thick);
-        line(x + s, y + s, x - s, y + s, color, thick), line(x - s, y + s, x - s, y - s, color, thick);
+        if (cable) {
+            s *= 1.35f;
+            line(x, y - s, x + s, y, color, thick), line(x + s, y, x, y + s, color, thick);
+            line(x, y + s, x - s, y, color, thick), line(x - s, y, x, y - s, color, thick);
+        } else {
+            s *= 1.3f;
+            line(x, y - s, x + s, y + s * 0.8f, color, thick), line(x + s, y + s * 0.8f, x - s, y + s * 0.8f, color, thick);
+            line(x - s, y + s * 0.8f, x, y - s, color, thick);
+        }
     }
     void circle(const FencePoint& p, float s, uint32_t color, float thick) const {
         float x, y;
@@ -106,6 +115,7 @@ std::string Editor::fence_under(const World& w, const float from[3], const float
 }
 
 void Editor::fence_input(const World& w, const Controls& c, const View& view, int width, int height, std::vector<std::string>& out) {
+    edits.ground = [&w](double x, double z) { return w.terrain.enabled ? terrain_height(w.terrain, x, z) : 0.0; };
     if (!fence_tool) {
         fence_drag = fence_gate = false, fence_hover = gap_hover = -1;
         return;
@@ -181,6 +191,14 @@ void Editor::fence_input(const World& w, const Controls& c, const View& view, in
         if (hit && (fence_drag || (fence_hover < 0 && gap_hover < 0 && !away))) {
             refused = fence_drag ? (edits.near_road(place[0], place[2]) ? "perto demais da estrada" : "") : edits.pole_problem(place[0], place[2]);
             if (refused.empty() && !r && !edits.pole_powered(place[0], place[2])) refused = "o fio começa num poste ou prédio ligado ao gerador";
+            const FencePoint here{place[0], place[2]};
+            auto low = [&](size_t i) { return edits.wire_low(r->points[i], here, r->height); };
+            if (refused.empty() && r && r->kind == "cable" && !r->points.empty()) {
+                const size_t n = r->points.size(), i = size_t(std::clamp(fence_point, 0, int(n) - 1));
+                const bool is_low = fence_drag ? (i > 0 && low(i - 1)) || (i + 1 < n && low(i + 1))
+                                               : low(fence_point > 0 && fence_point + 1 < int(n) ? i : fence_point == 0 && n > 1 ? 0 : n - 1);
+                if (is_low) refused = "o fio passaria a menos de 3 m do chão: ponha um poste no alto";
+            }
             float x, y;
             if (!refused.empty() && draw.at(place[0], place[2], 0.3, x, y))
                 draw.line(x - 9, y - 9, x + 9, y + 9, NO, 4), draw.line(x - 9, y + 9, x + 9, y - 9, NO, 4);
@@ -227,9 +245,16 @@ void Editor::fence_input(const World& w, const Controls& c, const View& view, in
     if (fence_gate && stretch >= 0 && free_spot) draw.circle(mouse, 11, PREVIEW, 2.5f);
     for (const Fence& f : edits.fences()) {
         const bool mine = f.name == fence;
+        if (f.kind == "cable")  // a stretch whose wire passes too low over a hill: red
+            for (size_t i = 0; i + 1 < f.points.size(); i++) {
+                float x0, y0, x1, y1;
+                if (edits.wire_low(f.points[i], f.points[i + 1], f.height) && draw.at(f.points[i].x, f.points[i].z, 0.3, x0, y0) && draw.at(f.points[i + 1].x, f.points[i + 1].z, 0.3, x1, y1))
+                    draw.line(x0, y0, x1, y1, NO, 3);
+            }
         for (size_t i = 0; i < f.points.size(); i++) {
             const bool chosen = mine && int(i) == fence_point, lit = hover_fence == f.name && fence_hover == int(i);
-            draw.square(chosen && fence_drag && hit ? mouse : f.points[i], chosen ? 7.0f : mine ? 5.0f : 4.0f, chosen || lit ? CHOSEN : POINT, lit ? 3.5f : 2.0f);
+            const bool cable = f.kind == "cable";
+            draw.mark(chosen && fence_drag && hit ? mouse : f.points[i], cable, chosen ? 7.0f : mine ? 5.0f : 4.0f, chosen || lit ? CHOSEN : cable ? CABLE_POINT : WALL_POINT, lit ? 3.5f : 2.0f);
         }
         for (size_t i = 0; i < f.gaps.size(); i++) {
             const bool lit = (mine && fence_gap == int(i)) || (hover_fence == f.name && gap_hover == int(i));
