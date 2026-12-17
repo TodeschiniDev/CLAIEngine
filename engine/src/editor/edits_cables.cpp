@@ -1,6 +1,6 @@
 // The power network in the editor (owner, 17/12/2026; docs/decisoes/predios-da-base.md; what is joined: power_grid.h).
 // Lines of poles (fences of kind "cable"), drawn in the Muros tool from any pole, or made here: from a building to the
-// nearest pole of a generator's network, poles every span m, straight. A building moved or turned whole takes the poles at
+// nearest pole of a generator's network, poles every span m, straight, none near a road (rules: edits_cable_rules.cpp). A building moved or turned whole takes the poles at
 // its connection along; a new one links to the nearest network.
 #include "edits.h"
 #include "edits_text.h"
@@ -101,15 +101,13 @@ void Edits::link(const std::string& from, const std::string& to) {
     auto end_at = [&](const std::string& g, double x, double z) {
         const Bounds b = bounds(pieces_of(g));
         const double cx = (b.x0 + b.x1) / 2, cz = (b.z0 + b.z1) / 2;
-        const std::vector<FencePoint> points = power_points(parts(g), cable_rules);
-        if (!points.empty()) {
-            const FencePoint* best = &points[0];
-            for (const FencePoint& p : points)
-                if (std::hypot(p.x - x, p.z - z) < std::hypot(best->x - x, best->z - z)) best = &p;
-            double dx = best->x - cx, dz = best->z - cz, l = std::hypot(dx, dz);
-            if (l < 0.1) dx = x - cx, dz = z - cz, l = std::max(0.1, std::hypot(dx, dz));
-            return FencePoint{best->x + dx / l * OUT, best->z + dz / l * OUT};
-        }
+        const Placement* best = nullptr;  // the nearest whose pole is clear of the roads (or the nearest)
+        auto clear = [&](const Placement* p) { const FencePoint o = power_out(*p, cx, cz, OUT); return !near_road(o.x, o.z); };
+        for (const Placement* p : parts(g))
+            if (p->archetype == cable_rules.point &&
+                (!best || (clear(p) && !clear(best)) || (clear(p) == clear(best) && std::hypot(p->x - x, p->z - z) < std::hypot(best->x - x, best->z - z))))
+                best = p;
+        if (best) return power_out(*best, cx, cz, OUT);
         double dx = x - cx, dz = z - cz;
         const double l = std::max(0.1, std::hypot(dx, dz));
         dx /= l, dz /= l;
@@ -138,9 +136,9 @@ void Edits::link(const std::string& from, const std::string& to) {
                 const Bounds b = bounds(pieces_of(g));
                 others.push_back({b.x0, b.x1, b.z0, b.z1});
             }
-        auto inside = [&](double s) {
+        auto inside = [&](double s) {  // or near a road
             const double x = start.x + dx * s, z = start.z + dz * s;
-            return std::any_of(others.begin(), others.end(), [&](const Box& k) { return x > k.x0 - 1 && x < k.x1 + 1 && z > k.z0 - 1 && z < k.z1 + 1; });
+            return near_road(x, z) || std::any_of(others.begin(), others.end(), [&](const Box& k) { return x > k.x0 - 1 && x < k.x1 + 1 && z > k.z0 - 1 && z < k.z1 + 1; });
         };
         const int n = int(std::ceil(length / cable_rules.span));
         for (int i = 1; i < n; i++) {
@@ -164,7 +162,7 @@ EditResult Edits::cable_command(const std::string& verb, std::istringstream& in)
         int n = 0;
         for (const std::string& g : groups())
             if (!source(g) && !alone(g) && powered_by(g).empty())
-                if (const std::string s = nearest_source(g); !s.empty()) link(g, s), n++;
+                if (const std::string s = nearest_source(g); !s.empty() && try_link(g, s)) n++;
         r.message = std::to_string(n) + " predios ligados";
         return r;
     }
@@ -191,8 +189,8 @@ EditResult Edits::cable_command(const std::string& verb, std::istringstream& in)
     const std::string from = group(a), to = b == "-" ? "" : group(b);
     if (from.empty() || (b != "-" && to.empty())) return fail("cable @Predio @Gerador (liga na rede dele), ou cable @Predio - (tira os fios que chegam nele)");
     if (!to.empty() && !source(to)) return fail(to + " nao da energia (cables{} da fase)");
-    if (to.empty()) unlink(from);
-    else link(from, to);
+    unlink(from);  // one connection: a new one replaces it
+    if (!to.empty()) link(from, to);
     r.message = from + (to.empty() ? ": sem fios" : ": na rede de " + to);
     return r;
 }
@@ -229,5 +227,13 @@ void Edits::follow_cables(const std::string& verb, const Doc& before) {
     if ((verb == "place" || verb == "copy_set") && !cable_rules.to.empty())
         for (const std::string& g : has)
             if (!had.count(g) && !source(g) && !alone(g) && powered_by(g).empty())
-                if (const std::string s = nearest_source(g); !s.empty()) link(g, s);
+                if (const std::string s = nearest_source(g); !s.empty()) try_link(g, s);
+}
+
+bool Edits::try_link(const std::string& from, const std::string& to) {
+    const std::vector<Fence> was = doc.fences;
+    link(from, to);
+    if (cable_problem(was, doc.placed).empty()) return true;
+    doc.fences = was;
+    return false;
 }

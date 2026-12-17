@@ -79,12 +79,10 @@ EditResult Edits::run(const std::string& command) {
     } else if (verb.rfind("patrol_", 0) == 0) {
         r = patrol_command(verb, in);
         if (!r.ok) return r;
-    } else if (verb.rfind("fence_", 0) == 0) {
-        r = fence_command(verb, in);
+    } else if (verb.rfind("fence_", 0) == 0 || verb == "cable" || verb == "cable_all" || verb == "cable_branch") {
+        r = verb.rfind("fence_", 0) == 0 ? fence_command(verb, in) : cable_command(verb, in);
         if (!r.ok) return r;
-    } else if (verb == "cable" || verb == "cable_all" || verb == "cable_branch") {
-        r = cable_command(verb, in);
-        if (!r.ok) return r;
+        if (const std::string why = cable_problem(before.fences, before.placed); !why.empty()) return doc.fences = before.fences, fail(why);
     } else if (verb == "paint" || verb == "paint_inside") {
         r = paint_command(verb, in);
         if (!r.ok) return r;

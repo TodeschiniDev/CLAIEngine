@@ -42,7 +42,7 @@ int l_place(lua_State* L) {
         if (h <= 0) luaL_error(L, "place{}: size e box precisam ser maiores que zero");
     std::string error;
     try {
-        add_object(m, placed_object(m, p));
+        if (!power_point(m, p)) add_object(m, placed_object(m, p));
     } catch (const std::exception& e) {
         error = e.what();
     }

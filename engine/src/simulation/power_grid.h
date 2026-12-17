@@ -1,13 +1,13 @@
 // Power networks (cables{}; owner 17/12/2026, docs/decisoes/predios-da-base.md). Fences of kind "cable" are lines of poles;
 // a pole within JOIN m of another line's pole joins the two (a line may start from any pole). A building is on a line when
-// a pole stands within NEAR m of its connection point (a piece of archetype CableRule::point), or of its sides when it has
-// none. Buildings pass the power on.
+// a pole stands within NEAR m of one of its connection points (pieces of archetype CableRule::point: not made in the world,
+// the line's maker puts a box at the one reached), or of its sides when it has none. Buildings pass the power on.
 #pragma once
 #include "world.h"
 #include <string>
 #include <vector>
 
-constexpr double POWER_NEAR = 5, POWER_JOIN = 1;
+constexpr double POWER_NEAR = 3, POWER_JOIN = 1;
 
 // The buildings of each network that has at least one line, in map order; and the network of each fence (-1: not a line).
 struct PowerGrid {
@@ -21,5 +21,8 @@ inline std::vector<std::vector<std::string>> power_networks(const std::vector<Pl
 }
 // Is a pole at x, z on that building (its pieces)?
 bool power_touches(const std::vector<const Placement*>& pieces, const CableRule& rule, double x, double z);
+// Where the pole of a connection point stands: 'out' m from it, straight out of its wall (its thin side, away from the
+// building's middle cx, cz).
+FencePoint power_out(const Placement& point, double cx, double cz, double out);
 // The building's connection points (none: empty).
 std::vector<FencePoint> power_points(const std::vector<const Placement*>& pieces, const CableRule& rule);

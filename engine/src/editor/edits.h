@@ -95,6 +95,14 @@ public:
     std::vector<std::string> network(const std::string& group) const;
     std::vector<std::string> powered_by(const std::string& group) const;
     PowerGrid power_nets() const;
+    // Its rules (edits_cable_rules.cpp): a road's edge too near; the connection point of the building at a pole there (the
+    // nearest within POWER_NEAR); the ones a building's poles reach; why a pole can't go there ("" = it can); would a line
+    // starting there have power?
+    bool near_road(double x, double z) const;
+    const Placement* power_spot(const std::string& group, double x, double z) const;
+    std::vector<const Placement*> plugged(const std::string& group) const;
+    std::string pole_problem(double x, double z) const;
+    bool pole_powered(double x, double z) const;
     const std::vector<Patrol>& patrols() const { return doc.patrols; }
     const Patrol* patrol(const std::string& name) const;
     // Writes the route files changed since the last call into <folder>/patrols/ (a deleted route: its file goes).
@@ -127,9 +135,11 @@ private:
     EditResult cable_command(const std::string& verb, std::istringstream& in);  // edits_cables.cpp
     void link(const std::string& from, const std::string& to);  // a new line from it to the nearest pole of to's network (or to it)
     void unlink(const std::string& group);  // the lines that end at it go
+    bool try_link(const std::string& from, const std::string& to);  // link, unless it breaks a rule (edits_cable_rules.cpp)
     std::vector<const Placement*> parts(const std::string& group) const;
     std::string nearest_source(const std::string& group) const;
     void follow_cables(const std::string& verb, const Doc& before);  // buildings renamed, moved, gone, new
+    std::string cable_problem(const std::vector<Fence>& was, const std::vector<Placement>& placed_was) const;  // "" = the rules hold
     CableRule cable_rules;
     EditResult paint_command(const std::string& verb, std::istringstream& in);  // edits_paint.cpp
     EditResult renew_command(std::istringstream& in);  // edits_renew.cpp

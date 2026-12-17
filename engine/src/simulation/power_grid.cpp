@@ -11,6 +11,13 @@ std::vector<FencePoint> power_points(const std::vector<const Placement*>& pieces
     return all;
 }
 
+FencePoint power_out(const Placement& q, double cx, double cz, double out) {
+    const double a = q.yaw * 3.14159265358979323846 / 180, c = std::cos(a), s = std::sin(a);
+    double dx = q.box[0] <= q.box[2] ? c : s, dz = q.box[0] <= q.box[2] ? -s : c;  // its thin side's axis
+    if (dx * (q.x - cx) + dz * (q.z - cz) < 0) dx = -dx, dz = -dz;
+    return {q.x + dx * out, q.z + dz * out};
+}
+
 bool power_touches(const std::vector<const Placement*>& pieces, const CableRule& rule, double x, double z) {
     const std::vector<FencePoint> points = power_points(pieces, rule);
     if (!points.empty())

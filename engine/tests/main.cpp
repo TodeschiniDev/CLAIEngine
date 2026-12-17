@@ -30,6 +30,7 @@ void tests_notebook();  // test_notebook.cpp
 void tests_groups();  // test_groups.cpp
 void tests_words();  // test_words.cpp
 void tests_fences();  // test_fences.cpp
+void tests_power();  // test_power.cpp
 void tests_placing();  // test_placing.cpp
 void tests_sculpt();  // test_sculpt.cpp
 void tests_roads();  // test_roads.cpp
@@ -240,6 +241,7 @@ int main(int argc, char** argv) {
     tests_groups();
     tests_words();
     tests_fences();
+    tests_power();
     tests_notebook();
     tests_placing();
     tests_sculpt();

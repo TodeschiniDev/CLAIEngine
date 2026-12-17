@@ -20,6 +20,8 @@ std::string collision_path(const std::string& game_folder, const std::string& ar
 // The still object of a place{}: a box standing on (x, y, z), turned by yaw, the archetype's model on it; it
 // collides with the model's triangles when there is a collision file (collision_for).
 Object placed_object(World& w, const Placement& p);
+// A building's connection point (cables{ point }): kept in placed, not made in the world (the power line puts a box there).
+inline bool power_point(const World& w, const Placement& p) { return !w.cables.point.empty() && p.archetype == w.cables.point; }
 // Brings the running world in line with 'next' (the editor changed placements): takes out the objects that
 // changed or went away and makes the new ones. No restart: everything else stays as it is.
 void apply_placements(World& w, const std::vector<Placement>& next);

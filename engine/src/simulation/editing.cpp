@@ -81,7 +81,7 @@ void apply_placements(World& w, const std::vector<Placement>& next) {
         if (!has(next, p)) w.to_destroy.push_back(p.name);
     apply_requests(w);  // out first: a changed object comes back with the same name
     for (const Placement& p : next)
-        if (!has(w.placed, p) && ensure_archetype(w, p.archetype)) w.to_create.push_back(placed_object(w, p));
+        if (!has(w.placed, p) && !power_point(w, p) && ensure_archetype(w, p.archetype)) w.to_create.push_back(placed_object(w, p));
     apply_requests(w);
     w.placed = next;
 }

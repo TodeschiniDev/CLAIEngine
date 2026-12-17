@@ -6,6 +6,7 @@
 #include "terrain.h"
 #include <algorithm>
 #include <cmath>
+#include <map>
 #include <sstream>
 
 namespace {
@@ -14,6 +15,7 @@ constexpr double PART = 2, LONGEST = 10, LEVEL = 0.04;  // ground looked at ever
 constexpr double FOOT = 0.3;                            // how deep a wall goes into the ground
 constexpr double POLE = 0.26;                           // a power line's pole, side (m)
 const char* const CABLE_POLE = "fence_cable_pole";
+const char* const POWER_BOX = "fence_power_box";  // at a building's connection point a line reaches
 
 double mm(double v) { return std::round(v * 1000) / 1000; }  // the same text, file and physics everywhere
 
@@ -57,7 +59,8 @@ struct Maker {
             if (p.box[0] <= std::max(0.1, size / 2 + 0.01) && std::fabs(p.x - x) < 0.02 && std::fabs(p.z - z) < 0.02) return;  // a corner: the other stretch's
         box(s - size / 2, s + size / 2, g - FOOT, g + f.height + 0.06, size, archetype);
     }
-    // A short wire from a pole's top down to a building's connection point near it (cables{ point }): seen = connected.
+    // A short wire from a pole's top down to the connection point near it of each building (cables{ point }), and a box
+    // there: seen = connected.
     std::vector<std::pair<double, double>> dropped;  // the poles that have theirs
     void drops(double s) {
         const double px = ax + dx * s, pz = az + dz * s, top = ground(s) + f.height - 0.3;
@@ -65,10 +68,17 @@ struct Maker {
             if (std::fabs(x - px) < 0.02 && std::fabs(z - pz) < 0.02) return;
         dropped.push_back({px, pz});
         if (w.cables.point.empty()) return;
-        for (const Placement& q : w.placed) {
-            if (q.archetype != w.cables.point) continue;
+        std::map<std::string, const Placement*> near;  // building -> its point nearest the pole
+        for (const Placement& q : w.placed)
+            if (q.archetype == w.cables.point && std::hypot(q.x - px, q.z - pz) <= POWER_NEAR)
+                if (auto& b = near[q.group]; !b || std::hypot(q.x - px, q.z - pz) < std::hypot(b->x - px, b->z - pz)) b = &q;
+        for (const auto& [group, point] : near) {
+            const Placement& q = *point;
+            Placement plug = q;
+            plug.name = f.name + "_" + std::to_string(pieces.size() + 1), plug.archetype = POWER_BOX, plug.group.clear(), plug.spot.clear();
+            pieces.push_back(plug);
             const double ex = q.x - px, ez = q.z - pz, length = std::hypot(ex, ez), end = q.y + q.box[1];
-            if (length > POWER_NEAR || length < 0.05) continue;
+            if (length < 0.05) continue;
             const double yaw = std::round(mat::acos(std::clamp(ex / length, -1.0, 1.0)) * 18000 / 3.14159265358979323846) / 100 * (ez > 0 ? -1 : 1);
             const int n = std::clamp(int(std::ceil(std::fabs(top - end) / 0.15)), 1, std::max(1, int(length / 0.2)));
             for (int i = 0; i < n; i++) {
@@ -130,10 +140,11 @@ struct Maker {
 
 const float* color_of(const std::string& archetype) {
     static const float WALL[3] = {0.46f, 0.47f, 0.48f}, WOOD[3] = {0.42f, 0.30f, 0.18f}, WIRE[3] = {0.40f, 0.42f, 0.44f}, GATE[3] = {0.24f, 0.30f, 0.36f};
-    static const float POLE_[3] = {0.36f, 0.27f, 0.18f}, CABLE[3] = {0.08f, 0.08f, 0.09f};
+    static const float POLE_[3] = {0.36f, 0.27f, 0.18f}, CABLE[3] = {0.08f, 0.08f, 0.09f}, BOX[3] = {0.95f, 0.75f, 0.1f};
     if (archetype == GATE_LEAF) return GATE;
     if (archetype == CABLE_POLE) return POLE_;
     if (archetype == "fence_cable") return CABLE;
+    if (archetype == POWER_BOX) return BOX;
     return archetype == "fence_wall" ? WALL : archetype == "fence_wood" ? WOOD : WIRE;
 }
 

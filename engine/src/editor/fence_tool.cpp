@@ -4,13 +4,14 @@
 #include "fence.h"
 #include "power_grid.h"
 #include "terrain.h"
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 
 namespace {
 
 constexpr uint32_t rgba(int r, int g, int b, int a = 255) { return uint32_t(a) << 24 | uint32_t(b) << 16 | uint32_t(g) << 8 | uint32_t(r); }
-const uint32_t PLUG = rgba(255, 210, 40), PLUGGED = rgba(70, 230, 90), POINT = rgba(255, 140, 30), CHOSEN = rgba(255, 215, 40), PREVIEW = rgba(60, 220, 255), GAP = rgba(235, 60, 200), DARK = rgba(15, 15, 15, 170);
+const uint32_t NO = rgba(255, 30, 20), PLUG = rgba(255, 210, 40), PLUGGED = rgba(70, 230, 90), POINT = rgba(255, 140, 30), CHOSEN = rgba(255, 215, 40), PREVIEW = rgba(60, 220, 255), GAP = rgba(235, 60, 200), DARK = rgba(15, 15, 15, 170);
 constexpr float PICK = 12;  // pixels
 
 std::string two(double a, double b) {
@@ -148,22 +149,32 @@ void Editor::fence_input(const World& w, const Controls& c, const View& view, in
     } else {
         snap(place);  // the buildings' grid (G)
     }
-    // A power line: the buildings' connection points, yellow (none of its poles near) or green; a pole put near one goes
-    // to its spot, OUT m from the wall.
-    if ((r && r->kind == "cable") || (!r && fence_look == "cable")) {
+    // A power line: the buildings' connection points, yellow (the building has none reached: all four) or green (the one it
+    // takes power at; the others hidden); a pole put near a free one goes to its spot, OUT m from the wall. Where a pole
+    // can't go (near a road, a building's second point, a new line away from the network): a red X, and the click is refused.
+    const bool cable = (r && r->kind == "cable") || (!r && fence_look == "cable");
+    std::string refused;
+    if (cable) {
         const std::string& kind = edits.cable_rule().point;
-        for (const Placement& q : edits.placed()) {
-            if (kind.empty() || q.archetype != kind) continue;
-            const Edits::Bounds b = edits.bounds(edits.pieces_of(q.group));
-            double ox = q.x - (b.x0 + b.x1) / 2, oz = q.z - (b.z0 + b.z1) / 2;
-            const double l = std::max(0.1, std::hypot(ox, oz));
-            const FencePoint spot{q.x + ox / l * 1.5, q.z + oz / l * 1.5};
-            bool plugged = false;
-            for (const Fence& f : edits.fences())
-                for (const FencePoint& p : f.points) plugged = plugged || (f.kind == "cable" && std::hypot(p.x - q.x, p.z - q.z) <= POWER_NEAR);
-            draw.circle({q.x, q.z}, 9, plugged ? PLUGGED : PLUG, 3);
-            draw.ring({q.x, q.z}, POWER_NEAR, plugged ? PLUGGED : PLUG);
-            if (stretch < 0 && hit && std::hypot(place[0] - spot.x, place[2] - spot.z) < 3) place[0] = float(spot.x), place[2] = float(spot.z);
+        for (const std::string& g : edits.groups()) {
+            const auto on = edits.plugged(g);
+            for (const Placement& q : edits.placed()) {
+                if (kind.empty() || q.archetype != kind || q.group != g) continue;
+                const bool mine = std::find(on.begin(), on.end(), &q) != on.end();
+                if (!on.empty() && !mine) continue;
+                draw.circle({q.x, q.z}, 9, mine ? PLUGGED : PLUG, 3);
+                draw.ring({q.x, q.z}, POWER_NEAR, mine ? PLUGGED : PLUG);
+                const Edits::Bounds b = edits.bounds(edits.pieces_of(g));
+                const FencePoint spot = power_out(q, (b.x0 + b.x1) / 2, (b.z0 + b.z1) / 2, 1.5);
+                if (stretch < 0 && hit && std::hypot(place[0] - spot.x, place[2] - spot.z) < 3) place[0] = float(spot.x), place[2] = float(spot.z);
+            }
+        }
+        if (hit && (fence_drag || (fence_hover < 0 && gap_hover < 0 && !away))) {
+            refused = fence_drag ? (edits.near_road(place[0], place[2]) ? "perto demais da estrada" : "") : edits.pole_problem(place[0], place[2]);
+            if (refused.empty() && !r && !edits.pole_powered(place[0], place[2])) refused = "o fio começa num poste ou prédio ligado ao gerador";
+            float x, y;
+            if (!refused.empty() && draw.at(place[0], place[2], 0.3, x, y))
+                draw.line(x - 9, y - 9, x + 9, y + 9, NO, 4), draw.line(x - 9, y + 9, x + 9, y - 9, NO, 4);
         }
     }
     if (right_click(c) && !away) {
@@ -179,6 +190,7 @@ void Editor::fence_input(const World& w, const Controls& c, const View& view, in
         press_x = c.mouse_x, press_y = c.mouse_y;
         if (fence_hover >= 0) fence_drag = true, fence = hover_fence, fence_point = fence_hover, fence_gap = -1;
         else if (gap_hover >= 0) fence = hover_fence, fence_gap = gap_hover;
+        else if (!refused.empty() && !under) message = refused;
         else if (fence_gate && stretch < 0) message = "clique em cima de um muro para abrir o vão (Esc cancela)";
         else if (fence_gate) out.push_back("fence_gate " + on_wall + " " + std::to_string(stretch) + " " + two(along, gate_width) + (gate_leaf ? " 1" : ""));  // stays armed: more gaps (Esc ends)
         else if (under && on_wall == fence) out.push_back("fence_insert " + fence + " " + std::to_string(stretch + 1) + " " + two(place[0], place[2]));

@@ -178,7 +178,7 @@ void fence_panel(Editor& e, std::vector<std::string>& commands) {
         };
         if (gives.empty()) ImGui::TextWrapped("Rede sem %s: não dá energia.%s", source, on.empty() ? "" : (" Prédios nela: " + list(on) + ".").c_str());
         else ImGui::TextWrapped("Rede de %s. Energia para: %s.", list(gives).c_str(), on.empty() ? "nenhum prédio" : list(on).c_str());
-        ImGui::TextDisabled("Um poste a até 5 m do ponto de conexão de um prédio o liga. Escolha um poste e clique no chão: o fio sai dali. "
+        ImGui::TextDisabled("Um poste a até 3 m de um dos pontos de conexão de um prédio o liga (só um por prédio). Escolha um poste e clique no chão: o fio sai dali. "
                             "Arraste um poste; clique embaixo do fio põe outro; clique direito tira. Esc: outro.");
         return;
     }
@@ -190,7 +190,7 @@ void fence_panel(Editor& e, std::vector<std::string>& commands) {
             if (i == 3) e.fence.clear(), e.fence_point = -1, f = nullptr, set = false;  // a wall does not become a cable: the next click starts one
         }
     if (e.fence_look == "cable") {
-        ImGui::TextWrapped("Clique ponto por ponto: cada um é um poste. Um poste a até 5 m do ponto de conexão de um prédio o liga à rede; para sair de um poste que já existe, clique nele primeiro.");
+        ImGui::TextWrapped("O fio começa no gerador ou num poste da rede dele: clique nele e depois ponto por ponto, cada um é um poste. Um poste a até 3 m de um dos pontos amarelos de um prédio o liga (só um por prédio). X vermelho: ali não pode (estrada ou calçada a menos de 1,5 m, outro lado de um prédio já ligado, longe da rede).");
         return;
     }
     slider("Altura", &e.fence_height, 0.5f, 6, "%.2f m");
