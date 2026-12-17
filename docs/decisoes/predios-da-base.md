@@ -20,8 +20,8 @@ Later: laboratory (genetics; injection), infirmary, radio (cut = no reinforcemen
 - Idea not decided: unarmed workers who run to raise the alarm.
 - To think about later (owner note 17/12/2026): recreation buildings and training ones, e.g. a shooting range. Not planned yet.
 
-## Generator design (owner, 17/12/2026; in talk, not blocked yet)
-- Grows to ~14 x 12 m reserved (was 8 x 8): machine hall 9 x 8, 5 m high, machine in the middle (cover); control room 5 x 5 with own side door, the lights switch + power study, inner window to the hall; tall chimney ~9 m (seen from afar/hill); back yard, 2 m wire fence, diesel tank + transformer (cover), cables out. Ways in: big front door, back door, control side door, windows.
+## Generator design (owner, 17/12/2026; blocks: ProjetoFOB `game/generator.lua`, lab map at 32, 30; waiting his verdict in the game)
+- Grows to ~14 x 12 m reserved (was 8 x 8): machine hall 9 x 8, 4.2 m high, machine in the middle (cover); control room with own side door, the lights switch + panel + power study (desk under the inner window to the hall); electric room behind it (2 cabinets, door to hall: loop). No tall chimney (owner: looks like coal): two diesel exhaust pipes (`SM_Base_Chimney`) from the machine through the hall roof, top ~6 m. Back yard, 2 m wire fence, diesel tank + transformer (cover), cables out. Ways in: big front door, back door, control side door, windows.
 - Switch cuts only some buildings, not the whole base. Command may have its own generator (important building).
 - Base owner links buildings to the generator. Invader reads it two ways: thick floor cables from generator to each fed building + wall panel in the control room showing the fed buildings.
 - Lights back: a soldier walks to the switch and turns it on (invader knows where he goes). Lamp posts of fed buildings go dark too; tower searchlights do not (own battery).
