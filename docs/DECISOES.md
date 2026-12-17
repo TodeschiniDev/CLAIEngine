@@ -69,7 +69,7 @@ One line per decision + cost to reverse (Low/Med/High). Detail: `docs/decisoes/<
 - Fences/walls: points kept, blocks over the ground, gaps, sliding gates by guard-post button; models by `fence_look{}`, swapped only by owner's button (`trade{}`). Climbed from 1.6 m by player only. Med.
 - Buildings = piece groups moved whole; `building{}` ready-made, `renew`, levels `building{ of, level }`; saved map versions. Med.
 - Shapes: right angles, interest from the vertical; Command 8-sided tower; stairs one piece with ramp (`visao-bases.md`). Med.
-- Power lines (owner 17/12/2026): overhead cables on poles, a fence kind "cable" with from/to; auto, by building tab or drawn in Muros; generator feeds only linked buildings. Low.
+- Power network (owner 17/12/2026): lines of poles branch from any pole; buildings join by a connection point; no network = no power. Low.
 - Interiors, light (`predios.md`): generator over modular kit; baked layered light with day/night; content per area. High.
 
 ## Language, tools — `nomes-em-ingles.md`, `ferramentas.md`

@@ -13,34 +13,39 @@ std::string word(std::string group) {  // as a command takes it
     return "@" + group;
 }
 
-// cables{}: the building's power line (Energia: Gerador / nenhum); a source: who it feeds.
+// cables{}: the building's power (Energia: Gerador / sem energia); a source: who its network feeds.
 void power_row(Editor& e, const std::string& building, const std::string& who, std::vector<std::string>& commands) {
     const CableRule& rule = e.edits.cable_rule();
+    auto list = [](const std::vector<std::string>& v) {
+        std::string t;
+        for (const std::string& g : v) t += (t.empty() ? "" : ", ") + g;
+        return t;
+    };
     if (e.edits.source(building)) {
-        const std::vector<std::string> fed = e.edits.fed_by(building);
-        std::string list;
-        for (const std::string& f : fed) list += (list.empty() ? "" : ", ") + f;
-        ImGui::TextWrapped("%s para: %s", rule.label.c_str(), list.empty() ? "nenhum prédio" : list.c_str());
+        std::vector<std::string> fed;
+        for (const std::string& g : e.edits.network(building))
+            if (!e.edits.source(g)) fed.push_back(g);
+        ImGui::TextWrapped("%s para: %s", rule.label.c_str(), fed.empty() ? "nenhum prédio" : list(fed).c_str());
         if (ui::button("Ligar os sem " + rule.label + " ao mais perto")) commands.push_back("cable_all");
-        ui::tip("Cada prédio que ainda não tem cabo ganha um, até o " + rule.label + " mais perto (torres não: bateria própria). Ctrl+Z desfaz.");
+        ui::tip("Cada prédio sem " + rule.label + " ganha um fio em postes até a rede mais perto (torres não: bateria própria). Ctrl+Z desfaz.");
         return;
     }
-    const Fence* cable = e.edits.cable_of(building);
-    const std::string now = cable ? cable->to : "";
-    ImGui::TextUnformatted((rule.label + ":").c_str());
-    ImGui::SameLine();
+    const std::vector<std::string> from = e.edits.powered_by(building);
+    ImGui::TextWrapped("%s: %s", rule.label.c_str(), from.empty() ? (e.edits.alone(building) ? "própria" : "sem energia (apagado)") : ("rede de " + list(from)).c_str());
     ImGui::SetNextItemWidth(160 * ImGui::GetStyle().FontScaleMain);
-    if (ImGui::BeginCombo("##energia", now.empty() ? "nenhum" : now.c_str())) {
-        if (ImGui::Selectable("nenhum", now.empty()) && cable) commands.push_back("cable " + who + " -");
+    if (ImGui::BeginCombo("##energia", "Ligar à rede de...")) {
         for (const std::string& s : e.edits.sources())
-            if (ImGui::Selectable(s.c_str(), s == now) && s != now) commands.push_back("cable " + who + " " + word(s));
+            if (ImGui::Selectable(s.c_str())) commands.push_back("cable " + who + " " + word(s));
         ImGui::EndCombo();
     }
-    ui::tip("Cabo em postes até lá. Os postes se arrumam sozinhos; para mudar um de lugar, o botão ao lado.");
-    if (cable) {
+    ui::tip("Um fio em postes do ponto de conexão do prédio até o poste mais perto da rede desse gerador.");
+    if (const Fence* cable = e.edits.cable_of(building)) {
         ImGui::SameLine();
         if (ui::button("Postes")) e.use_tool(Editor::Tool::fence), e.fence = cable->name, e.fence_point = -1, e.fence_gap = -1;
-        ui::tip("Abre a ferramenta Muros com este cabo: arraste um poste; clique embaixo do fio põe outro; clique direito tira.");
+        ui::tip("Abre a ferramenta Muros com o fio que chega aqui: arraste um poste; escolha um poste e clique no chão para puxar outro fio dali.");
+        ImGui::SameLine();
+        if (ui::button("Tirar fios")) commands.push_back("cable " + who + " -");
+        ui::tip("Tira os fios que terminam neste prédio. Ctrl+Z desfaz.");
     }
 }
 

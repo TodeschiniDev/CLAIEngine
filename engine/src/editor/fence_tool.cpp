@@ -145,6 +145,7 @@ void Editor::fence_input(const World& w, const Controls& c, const View& view, in
         else message = "clique direito num ponto ou num vão o apaga; com Shift, o muro inteiro";
     }
     const bool before_first = r && fence_point == 0 && r->points.size() > 1;  // the first point chosen: the next goes before it
+    const bool middle = r && r->kind == "cable" && fence_point > 0 && fence_point + 1 < int(r->points.size());  // a power line's pole in between
     if (c.mouse_left_down && !away) {
         press_x = c.mouse_x, press_y = c.mouse_y;
         if (fence_hover >= 0) fence_drag = true, fence = hover_fence, fence_point = fence_hover, fence_gap = -1;
@@ -154,6 +155,7 @@ void Editor::fence_input(const World& w, const Controls& c, const View& view, in
         else if (under && on_wall == fence) out.push_back("fence_insert " + fence + " " + std::to_string(stretch + 1) + " " + two(place[0], place[2]));
         else if (under && !r) fence = on_wall, fence_point = -1;  // none chosen: this one now
         else if (hit && r && r->closed) message = "este muro está fechado: Esc e clique para começar outro";
+        else if (hit && r && middle) out.push_back("cable_branch " + fence + " " + std::to_string(fence_point) + " " + two(place[0], place[2]));  // a line from any pole
         else if (hit && r) out.push_back((before_first ? "fence_insert " + fence + " 0 " : "fence_add " + fence + " ") + two(place[0], place[2]));
         else if (hit) out.push_back("fence_new " + fence_look + " " + two(fence_height, place[0]) + " " + two(place[2], 0).substr(0, two(place[2], 0).find(' ')));
     }
@@ -170,7 +172,7 @@ void Editor::fence_input(const World& w, const Controls& c, const View& view, in
         if (i > 0 || r->closed) draw.stretch(r->points[size_t((i + n - 1) % n)], mouse, r->height);
         if (i + 1 < n || r->closed) draw.stretch(mouse, r->points[size_t((i + 1) % n)], r->height);
     } else if (r && free_spot && !fence_gate && !r->closed && on_wall != fence) {
-        draw.stretch(before_first ? r->points.front() : r->points.back(), mouse, r->height);
+        draw.stretch(middle ? r->points[size_t(fence_point)] : before_first ? r->points.front() : r->points.back(), mouse, r->height);
     }
     if (fence_gate && stretch >= 0 && free_spot) draw.circle(mouse, 11, PREVIEW, 2.5f);
     for (const Fence& f : edits.fences()) {

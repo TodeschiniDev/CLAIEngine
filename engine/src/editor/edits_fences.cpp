@@ -2,6 +2,7 @@
 #include "edits.h"
 #include "edits_text.h"
 #include "fence.h"
+#include "power_grid.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
@@ -53,7 +54,13 @@ EditResult Edits::fence_command(const std::string& verb, std::istringstream& in)
         } else if (verb == "fence_insert" && numbers(in, 3, v) && v[0] >= 0 && v[0] <= double(pts.size())) {
             pts.insert(pts.begin() + long(v[0]), FencePoint{v[1], v[2]}), r.fence_point = int(v[0]), keep_gaps(before, *it);
         } else if (verb == "fence_move" && numbers(in, 3, v) && point(v[0])) {
+            const FencePoint was = pts[size_t(v[0])];
             pts[size_t(v[0])] = {v[1], v[2]}, r.fence_point = int(v[0]);
+            if (it->kind == "cable")  // the lines that start at this pole come along
+                for (Fence& o : doc.fences)
+                    if (&o != &*it && o.kind == "cable")
+                        for (FencePoint& q : o.points)
+                            if (std::hypot(q.x - was.x, q.z - was.z) <= POWER_JOIN) q = {v[1], v[2]};
         } else if (verb == "fence_erase" && numbers(in, 1, v) && point(v[0])) {
             if (pts.size() == 1) doc.fences.erase(it), r.fence.clear();  // the last point: the wall goes
             else pts.erase(pts.begin() + long(v[0])), r.fence_point = std::max(0, int(v[0]) - 1), keep_gaps(before, *it);
@@ -80,7 +87,6 @@ EditResult Edits::fence_command(const std::string& verb, std::istringstream& in)
     }
     r.fences = true;
     r.message = r.fence.empty() ? "muro apagado" : r.fence + " mudado";
-    if (const Fence* f = fence(r.fence); f && f->kind == "cable") r.message = attach(r.fence);
     return r;
 }
 
@@ -107,7 +113,7 @@ std::string Edits::fences_lua() const {
         for (size_t i = 0; i < f.gaps.size(); i++)
             if (f.gaps[i].gate) gates += (gates.empty() ? "" : " ") + std::to_string(i);
         s += "fence { name = \"" + f.name + "\", kind = \"" + f.kind + "\", height = " + num(f.height) + (f.closed ? ", closed = true" : "") +
-             ", points = \"" + points + "\"" + (f.from.empty() ? "" : ", from = \"" + f.from + "\"") + (f.to.empty() ? "" : ", to = \"" + f.to + "\"") + (gaps.empty() ? "" : ", gaps = \"" + gaps + "\"") + (gates.empty() ? "" : ", gates = \"" + gates + "\"") + " }\n";
+             ", points = \"" + points + "\"" + (gaps.empty() ? "" : ", gaps = \"" + gaps + "\"") + (gates.empty() ? "" : ", gates = \"" + gates + "\"") + " }\n";
     }
     return s;
 }

@@ -166,10 +166,20 @@ void fence_panel(Editor& e, std::vector<std::string>& commands) {
     const int kinds = rule.to.empty() ? 3 : 4;  // cables{} of the level: power lines too
     const char* source = rule.to.empty() ? "gerador" : rule.to[0].c_str();
     const Fence* f = e.edits.fence(e.fence);  // the chosen one: these change it; none: they are the next one's
-    if (f && f->kind == "cable") {  // a power line: its poles only
-        if (f->from.empty()) ImGui::TextWrapped("Cabo solto: não liga nada. Ponha uma ponta perto de um prédio e a outra perto do %s.", source);
-        else ImGui::TextWrapped("Cabo de %s: de %s até %s.", rule.label.c_str(), f->from.c_str(), f->to.c_str());
-        ImGui::TextDisabled("Clique no chão: mais um poste na ponta. Arraste um poste. Clique embaixo do fio põe outro no meio; clique direito tira. Esc: outro.");
+    if (f && f->kind == "cable") {  // a power line: its network
+        std::vector<std::string> on, gives;
+        const auto nets = e.edits.power_nets();
+        if (const int k = nets.line[size_t(std::find_if(e.edits.fences().begin(), e.edits.fences().end(), [&](const Fence& o) { return &o == f; }) - e.edits.fences().begin())]; k >= 0)
+            for (const std::string& g : nets.nets[size_t(k)]) (e.edits.source(g) ? gives : on).push_back(g);
+        auto list = [](const std::vector<std::string>& v) {
+            std::string t;
+            for (const std::string& g : v) t += (t.empty() ? "" : ", ") + g;
+            return t;
+        };
+        if (gives.empty()) ImGui::TextWrapped("Rede sem %s: não dá energia.%s", source, on.empty() ? "" : (" Prédios nela: " + list(on) + ".").c_str());
+        else ImGui::TextWrapped("Rede de %s. Energia para: %s.", list(gives).c_str(), on.empty() ? "nenhum prédio" : list(on).c_str());
+        ImGui::TextDisabled("Um poste a até 5 m do ponto de conexão de um prédio o liga. Escolha um poste e clique no chão: o fio sai dali. "
+                            "Arraste um poste; clique embaixo do fio põe outro; clique direito tira. Esc: outro.");
         return;
     }
     if (f && !ImGui::IsAnyItemActive()) e.fence_look = f->kind, e.fence_height = float(f->height);
@@ -180,7 +190,7 @@ void fence_panel(Editor& e, std::vector<std::string>& commands) {
             if (i == 3) e.fence.clear(), e.fence_point = -1, f = nullptr, set = false;  // a wall does not become a cable: the next click starts one
         }
     if (e.fence_look == "cable") {
-        ImGui::TextWrapped("Clique ponto por ponto: cada um é um poste. Comece perto do prédio e termine perto do %s: ele fica ligado.", source);
+        ImGui::TextWrapped("Clique ponto por ponto: cada um é um poste. Um poste a até 5 m do ponto de conexão de um prédio o liga à rede; para sair de um poste que já existe, clique nele primeiro.");
         return;
     }
     slider("Altura", &e.fence_height, 0.5f, 6, "%.2f m");

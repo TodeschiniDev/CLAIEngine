@@ -1,4 +1,6 @@
 // Vocabulario de objetos: box{}, sphere{}, ground{}, seed() na fase; game.create/destruir/achar/passo.
+#include <algorithm>
+#include "power_grid.h"
 #include "lua_support.h"
 #include <string>
 
@@ -160,14 +162,16 @@ int l_group(lua_State* L) {
     return lua_pushnil(L), 1;
 }
 
-// game.linked("Gerador") -> the buildings whose cable goes to that one (cables{}, the editor's building tab), in map order.
+// game.linked("Gerador") -> the other buildings on its power network (cables{}, power_grid.h), in map order.
 int l_linked(lua_State* L) {
     const World& m = world(L);
-    const std::string to = luaL_checkstring(L, 1);
+    const std::string me = luaL_checkstring(L, 1);
     lua_newtable(L);
     lua_Integer n = 0;
-    for (const Fence& f : m.fences)
-        if (f.kind == "cable" && f.to == to && !f.from.empty()) lua_pushstring(L, f.from.c_str()), lua_rawseti(L, -2, ++n);
+    for (const auto& net : power_networks(m.placed, m.fences, m.cables))
+        if (std::find(net.begin(), net.end(), me) != net.end())
+            for (const std::string& g : net)
+                if (g != me) lua_pushstring(L, g.c_str()), lua_rawseti(L, -2, ++n);
     return 1;
 }
 

@@ -58,7 +58,6 @@ int l_fence(lua_State* L) {
     Fence f;
     f.name = field_text(L, "name", "fence_" + std::to_string(m.fences.size() + 1)), f.kind = field_text(L, "kind", f.kind), f.height = field_num(L, "height", f.height);
     lua_getfield(L, 1, "closed"), f.closed = lua_toboolean(L, -1), lua_pop(L, 1);
-    f.from = field_text(L, "from", ""), f.to = field_text(L, "to", "");
     const std::string problem = read_fence(field_text(L, "points"), field_text(L, "gaps", ""), field_text(L, "gates", ""), f);
     if (!problem.empty()) luaL_error(L, "fence{}: %s", problem.c_str());
     m.fences.push_back(f);  // the blocks: after the whole file (loading.cpp)
@@ -76,7 +75,7 @@ int l_cables(lua_State* L) {
             for (lua_Integer i = 1; lua_rawgeti(L, -1, i) == LUA_TSTRING; i++, lua_pop(L, 1)) list->push_back(lua_tostring(L, -1));
         lua_settop(L, 1);
     }
-    c.height = field_num(L, "height", c.height), c.span = field_num(L, "span", c.span), c.label = field_text(L, "label", c.label);
+    c.height = field_num(L, "height", c.height), c.span = field_num(L, "span", c.span), c.label = field_text(L, "label", c.label), c.point = field_text(L, "point", c.point);
     if (c.to.empty() || c.height < 2 || c.height > 14 || c.span < 5) luaL_error(L, "cables{}: to = { \"Predio\" }, height 2 a 14, span 5 ou mais");
     m.cables = c;
     return 0;

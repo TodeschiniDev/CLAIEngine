@@ -130,14 +130,15 @@ struct Fence {
     bool closed = false;  // the last point joins the first
     std::vector<FencePoint> points;
     std::vector<FenceGap> gaps;
-    std::string from, to;  // kind "cable": the buildings at its ends (a power line: from is fed by to); its first point is beside from
     bool operator==(const Fence&) const = default;
 };
-// cables { to = { "Gerador" }, alone = { "Torre" }, height = 7, span = 25, label = "Energia" }: buildings (ready-made ones, or
-// their level family) the others link to by a cable on poles (the editor's building tab); a new building links to the nearest,
-// but those in alone (they can still be linked by hand).
+// cables { to = { "Gerador" }, alone = { "Torre" }, point = "block_power_point", height = 7, span = 25, label = "Energia" }:
+// buildings (ready-made ones, or their level family) that give power to their network of cables on poles (power_grid.h); a new
+// building links to the nearest network, but those in alone (own power; they can still be linked by hand). point: the
+// archetype of a building's connection point.
 struct CableRule {
     std::vector<std::string> to, alone;
+    std::string point = "block_power_point";
     double height = 7, span = 25;
     std::string label = "Energia";
 };

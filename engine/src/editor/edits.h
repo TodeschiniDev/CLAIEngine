@@ -2,6 +2,7 @@
 // is a text command, the same from the panel, the mouse or the conversation; each remembers how things were
 // before, so undo and redo have no limit. No screen here: tested without a window.
 #pragma once
+#include "power_grid.h"
 #include "editing.h"
 #include "world.h"
 #include <array>
@@ -53,7 +54,7 @@ public:
     // renew @Building: becomes the level's ready-made one as it is now, same place and direction
     // fence_new <wall|wood|wire> <height> <x> <z> | fence_add, fence_insert, fence_move, fence_erase, fence_set, fence_close,
     // fence_gate, fence_gate_leaf, fence_gate_width, fence_gate_erase, fence_delete (edits_fences.cpp)
-    // cable @Building @Source | cable @Building - | cable_all: power lines on poles (cables{}; edits_cables.cpp)
+    // cable @Building @Source | cable @Building - | cable_all | cable_branch <line> <pole> <x> <z>: the power network (edits_cables.cpp)
     // paint <piece> <side 0..5: +x -x +y -y +z -z> <rrggbb|none> [block] | paint_inside @Building <rrggbb|none>
     // trade_blocks: the level's trade{}: blocks become their models, one undo.
     EditResult run(const std::string& command);
@@ -84,12 +85,16 @@ public:
     void save_roads(const std::string& folder);
     const std::vector<Fence>& fences() const { return doc.fences; }  // edits_fences.cpp
     const Fence* fence(const std::string& name) const;
-    // Power lines (edits_cables.cpp): the level's rule; the buildings others link to; a building's cable; who links to one.
+    // Power network (edits_cables.cpp, power_grid.h): the level's rule; the buildings that give power; a line touching a
+    // building; the other buildings on its network; the sources among them (itself when it is one).
     const CableRule& cable_rule() const { return cable_rules; }
     bool source(const std::string& group) const;
+    bool alone(const std::string& group) const;  // cables{ alone }: own power, not linked by itself
     std::vector<std::string> sources() const;
     const Fence* cable_of(const std::string& group) const;
-    std::vector<std::string> fed_by(const std::string& group) const;
+    std::vector<std::string> network(const std::string& group) const;
+    std::vector<std::string> powered_by(const std::string& group) const;
+    PowerGrid power_nets() const;
     const std::vector<Patrol>& patrols() const { return doc.patrols; }
     const Patrol* patrol(const std::string& name) const;
     // Writes the route files changed since the last call into <folder>/patrols/ (a deleted route: its file goes).
@@ -120,10 +125,10 @@ private:
     std::string fences_lua() const;
     std::string next_fence() const;
     EditResult cable_command(const std::string& verb, std::istringstream& in);  // edits_cables.cpp
-    void link(const std::string& from, const std::string& to);  // its cable, new poles (to "": none)
+    void link(const std::string& from, const std::string& to);  // a new line from it to the nearest pole of to's network (or to it)
+    void unlink(const std::string& group);  // the lines that end at it go
+    std::vector<const Placement*> parts(const std::string& group) const;
     std::string nearest_source(const std::string& group) const;
-    bool alone(const std::string& group) const;  // cables{ alone }: not linked by itself
-    std::string attach(const std::string& name);  // a drawn cable: its ends near a building and a source link them
     void follow_cables(const std::string& verb, const Doc& before);  // buildings renamed, moved, gone, new
     CableRule cable_rules;
     EditResult paint_command(const std::string& verb, std::istringstream& in);  // edits_paint.cpp

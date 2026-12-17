@@ -82,7 +82,7 @@ EditResult Edits::run(const std::string& command) {
     } else if (verb.rfind("fence_", 0) == 0) {
         r = fence_command(verb, in);
         if (!r.ok) return r;
-    } else if (verb == "cable" || verb == "cable_all") {
+    } else if (verb == "cable" || verb == "cable_all" || verb == "cable_branch") {
         r = cable_command(verb, in);
         if (!r.ok) return r;
     } else if (verb == "paint" || verb == "paint_inside") {
