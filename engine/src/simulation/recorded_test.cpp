@@ -99,7 +99,7 @@ std::string record_test(const Game& j, const std::string& name, const std::strin
     std::filesystem::create_directories(std::filesystem::path(path).parent_path());
     std::ofstream f(path, std::ios::binary);
     if (!f) return "erro: nao consegui escrever " + path;
-    f << "# Teste gravado pelo dono no editor (Gravar teste). Os testes do jogo repetem a partida e conferem os fatos.\n";
+    f << "# Gravado pelo dono no editor (Gravar para o Claude). Se virar teste, o jogo repete a partida e confere os fatos.\n";
     f << "says " << says << "\nmap " << j.map << "\n";
     if (start) f << "start " << at << "\n";
     for (const auto& [k, v] : kept) f << "fact " << k << " " << v << "\n";
