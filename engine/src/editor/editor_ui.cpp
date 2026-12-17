@@ -1,6 +1,7 @@
 #include "editor_ui.h"
 #include "editor_ui_layout.h"
 #include "imgui.h"
+#include "editor_ui_words.h"
 
 // Which panels are on screen follows what is being done: Pecas and Objetos with the Colocar tool; Propriedades
 // with something to show (a chosen piece, or the tool's own settings); the others when their icon is on.
@@ -14,6 +15,7 @@ void editor_ui(Editor& e, World& w, Thumbnails& thumbs, std::vector<std::string>
     gizmo_draw(e, e.picture_width, e.picture_height);
     message_now(e);
     if (hidden) return;
+    words::refresh();
     top_bar(e, w, commands);
     layout_frame();
     if (e.contours && w.terrain.enabled) heights_legend();
@@ -24,13 +26,13 @@ void editor_ui(Editor& e, World& w, Thumbnails& thumbs, std::vector<std::string>
     auto panel = [&](int which, bool& on, bool was, auto&& inside) {
         if (!on) return;
         if (!was) ImGui::SetNextWindowFocus();
-        if (ImGui::Begin(PANEL_NAMES[which], &on)) inside();
+        if (ui::begin(PANEL_NAMES[which] + 3, PANEL_NAMES[which], &on)) inside();
         ImGui::End();
     };
     if (placing) {
-        if (ImGui::Begin(PANEL_NAMES[0])) pieces_panel(e, thumbs);
+        if (ui::begin(PANEL_NAMES[0] + 3, PANEL_NAMES[0])) pieces_panel(e, thumbs);
         ImGui::End();
-        if (ImGui::Begin(PANEL_NAMES[1])) objects_panel(e, commands);
+        if (ui::begin(PANEL_NAMES[1] + 3, PANEL_NAMES[1])) objects_panel(e, commands);
         ImGui::End();
         if (changed) ImGui::SetWindowFocus(PANEL_NAMES[0]);
     } else {
@@ -43,7 +45,7 @@ void editor_ui(Editor& e, World& w, Thumbnails& thumbs, std::vector<std::string>
                                   : e.many() ? (building.empty() ? std::string("Várias peças") : building)
                                   : piece_name(e.edits.find(e.selected)->archetype);
         if (changed) ImGui::SetNextWindowFocus();
-        if (ImGui::Begin((title + PANEL_NAMES[2]).c_str())) {
+        if (ui::begin(title, PANEL_NAMES[2])) {
             if (t == Tool::brush) terrain_panel(e);
             else if (t == Tool::road) road_panel(e, commands);
             else if (t == Tool::patrol) patrol_panel(e, commands);
@@ -61,5 +63,6 @@ void editor_ui(Editor& e, World& w, Thumbnails& thumbs, std::vector<std::string>
     panel(7, open.notes, before.notes, [&] { notes_panel(e.notebook, thumbs); });
     help_window(e);
     inspect_window(e, w, commands);
+    words::frame();
     before = open;
 }

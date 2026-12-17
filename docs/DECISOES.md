@@ -93,7 +93,8 @@ One line per decision + cost to reverse (Low/Med/High). Detail: `docs/decisoes/<
 - Steep ground: one limit for player and soldiers, crossed arrows show it; brush clears trees and rocks (`terreno.md`). Low.
 - Paint per side of a block, as a thin sheet (`editor.md`). Low.
 - Walls and fences: points kept, blocks derived over the ground, gaps for gates (`muros.md`). Med.
-- Gates: leaf slides in a fence gap, worked by a button inside a guard post (owner); shut = polygons off in the path map; ready-made buildings by `building{}` (`muros.md`). Low.
+- Gates: leaf slides in a fence gap, worked by a button inside a guard post (owner); shut = polygons off in the path map; ready-made buildings by `building{}` (`muros.md`). Soldiers open them on their way; `renew` swaps a placed building for the newest. Low.
+- Editor texts: the owner changes them in place (Ctrl+click, `planning/texts.txt`), Claude moves them into the code (`editor-interface.md`). Low.
 - Fence models (`fence_look{}`): picture only, blocks stay as collision; old maps change blocks for models by the owner's button (`trade{}`), never by Claude. Low.
 - Fences, walls and gates from 1.6 m up are climbed by the player, never by soldiers; no friction against walls; touching gaps = one wide gate (`travessia.md`, `muros.md`). Low.
 - Building shapes: right angles, interest from the vertical; Command = eight-sided tower, intel in the 360-degree room on top, real stairs (`visao-bases.md`). Med.

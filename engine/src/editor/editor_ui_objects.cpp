@@ -3,6 +3,7 @@
 #include "editor_icons.h"
 #include "editor_ui.h"
 #include "imgui.h"
+#include "editor_ui_words.h"
 #include <algorithm>
 #include <map>
 #include <cctype>
@@ -23,7 +24,7 @@ void objects_panel(Editor& e, std::vector<std::string>& commands) {
     const std::string want = lower(filter);
     if (const int n = e.edits.tradable(); n > 0) {
         if (ImGui::Button(("Trocar " + std::to_string(n) + " blocos por modelos").c_str(), {-1, 0})) commands.push_back("trade_blocks");
-        ImGui::SetItemTooltip("Os blocos que já têm modelo (pinheiros, montes de minério). Ctrl+Z desfaz.");
+        ui::tip("Os blocos que já têm modelo (pinheiros, montes de minério). Ctrl+Z desfaz.");
     }
     const std::vector<Placement>& all = e.edits.placed();
     if (!ImGui::BeginChild("##objetos")) {
@@ -39,9 +40,9 @@ void objects_panel(Editor& e, std::vector<std::string>& commands) {
         ImGui::SetItemTooltip("x %.2f  y %.2f  z %.2f  rotação %.0f°\nClique duplo: ir até ela", p.x, p.y, p.z, p.yaw);
         if (ImGui::BeginPopupContextItem()) {
             e.choose(p.name, true);
-            if (ImGui::MenuItem(ICON_EYE " Ir até ela", "F")) e.frame_selected = true;
-            if (ImGui::MenuItem(ICON_COPY " Duplicar", "Ctrl+D")) commands.push_back("copy " + p.name);
-            if (ImGui::MenuItem(ICON_TRASH " Apagar", "Delete")) commands.push_back("delete " + p.name);
+            if (ui::menu(ICON_EYE " Ir até ela", "F")) e.frame_selected = true;
+            if (ui::menu(ICON_COPY " Duplicar", "Ctrl+D")) commands.push_back("copy " + p.name);
+            if (ui::menu(ICON_TRASH " Apagar", "Delete")) commands.push_back("delete " + p.name);
             ImGui::EndPopup();
         }
     };

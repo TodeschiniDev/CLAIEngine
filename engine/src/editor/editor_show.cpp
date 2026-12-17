@@ -1,7 +1,8 @@
 // The editor by conversation, to see it without a hand on the mouse: "tool pick|place|brush|road|patrol|paint|fence",
-// "hand <piece>", "choose <piece, @Building or *>", "frame" (as F), "contours" (as L), "panel objects|tuning|time|models|help|versions", "point <x> <y> [click|ctrl|bring]" (ctrl = Ctrl+click, bring = M; parts of the window, 0 to 1) and
+// "hand <piece>", "choose <piece, @Building or *>", "frame" (as F), "contours" (as L), "panel objects|tuning|time|models|help|versions", "word <text>", "point <x> <y> [click|ctrl|bring]" (ctrl = Ctrl+click, bring = M; parts of the window, 0 to 1) and
 // "point off". Nothing here changes the map (a click does, as the mouse's).
 #include "editor.h"
+#include "editor_ui_words.h"
 #include <sstream>
 
 void Editor::use_tool(Tool t) {
@@ -41,6 +42,11 @@ std::string Editor::show_command(const std::string& command) {
         if (!which) return "paineis: objects, tuning, time, models, help, steps, notes, versions";
         *which = !*which;
         return what + (*which ? ": aberto" : ": fechado");
+    }
+    if (verb == "word") {  // the box that changes a text of the panels
+        std::string rest;
+        std::getline(in, rest);
+        return words::ask(what + rest), "caixa do texto: " + what + rest;
     }
     if (verb != "point") return "";
     if (what == "off") return pretend = false, "mouse de verdade";

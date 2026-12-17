@@ -3,6 +3,7 @@
 #include "editor_icons.h"
 #include "editor_ui.h"
 #include "imgui.h"
+#include "editor_ui_words.h"
 #include <algorithm>
 #include <cmath>
 #include <cctype>
@@ -87,7 +88,7 @@ void pieces_panel(Editor& e, Thumbnails& thumbs) {
             if (ImGui::Selectable(g.c_str(), group == g)) group = g;
         ImGui::EndCombo();
     }
-    ImGui::SetItemTooltip("Grupo");
+    ui::tip("Grupo");
     ImGui::SameLine();
     ImGui::SetNextItemWidth(-ImGui::GetFrameHeightWithSpacing());
     ImGui::InputTextWithHint("##busca", ICON_SEARCH " buscar", filter, sizeof filter);

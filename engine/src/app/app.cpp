@@ -10,6 +10,7 @@
 #include "file_watcher.h"
 #include "editor_panel.h"
 #include "editor_ui.h"
+#include "editor_ui_words.h"
 #include "ghost.h"
 #include <fstream>
 #include <chrono>
@@ -100,7 +101,7 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
     std::unique_ptr<FrameLayer> panels;
     Thumbnails thumbs(cfg.folder);
     std::vector<std::string> panel_commands;
-    editor.assets = assets_folder(cfg.folder), editor.folder = here, editor.notebook.open(cfg.folder + "/planning"), editor.notebook.clipboard = copied_image;
+    editor.assets = assets_folder(cfg.folder), editor.folder = here, editor.notebook.open(cfg.folder + "/planning"), editor.notebook.clipboard = copied_image, words::open(cfg.folder + "/planning/texts.txt");
     editor.player_start(j->world);  // kept from an earlier opening
     connect_models(editor, v, drawer.models, [&]() -> World& { return j->world; });
     editor.drawn = [&](const std::string& who, float at[3]) { return drawer.puppets.joint_at(who, "Hips", at); };

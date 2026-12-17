@@ -3,6 +3,7 @@
 #include "editor_icons.h"
 #include "editor_ui.h"
 #include "imgui.h"
+#include "editor_ui_words.h"
 #include <algorithm>
 #include <set>
 
@@ -66,7 +67,7 @@ bool field(const char* id, std::string& text, Notebook& n, float high) {
 void claude_part(Notebook& n) {
     const bool sent = n.sent(), listening = n.listening();
     ImGui::BeginDisabled(sent || n.empty());
-    if (ImGui::Button(ICON_SEND " Enviar ao Claude")) n.send();
+    if (ui::button(ICON_SEND " Enviar ao Claude")) n.send();
     ImGui::EndDisabled();
     ImGui::SameLine();
     ImGui::TextColored(listening ? GREEN : ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled), listening ? "ouvindo" : "ocupado ou fechado");
@@ -133,12 +134,12 @@ void notes_panel(Notebook& n, Thumbnails& thumbs) {
     static double copied = -10;
     if (!ImGui::IsAnyItemActive()) n.refresh();  // never under his typing
     ImGui::BeginDisabled(n.empty());
-    if (ImGui::Button(ICON_COPY " Copiar tudo")) ImGui::SetClipboardText(n.everything().c_str()), copied = ImGui::GetTime();
+    if (ui::button(ICON_COPY " Copiar tudo")) ImGui::SetClipboardText(n.everything().c_str()), copied = ImGui::GetTime();
     ImGui::EndDisabled();
     ImGui::SameLine();
     help_mark("Copia as anotações e as suas respostas dos Próximos passos.\n\n"
               "Imagem: copie (Win+Shift+S) e aperte Ctrl+V no texto. Entra uma marca como [imagem 1] e a foto aparece embaixo; apague a marca para tirar.");
-    if (ImGui::GetTime() - copied < 2) ImGui::SameLine(), ImGui::TextUnformatted("Copiado");
+    if (ImGui::GetTime() - copied < 2) ImGui::SameLine(), ui::text("Copiado");
     claude_part(n);
     const float high = images_in(n.notes.text).empty() ? 0 : ImGui::GetTextLineHeight() * 5;
     if (ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere();  // open it and type

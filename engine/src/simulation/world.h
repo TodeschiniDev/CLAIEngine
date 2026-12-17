@@ -86,6 +86,7 @@ struct Placement {
     double box[3] = {0.5, 0.5, 0.5};  // half sides of the collision box (x, y, z); the model's size when known
     std::string group;                 // the building it is part of ("Dormitório"; "" = none): the editor moves it whole
     std::array<int, 6> paint = {-1, -1, -1, -1, -1, -1};  // a block's sides +x -x +y -y +z -z: 0xRRGGBB, -1 = its own color
+    std::string spot;  // on some pieces of a ready-made building: "x y z yaw Name", where the piece is in building{} (to renew it)
     bool operator==(const Placement&) const = default;
 };
 

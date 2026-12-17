@@ -142,6 +142,8 @@ void tests_fences() {
         Object* leaf = find_object(j.world, "fence_001_gate0");
         check(leaf && leaf->behavior == "gate" && blocked(j.world, 0, 0, 1) && blocked(j.world, -1.9, 0, 0.1) && blocked(j.world, 1.9, 0, 2.5), "folha fechada");
         check(!across(0) && across(17.9), "fechado: o caminho so passa no vao sem portao");
+        const auto opener = j.world.navigation.path({0, 0.5, -6}, {0, 0.5, 6}, true);
+        check(opener.size() == 2 && opener.back().z > 5.5, "quem abre portoes vai reto por ele");
         const Snapshot shut = snapshot(j.world);
         j.scripts.run_text("behavior(\"gate\", function(self) game.slide(self, 1) end)", "g.lua", j.world);
         j.world.loading = false;
@@ -179,6 +181,39 @@ void tests_fences() {
         check(p.size() == 4 && p[0].yaw == 135 && p[1].yaw == 90 && p[1].group == "Guarita" && p[3].group == "Guarita 2" && std::fabs(p[1].x - 10) < 1e-6 && std::fabs(p[1].z - 4) < 1e-6, e.edits.to_lua());
         check(j.world.physics.raycast({10.4, 1, 3.5}, {10.4, 1, 4.5}) >= 0 && j.world.physics.raycast({10.4, 1, 4.2}, {10.4, 1, 4.8}) < 0, "corpo girado");
         check(e.run("undo", j.world).ok && e.edits.placed().size() == 2, "desfazer");
+    });
+    test("predio: renew troca pela versao nova no mesmo lugar e giro; pintura das pecas iguais fica; renomeado tambem", [] {
+        const std::string kinds = std::string(FLAT) + "\narchetype { name = \"block_a\" }\nbuilding { name = \"Posto\", pieces = { { \"block_a\", 0, 0, 0, 3, 0.1, 2 }, { \"block_a\", 1, 0.2, 2, 2, 1, 0.1 }, { \"block_a\", -2, 0.2, -1, 0.1, 1, 0.5, 90 }";
+        Game j, newer;
+        Editor e, after;
+        open(j, e, kinds + " } }");
+        for (const char* c : {"place building/Posto 10 1 5 90", "place building/Posto 30 0 5", "group @Posto_2 Entrada", "spin @Entrada 30", "paint placed_2 4 ff0000 block", "place block_a 60 0 0"}) check(e.run(c, j.world).ok, c);
+        check(e.run("renew @Posto", j.world).ok && contains(e.message, "mais nova"), "igual: " + e.message);
+        open(newer, after, kinds + ", { \"block_a\", 0, 2.2, 0, 3, 0.1, 2 } } }");
+        newer.world.placed = j.world.placed;
+        check(contains(e.edits.to_lua(), "spot = \"0 0 0 0 Posto\""), "o mapa guarda de onde veio: " + e.edits.to_lua());
+        for (Placement& p : newer.world.placed)
+            if (p.name == "placed_3") p.box[0] = 0.7;  // he changed this one
+        after.edits.load(newer.world);
+        const double angle = after.edits.find("placed_4")->yaw;
+        check(after.run("renew @Posto", newer.world).ok, after.message);
+        const auto them = after.edits.pieces_of("Posto");
+        const Placement* roof = after.edits.find(them.back());
+        check(them.size() == 4 && after.edits.find("placed_2")->paint[4] == 0xff0000 && !after.edits.find("placed_3"), after.edits.to_lua());
+        check(std::fabs(roof->x - 10) < 0.01 && std::fabs(roof->y - 3.2) < 0.01 && std::fabs(roof->z - 5) < 0.01 && std::fabs(roof->yaw - 90) < 0.01, "teto: " + after.edits.to_lua());
+        check(after.run("renew @Entrada", newer.world).ok && after.edits.pieces_of("Entrada").size() == 4, "renomeado: " + after.message);
+        check(std::fabs(after.edits.find(after.edits.pieces_of("Entrada").back())->yaw - angle) < 0.01 && after.edits.find("placed_7"), "giro, e a peca solta fica");
+        check(after.run("undo", newer.world).ok && after.edits.pieces_of("Entrada").size() == 3, "desfazer");
+        for (const bool kept : {true, false}) {  // all its pieces changed; an older map does not keep the spot
+            for (Placement& p : newer.world.placed) {
+                p.box[1] += 0.01;
+                if (!kept) p.spot.clear();
+            }
+            after.edits.load(newer.world);
+            check(after.run("renew @Posto", newer.world).ok && contains(after.message, "Confira") == !kept, after.message);
+            const Placement* floor = after.edits.find(after.edits.pieces_of("Posto")[0]);
+            check(std::fabs(floor->x - 10) < 0.4 && std::fabs(floor->y - 1) < 0.01 && std::fabs(floor->z - 5) < 0.4 && std::fabs(floor->yaw - 90) < 0.01, after.edits.to_lua());
+        }
     });
     test("muro com modelos (fence_look{}): cobrem o muro inteiro, o lado de fora para fora; a folha do portao anda junto", [] {
         Game j;

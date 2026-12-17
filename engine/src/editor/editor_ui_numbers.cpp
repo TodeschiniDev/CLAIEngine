@@ -2,6 +2,7 @@
 #include "editor_icons.h"
 #include "editor_ui.h"
 #include "imgui.h"
+#include "editor_ui_words.h"
 #include <algorithm>
 #include <cstdio>
 
@@ -46,17 +47,17 @@ void selected_panel(Editor& e, const World& w, std::vector<std::string>& command
     ImGui::SameLine();
     help_mark("Na cena: as setas movem (vermelha x, verde altura, azul z), o anel gira e arrastar a peça leva ela pelo chão ou para cima de outra.");
     piece_of_building(e, *p, commands);
-    ImGui::TextUnformatted("Posição x, y, z (m)");
+    ui::text("Posição x, y, z (m)");
     ImGui::SetNextItemWidth(-FLT_MIN);
     ImGui::DragFloat3("##posicao", v, 0.05f, 0, 0, "%.2f");
     if (ImGui::IsItemDeactivatedAfterEdit())
         commands.push_back("move " + p->name + " " + fixed(v[0]) + " " + fixed(v[1]) + " " + fixed(v[2]));
-    ImGui::TextUnformatted("Rotação");
+    ui::text("Rotação");
     ImGui::SetNextItemWidth(-FLT_MIN);
     ImGui::SliderFloat("##rotacao", &v[3], -180, 180, "%.0f°");
     if (ImGui::IsItemDeactivatedAfterEdit()) commands.push_back("turn " + p->name + " " + fixed(v[3]));
     if (kit) return;  // collides by its own shape
-    ImGui::TextUnformatted("Tamanho da colisão x, y, z (m)");
+    ui::text("Tamanho da colisão x, y, z (m)");
     ImGui::SetNextItemWidth(-FLT_MIN);
     ImGui::DragFloat3("##caixa", &v[4], 0.02f, 0.1f, 200, "%.2f");
     if (ImGui::IsItemDeactivatedAfterEdit())

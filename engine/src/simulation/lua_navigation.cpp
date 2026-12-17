@@ -25,7 +25,7 @@ int l_navigation(lua_State* L) {
     return 0;
 }
 
-// game.heading(self, x, y, z) -> dx, dz, left: ground direction (unit) along the path to x, y, z and meters
+// game.heading(self, x, y, z[, gates]) -> dx, dz, left (gates: true = also through shut ones, for who opens them): ground direction (unit) along the path to x, y, z and meters
 // left. Arrived: 0, 0, 0. No path (or no navigation{}): nil.
 int l_heading(lua_State* L) {
     World& m = world(L);
@@ -33,7 +33,7 @@ int l_heading(lua_State* L) {
     if (!m.navigation.ready()) luaL_error(L, "game.heading precisa de navigation{} na fase");
     Vector3 target{luaL_checknumber(L, 2), luaL_checknumber(L, 3), luaL_checknumber(L, 4)};
     Vector3 here = m.physics.position(o.body);
-    std::vector<Vector3> pts = m.navigation.path(here, target);
+    std::vector<Vector3> pts = m.navigation.path(here, target, lua_toboolean(L, 5));
     if (pts.empty()) return 0;
     // Ground distance from where the object is (the first point is the ground under it)
     auto planar = [](Vector3 a, Vector3 b) { return std::sqrt((b.x - a.x) * (b.x - a.x) + (b.z - a.z) * (b.z - a.z)); };

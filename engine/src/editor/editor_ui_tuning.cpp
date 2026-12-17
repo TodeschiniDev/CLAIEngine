@@ -3,6 +3,7 @@
 #include "editor_icons.h"
 #include "editor_ui.h"
 #include "imgui.h"
+#include "editor_ui_words.h"
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -38,7 +39,8 @@ void slider(const World& w, const Tunable& t, std::vector<std::string>& commands
         ImGui::SameLine();
         ImGui::PushStyleColor(ImGuiCol_Text, YOURS);
     }
-    ImGui::TextWrapped("%s", t.text.c_str());
+    ImGui::TextWrapped("%s", words::say(t.text).c_str());
+    words::said(t.text);
     if (yours) ImGui::PopStyleColor();
     const char* format = t.max - t.min <= 2 ? "%.2f" : t.max - t.min <= 20 ? "%.1f" : "%.0f";
     ImGui::SetNextItemWidth(-FLT_MIN);
@@ -57,8 +59,9 @@ using Numbers = std::vector<const Tunable*>;
 bool section(const World& w, const std::string& name, const std::string& id, const Numbers& in, bool top) {
     const bool yours = std::any_of(in.begin(), in.end(), [&](const Tunable* t) { return changed(w, *t); });
     if (yours) ImGui::PushStyleColor(ImGuiCol_Text, YOURS);
-    const std::string label = name + "###" + id;
+    const std::string label = words::say(name) + "###" + id;
     const bool open = top ? ImGui::CollapsingHeader(label.c_str()) : ImGui::TreeNodeEx(label.c_str(), ImGuiTreeNodeFlags_SpanAvailWidth);
+    words::said(name);
     if (yours) ImGui::PopStyleColor();
     return open;
 }
@@ -129,7 +132,7 @@ bool pose_numbers(const Editor& e, const World& w, const std::string& behavior, 
     for (const Tunable& t : w.tunables) {
         if (t.pose.empty() || (!behavior.empty() && t.behavior != behavior)) continue;
         if (std::find(poses.begin(), poses.end(), t.pose) == poses.end()) continue;
-        if (!any) ImGui::SeparatorText("Animação deste quadro");
+        if (!any) ui::separator("Animação deste quadro");
         any = true;
         slider(w, t, commands);
     }
@@ -146,7 +149,7 @@ void tuning_panel(const Editor& e, const World& w, std::vector<std::string>& com
     const bool any = std::any_of(w.tunables.begin(), w.tunables.end(), [&](const Tunable& t) { return changed(w, t); });
     if (icon_button(ICON_UNDO, "Voltar tudo ao padrão", false, any)) ImGui::OpenPopup("tudo");
     if (ImGui::BeginPopup("tudo")) {
-        if (ImGui::Button("Voltar todos os ajustes ao padrão")) commands.push_back("tune_reset_all"), ImGui::CloseCurrentPopup();
+        if (ui::button("Voltar todos os ajustes ao padrão")) commands.push_back("tune_reset_all"), ImGui::CloseCurrentPopup();
         ImGui::EndPopup();
     }
     ImGui::SameLine();
@@ -155,7 +158,7 @@ void tuning_panel(const Editor& e, const World& w, std::vector<std::string>& com
     const std::string want = plain(filter);
     Numbers rest;
     for (const Tunable& t : w.tunables)
-        if (t.pose.empty() && (want.empty() || plain(t.group + " " + t.text).find(want) != std::string::npos)) rest.push_back(&t);
+        if (t.pose.empty() && (want.empty() || plain(t.group + " " + t.text + " " + words::say(t.text)).find(want) != std::string::npos)) rest.push_back(&t);
     if (!ImGui::BeginChild("##ajustes")) return ImGui::EndChild();
     pose_numbers(e, w, "", commands);
     if (want.empty()) sections(w, rest, commands);
@@ -192,7 +195,7 @@ void inspect_window(Editor& e, const World& w, std::vector<std::string>& command
         } else {
             auto status = o->values.find("status");  // what it is doing now (the game writes it; paused in the editor)
             if (status != o->values.end() && status->second.text) {
-                ImGui::SeparatorText("Agora");
+                ui::separator("Agora");
                 ImGui::TextWrapped("%s", status->second.str.c_str());
             }
             const bool posing = pose_numbers(e, w, o->behavior, commands);

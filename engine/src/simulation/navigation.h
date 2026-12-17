@@ -36,7 +36,8 @@ public:
     void shut(int zone, bool shut);  // no path goes through it while shut (all open when built)
     bool ready() const;
     // Turning points from start to end (the first is the start itself). Empty: no path.
-    std::vector<Vector3> path(Vector3 from, Vector3 to) const;
+    // gates: also through what is shut (who can open it).
+    std::vector<Vector3> path(Vector3 from, Vector3 to, bool gates = false) const;
     uint64_t fingerprint() const;  // sums up the mesh bytes (Windows and Linux must match)
     int polygons() const;
 

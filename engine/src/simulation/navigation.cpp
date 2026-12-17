@@ -9,6 +9,7 @@
 
 namespace {
 
+constexpr unsigned short OPEN = 1, SHUT = 2;  // a polygon's flag
 constexpr int MAX_PATH_POLYS = 256;
 constexpr int MAX_POINTS = 64;
 constexpr size_t MAX_ZONES = 62;  // area numbers below the plain walkable one (63)
@@ -25,10 +26,11 @@ uint64_t fnv(const unsigned char* p, int n) {
 struct Navigation::Impl {
     dtNavMesh* mask = nullptr;
     dtNavMeshQuery* query = nullptr;
-    dtQueryFilter filter;
+    dtQueryFilter open, any;  // only what is open; also the shut gates
     uint64_t fingerprint = 0;
     int polygons = 0;
     std::vector<char> closed;  // per zone
+    Impl() { open.setIncludeFlags(OPEN), any.setIncludeFlags(OPEN | SHUT); }
     ~Impl() {
         dtFreeNavMeshQuery(query);
         dtFreeNavMesh(mask);
@@ -102,7 +104,7 @@ std::string Navigation::build(const std::vector<float>& v, const std::vector<int
     unsigned char* data = nullptr;
     int len = 0;
     if (error.empty()) {
-        for (int i = 0; i < pm->npolys; i++) pm->flags[i] = pm->areas[i] != RC_NULL_AREA ? 1 : 0;
+        for (int i = 0; i < pm->npolys; i++) pm->flags[i] = pm->areas[i] != RC_NULL_AREA ? OPEN : 0;
         dtNavMeshCreateParams p{};
         p.verts = pm->verts, p.vertCount = pm->nverts, p.polys = pm->polys, p.polyAreas = pm->areas;
         p.polyFlags = pm->flags, p.polyCount = pm->npolys, p.nvp = pm->nvp;
@@ -137,22 +139,23 @@ void Navigation::shut(int zone, bool shut) {
     const dtMeshTile* tile = mesh.getTile(0);
     const dtPolyRef base = mesh.getPolyRefBase(tile);
     for (int i = 0; i < tile->header->polyCount; i++)
-        if (tile->polys[i].getArea() == zone + 1) d->mask->setPolyFlags(base | dtPolyRef(i), shut ? 0 : 1);
+        if (tile->polys[i].getArea() == zone + 1) d->mask->setPolyFlags(base | dtPolyRef(i), shut ? SHUT : OPEN);
 }
 
-std::vector<Vector3> Navigation::path(Vector3 from, Vector3 to) const {
+std::vector<Vector3> Navigation::path(Vector3 from, Vector3 to, bool gates) const {
     std::vector<Vector3> r;
     if (!ready()) return r;
     const float a[3] = {float(from.x), float(from.y), float(from.z)}, b[3] = {float(to.x), float(to.y), float(to.z)};
+    const dtQueryFilter& filter = gates ? d->any : d->open;
     const float extents[3] = {2, 4, 2};  // how far around the point to look for the nearest floor
     dtPolyRef ra = 0, rb = 0;
     float pa[3], pb[3];
-    d->query->findNearestPoly(a, extents, &d->filter, &ra, pa);
-    d->query->findNearestPoly(b, extents, &d->filter, &rb, pb);
+    d->query->findNearestPoly(a, extents, &filter, &ra, pa);
+    d->query->findNearestPoly(b, extents, &filter, &rb, pb);
     if (!ra || !rb) return r;
     dtPolyRef polys[MAX_PATH_POLYS];
     int np = 0;
-    d->query->findPath(ra, rb, pa, pb, &d->filter, polys, &np, MAX_PATH_POLYS);
+    d->query->findPath(ra, rb, pa, pb, &filter, polys, &np, MAX_PATH_POLYS);
     if (np == 0) return r;
     // Caminho parcial (destino inalcancavel): vai ate o ponto mais perto dele.
     if (polys[np - 1] != rb) d->query->closestPointOnPoly(polys[np - 1], b, pb, nullptr);

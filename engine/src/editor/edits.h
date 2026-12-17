@@ -50,6 +50,7 @@ public:
     // Several at once (edits_groups.cpp). <set>: names with commas, or @Building (spaces as _):
     // shift <set> <dx> <dy> <dz> | spin <set> <degrees> [x z] | copy_set <set> <dx> <dy> <dz> | delete_set <set> |
     // group <set> <name of the building> | ungroup <set> | level_set <set> (flat ground under it)
+    // renew @Building: becomes the level's ready-made one as it is now, same place and direction
     // fence_new <wall|wood|wire> <height> <x> <z> | fence_add, fence_insert, fence_move, fence_erase, fence_set, fence_close,
     // fence_gate, fence_gate_leaf, fence_gate_width, fence_gate_erase, fence_delete (edits_fences.cpp)
     // paint <piece> <side 0..5: +x -x +y -y +z -z> <rrggbb|none> [block] | paint_inside @Building <rrggbb|none>
@@ -61,6 +62,7 @@ public:
     // Buildings: pieces with the same 'group'. Names of its pieces; every building, in order; a set's text.
     std::vector<std::string> pieces_of(const std::string& group) const;
     std::vector<std::string> groups() const;
+    std::string ready_made(const std::string& group) const;  // the building{} of the level it came from ("" = none)
     std::string set_text(const std::vector<std::string>& names) const;
     struct Bounds { double x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9; };
     // Paint (edits_paint.cpp): a side of a block; the side of the wall it is in; the walls' sides inside a building.
@@ -108,6 +110,7 @@ private:
     EditResult fence_command(const std::string& verb, std::istringstream& in);  // edits_fences.cpp
     std::string fences_lua() const;
     EditResult paint_command(const std::string& verb, std::istringstream& in);  // edits_paint.cpp
+    EditResult renew_command(std::istringstream& in);  // edits_renew.cpp
     EditResult set_command(const std::string& verb, std::istringstream& in);  // edits_groups.cpp
     void join(Placement& p) const;  // a loose piece put inside a building becomes part of it
     EditResult changed_from(const Doc& before) const;

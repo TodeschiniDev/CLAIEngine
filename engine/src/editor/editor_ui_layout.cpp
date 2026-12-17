@@ -1,5 +1,6 @@
 #include "editor_ui_layout.h"
 #include "imgui.h"
+#include "editor_ui_words.h"
 #include "imgui_internal.h"
 #include <algorithm>
 #include <filesystem>
@@ -8,7 +9,17 @@
 #include <string>
 #include <vector>
 
-const char* const PANEL_NAMES[PANEL_COUNT] = {"Peças", "Objetos", "###Propriedades", "Ajustes do jogo", "Aparência dos modelos", "Linha do tempo", "Próximos passos", "Anotações"};
+const char* const PANEL_NAMES[PANEL_COUNT] = {"###Peças", "###Objetos", "###Propriedades", "###Ajustes do jogo", "###Aparência dos modelos",
+                                              "###Linha do tempo", "###Próximos passos", "###Anotações"};
+
+// Until v0.9.93 a panel was found by its title; now by what comes after ###, so the owner can change the title.
+std::string panels_by_id(std::string ini) {
+    for (const char* name : PANEL_NAMES) {
+        const std::string old = "[Window][" + std::string(name + 3) + "]";
+        for (size_t at = ini.find(old); at != std::string::npos; at = ini.find(old, at + 1)) ini.insert(at + 9, "###");
+    }
+    return ini;
+}
 
 namespace {
 
@@ -65,21 +76,21 @@ void default_layout(ImGuiID space) {
 
 void layout_menu() {
     static char name[48] = "";
-    if (ImGui::MenuItem("Organização padrão")) make_default = true;
+    if (ui::menu("Organização padrão")) make_default = true;
     const std::vector<std::string> mine = saved_layouts();
-    if (!mine.empty()) ImGui::SeparatorText("Minhas organizações");
+    if (!mine.empty()) ui::separator("Minhas organizações");
     for (const std::string& n : mine)
         if (ImGui::MenuItem(n.c_str())) {
             std::ifstream in(layouts_folder() + n + ".ini");
             std::stringstream s;
             s << in.rdbuf();
-            pending = s.str();
+            pending = panels_by_id(s.str());
         }
-    ImGui::SeparatorText("Salvar a organização atual");
+    ui::separator("Salvar a organização atual");
     ImGui::SetNextItemWidth(160 * scale);
     const bool enter = ImGui::InputTextWithHint("##nome", "nome", name, sizeof name, ImGuiInputTextFlags_EnterReturnsTrue);
     ImGui::SameLine();
-    if ((ImGui::Button("Salvar") || enter) && name[0]) {
+    if ((ui::button("Salvar") || enter) && name[0]) {
         std::string n = name;
         for (char& c : n)
             if (!std::isalnum((unsigned char)c) && c != ' ' && c != '-') c = '_';
@@ -89,7 +100,7 @@ void layout_menu() {
         name[0] = 0;
         ImGui::CloseCurrentPopup();
     }
-    ImGui::SeparatorText("Tamanho dos painéis");
+    ui::separator("Tamanho dos painéis");
     float s = scale;
     ImGui::SetNextItemWidth(160 * scale);
     ImGui::SliderFloat("##escala", &s, 0.8f, 2.5f, "%.1fx");

@@ -2,6 +2,7 @@
 #include "editor_icons.h"
 #include "editor_ui.h"
 #include "imgui.h"
+#include "editor_ui_words.h"
 #include "versions.h"
 
 void building_panel(Editor& e, const World& w, std::vector<std::string>& commands) {
@@ -15,7 +16,15 @@ void building_panel(Editor& e, const World& w, std::vector<std::string>& command
         if (icon_button(ICON_FLATTEN, "Aplainar o chão embaixo, na altura do piso")) commands.push_back("level_set " + who);
         ImGui::SameLine();
     }
+    static std::string asked, ready;  // looked up once for each building chosen
+    if (asked != building) asked = building, ready = e.edits.ready_made(building);
     if (!building.empty()) {
+        if (!ready.empty()) {
+            if (icon_button(ICON_RELOAD, "Atualizar o prédio: troca pela versão mais nova dele, no mesmo lugar e direção.\n"
+                                         "O que você mudou nele à mão se perde; a pintura fica nas peças que não mudaram. Ctrl+Z desfaz."))
+                commands.push_back("renew " + who);
+            ImGui::SameLine();
+        }
         if (icon_button(ICON_UNLINK, "Desfazer o prédio: as peças ficam no lugar, soltas")) commands.push_back("ungroup " + who);
         ImGui::SameLine();
     }
@@ -46,21 +55,21 @@ void versions_menu(const World& w, std::vector<std::string>& commands) {
     static char name[64] = "";
     static std::string sure;  // the version asked to go: one more click
     if (ImGui::IsWindowAppearing()) sure.clear();
-    ImGui::SeparatorText("Salvar o mapa como está agora");
+    ui::separator("Salvar o mapa como está agora");
     ImGui::SetNextItemWidth(220 * ImGui::GetStyle().FontScaleMain);
     const bool enter = ImGui::InputTextWithHint("##versao", "nome da versão", name, sizeof name, ImGuiInputTextFlags_EnterReturnsTrue);
     ImGui::SameLine();
-    if ((ImGui::Button("Salvar") || enter) && name[0]) commands.push_back(std::string("version_save ") + name), name[0] = 0;
+    if ((ui::button("Salvar") || enter) && name[0]) commands.push_back(std::string("version_save ") + name), name[0] = 0;
     const std::vector<MapVersion> all = map_versions(w.map_folder);
     if (all.empty()) return;
-    ImGui::SeparatorText("Versões salvas");
+    ui::separator("Versões salvas");
     for (const MapVersion& v : all) {
         ImGui::PushID(v.id.c_str());
-        if (ImGui::Button(ICON_AGAIN " Voltar")) commands.push_back("version_load " + v.id), ImGui::CloseCurrentPopup();
-        ImGui::SetItemTooltip("O mapa fica como era nessa versão.\nO de agora é guardado antes, e Ctrl+Z também desfaz.");
+        if (ui::button(ICON_AGAIN " Voltar")) commands.push_back("version_load " + v.id), ImGui::CloseCurrentPopup();
+        ui::tip("O mapa fica como era nessa versão.\nO de agora é guardado antes, e Ctrl+Z também desfaz.");
         ImGui::SameLine();
         if (sure == v.id) {
-            if (ImGui::Button("Apagar mesmo")) commands.push_back("version_delete " + v.id), sure.clear();
+            if (ui::button("Apagar mesmo")) commands.push_back("version_delete " + v.id), sure.clear();
         } else if (icon_button(ICON_TRASH, "Apagar esta versão")) {
             sure = v.id;
         }

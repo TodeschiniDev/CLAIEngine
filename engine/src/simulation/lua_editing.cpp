@@ -24,6 +24,7 @@ int l_place(lua_State* L) {
     p.x = field_num(L, "x", 0), p.z = field_num(L, "z", 0);
     p.y = field_num(L, "y", m.terrain.enabled ? terrain_height(m.terrain, p.x, p.z) : 0);
     p.yaw = field_num(L, "yaw", 0), p.group = field_text(L, "group", "");
+    p.spot = field_text(L, "spot", "");
     std::istringstream paint(field_text(L, "paint", ""));  // "c04030 - - - d8d0b0 -": a color per side, - = none
     std::string color;
     for (int i = 0; i < 6 && paint >> color; i++)

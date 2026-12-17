@@ -4,6 +4,7 @@
 #include "editor_icons.h"
 #include "road_roundabout.h"
 #include "imgui.h"
+#include "editor_ui_words.h"
 #include <algorithm>
 #include <string>
 
@@ -12,21 +13,23 @@ void next_if_fits(float width) {
     if (right <= ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x) ImGui::SameLine();
 }
 float radio_width(const char* label) {
-    return ImGui::GetFrameHeight() + ImGui::GetStyle().ItemInnerSpacing.x + ImGui::CalcTextSize(label, nullptr, true).x;
+    return ImGui::GetFrameHeight() + ImGui::GetStyle().ItemInnerSpacing.x + ImGui::CalcTextSize(words::say(label).c_str(), nullptr, true).x;
 }
 
 std::string fit_label(const char* label) {
-    const std::string text = label, shown = text.substr(0, text.find("##"));
+    const std::string text = words::label(label), shown = text.substr(0, text.find("##"));
     const float room = ImGui::GetContentRegionAvail().x, wide = ImGui::CalcTextSize(shown.c_str()).x;
     if (ImGui::CalcItemWidth() + ImGui::GetStyle().ItemInnerSpacing.x + wide <= room) return text;
     ImGui::TextWrapped("%s", shown.c_str());
+    words::said(label);
     ImGui::SetNextItemWidth(-FLT_MIN);
     return "##" + text;
 }
 
 void note(const char* text) {
     ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
-    ImGui::TextWrapped("%s", text);
+    ImGui::TextWrapped("%s", words::say(text).c_str());
+    words::said(text);
     ImGui::PopStyleColor();
 }
 
@@ -35,9 +38,10 @@ bool icon_button(const char* icon, const char* tip, bool on, bool enabled) {
     if (on) ImGui::PushStyleColor(ImGuiCol_Button, ImVec4{0.85f, 0.62f, 0.1f, 1});  // yellow = in use
     else ImGui::PushStyleColor(ImGuiCol_Button, ImVec4{1, 1, 1, 0.07f});
     const bool pressed = ImGui::Button(icon);
+    words::said(tip);
     ImGui::PopStyleColor();
     ImGui::EndDisabled();
-    if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("%s", tip);
+    if (ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip | ImGuiHoveredFlags_AllowWhenDisabled)) ImGui::SetTooltip("%s", words::say(tip).c_str());
     return pressed;
 }
 
@@ -47,9 +51,10 @@ void help_mark(const char* text) {
     ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
     if (ImGui::Button(ICON_HELP)) ImGui::OpenPopup("mais");
     ImGui::PopStyleColor(2);
+    words::said(text);
     auto say = [&] {
         ImGui::PushTextWrapPos(ImGui::GetFontSize() * 24);
-        ImGui::TextUnformatted(text);
+        ImGui::TextUnformatted(words::say(text).c_str());
         ImGui::PopTextWrapPos();
     };
     if (ImGui::BeginPopup("mais")) say(), ImGui::EndPopup();
@@ -61,7 +66,7 @@ namespace {
 
 // Its name above, the slider as wide as the panel.
 void slider(const char* name, float* v, float from, float to, const char* format) {
-    ImGui::TextUnformatted(name);
+    ui::text(name);
     ImGui::SetNextItemWidth(-FLT_MIN);
     ImGui::SliderFloat((std::string("##") + name).c_str(), v, from, to, format);
 }
@@ -88,7 +93,7 @@ void road_panel(Editor& e, std::vector<std::string>& commands) {
     bool set = false;
     for (int i = 0; i < 3; i++) {
         if (i) next_if_fits(radio_width(NAMES[i]));
-        if (ImGui::RadioButton(NAMES[i], e.road_kind == KINDS[i])) e.road_kind = KINDS[i], e.road_width = WIDTHS[i], set = true;
+        if (ui::radio(NAMES[i], e.road_kind == KINDS[i])) e.road_kind = KINDS[i], e.road_width = WIDTHS[i], set = true;
     }
     slider("Largura", &e.road_width, 3, 20, "%.1f m");
     set = set || ImGui::IsItemDeactivatedAfterEdit();
@@ -101,10 +106,10 @@ void road_panel(Editor& e, std::vector<std::string>& commands) {
         static float climb = 0, bank = 0;
         if (!ImGui::IsAnyItemActive()) climb = float(road_climb(*r)), bank = float(road_bank(*r));
         slider("Subida máxima", &climb, 2, 25, "%.0f%%");
-        ImGui::SetItemTooltip("Quanto a estrada pode subir: 12%% = 12 m de altura em 100 m.\nMais: acompanha o morro. Menos: corta ou aterra o morro.");
+        ui::tip("Quanto a estrada pode subir: 12% = 12 m de altura em 100 m.\nMais: acompanha o morro. Menos: corta ou aterra o morro.");
         if (ImGui::IsItemDeactivatedAfterEdit()) commands.push_back("road_climb " + r->name + " " + std::to_string(climb));
         slider("Barranco", &bank, 0.5f, 3, "%.1f m por metro de altura");
-        ImGui::SetItemTooltip("Largura do barranco ao lado da estrada.\nMenos: mexe pouco no morro, corte íngreme. Mais: encosta suave.");
+        ui::tip("Largura do barranco ao lado da estrada.\nMenos: mexe pouco no morro, corte íngreme. Mais: encosta suave.");
         if (ImGui::IsItemDeactivatedAfterEdit()) commands.push_back("road_bank " + r->name + " " + std::to_string(bank));
         double cx, cz;
         if (const double now = roundabout_radius(*r, cx, cz); now > 0) {  // the chosen road is a roundabout's ring
@@ -123,22 +128,22 @@ void road_panel(Editor& e, std::vector<std::string>& commands) {
         ImGui::SameLine();
         if (icon_button(ICON_TRASH, "Apagar a estrada (Shift+Delete)")) commands.push_back("road_delete " + r->name);
     }
-    if (!ImGui::CollapsingHeader("Rotatória")) return;
+    if (!ui::header("Rotatória")) return;
     static const char* const SIZES[] = {"Pequena", "Média", "Grande"};
     static const float RADII[] = {12, 16, 22};
     for (int i = 0; i < 3; i++) {
         if (i) next_if_fits(radio_width(SIZES[i]));
-        if (ImGui::RadioButton(SIZES[i], e.roundabout_radius == RADII[i])) e.roundabout_radius = RADII[i];
+        if (ui::radio(SIZES[i], e.roundabout_radius == RADII[i])) e.roundabout_radius = RADII[i];
     }
     slider("Raio", &e.roundabout_radius, 6, 50, "%.1f m");
     if (icon_button(ICON_RING, "Criar: clique aqui e depois num cruzamento (Esc cancela)", e.roundabout)) e.roundabout = !e.roundabout;
-    if (e.roundabout) ImGui::SameLine(), ImGui::TextUnformatted("Clique num cruzamento");
+    if (e.roundabout) ImGui::SameLine(), ui::text("Clique num cruzamento");
 }
 
 void paint_panel(Editor& e) {
     static const char* const MODES[] = {"Lado da parede", "Só este bloco", "Interior inteiro"};
     for (int i = 0; i < 3; i++)
-        if (ImGui::RadioButton(MODES[i], e.paint_mode == i)) e.paint_mode = i;
+        if (ui::radio(MODES[i], e.paint_mode == i)) e.paint_mode = i;
     static const float COLORS[][3] = {{0.93f, 0.92f, 0.88f}, {0.85f, 0.78f, 0.62f}, {0.80f, 0.62f, 0.42f}, {0.72f, 0.30f, 0.24f}, {0.88f, 0.66f, 0.20f}, {0.45f, 0.60f, 0.42f},
                                       {0.36f, 0.58f, 0.60f}, {0.35f, 0.47f, 0.66f}, {0.55f, 0.45f, 0.62f}, {0.62f, 0.63f, 0.64f}, {0.36f, 0.37f, 0.39f}, {0.16f, 0.17f, 0.18f}};
     const float size = ImGui::GetFrameHeight() * 1.2f;
@@ -161,18 +166,18 @@ void fence_panel(Editor& e, std::vector<std::string>& commands) {
     if (f && !ImGui::IsAnyItemActive()) e.fence_look = f->kind, e.fence_height = float(f->height);
     bool set = false;
     for (int i = 0; i < 3; i++)
-        if (ImGui::RadioButton(NAMES[i], e.fence_look == KINDS[i])) e.fence_look = KINDS[i], e.fence_height = HEIGHTS[i], set = true;
+        if (ui::radio(NAMES[i], e.fence_look == KINDS[i])) e.fence_look = KINDS[i], e.fence_height = HEIGHTS[i], set = true;
     slider("Altura", &e.fence_height, 0.5f, 6, "%.2f m");
     set = set || ImGui::IsItemDeactivatedAfterEdit();
     if (f && set) commands.push_back("fence_set " + f->name + " " + e.fence_look + " " + std::to_string(e.fence_height));
     const bool gap = f && e.fence_gap >= 0 && e.fence_gap < int(f->gaps.size());
     if (gap && !ImGui::IsAnyItemActive()) e.gate_width = float(f->gaps[size_t(e.fence_gap)].width), e.gate_leaf = f->gaps[size_t(e.fence_gap)].gate;
     slider("Largura do vão", &e.gate_width, 1, 16, "%.1f m");
-    ImGui::SetItemTooltip("Vãos encostados (menos de 1 m de muro entre eles) viram um só, com um portão só");
+    ui::tip("Vãos encostados (menos de 1 m de muro entre eles) viram um só, com um portão só");
     if (gap && ImGui::IsItemDeactivatedAfterEdit()) commands.push_back("fence_gate_width " + f->name + " " + std::to_string(e.fence_gap) + " " + std::to_string(e.gate_width));
-    if (ImGui::Checkbox("Portão que abre", &e.gate_leaf) && gap)
+    if (ui::checkbox("Portão que abre", &e.gate_leaf) && gap)
         commands.push_back("fence_gate_leaf " + f->name + " " + std::to_string(e.fence_gap) + (e.gate_leaf ? " on" : " off"));
-    ImGui::SetItemTooltip("Abre pelo botão da guarita mais perto (Peças, grupo Prédios)");
+    ui::tip("Abre pelo botão da guarita mais perto (Peças, grupo Prédios)");
     if (icon_button(ICON_GATE, "Abrir um vão para o portão: clique aqui e depois nos muros (Esc ou aqui de novo termina)", e.fence_gate)) e.fence_gate = !e.fence_gate;
     if (f) {
         ImGui::SameLine();
@@ -183,7 +188,7 @@ void fence_panel(Editor& e, std::vector<std::string>& commands) {
         ImGui::SameLine();
         if (icon_button(ICON_TRASH, "Apagar o muro (Shift+Delete)")) commands.push_back("fence_delete " + f->name);
     }
-    if (e.fence_gate) ImGui::TextUnformatted("Clique nos muros (Esc termina)");
+    if (e.fence_gate) ui::text("Clique nos muros (Esc termina)");
 }
 
 void patrol_panel(Editor& e, std::vector<std::string>& commands) {

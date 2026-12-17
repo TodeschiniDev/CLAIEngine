@@ -171,7 +171,7 @@ EditResult Editor::run(const std::string& command, World& w) {
     if (command == "player_here" || command == "player_reset" || command.rfind("player_at ", 0) == 0) return player_command(command, w);
     if (command.rfind("tune", 0) == 0 || command.rfind("inspect", 0) == 0) return tune_command(command, w);  // editor_tuning.cpp
     EditResult r = command.rfind("version_load ", 0) == 0 ? version_command(command, w) : edits.run(command);
-    message = r.ok && command != "undo" && command != "redo" && command[0] != 'v' ? "" : r.message;  // what went right shows by itself
+    message = r.ok && command != "undo" && command != "redo" && command[0] != 'v' && command.rfind("renew", 0) != 0 ? "" : r.message;  // what went right shows by itself
     if (r.ok && !r.archetype.empty()) {
         auto a = w.archetypes.find(r.archetype);
         if (a != w.archetypes.end()) adjust_archetype(a->second, r.field, r.values);

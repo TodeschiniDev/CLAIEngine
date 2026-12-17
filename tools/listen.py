@@ -61,6 +61,12 @@ def main():
     if os.path.exists(mark) and time.time() - os.path.getmtime(mark) < 4 * BEAT:
         sys.exit("ja ha um ouvindo")
     print("O dono enviou pelo editor:\n" + listen(folder))
+    texts = os.path.join(folder, "texts.txt")  # the panels' texts he changed (Ctrl+click): to move into the code
+    if os.path.exists(texts):
+        with open(texts, encoding="utf-8") as f:
+            n = sum(line.startswith("> ") for line in f)
+        if n:
+            print(f"Textos do editor trocados: {n} em {texts}")
 
 
 if __name__ == "__main__":

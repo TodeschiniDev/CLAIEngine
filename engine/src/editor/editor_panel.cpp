@@ -3,8 +3,11 @@
 #include "imgui.h"
 #include "imgui_impl_sdl3.h"
 #include "imgui_impl_sdlgpu3.h"
+#include "editor_ui_words.h"
 #include <SDL3/SDL.h>
 #include <filesystem>
+#include <fstream>
+#include <sstream>
 #include <string>
 
 namespace {
@@ -20,7 +23,12 @@ public:
         // Panels dock to the edges or go loose, even out of the window (another monitor). Where they are is saved
         // on this computer (not next to the game, not in git): each person keeps their own.
         io.ConfigFlags |= ImGuiConfigFlags_DockingEnable | ImGuiConfigFlags_ViewportsEnable;
-        ini = std::string(editor_settings_folder()) + "paineis-2.ini"  /* the panels changed: the old places do not fit */;
+        ini = std::string(editor_settings_folder()) + "paineis-3.ini";  // a new number when the old places do not fit
+        if (std::ifstream mine(ini), old(std::string(editor_settings_folder()) + "paineis-2.ini"); !mine && old) {
+            std::stringstream s;
+            s << old.rdbuf();
+            std::ofstream(ini) << panels_by_id(s.str());
+        }
         io.IniFilename = ini.c_str();
         // Text with accents (Atkinson Hyperlegible) and the icons (Lucide) merged into it.
         if (std::filesystem::exists(CLAI_FONT)) {
@@ -40,7 +48,11 @@ public:
         ImGui_ImplSDL3_Shutdown();
         ImGui::DestroyContext();
     }
-    void event(const void* e) override { ImGui_ImplSDL3_ProcessEvent(static_cast<const SDL_Event*>(e)); }
+    void event(const void* e) override {
+        const auto* event = static_cast<const SDL_Event*>(e);
+        if (event->type == SDL_EVENT_MOUSE_BUTTON_DOWN && event->button.button == SDL_BUTTON_LEFT && (SDL_GetModState() & SDL_KMOD_CTRL) && words::click()) return;
+        ImGui_ImplSDL3_ProcessEvent(event);
+    }
     bool wants_mouse() const override { return ImGui::GetIO().WantCaptureMouse; }
     bool wants_keyboard() const override { return ImGui::GetIO().WantTextInput; }
     void drop_keyboard() override { drop = true; }

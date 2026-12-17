@@ -3,6 +3,7 @@
 #include "editor_ui.h"
 #include "editor_ui_layout.h"
 #include "imgui.h"
+#include "editor_ui_words.h"
 #include "imgui_internal.h"
 #include <algorithm>
 #include <string>
@@ -77,7 +78,7 @@ const std::vector<Line> CAMERA = {{"Botão direito", "segurar e mover: olha em v
                                   {"Roda", "aproxima e afasta"}};
 const std::vector<Line> GENERAL = {{"Tab", "joga e volta ao editor"},  {"1 a 7", "ferramentas"},
                                    {"Ctrl+Z / Ctrl+Y", "desfaz e refaz"}, {"G", "grade"}, {"L", "curvas de nível: altura do terreno"},
-                                   {"F1", "esconde os painéis"}};
+                                   {"Ctrl + clique", "num texto dos painéis: escrever outro no lugar"}, {"F1", "esconde os painéis"}};
 
 void table(const char* id, const std::vector<Line>& lines) {
     if (!ImGui::BeginTable(id, 2, ImGuiTableFlags_SizingFixedFit)) return;
@@ -85,9 +86,11 @@ void table(const char* id, const std::vector<Line>& lines) {
     ImGui::TableSetupColumn("", ImGuiTableColumnFlags_WidthStretch);
     for (const Line& l : lines) {
         ImGui::TableNextColumn();
-        ImGui::TextColored({1, 0.78f, 0.15f, 1}, "%s", l.keys);
+        ImGui::TextColored({1, 0.78f, 0.15f, 1}, "%s", words::say(l.keys).c_str());
+        words::said(l.keys);
         ImGui::TableNextColumn();
-        ImGui::TextWrapped("%s", l.does);
+        ImGui::TextWrapped("%s", words::say(l.does).c_str());
+        words::said(l.does);
     }
     ImGui::EndTable();
 }
@@ -122,7 +125,7 @@ void tests_part(const World& w, std::vector<std::string>& commands) {  // the ga
     if (ImGui::BeginPopup("testes")) {
         for (const TestSwitch& t : w.test_switches) {
             bool on = switch_is_on(w, t.name);
-            if (ImGui::Checkbox((t.text + (t.key.empty() ? "" : " (" + t.key + ")") + "##" + t.name).c_str(), &on)) commands.push_back("switch " + t.name);
+            if (ui::checkbox(t.text + (t.key.empty() ? "" : " (" + t.key + ")") + "##" + t.name, &on)) commands.push_back("switch " + t.name);
         }
         ImGui::EndPopup();
     }
@@ -220,11 +223,11 @@ void help_window(Editor& e) {
     ImGui::SetNextWindowPos({view->WorkPos.x + view->WorkSize.x * 0.76f - width - 24, view->WorkPos.y + 12}, ImGuiCond_Appearing);
     ImGui::SetNextWindowSize({width, 0}, ImGuiCond_Always);
     const Tool t = e.tool();
-    const std::string title = std::string(TOOL_ICONS[int(t)]) + " " + TOOL_NAMES[int(t)] + "###ajuda";
+    const std::string title = std::string(TOOL_ICONS[int(t)]) + " " + words::say(TOOL_NAMES[int(t)]) + "###ajuda";
     if (ImGui::Begin(title.c_str(), &e.open.help, ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoCollapse)) {
         table("ferramenta", lines_of(t));
-        if (ImGui::CollapsingHeader("Câmera")) table("camera", CAMERA);
-        if (ImGui::CollapsingHeader("Atalhos gerais")) table("geral", GENERAL);
+        if (ui::header("Câmera")) table("camera", CAMERA);
+        if (ui::header("Atalhos gerais")) table("geral", GENERAL);
     }
     ImGui::End();
 }
