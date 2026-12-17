@@ -24,7 +24,7 @@ Direction: `visao-bases.md`; order: `plano-bases.md`.
 |---|---|---|
 | Steep ground | DONE (v0.9.84) | one limit for player and soldiers, crossed arrows (`terreno.md`) |
 | Units, archetypes (blockout → final asset) | DECIDED | 1 unit = 1 m; `archetype{}`, `kit{}` |
-| Text-command tools + visual editor | DECIDED | `editor.md`; brush, roads, panels, whole buildings, paint, walls done |
+| Text-command tools + visual editor | DECIDED | `editor.md`; brush, roads, panels, whole buildings, levels, paint, walls, power lines done |
 | Tree planting tool | OPEN | owner asked 16/12/2026, later; brush that spreads model trees naturally (`editor.md`) |
 | Asset pipeline | DECIDED | FBX/.glb outside git; missing → blockout; sources in `docs/assets.md` |
 | Target machine, perf budget | DECIDED | Steam Deck, ≥ 30 fps (33 ms); perf tests in p5 |

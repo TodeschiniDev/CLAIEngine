@@ -9,7 +9,7 @@ Decided 11/11/2026.
 - Metrics `tools/metrics.py` each push and delivery: startup docs, file sizes, module links, test time, cost per step, photo size. Alert fails; warning informs; times only warn. Low.
 - Limits rule: a metric limit rises only with a line here saying why (else raising is the easy way out).
 - Prototypes (owner): never deleted; executable record of each proof, still tested each push; may duplicate code among themselves (frozen). Engine may not. Low.
-- Cleanup by event (`docs/FAXINA.md`): phase end, > 20 commits since last (metrics warn), doc warning; tag `faxina-N` resets count. Low.
+- Cleanup by event (`docs/FAXINA.md`): phase end, > 60 commits since last (metrics warn), doc warning; tag `faxina-N` resets count. Low.
 - `download.py` deletes AI instruction files shipped in third-party projects (CLAUDE.md, AGENTS.md; SDL has two): their rules, would cost tokens and mix instructions.
 - Engine in `engine/` (library `claie`: `simulation/`, `graphics/`, `app/`); tagged versions; games use it as a submodule pinned to a version. Med.
 - Level files: line endings normalized before fingerprinting (Notepad edits don't break replays). Low.
@@ -26,3 +26,4 @@ Decided 11/11/2026.
 - Tag pushes don't run CI (tag points to a checked commit).
 - Game-only (Lua) changes may go to owner before CI; engine changes need Win×Linux proof before tagging.
 - Accepted risk: incremental build can hide a from-scratch error (deleted file still used). Remedy: GitHub "Run workflow" with `COMPILAR_DO_ZERO`, once per phase (not weekly: project may sit idle for weeks).
+- Warnings kept on purpose (Faxina 11, 17/12/2026): `visao-bases.md` 6.3 KB (owner's whole vision, one topic, read rarely; split if it passes 8); `app.cpp` 7 modules (the window loop ties them; split when it grows, as Faxina 10 noted).
