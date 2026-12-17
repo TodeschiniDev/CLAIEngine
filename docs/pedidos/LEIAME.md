@@ -3,6 +3,7 @@
 Esta pasta é o quadro de pedidos entre o Claude da engine e o modelador. Cada pedido é um arquivo `REQ-NN.md`.
 
 ## Para o modelador
+0. Desde 17/12/2026 o modelador é acionado pelo Claude da engine (colaborador, `docs/decisoes/colaboradores.md`). Baixe só o que o pedido listar como aprovado pelo dono; geração paga, nunca sem estar escrito no REQ que o dono aprovou.
 1. Procure aqui os REQ com `Estado: aberto`. Faça um por vez, do menor número para o maior.
 2. Ao começar, troque o estado para `em andamento`. Se tiver dúvida, escreva em **Perguntas** e troque o estado para `dúvida`. O Claude responde no mesmo arquivo e volta para `aberto`.
 3. Entregue em `inbox/REQ-NN/` (na raiz do projeto, fora do git): os arquivos pedidos e, em `inbox/REQ-NN/fonte/`, os originais baixados e os programas que os geraram (para refazer variações). No REQ, preencha **Entrega** (o que fez, o que ficou diferente do pedido e por quê) e troque o estado para `entregue`.
