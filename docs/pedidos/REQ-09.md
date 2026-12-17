@@ -1,5 +1,5 @@
 # REQ-09: avisos de perigo e peças elétricas do gerador
-Estado: entregue
+Estado: aceito
 
 Para quê: a área do gerador precisa **parecer perigosa de longe**, e o jogador precisa entender que ali se mexe com a energia da base. São placas para paredes e cercas e algumas peças elétricas que também servem de esconderijo. Leia antes `docs/ART_GUIDE.md`.
 
@@ -67,3 +67,4 @@ Metal pintado e gasto, como as peças do REQ-07: placas um pouco desbotadas e ar
 | `SM_Base_Beacon` | 106 de 120 | 0.19 × 0.25 × 0.20 | 0.00 | 2 |
 
 ## Conferência
+Accepted 17/12/2026 (vitrine: post and transformer read well). Transformer body 1.28 m high vs 1.10 asked: kept (still crouch cover, still under the 1.30 vault limit); revisit if cover feels wrong in play.
