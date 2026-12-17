@@ -33,8 +33,8 @@ Vector3 Smoothing::position(const World& w, const Object& o) const {
 }
 
 // A flight of stairs: its box (already in 'first', with its sides) becomes the steps; the first one there, the others in 'more'.
-static void add_steps(const World& w, const Object& o, DrawItem& first, std::vector<DrawItem>& more) {
-    const StairSide side{o.half_x, o.half_height, o.half_z, w.archetypes.at(o.archetype).stairs_under};
+static void add_steps(double under, const Object& o, DrawItem& first, std::vector<DrawItem>& more) {
+    const StairSide side{o.half_x, o.half_height, o.half_z, under};
     const Mat4 box = first.model;
     for (int i = 0; i < stair_steps(o.half_height); i++) {
         double middle[3], half[3];
@@ -71,7 +71,8 @@ std::vector<DrawItem> Drawer::scene(Video& video, const World& w, const Smoothin
         if (o.archetype.empty()) continue;
         const std::vector<int>& parts = models.parts_for(video, w, o.archetype);
         if (parts.empty()) {
-            if (o.shape == ShapeKind::box && w.archetypes.at(o.archetype).stairs) add_steps(w, o, s[i], more);
+            const auto kind = w.archetypes.find(o.archetype);  // a piece may have none (what the fences are made of)
+            if (o.shape == ShapeKind::box && kind != w.archetypes.end() && kind->second.stairs) add_steps(kind->second.stairs_under, o, s[i], more);
             continue;
         }
         const Vector3 p = smooth ? smooth->position(w, o) : w.physics.position(o.body);

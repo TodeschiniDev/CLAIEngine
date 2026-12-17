@@ -5,6 +5,7 @@ python tools/game_test.py [--game ../ProjetoFOB] <command>
                      working tree (--no-engine: his submodule's); build; tests; open on port 7788, on the lab map when there is one
   ask "<line>" ...   questions to that game only (its process is checked first)
   down               close it
+  maps               opens every map of the game in the twin, one by one (after "down"): run before every pin
   status             what is open
   pin <commit>       the owner's folder: submodule exactly at a pushed engine commit, build, tests. His game must be closed
 The owner keeps working with his game open: nothing of his is written by a test. What a test changes is gone at the next 'up'.
@@ -145,6 +146,9 @@ class Cycle:
             sys.exit(clips.stderr.strip()[-400:])
         print(f"pasta de teste: {changed} arquivos mudados")
         build(self.twin)
+        self.open(map_name)
+
+    def open(self, map_name):
         log = os.path.join(self.twin, "build", "jogo_teste.log")
         with open(log, "w") as out:
             p = subprocess.Popen([self.exe, "--port", str(PORT)] + (["--map", map_name] if map_name else []), cwd=self.twin, stdin=subprocess.DEVNULL,
@@ -179,6 +183,19 @@ class Cycle:
             time.sleep(0.25)
         sys.exit(f"pedi para fechar, mas o pid {pid} continua aberto")
 
+    def maps(self):
+        if self.mine():
+            sys.exit("recusado: feche antes (down)")
+        for name in sorted(os.listdir(os.path.join(self.twin, "game", "maps"))):
+            if not os.path.isfile(os.path.join(self.twin, "game", "maps", name, "map.lua")):
+                continue
+            self.open(name)
+            time.sleep(3)  # some pictures drawn
+            if not self.mine():
+                with open(os.path.join(self.twin, "build", "jogo_teste.log"), errors="replace") as f:
+                    sys.exit(f"o mapa {name} fechou o jogo: " + f.read()[-300:])
+            self.down()
+
     def status(self):
         mine = self.mine()
         print(f"de teste: {mine or 'nao'}; do dono: {[p for p in open_games() if p != mine] or 'nenhum'}")
@@ -208,6 +225,7 @@ def main():
     up.add_argument("--over", help="a folder copied over the twin: changes to the game not in the owner's folder yet")
     sub.add_parser("ask").add_argument("lines", nargs="+")
     sub.add_parser("down")
+    sub.add_parser("maps")
     sub.add_parser("status")
     sub.add_parser("pin").add_argument("commit")
     a = p.parse_args()

@@ -86,6 +86,21 @@ void tests_models() {
         for (int i = 0; i < 120; i++) step_once(a), step_once(b);
         check(fingerprint(a.world) == fingerprint(b.world), "o modelo mudou a simulacao");
     });
+    test("desenho: peca de tipo nao registrado nao derruba o jogo; escada vira degraus", [] {
+        Game j;
+        j.scripts.run_text("archetype { name = 'flight', stairs = true }", "f.lua", j.world);
+        for (const char* kind : {"fence_unknown", "flight"}) {  // the valley closed on opening, 17/12/2026
+            Object o;
+            o.name = o.archetype = kind, o.movable = false;
+            o.half_x = 1, o.half_height = 1.9, o.half_z = 2.7, o.origin = {0, 1.9, 0};
+            add_object(j.world, o);
+        }
+        j.world.loading = false;
+        Video& v = shared_test_video();
+        Drawer d(v, CLAI_FAILED_PHOTOS);
+        d.wait_for_terrain = true;
+        check(d.scene(v, j.world).size() == 21, "desenhos: " + std::to_string(d.scene(v, j.world).size()));
+    });
     test("kit urbano (so na maquina do dono): parede com porta em 5 partes, cada uma com a sua textura", [] {
         const std::string wall = std::string(CLAI_TEST_DATA) + "/../../../prototipos/p5-world/assets/city/SM_Wall_Ext_Door.fbx";
         if (!std::filesystem::exists(wall)) return;
