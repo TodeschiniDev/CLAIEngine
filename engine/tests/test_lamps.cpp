@@ -47,6 +47,12 @@ void tests_lamps() {
         check(behind < beside - 0.1, "atras da parede " + num(behind) + ", aberto a mesma distancia " + num(beside));
         find_object(j->world, "lamp")->values["broken"] = Value{false, 1};
         check(lamps_on(j->world).empty() && light_at(j->world, {0, 1, 0.5}, nullptr) < 0.5, "quebrada e acesa");
+        auto dark = yard("box { name = 'lamp', x = 0, y = 0.2, z = -1, size = 0.2, fixed = true, archetype = 'post' }\n");
+        dark->world.lamps[0].off = "broken dark";
+        find_object(dark->world, "lamp")->values["dark"] = Value{false, 1};
+        check(lamps_on(dark->world).empty(), "sem energia e acesa");
+        find_object(dark->world, "lamp")->values["dark"] = Value{false, 0};
+        check(lamps_on(dark->world).size() == 1, "energia de volta e apagada");
     });
     test("luz da lampada na tela: clareia o chao, a parede faz sombra", [] {
         auto shot = [&](bool wall, bool lamp, bool shell = false) {

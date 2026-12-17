@@ -24,7 +24,7 @@ int l_daylight(lua_State* L) {
 }
 
 // lamp { archetype = "city/SM_Light_StreetLamp" | behavior = "soldier", x, y, z (from its base), color, range, intensity,
-//        angle (degrees each side), tilt (degrees down: 90), skip, bulb, night = true, off = "broken", on = "torch", turn = "facing" }
+//        angle (degrees each side), tilt (degrees down: 90), skip, bulb, night = true, off = "broken dark" (any set: out), on = "torch", turn = "facing" }
 int l_lamp(lua_State* L) {
     World& m = world(L);
     if (!m.loading) luaL_error(L, "lamp{} so pode aparecer na fase (ao carregar)");

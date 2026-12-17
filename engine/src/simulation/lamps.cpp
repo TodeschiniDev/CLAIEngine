@@ -12,6 +12,16 @@ double number(const Object& o, const std::string& name) {
     return it == o.values.end() || it->second.text ? 0 : it->second.number;
 }
 
+// off = "broken dark": any of those values set puts the lamp out (shot out, or its building without power).
+bool any_set(const Object& o, const std::string& names) {
+    for (size_t a = 0; a < names.size();) {
+        const size_t b = std::min(names.find(' ', a), names.size());
+        if (b > a && number(o, names.substr(a, b - a)) != 0) return true;
+        a = b + 1;
+    }
+    return false;
+}
+
 void place(const World& w, const Object& o, const LampRule& r, LitLamp& out) {
     const Vector3 p = w.physics.position(o.body);
     double side[3], ahead[3];  // its x and z in the world
@@ -52,7 +62,7 @@ std::vector<LitLamp> lamps_on(const World& w) {
     for (const Object& o : w.state.objects)
         for (const LampRule& r : w.lamps) {
             if (r.behavior.empty() ? r.archetype != o.archetype : r.behavior != o.behavior) continue;
-            if ((r.night && !night) || (!r.off.empty() && number(o, r.off) != 0) || (!r.on.empty() && number(o, r.on) == 0)) continue;
+            if ((r.night && !night) || any_set(o, r.off) || (!r.on.empty() && number(o, r.on) == 0)) continue;
             LitLamp l;
             place(w, o, r, l), all.push_back(l);
         }
