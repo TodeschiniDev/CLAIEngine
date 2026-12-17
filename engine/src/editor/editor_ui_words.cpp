@@ -3,8 +3,10 @@
 #include "imgui_internal.h"
 #include "notebook.h"
 #include <algorithm>
+#include <cstdio>
 #include <map>
 #include <sstream>
+#include <utility>
 #include <vector>
 
 namespace {
