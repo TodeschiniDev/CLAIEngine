@@ -17,7 +17,7 @@ std::string fixed(float v) {
 
 }  // namespace
 
-// Remaking the map of paths takes up to half a second: not at each piece (the match stands still meanwhile).
+// Remaking the map of paths: only its 128 m pieces that changed, ~1.5 s each, side by side: not at each piece (the match stands still meanwhile).
 std::string Editor::refresh_paths(World& w) {
     if (!paths_stale) return "";
     paths_stale = false;

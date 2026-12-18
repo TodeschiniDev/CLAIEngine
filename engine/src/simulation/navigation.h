@@ -6,7 +6,8 @@
 #include <vector>
 
 // Paths for self-moving objects (Recast & Detour). Only door to them: nothing outside navigation.cpp
-// includes their headers. Built at level load end (and by the editor) from static geometry.
+// includes their headers. Built at level load end (and by the editor) from static geometry. A map wider than ~190 m is made of
+// 128 m pieces, built side by side; building again remakes only the pieces whose triangles or gates changed.
 struct NavConfig {
     bool enabled = false;
     double radius = 0.4;     // largura de quem anda (distancia minima das paredes)
@@ -41,8 +42,11 @@ public:
     std::vector<Vector3> path(Vector3 from, Vector3 to, bool gates = false) const;
     uint64_t fingerprint() const;  // sums up the mesh bytes (Windows and Linux must match)
     int polygons() const;
+    int rebuilt() const;  // pieces made by the last build (the others were kept)
 
 private:
     struct Impl;
     std::unique_ptr<Impl> d;
+    std::vector<struct Piece> pieces_;
+    int rebuilt_ = 0;
 };

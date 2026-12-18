@@ -63,6 +63,33 @@ void tests_navigation() {
             check(j.world.navigation.path({-3, 0.5, 0.2}, {34, 0.5, -3}).empty() != fit, fit ? "nao cresceu" : "cresceu sem pedir");
         }
     });
+    test("mapa grande em pedacos: caminho atravessa os pedacos; refazer so refaz o pedaco mexido, igual a fazer do zero", [] {
+        const std::string big = "seed(3)\nbox { name = \"chao\", x = 0, y = -150, z = 0, size = 150, fixed = true }\nnavigation { radius = 0.35, size = 150, cell = 0.3 }\n"
+                                "for z = -6, 6 do box { name = \"muro_\" .. z, x = 0.5, y = 0.5, z = z, fixed = true } end\n";
+        const std::string more = "box { name = \"novo\", x = 100, y = 0.5, z = 100, fixed = true }\n";
+        Game j;
+        j.scripts.run_text(big, "grande.lua", j.world);
+        j.world.loading = false;
+        build_navigation(j.world);
+        check(j.world.navigation.rebuilt() == 9, "3 x 3 pedacos: " + std::to_string(j.world.navigation.rebuilt()));
+        const auto p = j.world.navigation.path({-140, 0.1, 0}, {140, 0.1, 0});
+        check(!p.empty() && std::fabs(p.back().x - 140) < 0.5, "caminho de ponta a ponta: " + std::to_string(p.size()) + (p.empty() ? "" : " fim " + std::to_string(p.back().x) + " " + std::to_string(p.back().z)) + " poligonos " + std::to_string(j.world.navigation.polygons()));
+        bool around = false;
+        for (const Vector3& q : p) around |= std::fabs(q.z) > 6;
+        check(around, "da a volta no muro");
+        build_navigation(j.world);
+        check(j.world.navigation.rebuilt() == 0, "nada mudou: nada refeito");
+        j.world.loading = true;  // a piece placed (the editor does the same)
+        j.scripts.run_text(more, "mais.lua", j.world);
+        j.world.loading = false;
+        build_navigation(j.world);
+        check(j.world.navigation.rebuilt() == 1, "so o pedaco da caixa: " + std::to_string(j.world.navigation.rebuilt()));
+        Game k;
+        k.scripts.run_text(big + more, "grande.lua", k.world);
+        k.world.loading = false;
+        build_navigation(k.world);
+        check(k.world.navigation.fingerprint() == j.world.navigation.fingerprint(), "refeito em parte = feito do zero");
+    });
     test("path contorna o muro", [] {
         Game j;
         prepare(j);

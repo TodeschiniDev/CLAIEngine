@@ -221,7 +221,8 @@ void build_navigation(World& m) {
     if (!error.empty()) throw std::runtime_error("navigation{}: " + error);
     sync_gates(m);
     m.events.add(0, "mapa de caminhos: " + std::to_string(m.navigation.polygons()) + " poligonos, x " + std::to_string(int(cfg.x - cfg.size)) + " a " +
-                          std::to_string(int(cfg.x + cfg.size)) + ", z " + std::to_string(int(cfg.z - cfg.size)) + " a " + std::to_string(int(cfg.z + cfg.size)));
+                          std::to_string(int(cfg.x + cfg.size)) + ", z " + std::to_string(int(cfg.z - cfg.size)) + " a " + std::to_string(int(cfg.z + cfg.size)) +
+                          ", " + std::to_string(m.navigation.rebuilt()) + " pedacos refeitos");
 }
 
 std::string Strings::operator()(const std::string& key) const {

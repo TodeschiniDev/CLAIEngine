@@ -33,7 +33,8 @@ DOCS_INICIAIS = ["CLAUDE.md", "docs/DECISOES.md", "docs/COBERTURA.md"]
 REGRAS = [
     (re.compile(r'#include\s*<Jolt/'), {"physics.cpp", "fisica.cpp"}, "so physics.cpp ve o Jolt"),
     (re.compile(r'#include\s*"(lua|lauxlib|lualib)\.h"'), {"script.cpp", "lua_math.cpp", "lua_objects.cpp", "lua_environment.cpp", "lua_navigation.cpp", "lua_values.cpp", "lua_sound.cpp", "lua_match.cpp", "lua_terrain.cpp", "lua_support.h", "lua_matematica.cpp", "lua_objetos.cpp", "lua_apoio.h"}, "so script.cpp e os arquivos lua_* veem o Lua"),
-    (re.compile(r'#include\s*"(Recast|Detour)\w*\.h"'), {"navigation.cpp"}, "so navigation.cpp ve o Recast e o Detour"),
+    (re.compile(r'#include\s*"(Recast|Detour)\w*\.h"'), {"navigation.cpp", "nav_piece.cpp", "nav_piece.h"}, "so navigation.cpp e nav_piece veem o Recast e o Detour"),
+    (re.compile(r'#include\s*"nav_piece\.h"'), {"navigation.cpp", "nav_piece.cpp"}, "so navigation.cpp ve nav_piece.h (o Recast fica escondido)"),
     (re.compile(r'#include\s*"miniaudio\.h"'), {"audio.cpp"}, "so audio.cpp ve o miniaudio"),
     (re.compile(r'#include\s*"cgltf\.h"'), {"model.cpp", "modelo.cpp"}, "so model.cpp ve o cgltf"),
     (re.compile(r'#include\s*"ufbx\.h"'), {"fbx_import.h", "asset_info.cpp"}, "so fbx_import.h (character_asset, retarget) e a ferramenta asset_info veem o ufbx"),

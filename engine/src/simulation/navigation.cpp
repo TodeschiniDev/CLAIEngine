@@ -1,18 +1,20 @@
 // Caminhos (Recast & Detour 1.6.0, zlib). Mapa feito ao carregar a fase; consultas dentro do passo.
 // Determinism: Recast/Detour qsort replaced by a stable sort (recast_config.h); CI compares Windows x Linux.
 #include "navigation.h"
+#include "nav_piece.h"
 #include "DetourNavMesh.h"
 #include "DetourNavMeshBuilder.h"
 #include "DetourNavMeshQuery.h"
 #include "Recast.h"
+#include <algorithm>
+#include <atomic>
 #include <cmath>
+#include <thread>
 
 namespace {
 
-constexpr unsigned short OPEN = 1, SHUT = 2;  // a polygon's flag
 constexpr int MAX_PATH_POLYS = 256;
 constexpr int MAX_POINTS = 64;
-constexpr size_t MAX_ZONES = 62;  // area numbers below the plain walkable one (63)
 
 // A box becomes 8 corners and 12 outward triangles (the top counts as floor).
 uint64_t fnv(const unsigned char* p, int n) {
@@ -42,90 +44,106 @@ Navigation::~Navigation() = default;
 bool Navigation::ready() const { return d->query != nullptr; }
 uint64_t Navigation::fingerprint() const { return d->fingerprint; }
 int Navigation::polygons() const { return d->polygons; }
+int Navigation::rebuilt() const { return rebuilt_; }
+
+namespace {
+
+uint64_t mix(uint64_t h, const void* p, size_t n) {
+    auto* b = static_cast<const unsigned char*>(p);
+    for (size_t i = 0; i < n; i++) h = (h ^ b[i]) * 1099511628211ull;
+    return h;
+}
+
+}  // namespace
 
 std::string Navigation::build(const std::vector<float>& v, const std::vector<int>& t, const NavConfig& cfg,
                               const std::vector<NavZone>& zones) {
-    d = std::make_unique<Impl>();
-    if (t.empty()) return "a fase nao tem chao nem objetos parados para andar em cima";
+    rebuilt_ = 0;
+    if (t.empty()) {
+        d = std::make_unique<Impl>(), pieces_.clear();
+        return "a fase nao tem chao nem objetos parados para andar em cima";
+    }
     double low = v[1], top = v[1];
     for (size_t i = 1; i < v.size(); i += 3) low = std::fmin(low, v[i]), top = std::fmax(top, v[i]);
-    const int nv = int(v.size() / 3), nt = int(t.size() / 3);
+    const Grid g = make_grid(cfg, low, top);
 
-    rcConfig rc{};
-    rc.cs = float(cfg.cell), rc.ch = float(cfg.cell / 2);
-    rc.walkableSlopeAngle = float(cfg.slope);
-    rc.walkableHeight = int(std::ceil(cfg.height / rc.ch));
-    rc.walkableClimb = int(std::floor(cfg.step_height / rc.ch));
-    rc.walkableRadius = int(std::ceil(cfg.radius / rc.cs));
-    rc.maxEdgeLen = int(12 / rc.cs);
-    rc.maxSimplificationError = 1.3f;
-    rc.minRegionArea = 8 * 8, rc.mergeRegionArea = 20 * 20;
-    rc.maxVertsPerPoly = 6;
-    rc.detailSampleDist = rc.cs * 6, rc.detailSampleMaxError = rc.ch;
-    rc.bmin[0] = float(cfg.x - cfg.size), rc.bmin[2] = float(cfg.z - cfg.size), rc.bmin[1] = float(low - 1);
-    rc.bmax[0] = float(cfg.x + cfg.size), rc.bmax[2] = float(cfg.z + cfg.size), rc.bmax[1] = float(top + cfg.height + 1);
-    rcCalcGridSize(rc.bmin, rc.bmax, rc.cs, &rc.width, &rc.height);
-
-    rcContext ctx(false);
-    rcHeightfield* hf = rcAllocHeightfield();
-    rcCompactHeightfield* chf = rcAllocCompactHeightfield();
-    rcContourSet* contours = rcAllocContourSet();
-    rcPolyMesh* pm = rcAllocPolyMesh();
-    rcPolyMeshDetail* dm = rcAllocPolyMeshDetail();
-    std::vector<unsigned char> areas(size_t(nt), 0);
-    std::string error;
-    if (!rcCreateHeightfield(&ctx, *hf, rc.width, rc.height, rc.bmin, rc.bmax, rc.cs, rc.ch)) error = "sem memoria";
-    if (error.empty()) {
-        rcMarkWalkableTriangles(&ctx, rc.walkableSlopeAngle, v.data(), nv, t.data(), nt, areas.data());
-        if (!rcRasterizeTriangles(&ctx, v.data(), nv, t.data(), areas.data(), nt, *hf, rc.walkableClimb)) error = "rasterizar";
-    }
-    if (error.empty()) {
-        rcFilterLowHangingWalkableObstacles(&ctx, rc.walkableClimb, *hf);
-        rcFilterLedgeSpans(&ctx, rc.walkableHeight, rc.walkableClimb, *hf);
-        rcFilterWalkableLowHeightSpans(&ctx, rc.walkableHeight, *hf);
-        if (!rcBuildCompactHeightfield(&ctx, rc.walkableHeight, rc.walkableClimb, *hf, *chf) ||
-            !rcErodeWalkableArea(&ctx, rc.walkableRadius, *chf))
-            error = "regioes";
-        for (size_t i = 0; i < zones.size() && i < MAX_ZONES && error.empty(); i++) {  // each one its own area: whole polygons
-            float corners[12];
-            for (int k = 0; k < 4; k++) corners[k * 3] = float(zones[i].x[k]), corners[k * 3 + 1] = 0, corners[k * 3 + 2] = float(zones[i].z[k]);
-            rcMarkConvexPolyArea(&ctx, corners, 4, float(zones[i].low), float(zones[i].high), (unsigned char)(i + 1), *chf);
+    // Which triangles touch which piece (by their box), in the order given.
+    const size_t count = size_t(g.nx) * size_t(g.nz);
+    std::vector<std::vector<int>> tris(count);
+    if (count == 1) tris[0] = t;
+    else {
+        const double pad = g.rc.borderSize * double(g.rc.cs);
+        for (size_t k = 0; k + 2 < t.size(); k += 3) {
+            double x0 = 1e30, x1 = -1e30, z0 = 1e30, z1 = -1e30;
+            for (size_t c = 0; c < 3; c++) {
+                const float* p = &v[size_t(t[k + c]) * 3];
+                x0 = std::fmin(x0, p[0]), x1 = std::fmax(x1, p[0]), z0 = std::fmin(z0, p[2]), z1 = std::fmax(z1, p[2]);
+            }
+            const int a = std::max(0, int(std::floor((x0 - pad - g.orig[0]) / g.side))), b = std::min(g.nx - 1, int(std::floor((x1 + pad - g.orig[0]) / g.side)));
+            const int e = std::max(0, int(std::floor((z0 - pad - g.orig[2]) / g.side))), f = std::min(g.nz - 1, int(std::floor((z1 + pad - g.orig[2]) / g.side)));
+            for (int tz = e; tz <= f; tz++)
+                for (int tx = a; tx <= b; tx++) tris[size_t(tz) * size_t(g.nx) + size_t(tx)].insert(tris[size_t(tz) * size_t(g.nx) + size_t(tx)].end(), {t[k], t[k + 1], t[k + 2]});
         }
-        if (error.empty() && (!rcBuildDistanceField(&ctx, *chf) ||
-            !rcBuildRegions(&ctx, *chf, 0, rc.minRegionArea, rc.mergeRegionArea)))
-            error = "regioes";
     }
-    if (error.empty() && (!rcBuildContours(&ctx, *chf, rc.maxSimplificationError, rc.maxEdgeLen, *contours) ||
-                         !rcBuildPolyMesh(&ctx, *contours, rc.maxVertsPerPoly, *pm) ||
-                         !rcBuildPolyMeshDetail(&ctx, *pm, *chf, rc.detailSampleDist, rc.detailSampleMaxError, *dm)))
-        error = "poligonos";
-    if (error.empty() && pm->npolys == 0) error = "nenhum lugar onde andar (o raio ou a altura sao grandes demais?)";
-
-    unsigned char* data = nullptr;
-    int len = 0;
-    if (error.empty()) {
-        for (int i = 0; i < pm->npolys; i++) pm->flags[i] = pm->areas[i] != RC_NULL_AREA ? OPEN : 0;
-        dtNavMeshCreateParams p{};
-        p.verts = pm->verts, p.vertCount = pm->nverts, p.polys = pm->polys, p.polyAreas = pm->areas;
-        p.polyFlags = pm->flags, p.polyCount = pm->npolys, p.nvp = pm->nvp;
-        p.detailMeshes = dm->meshes, p.detailVerts = dm->verts, p.detailVertsCount = dm->nverts;
-        p.detailTris = dm->tris, p.detailTriCount = dm->ntris;
-        p.walkableHeight = float(cfg.height), p.walkableRadius = float(cfg.radius), p.walkableClimb = float(cfg.step_height);
-        rcVcopy(p.bmin, pm->bmin), rcVcopy(p.bmax, pm->bmax);
-        p.cs = rc.cs, p.ch = rc.ch, p.buildBvTree = true;
-        if (!dtCreateNavMeshData(&p, &data, &len)) error = "montar o mapa";
-        d->polygons = pm->npolys;
+    // What went into each piece: the settings, its triangles, the gates. Same as last time: kept as it was.
+    uint64_t setup = mix(1469598103934665603ull, &g.rc, sizeof g.rc);
+    setup = mix(setup, g.orig, sizeof g.orig), setup = mix(setup, &g.nx, sizeof g.nx);
+    for (const NavZone& z : zones) setup = mix(setup, &z, sizeof z);
+    const double numbers[] = {cfg.height, cfg.radius, cfg.step_height};
+    setup = mix(setup, numbers, sizeof numbers);
+    std::vector<Piece> next(count);
+    std::vector<size_t> todo;
+    for (size_t i = 0; i < count; i++) {
+        uint64_t h = setup;
+        for (int k : tris[i]) h = mix(h, &v[size_t(k) * 3], 3 * sizeof(float));
+        next[i].input = h;
+        if (i < pieces_.size() && pieces_.size() == count && pieces_[i].input == h) next[i] = pieces_[i];
+        else todo.push_back(i);
     }
-    rcFreeHeightField(hf), rcFreeCompactHeightfield(chf), rcFreeContourSet(contours);
-    rcFreePolyMesh(pm), rcFreePolyMeshDetail(dm);
-    if (!error.empty()) return error;
+    // The pieces to make, side by side (each alone: the result is the same in any order, on any machine).
+    std::vector<std::string> errors(count);
+    std::atomic<size_t> at{0};
+    auto work = [&] {
+        for (size_t k; (k = at++) < todo.size();) {
+            const size_t i = todo[k];
+            const int tx = int(i % size_t(g.nx)), tz = int(i / size_t(g.nx));
+            errors[i] = build_piece(piece_config(g, tx, tz), tx, tz, v, tris[i], zones, cfg, next[i]);
+        }
+    };
+    std::vector<std::thread> crew;
+    const size_t hands = std::min(todo.size(), size_t(std::max(1u, std::thread::hardware_concurrency())));
+    for (size_t k = 1; k < hands; k++) crew.emplace_back(work);
+    work();
+    for (std::thread& h : crew) h.join();
+    rebuilt_ = int(todo.size());
+    d = std::make_unique<Impl>();
+    for (const std::string& e : errors)
+        if (!e.empty()) return pieces_.clear(), e;
+    pieces_ = std::move(next);
 
-    d->fingerprint = fnv(data, len);  // before init, which links polygons inside the same bytes
+    // All pieces into one mesh, always in the same order.
+    uint64_t print = 1469598103934665603ull;
+    int polys = 0, most = 1;
+    for (const Piece& p : pieces_) print = mix(print, p.data.data(), p.data.size()), polys += p.polygons, most = std::max(most, p.polygons);
+    if (polys == 0) return "nenhum lugar onde andar (o raio ou a altura sao grandes demais?)";
+    d->fingerprint = print, d->polygons = polys;
     d->mask = dtAllocNavMesh();
     d->query = dtAllocNavMeshQuery();
-    if (dtStatusFailed(d->mask->init(data, len, DT_TILE_FREE_DATA)) || dtStatusFailed(d->query->init(d->mask, 2048))) {
-        d = std::make_unique<Impl>();
-        return "iniciar o Detour";
+    dtNavMeshParams np{};
+    rcVcopy(np.orig, g.orig);
+    np.tileWidth = np.tileHeight = float(g.side);
+    np.maxTiles = int(count), np.maxPolys = most;
+    bool ok = dtStatusSucceed(d->mask->init(&np));
+    for (const Piece& p : pieces_) {
+        if (!ok || p.data.empty()) continue;
+        auto* copy = static_cast<unsigned char*>(dtAlloc(p.data.size(), DT_ALLOC_PERM));
+        std::copy(p.data.begin(), p.data.end(), copy);
+        ok = dtStatusSucceed(d->mask->addTile(copy, int(p.data.size()), DT_TILE_FREE_DATA, 0, nullptr));
+        if (!ok) dtFree(copy);
+    }
+    if (!ok || dtStatusFailed(d->query->init(d->mask, 8192))) {
+        d = std::make_unique<Impl>(), pieces_.clear();
+        return "iniciar o Detour (pedacos demais? " + std::to_string(count) + ")";
     }
     return "";
 }
@@ -136,10 +154,13 @@ void Navigation::shut(int zone, bool shut) {
     if (bool(d->closed[size_t(zone)]) == shut) return;
     d->closed[size_t(zone)] = shut;
     const dtNavMesh& mesh = *d->mask;
-    const dtMeshTile* tile = mesh.getTile(0);
-    const dtPolyRef base = mesh.getPolyRefBase(tile);
-    for (int i = 0; i < tile->header->polyCount; i++)
-        if (tile->polys[i].getArea() == zone + 1) d->mask->setPolyFlags(base | dtPolyRef(i), shut ? SHUT : OPEN);
+    for (int k = 0; k < mesh.getMaxTiles(); k++) {
+        const dtMeshTile* tile = mesh.getTile(k);
+        if (!tile || !tile->header) continue;
+        const dtPolyRef base = mesh.getPolyRefBase(tile);
+        for (int i = 0; i < tile->header->polyCount; i++)
+            if (tile->polys[i].getArea() == zone + 1) d->mask->setPolyFlags(base | dtPolyRef(i), shut ? SHUT : OPEN);
+    }
 }
 
 std::vector<Vector3> Navigation::path(Vector3 from, Vector3 to, bool gates) const {
