@@ -3,7 +3,7 @@
 Vision: `visao-bases.md`, buildings: `predios-da-base.md`. Lives in the ProjetoFOB repo (was Fatia1, 15/12/2026) (it is the game). Slice-1 step C (mission) is absorbed: invading = get the keycard, leave by the lot edge.
 
 ## Decided (owner, 11/12/2026)
-- **Lot size and new maps (owner, 18/12/2026):** lot 300 x 300 m (bases will grow; fixed terrain, so a big varied lot is where players differ: plateau, slope, gully, rocks, flat). Maps ~900 x 900 m: lot, ~100 m approach, scenery; edge = hills (not sea), invisible stop. Valley stays as is. Risk: soldiers' path map over ~500 x 500 m (valley 124 x 124): measure on the first map; partial rebuild if slow (medio).
+- **Lot size and new maps (owner, 18/12/2026):** lot 500 x 500 m ("if too much, change later"; bases will grow; fixed terrain, so a big varied lot is where players differ: plateau, slope, gully, rocks, flat). Maps ~1100 x 1100 m: lot, ~100 m approach, scenery; edge = hills (not sea), invisible stop. Valley stays as is. Risk: soldiers' path map over ~700 x 700 m (valley 124 x 124, ~30x): whole rebuild on each edit likely too slow -> rebuild only the changed tiles (medio), measure first. Shrinking later: bases outside the new lot must move (medio).
 - **Lots:** every player starts with one lot; more resources buy more lots (one base each). Player never edits terrain; terrain is the same for everyone. Lot in steps with ramps (`predios-da-base.md`).
 - **Objectives:** a list. One mandatory default (keycard + leave by the edge); the builder may add others. Invader picks one or tries several at once. Slice 2: only the default, but the file holds a list.
 - **Fail** = death only (combat exists; seen is not failure; owner OK 15/12/2026).
