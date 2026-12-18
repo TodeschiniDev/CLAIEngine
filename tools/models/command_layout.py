@@ -1,11 +1,17 @@
-"""The Command made of the REQ-10 kit (base/SM_Base_*), as place{} lines for a map's placed.lua.
+"""The Command as in the owner's reference pictures, made of the REQ-10/11 kit (base/SM_Base_*): place{} lines.
 
     python tools/models/command_layout.py <placed.lua> <x> <ground_y> <z>
 
-Replaces the lines of group "Comando kit" in that file (the rest untouched). 16 x 12 m, 2 floors of 3 m, flat roof
-with parapet, octagonal glass room on top, interior concrete stair, exterior metal stair to a balcony, canopy over the
-double door facing +z. Kit rules (docs/pedidos/REQ-10.md Result): walls pivot at their start on the grid line, run
-along local +x, outside to local +z; yaw turns local +x to (cos, -sin), local +z to (sin, cos).
+Replaces the lines of group "Comando kit" in that file (the rest untouched). Front toward +z.
+- Raised base: 0.6 m platform around it, steps to the double door, canopy.
+- Left wing (x -14..-6) and middle (x -6..6): 2 floors; right wing (x 6..14): 1 floor. Depth z -8..4.
+- Middle: hall two floors high with a mezzanine around it, metal stair up, map table, consoles, screen, lockers.
+- Left wing: offices, concrete stair to the first floor. Right wing: storage.
+- Roof of the 2 floors: the octagonal glass room with its walkway, door toward +x; outside metal stairs: platform ->
+  right wing roof -> main roof.
+Kit rules (docs/pedidos/REQ-10.md, REQ-11.md Results): walls pivot at their start on the grid line, run along local
++x, outside to local +z; props front -z, pivot bottom centre; tower pieces pivot on the octagon centre, turned k x 45.
+yaw a: local +x -> (cos a, -sin a), local +z -> (sin a, cos a).
 """
 import math
 import os
@@ -15,6 +21,8 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ASSETS = os.path.join(ROOT, "..", "ProjetoFOB", "assets", "base")
+GROUP = "Comando kit"
+FLOOR, PLATFORM = 3.0, 0.6
 _sizes = {}
 
 
@@ -28,10 +36,9 @@ def box(piece):  # half sizes of the model (asset_info), as the editor writes th
         _sizes[piece] = tuple(max(float(v) / 2, 0.01) for v in m.groups())
     return _sizes[piece]
 
-GROUP = "Comando kit"
-W, D = 16, 12  # m along x, along z
-FLOOR = 3.0
-SLAB = 0.2
+
+def wide(n):
+    return n in ("Wall_Window_Wide", "Wall_Door_Double")
 
 
 def main(path, cx, gy, cz):
@@ -39,94 +46,149 @@ def main(path, cx, gy, cz):
 
     def put(piece, x, y, z, yaw=0):
         out.append('place { name = "ck_%d", archetype = "base/SM_Base_%s", x = %.3f, y = %.3f, z = %.3f, yaw = %d, box = { %.3f, %.3f, %.3f }, group = "%s" }'
-                   % ((len(out) + 1, piece, cx + x, y, cz + z, yaw % 360) + box(piece) + (GROUP,)))
+                   % ((len(out) + 1, piece, cx + x, y, cz + z, round(yaw) % 360) + box(piece) + (GROUP,)))
 
-    x0, x1, z0, z1 = -W / 2, W / 2, -D / 2, D / 2
-    f0 = gy + SLAB  # ground floor level (top of the slab)
-
-    # One side of the building: the pieces in order from the pivot of its first cell, each 2 m (4 m: "_Wide", "_Double").
-    def side(names, y, start, yaw, glass=True):
-        a = math.radians(yaw)
-        ux, uz = math.cos(a), -math.sin(a)
+    def run(names, y, start, yaw, skip=()):
+        """Pieces side by side from 'start' along the yaw's local +x (2 m each, 4 m the wide ones); windows get glass."""
+        ux, uz = math.cos(math.radians(yaw)), -math.sin(math.radians(yaw))
         at = 0.0
-        for n in names:
+        for i, n in enumerate(names):
             px, pz = start[0] + ux * at, start[1] + uz * at
-            if n:
+            if n and i not in skip:
                 put(n, px, y, pz, yaw)
-                if glass and n == "Wall_Window":
+                if n == "Wall_Window":
                     put("Glass_1600x1500", px, y, pz, yaw)
-                if glass and n == "Wall_Window_Wide":
+                elif n == "Wall_Window_Wide":
                     put("Glass_3200x1500", px, y, pz, yaw)
-            at += 4 if n in ("Wall_Window_Wide", "Wall_Door_Double") else 2
+            at += 4 if wide(n) else 2
 
-    # Front (+z, yaw 0, from x0), back (-z, yaw 180, from x1), east (+x, yaw 90, from z1), west (-x, yaw 270, from z0).
-    sides = {
-        0: (("Wall_Window", "Wall", "Wall_Window", "Wall_Door_Double", "Wall_Window", "Wall", "Wall_Window"),
-            ("Wall_Window", "Wall_Window_Wide", "Wall", "Wall", "Wall_Window_Wide", "Wall_Window")),
-        180: (("Wall_Window", "Wall", "Wall_Window", "Wall_Door", "Wall", "Wall_Window", "Wall", "Wall_Window"),
-              ("Wall_Window", "Wall", "Wall_Window", "Wall", "Wall", "Wall_Window", "Wall", "Wall_Window")),
-        90: (("Wall_Window", "Wall", "Wall_Window", "Wall", "Wall_Window", "Wall"),
-             ("Wall_Window", "Wall", "Wall_Window", "Wall", "Wall_Door", "Wall")),
-        270: (("Wall", "Wall_Window", "Wall", "Wall_Window", "Wall", "Wall_Window"),
-              ("Wall", "Wall_Window", "Wall", "Wall_Window", "Wall", "Wall_Window")),
-    }
-    starts = {0: (x0, z1), 180: (x1, z0), 90: (x1, z1), 270: (x0, z0)}
-    for level in (0, 1):
-        y = f0 + level * FLOOR
-        for yaw, rows in sides.items():
-            side(rows[level], y, starts[yaw], yaw)
-        for x, z in ((x0, z0), (x0, z1), (x1, z0), (x1, z1)):
-            put("Wall_Corner", x, y, z)
+    f0 = gy + PLATFORM  # ground floor level
+    f1, roof_low, roof = f0 + FLOOR, f0 + FLOOR, f0 + 2 * FLOOR
 
-    # Slabs: ground, first floor (stairwell along the back wall at x -6..-2), roof.
-    well = (-6, z0)  # stairwell pivot: hole open to the back wall and to its +x end
-    for level, y in ((0, f0), (1, f0 + FLOOR), (2, f0 + 2 * FLOOR)):
-        for i in range(W // 2):
-            for k in range(D // 2):
-                x, z = x0 + 2 * i, z0 + 2 * k
-                if level == 1 and k == 0 and x in (well[0], well[0] + 2):
-                    continue
-                put("Floor", x, y, z)
-    put("Floor_Stairwell", well[0], f0 + FLOOR, well[1])
-    put("Stairs_Concrete", well[0] + 4, f0, well[1])  # top end at the well's +x end, down toward -x
+    # --- raised base: platform cells around the outline (x -14..14, z -8..4), steps to the door
+    for i in range(16):
+        put("Platform_Edge", -16 + 2 * i, gy, 6, 0)
+        put("Platform_Edge", 16 - 2 * i, gy, -10, 180)
+    for i in range(6):
+        put("Platform_Edge", 16, gy, 4 - 2 * i, 90)
+        put("Platform_Edge", -16, gy, -8 + 2 * i, 270)
+    for x in (-2, 0):
+        put("Steps", x, gy, 6.9, 0)
 
-    # Inside, ground floor: a wall across at z -2 on each side of the hall, one door in each.
-    for x, n in ((-8, "Wall_In"), (-6, "Wall_In_Door"), (-4, "Wall_In"), (2, "Wall_In"), (4, "Wall_In_Door"), (6, "Wall_In")):
-        put(n, x, f0, -2)
-    for x, n in ((-8, "Wall_In"), (-6, "Wall_In_Door"), (2, "Wall_In_Door"), (4, "Wall_In"), (6, "Wall_In")):
-        put(n, x, f0 + FLOOR, 2)
-    for x, z in ((-2, 0), (2, 0)):
-        put("Column", x, f0, z)
+    # --- ground floor walls
+    run(["Wall", "Wall_Window", "Wall_Window", "Wall",  # left wing, front
+         "Wall_Window", "Wall", "Wall_Door_Double", "Wall", "Wall_Window",  # middle
+         "Wall", "Wall_Window_Wide", "Wall"], f0, (-14, 4), 0)  # right wing
+    run(["Wall", "Wall_Window", "Wall_Window", "Wall",
+         "Wall", "Wall_Window", "Wall_Door", "Wall", "Wall_Window", "Wall",
+         "Wall", "Wall_Window", "Wall", "Wall"], f0, (14, -8), 180)
+    run(["Wall", "Wall_Window", "Wall", "Wall_Window", "Wall", "Wall"], f0, (14, 4), 90)
+    run(["Wall", "Wall_Window", "Wall", "Wall_Window", "Wall", "Wall_Window"], f0, (-14, -8), 270)
+    run(["Wall_In", "Wall_In", "Wall_In_Door", "Wall_In", "Wall_In_Door", "Wall_In"], f0, (-6, -8), 270)
+    run(["Wall_In", "Wall_In", "Wall_In_Door", "Wall_In", "Wall_In", "Wall_In"], f0, (6, -8), 270)
+    for x, z in ((-14, -8), (-14, 4), (14, -8), (14, 4)):
+        put("Wall_Corner", x, f0, z)
 
-    # Roof: parapet on every wall, corners, AC units, mast; the glass room in the middle (one side left open: the way in).
-    roof = f0 + 2 * FLOOR
-    for yaw, (sx, sz) in starts.items():
-        a = math.radians(yaw)
-        n = (W if yaw in (0, 180) else D) // 2
-        for i in range(n):
-            put("Roof_Parapet", sx + math.cos(a) * 2 * i, roof, sz - math.sin(a) * 2 * i, yaw)
-    for x, z in ((x0, z0), (x0, z1), (x1, z0), (x1, z1)):
+    # --- first floor walls (left wing + middle)
+    run(["Wall_Window_Wide", "Wall_Window", "Wall",
+         "Wall_Window", "Wall", "Wall_Window_Wide", "Wall", "Wall_Window"], f1, (-14, 4), 0)
+    run(["Wall_Window", "Wall", "Wall_Window", "Wall_Window", "Wall", "Wall_Window",
+         "Wall", "Wall", "Wall_Window", "Wall"], f1, (6, -8), 180)
+    run(["Wall_Window", "Wall", "Wall_Window", "Wall", "Wall_Window", "Wall"], f1, (6, 4), 90)
+    run(["Wall", "Wall_Window", "Wall", "Wall_Window", "Wall", "Wall_Window"], f1, (-14, -8), 270)
+    run(["Wall_In", "Wall_In", "Wall_In_Door", "Wall_In", "Wall_In", "Wall_In"], f1, (-6, -8), 270)
+    for x, z in ((-14, -8), (-14, 4), (6, -8), (6, 4)):
+        put("Wall_Corner", x, f1, z)
+
+    # --- slabs: ground; first floor (hall opening x -4..4, z -6..2; stairwell x -12..-8 at the back); roofs
+    def void(x, z):
+        return -4 <= x < 4 and -6 <= z < 2
+
+    def well(x, z):
+        return -12 <= x < -8 and z == -8
+
+    for x in range(-14, 14, 2):
+        for z in range(-8, 4, 2):
+            put("Floor", x, f0, z)
+            if x < 6:
+                if not void(x, z) and not well(x, z):
+                    put("Floor", x, f1, z)
+                put("Floor", x, roof, z)
+            else:
+                put("Floor", x, roof_low, z)
+    put("Floor_Stairwell", -12, f1, -8)
+    put("Stairs_Concrete", -8, f0, -8)  # top end at the well's +x end
+
+    # --- the hall: mezzanine edges and rails (gap where the metal stair arrives), stair, furniture, lights
+    for start, yaw, skip in (((4, -6), 180, ()), ((-4, 2), 0, ()), ((-4, -6), 270, ()), ((4, 2), 90, (3,))):
+        run(["Mezzanine_Edge"] * 4, f1, start, yaw)
+        run(["Railing"] * 4, f1, start, yaw, skip)
+    put("Stairs_Metal", 4, f0, -6, 0)  # top at x 4 on the east mezzanine, down toward -x
+    put("Map_Table", 0, f0, -1)
+    put("Console_Desk", -1, f0, -7.4, 180), put("Console_Desk", 1, f0, -7.4, 180)
+    put("Wall_Screen", 0, f0 + 2.05, -7.83, 180)
+    put("Locker_Row", -5.65, f0, -0.9, 270), put("Locker_Row", -5.65, f0, 3.0, 270)
+    for x, z in ((-2, -2), (2, -2), (0, 1)):
+        put("Ceiling_Light_Linear", x, roof - 0.2, z)
+    for x, z in ((-5, -2), (5, -2), (0, -7), (-5, 3), (5, 3)):
+        put("Ceiling_Light_Linear", x, f1 - 0.2, z, 90 if abs(x) == 5 else 0)
+    put("Console_Desk", -1, f1, -7.4, 180), put("Console_Desk", 1, f1, -7.4, 180)  # on the back mezzanine
+
+    # --- left wing: offices (both floors); right wing: storage
+    for y in (f0, f1):
+        put("Desk_Office", -10, y, 0), put("Chair_Office", -10, y, -0.75, 180)
+        put("Desk_Office", -10, y, -3.5), put("Chair_Office", -10, y, -4.25, 180)
+        put("Cabinet_File", -13.5, y, 2.5, 270), put("Cabinet_File", -13.5, y, 1.8, 270)
+        put("Shelf_Metal", -8, y, 3.6)
+        for z in (-3, 1):
+            put("Ceiling_Light_Linear", -10, y + FLOOR - 0.2, z)
+    for x in (8.5, 11.5):
+        for z in (-3.5, -0.5):
+            put("Shelf_Metal", x, f0, z), put("Shelf_Metal", x, f0, z - 0.55, 180)
+    put("Locker_Row", 10, f0, -7.6, 180)
+    for x in (8.5, 11.5):
+        put("Ceiling_Light_Linear", x, roof_low - 0.2, -2)
+
+    # --- roofs: parapets (gaps where the outside stairs arrive), corners, AC, hatch, mast
+    run(["Roof_Parapet"] * 10, roof, (-14, 4), 0)
+    run(["Roof_Parapet"] * 10, roof, (6, -8), 180)
+    run(["Roof_Parapet"] * 6, roof, (-14, -8), 270)
+    run(["Roof_Parapet"] * 6, roof, (6, 4), 90, skip=(5,))
+    run(["Roof_Parapet"] * 4, roof_low, (6, 4), 0)
+    run(["Roof_Parapet"] * 4, roof_low, (14, -8), 180)
+    run(["Roof_Parapet"] * 6, roof_low, (14, 4), 90, skip=(5,))
+    for x, z in ((-14, -8), (-14, 4), (6, -8), (6, 4)):
         put("Roof_Parapet_Corner", x, roof, z)
-    put("Tower_Floor", 0, roof, 0)
-    for k in range(8):
-        if k == 4:
-            continue
-        put("Tower_Window", 0, roof, 0, 45 * k)
-        put("Glass_Tower", 0, roof, 0, 45 * k)
-    put("Tower_Roof", 0, roof, 0)
-    put("AC_Unit", -6, roof, -4), put("AC_Unit", 6, roof, -4)
-    put("Antenna_Mast", 6, roof, 0)
+    for x, z in ((14, -8), (14, 4)):
+        put("Roof_Parapet_Corner", x, roof_low, z)
+    put("AC_Unit", 9, roof_low, -5), put("AC_Unit", 12, roof_low, -5)
+    put("Roof_Hatch", -10, roof, -2)
+    put("Antenna_Mast", -11, roof, -5)
 
-    # Outside: canopy over the double door, sign, lamps, banners; metal stair up the east side to a balcony and door.
-    put("Door_Canopy", 0, f0, z1 + 0.15, 180)
-    put("Sign_C01", -5, f0 + 2.4, z1 + 0.19, 0)  # its letters read from local +z (turned 180 they came out mirrored)
-    put("Wall_Light", -2.3, f0 + 2.6, z1 + 0.16, 180), put("Wall_Light", 2.3, f0 + 2.6, z1 + 0.16, 180)
-    put("Banner", -3, roof - 0.3, z1 + 0.2, 180), put("Banner", 3, roof - 0.3, z1 + 0.2, 180)
-    put("Stairs_Metal", x1, f0, -2, 90)  # top end at z -2 (first floor), down toward +z
-    for z in (-2, -4):
-        put("Balcony", x1, f0 + FLOOR, z, 90)
-        put("Railing", x1 + 1.3, f0 + FLOOR, z, 90)
-    put("Railing_Corner", x1 + 1.3, f0 + FLOOR, -6, 90)
+    # --- the glass room on the middle's roof: walkway around, door toward +x (side 2), consoles, lights
+    tx, tz = 0, -2
+    put("Tower_Floor", tx, roof, tz)
+    for k in range(8):
+        a = 45 * k
+        if k == 2:
+            put("Tower_Door", tx, roof, tz, a), put("Glass_Tower_Door", tx, roof, tz, a)
+        else:
+            put("Tower_Window", tx, roof, tz, a), put("Glass_Tower", tx, roof, tz, a)
+            put("Tower_Walkway", tx, roof, tz, a)
+        if k in (0, 4, 5, 6):
+            put("Console_Desk_Tower", tx, roof, tz, a)
+        put("Tower_LED", tx, roof + FLOOR, tz, a)
+    put("Tower_Roof", tx, roof + FLOOR, tz)
+    put("Map_Table", tx, roof, tz, 90)
+    put("Ceiling_Light_Linear", tx, roof + FLOOR, tz - 1), put("Ceiling_Light_Linear", tx, roof + FLOOR, tz + 1)
+
+    # --- outside: canopy, sign, lamps, banners; metal stairs platform -> right wing roof -> main roof
+    put("Door_Canopy", 0, f0, 4.15, 180)
+    put("Sign_C01", -10, f0 + 2.3, 4.16, 180)
+    put("Wall_Light", -2.4, f0 + 2.6, 4.16, 180), put("Wall_Light", 2.4, f0 + 2.6, 4.16, 180)
+    put("Banner", -3, roof - 0.3, 4.2, 180), put("Banner", 3, roof - 0.3, 4.2, 180)
+    put("Stairs_Metal", 14, f0, -6, 90), put("Landing_Metal", 14.15, f0, -7.2)
+    put("Stairs_Metal", 6, roof_low, -6, 90), put("Landing_Metal", 6.15, roof_low, -7.2)
 
     keep = [l for l in open(path, encoding="utf-8").read().split("\n") if l.strip() and 'group = "%s"' % GROUP not in l]
     open(path, "w", encoding="utf-8", newline="\n").write("\n".join(keep + out) + "\n")
