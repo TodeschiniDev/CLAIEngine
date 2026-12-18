@@ -80,7 +80,7 @@ void claude_part(Notebook& n) {
 }
 
 void one_step(const Step& s, Notebook& n, Thumbnails& thumbs) {
-    static const char* const ICONS[] = {"", ICON_TODO, ICON_NOW, ICON_DONE, ICON_HELP, ICON_TODO};
+    static const char* const ICONS[] = {"", ICON_TODO, ICON_NOW, ICON_DONE, ICON_HELP, ICON_TODO, ""};
     static std::set<std::string> writing;  // the steps whose note is open
     const auto found = n.answers.find(s.text);
     const Answer said = found == n.answers.end() ? Answer{} : found->second;
@@ -116,18 +116,26 @@ void steps_panel(Notebook& n, Thumbnails& thumbs) {
     if (!ImGui::IsAnyItemActive()) n.refresh();
     claude_part(n);
     if (n.steps.empty()) return note("Nada planejado ainda.");
-    bool open = true;
+    bool open = true, group = true, inside = false;  // inside: under an open group (its sections a step to the right)
     for (size_t i = 0; i < n.steps.size(); i++) {
         const Step& s = n.steps[i];
         ImGui::PushID(int(i));
-        if (s.kind == Step::section) {
-            open = ImGui::CollapsingHeader(s.text.c_str(), ImGuiTreeNodeFlags_DefaultOpen);
+        if (s.kind == Step::group) {  // a big block of plans (Primeiro gameflow, Geração de terreno): opens and closes whole
+            if (inside) ImGui::Unindent();
+            ImGui::PushStyleColor(ImGuiCol_Header, ImVec4{0.85f, 0.62f, 0.1f, 0.55f});
+            group = open = ImGui::CollapsingHeader(s.text.c_str(), ImGuiTreeNodeFlags_DefaultOpen);
+            ImGui::PopStyleColor();
+            if ((inside = group)) ImGui::Indent();
+            if (open && !s.detail.empty()) note(s.detail.c_str());
+        } else if (s.kind == Step::section) {
+            open = group && ImGui::CollapsingHeader(s.text.c_str(), ImGuiTreeNodeFlags_DefaultOpen);
             if (open && !s.detail.empty()) note(s.detail.c_str());
         } else if (open) {
             one_step(s, n, thumbs);
         }
         ImGui::PopID();
     }
+    if (inside) ImGui::Unindent();
 }
 
 void notes_panel(Notebook& n, Thumbnails& thumbs) {

@@ -66,6 +66,8 @@ void tests_notebook() {
         check(s.size() == 6 && s[0].kind == Step::section && s[0].text == "Agora" && s[1].kind == Step::now, "tipos");
         check(s[1].detail == "linha um\nlinha dois" && s[2].kind == Step::done && s[3].kind == Step::question, "detalhes");
         check(s[4].kind == Step::todo && s[4].detail == "-sem espaco" && s[5].kind == Step::test, "a fazer e testar");
+        const auto g = read_steps("## Primeiro gameflow\n# Proximos\n- Recursos\n## Geracao de terreno\n# Proximos\n> Visual\n");
+        check(g.size() == 6 && g[0].kind == Step::group && g[0].text == "Primeiro gameflow" && g[1].kind == Step::section && g[3].kind == Step::group, "grupos");
         const std::map<std::string, Answer> said{{"Curvas", {true, ""}}, {"Estrada", {false, "# torta\n\nok"}}, {"Nada", {}}};
         const auto back = read_answers(write_answers(said));
         check(back.size() == 2 && back.at("Curvas").worked && !back.at("Estrada").worked && back.at("Estrada").note == "# torta\n\nok", write_answers(said));

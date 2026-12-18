@@ -38,7 +38,8 @@ std::vector<Step> read_steps(const std::string& text) {
         if (from == std::string::npos) continue;
         line = line.substr(from, line.find_last_not_of(" \t\r") - from + 1);
         const size_t kind = line.size() > 2 && line[1] == ' ' ? std::string("#->x?*").find(line[0]) : std::string::npos;
-        if (kind != std::string::npos) out.push_back({Step::Kind(kind), line.substr(2), ""});
+        if (line.rfind("## ", 0) == 0) out.push_back({Step::group, line.substr(3), ""});
+        else if (kind != std::string::npos) out.push_back({Step::Kind(kind), line.substr(2), ""});
         else if (!out.empty()) out.back().detail += (out.back().detail.empty() ? "" : "\n") + line;
     }
     return out;

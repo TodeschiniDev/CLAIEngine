@@ -10,11 +10,12 @@
 #include <vector>
 
 struct Step {
-    enum Kind { section, todo, now, done, question, test } kind = todo;
+    enum Kind { section, todo, now, done, question, test, group } kind = todo;
     std::string text, detail;
 };
 
-// "# section", "- to do", "> now", "x done", "? he decides", "* he tests"; any other line = detail of the one above.
+// "## group" (sections under it, until the next group: owner 18/12/2026), "# section", "- to do", "> now", "x done",
+// "? he decides", "* he tests"; any other line = detail of the one above.
 std::vector<Step> read_steps(const std::string& text);
 
 // A text file edited here that may change outside too.

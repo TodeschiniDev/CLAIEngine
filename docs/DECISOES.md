@@ -81,3 +81,4 @@ One line per decision + cost to reverse (Low/Med/High). Detail: `docs/decisoes/<
 - Engine in `engine/` tagged, games by submodule; prototypes kept as proof (Faroleiros `v0.5`). Med.
 - Creation tools never in the shipped game: `GameConfig::editor` (`ferramentas-de-criacao.md`). Low.
 - Manager + collaborators (17/12/2026): owner talks to main session; subagents by area; pin with his game open; report "feito" (`colaboradores.md`). Low.
+- Terrain generation track (18/12/2026): terrain look -> generator -> Meus mapas/publish, light alongside; player never changes terrain; build zones by the map author; mid-price PC; assets free/bought/AI (`geracao-de-terreno.md`). Med.

@@ -12,4 +12,4 @@ Owner: keep the four Command pictures "as reference for what we want with the en
 5. Fog with light in it: beams, dusk haze. Today distance fog only.
 6. Concrete, metal with relief on all pieces: `_N`/`_R` exist, the building kits need them.
 7. Denser pines, grass; people with gear (art, modeler).
-- Reference machine Steam Deck, 30 fps: each item needs a measured cost there or a switch.
+- Reference machine: mid-price PC (owner 18/12/2026, was Steam Deck 30 fps): each item needs a measured cost there or a switch. Terrain track: `geracao-de-terreno.md`.
