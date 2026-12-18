@@ -78,7 +78,12 @@ Lighting build_lighting(const World& m, const float* near_to) {
     for (int i = 0; i < 3; i++) l.sky[i] = a.sky[i], l.fog[i] = a.fog[i];
     l.ambient_light = float(a.ambient_light), l.sun = float(a.sun);
     l.fog_start = float(a.fog_start), l.fog_end = float(a.fog_end);
-    l.exposure = float(a.exposure), l.bloom = float(a.bloom);
+    const auto tuned = [&](const Environment::Knob& k) {
+        auto it = k.tunable.empty() ? m.tuning.end() : m.tuning.find(k.tunable);
+        return float(it == m.tuning.end() || it->second.text ? k.value : it->second.number);
+    };
+    l.exposure = tuned(a.exposure), l.bloom = tuned(a.bloom), l.bloom_threshold = tuned(a.bloom_threshold);
+    l.shadow_soft = tuned(a.shadow_soft), l.ao = tuned(a.ao), l.ao_size = tuned(a.ao_size);
     if (a.change.exists) {  // sky changing over time (e.g. dawn)
         const EnvironmentChange& x = a.change;
         float t = float((double(m.state.step) * STEP_SECONDS - x.from) / (x.to - x.from));

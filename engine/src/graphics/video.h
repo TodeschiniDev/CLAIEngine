@@ -59,6 +59,8 @@ struct Lighting {
     // bright parts bent under white instead of clipping. tone false: straight to the screen, as before 18/12/2026.
     bool tone = true;
     float exposure = 1, bloom = 0.35f, bloom_threshold = 1;
+    float shadow_soft = 2;  // sun shadows: edge width in shadow-map pixels (0 = hard)
+    float ao = 0.6f, ao_size = 1;  // shade in corners and creases (screen space, after the scene; 0 = none); its reach in meters
 };
 
 // What the last frame drew (for the on-screen measurements).

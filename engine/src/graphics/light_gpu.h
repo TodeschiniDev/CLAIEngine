@@ -28,7 +28,7 @@ inline LightUniforms prepare_lighting(const Lighting& l, const float eye[3]) {
         for (int i = 0; i < 3; i++) u.lamp_at[k][i] = q.at[i], u.lamp_way[k][i] = q.way[i], u.lamp_color[k][i] = q.color[i];
         u.lamp_at[k][3] = q.range, u.lamp_way[k][3] = std::cos(q.angle), u.info[2] = float(k + 1);
     }
-    u.info[0] = float(l.point_count), u.info[1] = l.has_beacon ? 1.0f : 0.0f;
+    u.info[0] = float(l.point_count), u.info[1] = l.has_beacon ? 1.0f : 0.0f, u.info[3] = l.shadow_soft;
     for (int k = 0; k < l.point_count && k < 8; k++) {
         const Lighting::Point& q = l.points[k];
         for (int i = 0; i < 3; i++) u.points[2 * k][i] = q.pos[i], u.points[2 * k + 1][i] = q.color[i];

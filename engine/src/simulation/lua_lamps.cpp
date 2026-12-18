@@ -5,12 +5,6 @@
 
 namespace {
 
-void number_or_tunable(lua_State* L, const char* field, double& value, std::string& name) {
-    if (lua_getfield(L, 1, field) == LUA_TSTRING) name = lua_tostring(L, -1);
-    else if (!lua_isnil(L, -1)) value = luaL_checknumber(L, -1);
-    lua_pop(L, 1);
-}
-
 // daylight { hour = 22 | "HOUR", speed = 0 | "DAY_SPEED", bright = "BRIGHT" }: speed in minutes of the day per real minute
 int l_daylight(lua_State* L) {
     World& m = world(L);

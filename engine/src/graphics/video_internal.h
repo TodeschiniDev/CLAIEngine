@@ -4,6 +4,7 @@
 #include "light_gpu.h"
 #include "video.h"
 #include <SDL3/SDL.h>
+#include <cmath>
 #include <cstring>
 #include <map>
 #include <stdexcept>
@@ -163,21 +164,29 @@ struct PostGpu {
     SDL_GPUShader *vs = nullptr, *fs = nullptr;
     SDL_GPUGraphicsPipeline *down = nullptr, *up = nullptr, *final = nullptr;
     SDL_GPUTextureFormat final_format = SDL_GPU_TEXTUREFORMAT_INVALID;
-    SDL_GPUSampler* sampler = nullptr;
+    SDL_GPUSampler *sampler = nullptr, *nearest = nullptr;
     SDL_GPUTexture* scene = nullptr;  // the scene, with room above 1
     Uint32 w = 0, h = 0;
     SDL_GPUTexture* levels[LEVELS] = {};
     Uint32 level_w[LEVELS] = {}, level_h[LEVELS] = {};
+    SDL_GPUTexture* shade[2] = {};  // corner shade, half size: as found, blurred
+    Uint32 shade_w = 0, shade_h = 0;
+};
+// The camera, for the corner shade: half the view's width and height at 1 m, near and far; the scene's depth (null: no shade).
+struct PostView {
+    float half_wide = 1, half_tall = 1, near = 0.25f, far = 300;
+    SDL_GPUTexture* depth = nullptr;
 };
 SDL_GPUTextureFormat post_format();
 void load_post_gpu(SDL_GPUDevice* dev, PostGpu& p, const std::vector<unsigned char>& vert, const std::vector<unsigned char>& frag);
 SDL_GPUTexture* post_scene_image(SDL_GPUDevice* dev, PostGpu& p, Uint32 w, Uint32 h);  // where the scene is drawn
 // Into 'target': the scene with its glow, exposure and tone curve.
 void draw_post(SDL_GPUDevice* dev, SDL_GPUCommandBuffer* cmd, PostGpu& p, SDL_GPUTexture* target, SDL_GPUTextureFormat format,
-               const Lighting& l);
+               const Lighting& l, const PostView& v);
 void release_post_gpu(SDL_GPUDevice* dev, PostGpu& p);
 
 struct Video::Impl {
+    static constexpr float NEAR = 0.25f, FAR = 300;  // the camera's depth range (m)
     SDL_GPUDevice* dev = nullptr;
     SDL_Window* window = nullptr;
     SDL_GPUShader *vs = nullptr, *fs = nullptr;
@@ -186,6 +195,7 @@ struct Video::Impl {
     std::vector<GpuMesh> meshes;
     SDL_GPUTexture* depth = nullptr;
     Uint32 depth_w = 0, depth_h = 0;
+    bool depth_read = false;  // the depth can be read by a shader
     OverlayGpu overlay_gpu;
     VeilGpu veil_gpu;
     SceneGpu scene_gpu;
@@ -217,6 +227,9 @@ struct Video::Impl {
         SDL_GPUTextureCreateInfo ti{};
         ti.type = SDL_GPU_TEXTURETYPE_2D, ti.format = depth_format();
         ti.usage = SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET;
+        // Read after the scene for the corner shade, when the card allows it.
+        depth_read = SDL_GPUTextureSupportsFormat(dev, ti.format, SDL_GPU_TEXTURETYPE_2D, ti.usage | SDL_GPU_TEXTUREUSAGE_SAMPLER);
+        if (depth_read) ti.usage |= SDL_GPU_TEXTUREUSAGE_SAMPLER;
         ti.width = l, ti.height = a, ti.layer_count_or_depth = 1, ti.num_levels = 1;
         depth = SDL_CreateGPUTexture(dev, &ti);
         require(depth, "textura de profundidade");
@@ -234,7 +247,7 @@ struct Video::Impl {
         ensure_depth(l, a);
         float eye[3];
         v.eye(eye);
-        Mat4 vp = Mat4::perspective(FIELD_OF_VIEW, float(l) / float(a), 0.25f, 300.0f) * Mat4::look_at(eye, v.target);
+        Mat4 vp = Mat4::perspective(FIELD_OF_VIEW, float(l) / float(a), NEAR, FAR) * Mat4::look_at(eye, v.target);
         const Which whole = v.solid < 1 ? Which::solid : Which::all;
         SceneBatch batch = prepare_scene(dev, cmd, scene_gpu, meshes, vp, scene, whole);  // before the render pass
         const bool see_through = v.solid < 1 && v.solid > 0.02f;  // less than that: only its shadow
@@ -250,7 +263,7 @@ struct Video::Impl {
         ct.load_op = SDL_GPU_LOADOP_CLEAR, ct.store_op = SDL_GPU_STOREOP_STORE;
         SDL_GPUDepthStencilTargetInfo pt{};
         pt.texture = depth, pt.clear_depth = 1;
-        pt.load_op = SDL_GPU_LOADOP_CLEAR, pt.store_op = SDL_GPU_STOREOP_DONT_CARE;
+        pt.load_op = SDL_GPU_LOADOP_CLEAR, pt.store_op = target != out && depth_read ? SDL_GPU_STOREOP_STORE : SDL_GPU_STOREOP_DONT_CARE;
         SDL_GPURenderPass* rp = SDL_BeginGPURenderPass(cmd, &ct, 1, &pt);
         SDL_BindGPUGraphicsPipeline(rp, pipe);
         LightUniforms ul = prepare_lighting(light, eye);
@@ -269,7 +282,12 @@ struct Video::Impl {
         if (see_through) draw_ghost(dev, rp, cmd, ghost, v.solid, vs, fs, meshes, ghosts, skinned_gpu, skinned, vp, ul, format, depth_format(), sun);
         draw_veil(dev, rp, cmd, veil_gpu, veiled, vp, format, depth_format());
         SDL_EndGPURenderPass(rp);
-        if (target != out) draw_post(dev, cmd, post, out, out_format, light);
+        if (target != out) {
+            PostView pv;
+            pv.half_tall = std::tan(FIELD_OF_VIEW / 2), pv.half_wide = pv.half_tall * float(l) / float(a);
+            pv.near = NEAR, pv.far = FAR, pv.depth = depth_read ? depth : nullptr;
+            draw_post(dev, cmd, post, out, out_format, light, pv);
+        }
         if (!overlay.empty() && overlay_gpu.vs) draw_overlay(dev, cmd, overlay_gpu, out, out_format, l, a, overlay, font);
     }
 };

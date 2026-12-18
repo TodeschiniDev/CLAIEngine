@@ -4,7 +4,7 @@ layout(set = 3, binding = 0) uniform Light {
   vec4 sky;       // rgb
   vec4 master;    // general light, sun, fog start, fog end
   vec4 fog;       // rgb
-  vec4 info;      // point light count, has beacon, lamp count
+  vec4 info;      // point light count, has beacon, lamp count, sun shadow edge (map pixels)
   vec4 eye;       // camera position
   vec4 point_lights[16];  // pairs: (pos, range), (color, intensity)
   vec4 beacon[3];  // (pos, range), (direction, cos of the aperture), (color, intensity)
@@ -24,17 +24,19 @@ layout(set = 3, binding = 0) uniform Light {
 // The sun's shadow map (each fragment shader keeps binding 0 for its own texture).
 layout(set = 2, binding = 1) uniform sampler2DShadow sun_shadow;
 
-// 1 = the sun reaches the point, 0 = in shadow; soft edge (9 answers blended). Outside the map: sunlit.
+// 1 = the sun reaches the point, 0 = in shadow; soft edge: 16 answers on a square info.w map pixels to each side, each
+// already blended by the card from 4 (0: one answer, hard edge). Outside the map: sunlit.
 float sunlit(vec3 world_pos, vec3 n) {
   if (shadow.y < 0.5) return 1.0;
   vec4 p = sun_vp * vec4(world_pos + n * shadow.z, 1.0);
   vec2 uv = vec2(p.x * 0.5 + 0.5, 0.5 - p.y * 0.5);
   if (uv.x <= 0.0 || uv.x >= 1.0 || uv.y <= 0.0 || uv.y >= 1.0 || p.z >= 1.0) return 1.0;
-  float sum = 0.0;
-  for (int i = -1; i <= 1; i++)
-    for (int k = -1; k <= 1; k++) sum += texture(sun_shadow, vec3((uv + vec2(i, k) * shadow.x) * vec2(1.0, shadow.w), p.z - 0.0005));
+  float sum = 0.0, step = info.w / 1.5 * shadow.x;
+  for (int i = 0; i < 4; i++)
+    for (int k = 0; k < 4; k++)
+      sum += texture(sun_shadow, vec3((uv + (vec2(i, k) - 1.5) * step) * vec2(1.0, shadow.w), p.z - 0.0005 - 0.0002 * info.w));
   float edge = max(abs(p.x), abs(p.y));  // fades out near the map's border: no hard line where it ends
-  return mix(sum / 9.0, 1.0, smoothstep(0.85, 1.0, edge));
+  return mix(sum / 16.0, 1.0, smoothstep(0.85, 1.0, edge));
 }
 
 // Lamp i on a point: a cone, weaker with distance (as light_at in lamps.cpp), stopped by what stands between. The

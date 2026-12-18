@@ -47,6 +47,13 @@ inline void read_color_field(lua_State* L, const char* field, float color[3]) {
 inline void read_color(lua_State* L, float color[3]) { read_color_field(L, "color", color); }
 
 // Text in a field of the table at index 1; missing field = the default.
+// A field that is a number or the name of a game number (tunable{}): read now, or by name every frame.
+inline void number_or_tunable(lua_State* L, const char* field, double& value, std::string& name) {
+    if (lua_getfield(L, 1, field) == LUA_TSTRING) name = lua_tostring(L, -1);
+    else if (!lua_isnil(L, -1)) value = luaL_checknumber(L, -1);
+    lua_pop(L, 1);
+}
+
 inline std::string field_text(lua_State* L, const char* name, const std::string& fallback = "") {
     lua_getfield(L, 1, name);
     std::string r = lua_isstring(L, -1) ? lua_tostring(L, -1) : fallback;

@@ -138,7 +138,13 @@ struct Environment {
     float fog[3] = {0.55f, 0.7f, 0.85f};
     double fog_start = 0, fog_end = 0;  // fim <= inicio: sem nevoa
     double ambient_light = 0.35, sun = 0.65;
-    double exposure = 1, bloom = 0.35;  // picture after the scene: brightness of all, glow around the brightest (Lighting)
+    // The picture (Lighting has what each means): a number, or a game number's name (tunable: the editor's Ajustes
+    // do jogo panel changes it live).
+    struct Knob {
+        double value;
+        std::string tunable;
+    };
+    Knob exposure{1, ""}, bloom{0.35, ""}, bloom_threshold{1, ""}, shadow_soft{2, ""}, ao{0.6, ""}, ao_size{1, ""};
     EnvironmentChange change;
 };
 

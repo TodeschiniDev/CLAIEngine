@@ -282,6 +282,25 @@ void tests_graphics() {
         }
         check(ball > 20 && halo > ball, "bola " + std::to_string(ball) + " pixels, brilho em volta " + std::to_string(halo));
     });
+    test("cantos escurecidos: chao junto da parede mais escuro; longe dela, igual", [] {
+        const float q[4] = {0, 0, 0, 1}, wall_at[3] = {0, 1.5f, -1}, floor_at[3] = {0, -0.05f, 0};
+        DrawItem wall, ground;
+        Mat4 thin, flat;
+        thin.m[0] = 8, thin.m[5] = 3, thin.m[10] = 0.2f;
+        flat.m[0] = 8, flat.m[5] = 0.1f, flat.m[10] = 8;
+        wall.mesh = ground.mesh = camera().meshes.cube;
+        wall.model = Mat4::object(wall_at, q, 1) * thin, ground.model = Mat4::object(floor_at, q, 1) * flat;
+        View v;
+        v.target[1] = 0.5f, v.distance = 5, v.tilt = 0.5f;
+        Lighting on;
+        on.bloom = 0, on.sun = 0;
+        Lighting off = on;
+        off.ao = 0;
+        const Image a = camera().video.photo(160, 100, v, {wall, ground}, on, Overlay{}, {}), b = camera().video.photo(160, 100, v, {wall, ground}, off, Overlay{}, {});
+        int darker = 0, lighter = 0;
+        for (size_t i = 0; i < a.rgba.size(); i += 4) darker += a.rgba[i + 1] + 4 < b.rgba[i + 1], lighter += a.rgba[i + 1] > b.rgba[i + 1] + 1;
+        check(darker > 200 && lighter == 0, std::to_string(darker) + " pixels mais escuros, " + std::to_string(lighter) + " mais claros");
+    });
     test("parede comprida e fina com o meio fora da tela continua desenhada", [] {
         const float at[3] = {0, 1, 14}, q[4] = {0, 0, 0, 1};  // thin across, 40 m along the view; its middle behind the eye
         DrawItem wall;
