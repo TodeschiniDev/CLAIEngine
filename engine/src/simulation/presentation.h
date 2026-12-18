@@ -144,7 +144,7 @@ struct Environment {
         double value;
         std::string tunable;
     };
-    Knob exposure{1, ""}, bloom{0.35, ""}, bloom_threshold{1, ""}, shadow_soft{2, ""}, ao{0.6, ""}, ao_size{1, ""}, far_hills{0, ""}, wet{0, ""}, clouds{0, ""};
+    Knob exposure{1, ""}, bloom{0.35, ""}, bloom_threshold{1, ""}, shadow_soft{2, ""}, ao{0.6, ""}, ao_size{1, ""}, far_hills{0, ""}, wet{0, ""}, clouds{0, ""}, saturation{1, ""}, shafts{0, ""};
     EnvironmentChange change;
 };
 

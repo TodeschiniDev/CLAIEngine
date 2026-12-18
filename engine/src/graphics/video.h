@@ -63,7 +63,9 @@ struct Lighting {
     float shadow_soft = 2;  // sun shadows: edge width in shadow-map pixels (0 = hard)
     float ao = 0.6f, ao_size = 1;
     float far_hills = 0;
-    float clouds = 0;  // how much of the sky they cover (0 to 1)
+    float clouds = 0;
+    float saturation = 1;  // color strength after it all (1 = as is, 0 = gray)
+    float shafts = 0;      // light of a low sun through the haze, around what stands against it (0 = none)  // how much of the sky they cover (0 to 1)
     float wet = 0;  // wet ground and puddles (0 dry, 1 after heavy rain); the puddles mirror what is around (post)  // mountains painted on the sky beyond the map (1 = usual height; 0 = none)  // shade in corners and creases (screen space, after the scene; 0 = none); its reach in meters
 };
 

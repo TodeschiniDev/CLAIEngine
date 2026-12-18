@@ -25,12 +25,13 @@ layout(set = 3, binding = 0) uniform Post {
   vec4 sun_color;
   vec4 cam_right, cam_up, cam_ahead;  // the camera's sides
   vec4 eye;    // the camera's place; w: wet ground (0 = no puddles to mirror)
+  vec4 grade;  // color strength (1 = as is), sun shafts' strength
   mat4 vp;     // world to screen
 };
 #include "wet.glsl"
 
 vec3 sky_at(vec3 d) {
-  vec3 high = sky.rgb * vec3(0.78, 0.88, 1.0);
+  vec3 high = sky.rgb * vec3(0.86, 0.92, 1.0);
   vec3 c = mix(horizon.rgb, high, pow(clamp(d.y, 0.0, 1.0), 0.45));
   float toward = max(dot(d, sun.xyz), 0.0);
   c += sun_color.rgb * sun.w * (0.35 * pow(toward, 6.0) + 0.15 * pow(toward, 1.5));  // as haze() in lighting.glsl
@@ -198,6 +199,25 @@ vec3 with_puddles(vec3 c) {
   return mix(c, mirrored(p, reflect(w, vec3(0.0, 1.0, 0.0))), min(k, 1.0));
 }
 
+// Sun shafts: from this pixel toward the sun on the screen, how much open sky lies on the way (the light the haze
+// scatters around what stands against the sun). 0 when the sun is behind the eye.
+vec3 shafts() {
+  if (grade.y <= 0.0) return vec3(0.0);
+  vec4 s = vp * vec4(eye.xyz + sun.xyz * 1000.0, 1.0);
+  if (s.w <= 0.0) return vec3(0.0);
+  vec2 at = vec2(s.x / s.w * 0.5 + 0.5, 0.5 - s.y / s.w * 0.5), step_ = (at - uv) / 40.0;
+  float open = 0.0, weight = 1.0;
+  vec2 q = uv + step_ * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  for (int i = 0; i < 40; i++, q += step_) {
+    if (q.x < 0.0 || q.x > 1.0 || q.y < 0.0 || q.y > 1.0) break;
+    open += step(0.99999, texture(depth_image, q).r) * weight;
+    weight *= 0.97;
+  }
+  float near_sun = pow(max(dot(way_at(uv), sun.xyz), 0.0), 3.0);
+  float low = 1.0 - 0.6 * smoothstep(0.2, 0.8, sun.y);  // stronger with the sun low
+  return sun_color.rgb * (grade.y * open / 40.0 * near_sun * low * (sun.w + 0.15));
+}
+
 void main() {
   if (how.x < 1.5) frag_color = vec4(down(), 1.0);
   else if (how.x < 2.5) frag_color = vec4(up() * (1.0 / 1.6), 1.0);  // each level adds: kept from growing too strong
@@ -209,6 +229,8 @@ void main() {
   else {
     float s = ao.y > 0.0 ? texture(shade, uv).r : 1.0;
     vec3 c = with_puddles(texture(source, uv).rgb) * (s * how.w) + texture(glow, uv).rgb * how.z;
+    c += shafts() * how.w;
+    c = mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, grade.x);
     frag_color = vec4(tone(max(c, vec3(0.0))), 1.0);
   }
 }

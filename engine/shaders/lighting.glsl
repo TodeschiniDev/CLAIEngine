@@ -91,7 +91,18 @@ vec3 shade_rough(vec3 base, float glow, vec3 normal, vec3 world_pos, float rough
   vec3 n = normalize(normal);
   float facing = dot(n, sun_way.xyz);
   vec3 light = sky_light(n) + sun_color.rgb * (master.y * max(facing, 0.0) * (facing > 0.0 ? sunlit(world_pos, n) : 1.0));
-  for (int i = 0; i < int(info.z); i++) light += lamp_light(i, n, world_pos);
+  // The lamps' shine on smooth things (wet ground, puddles): their light, as the sun's below, toward the eye.
+  vec3 lamp_shine = vec3(0.0), v = normalize(eye.xyz - world_pos);
+  float a2 = max(rough * rough, 0.002), lamp_power = 2.0 / (a2 * a2) - 2.0;
+  for (int i = 0; i < int(info.z); i++) {
+    vec3 li = lamp_light(i, n, world_pos);
+    light += li;
+    if (rough >= 0.0 && rough < 0.7 && dot(li, li) > 0.0) {
+      vec3 h = normalize(normalize(lamp_at[i].xyz - world_pos) + v);
+      float f = 0.04 + 0.96 * pow(1.0 - max(dot(v, h), 0.0), 5.0);
+      lamp_shine += li * min((lamp_power + 8.0) / 8.0 * pow(max(dot(n, h), 0.0), lamp_power) * f, 16.0);
+    }
+  }
   for (int i = 0; i < int(info.x); i++) {
     vec3 d = point_lights[2 * i].xyz - world_pos;
     float dist = max(length(d), 0.001);
@@ -113,8 +124,8 @@ vec3 shade_rough(vec3 base, float glow, vec3 normal, vec3 world_pos, float rough
     light += beacon[2].rgb * beacon[2].w * beam * a * (0.3 + 0.7 * max(dot(n, -d / dist), 0.0));
   }
   vec3 c = base * (glow > 1.0 ? vec3(glow) : mix(light, vec3(1.0), glow));  // above 1: brighter than white, glows around
+  c += lamp_shine;
   if (rough >= 0.0) {  // shine: the sun's reflection (Blinn-Phong, normalized) and the sky seen at grazing angles
-    vec3 v = normalize(eye.xyz - world_pos);
     float nv = max(dot(n, v), 0.0);
     float a = max(rough * rough, 0.002), power = 2.0 / (a * a) - 2.0;
     vec3 h = normalize(sun_way.xyz + v);

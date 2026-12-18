@@ -17,6 +17,7 @@ struct PostUniforms {
     float sky[4], horizon[4], sun[4], sun_color[4];
     float right[4], up[4], ahead[4];  // the camera's sides
     float eye[4];  // place; wet ground
+    float grade[4];  // color strength, sun shafts
     float vp[16];
 };
 
@@ -80,6 +81,7 @@ void pass(SDL_GPUCommandBuffer* cmd, SDL_GPUGraphicsPipeline* pipe, SDL_GPUTextu
                    {v.up[0], v.up[1], v.up[2], 0},
                    {v.ahead[0], v.ahead[1], v.ahead[2], 0},
                    {v.eye[0], v.eye[1], v.eye[2], v.depth ? l.wet : 0},
+                   {l.saturation, v.depth ? l.shafts : 0, 0, 0},
                    {}};
     std::memcpy(u.vp, v.vp, sizeof u.vp);
     SDL_PushGPUFragmentUniformData(cmd, 0, &u, sizeof u);

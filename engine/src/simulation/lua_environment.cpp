@@ -7,7 +7,7 @@
 namespace {
 
 // environment { sky = {r,g,b}, fog = {r,g,b}, fog_start = 8, fog_end = 30, ambient = 0.1, sun = 0,
-//               exposure = 1, bloom = 0.35, bloom_threshold = 1, shadow_soft = 2, ao = 0.6, ao_size = 1, far_hills = 0, wet = 0, clouds = 0 }
+//               exposure = 1, bloom = 0.35, bloom_threshold = 1, shadow_soft = 2, ao = 0.6, ao_size = 1, far_hills = 0, wet = 0, clouds = 0, saturation = 1, shafts = 0 }
 //               (the last six: a number or a tunable's name, "BLOOM")
 int l_environment(lua_State* L) {
     require_loading(L, "environment");
@@ -20,7 +20,7 @@ int l_environment(lua_State* L) {
     a.ambient_light = field_num(L, "ambient", a.ambient_light);
     a.sun = field_num(L, "sun", a.sun);
     for (auto [field, k] : {std::pair{"exposure", &a.exposure}, {"bloom", &a.bloom}, {"bloom_threshold", &a.bloom_threshold},
-                            {"shadow_soft", &a.shadow_soft}, {"ao", &a.ao}, {"ao_size", &a.ao_size}, {"far_hills", &a.far_hills}, {"wet", &a.wet}, {"clouds", &a.clouds}})
+                            {"shadow_soft", &a.shadow_soft}, {"ao", &a.ao}, {"ao_size", &a.ao_size}, {"far_hills", &a.far_hills}, {"wet", &a.wet}, {"clouds", &a.clouds}, {"saturation", &a.saturation}, {"shafts", &a.shafts}})
         number_or_tunable(L, field, k->value, k->tunable);
     return 0;
 }
