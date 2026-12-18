@@ -2,6 +2,7 @@
 #include "terrain.h"
 #include "world.h"
 #include <algorithm>
+#include <cmath>
 
 std::vector<std::pair<uint32_t, double>> rising_before(const World& m) {
     std::vector<std::pair<uint32_t, double>> r;
@@ -14,6 +15,18 @@ void calm_bumps(World& m, const std::vector<std::pair<uint32_t, double>>& before
     for (const auto& [body, vy] : before) {
         const double now = m.physics.velocity(body).y, most = std::max(vy, 0.0) + MAX_BUMP;
         if (now > most) m.physics.impulse(body, {0, most - now, 0});
+    }
+}
+
+void keep_inside(World& m) {
+    if (!m.terrain.enabled || !m.terrain.hills_edge) return;
+    const double limit = 0.95 * m.terrain.size / 2;
+    for (const Object& o : m.state.objects) {
+        if (!o.movable || o.shape != ShapeKind::capsule) continue;
+        const Vector3 p = m.physics.position(o.body);
+        if (std::fabs(p.x) <= limit && std::fabs(p.z) <= limit) continue;
+        const double x = std::clamp(p.x, -limit, limit), z = std::clamp(p.z, -limit, limit);
+        m.physics.place(o.body, {x, std::max(p.y, terrain_height(m.terrain, x, z) + o.half_height), z});
     }
 }
 

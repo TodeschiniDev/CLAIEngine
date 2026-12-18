@@ -45,8 +45,13 @@ double rules_height(const TerrainConfig& c, double x, double z) {
         total += amp, amp *= 0.5, freq *= 2;
     }
     h /= total;  // 0 to 1
+    const double half = c.size / 2;
+    if (c.hills_edge) {  // a square closed by hills, higher where the noise is
+        const double d = std::max(std::fabs(x), std::fabs(z)) / half;
+        return 2 + h * c.height + c.rim * smoothstep(0.82, 0.93, d) * (0.75 + 0.5 * h);
+    }
     // Island: full height in the middle, sinks under the sea near the edge.
-    const double half = c.size / 2, d = std::sqrt(x * x + z * z) / half;
+    const double d = std::sqrt(x * x + z * z) / half;
     const double land = 1 - smoothstep(0.45, 0.9, d);
     return 2 + h * c.height * land - 14 * smoothstep(0.75, 1.0, d);
 }
@@ -87,7 +92,7 @@ std::vector<PropPlan> chunk_props(const TerrainConfig& c, int cx, int cz) {
         const double z = (cz + hash01(c.seed ^ 0xB2, cx, cz * 977 + k)) * c.chunk;
         const double y = terrain_height(c, x, z);
         if (y < 1.5) continue;  // nothing grows on the beach or under the sea
-        if (c.flat_radius > 0 && x * x + z * z < c.flat_radius * c.flat_radius) continue;  // the city
+        if (c.flat_radius > 0 && !c.flat_props && x * x + z * z < c.flat_radius * c.flat_radius) continue;  // the city
         if (c.roads && on_road(*c.roads, x, z)) continue;
         if (c.layer && bare_at(*c.layer, c.chunk / (c.samples - 1), x, z)) continue;  // cleared by the owner
         const double size = kind == 0 ? 0.8 + 0.4 * hash01(c.seed ^ 0xC3, k, cx + cz) : 0.5 + 0.9 * hash01(c.seed ^ 0xD4, k, cx - cz);

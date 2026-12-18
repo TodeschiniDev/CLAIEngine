@@ -43,6 +43,26 @@ uint64_t fingerprint_terrain() {
 }
 
 void tests_terrain() {
+    test("terreno: borda de morros (edge = hills), ninguem passa dela; arvores no meio plano com flat_props", [] {
+        Game j;
+        j.scripts.run_text("terrain { seed = 3, size = 512, height = 10, edge = \"hills\", rim = 50, flat_radius = 100, flat_height = 5, flat_props = true, trees = 30 }\n"
+                           "character { name = \"p\", x = 0, y = 7, z = 0, height = 1.8, radius = 0.3 }", "t.lua", j.world);
+        j.world.loading = false;
+        const TerrainConfig& c = j.world.terrain;
+        check(terrain_height(c, 0, 0) == 5 && terrain_height(c, 250, 0) > 40 && terrain_height(c, 250, 250) > 40 && terrain_height(c, 150, 0) < 20,
+              "meio plano, morros nos lados e nos cantos: " + std::to_string(terrain_height(c, 250, 0)));
+        bool inside = false;
+        for (int cx = -2; cx < 2 && !inside; cx++)
+            for (int cz = -2; cz < 2; cz++)
+                for (const PropPlan& p : chunk_props(c, cx, cz)) inside |= p.x * p.x + p.z * p.z < 100 * 100;
+        check(inside, "arvores dentro do raio plano");
+        Object* p = find_object(j.world, "p");
+        j.world.physics.place(p->body, {300, terrain_height(c, 300, 10) + 1, 10});
+        step_once(j);
+        const Vector3 at = j.world.physics.position(p->body);
+        check(std::fabs(at.x - 0.95 * 256) < 0.01 && std::fabs(at.z - 10) < 0.5, "de volta na linha: " + std::to_string(at.x));
+        check(contains(error_of([] { Game k; k.scripts.run_text("terrain { edge = \"lava\" }", "t.lua", k.world); }), "edge"), "borda errada");
+    });
     test("terreno: ilha alta no meio, mar na borda, mesma altura sempre", [] {
         TerrainConfig c;
         c.seed = 11, c.size = 1024, c.height = 40;

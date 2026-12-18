@@ -244,5 +244,6 @@ void step(Scripts& s, World& m) {
     m.physics.step(STEP_SECONDS);
     calm_bumps(m, rising);  // a curb is climbed, not hopped
     catch_fallen(m);        // and nobody stays under the ground
+    keep_inside(m);         // nor walks out of a land closed by hills
     m.state.step++;
 }

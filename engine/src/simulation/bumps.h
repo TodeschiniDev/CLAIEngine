@@ -21,3 +21,5 @@ void calm_bumps(World& m, const std::vector<std::pair<uint32_t, double>>& before
 // back standing on it, at the same x and z. Without terrain{}: nothing.
 constexpr double FELL_BELOW = 5;
 void catch_fallen(World& m);
+// A land closed by hills (terrain{ edge = "hills" }): nobody past 0.95 of half its side (put back at the line).
+void keep_inside(World& m);

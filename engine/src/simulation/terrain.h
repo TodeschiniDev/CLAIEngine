@@ -15,6 +15,11 @@ struct TerrainConfig {
     bool enabled = false;
     uint64_t seed = 1;
     double size = 2048;        // island side (meters), centered on x = z = 0
+    // edge "hills" (terrain{ edge, rim }): a square land closed by hills rim m high near its sides, not an island in the
+    // sea; nobody walks past 0.95 of half the side (keep_inside, bumps.h).
+    bool hills_edge = false;
+    double rim = 60;
+    bool flat_props = false;   // terrain{ flat_props = true }: trees and rocks grow in the flat middle too
     double chunk = 64;         // chunk side (meters)
     int samples = 64;          // height samples per chunk side (even: Jolt rule); spacing = chunk / (samples - 1)
     double height = 60;        // tallest hills (meters)

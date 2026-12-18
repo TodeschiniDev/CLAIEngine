@@ -24,6 +24,10 @@ int l_terrain(lua_State* L) {
     t.flat_radius = field_num(L, "flat_radius", t.flat_radius);
     t.flat_blend = field_num(L, "flat_blend", t.flat_blend);
     t.flat_height = field_num(L, "flat_height", t.flat_height);
+    const std::string edge = field_text(L, "edge", "sea");
+    if (edge != "sea" && edge != "hills") luaL_error(L, "terrain{}: edge = \"sea\" (ilha) ou \"hills\" (morros em volta)");
+    t.hills_edge = edge == "hills", t.rim = field_num(L, "rim", t.rim);
+    lua_getfield(L, 1, "flat_props"), t.flat_props = lua_toboolean(L, -1), lua_pop(L, 1);
     read_color(L, t.color);
     if (t.size <= 0 || t.chunk <= 0 || t.load_radius <= 0)
         luaL_error(L, "terrain{}: size, chunk e load_radius precisam ser maiores que zero");
