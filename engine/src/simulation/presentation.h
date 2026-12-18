@@ -144,7 +144,7 @@ struct Environment {
         double value;
         std::string tunable;
     };
-    Knob exposure{1, ""}, bloom{0.35, ""}, bloom_threshold{1, ""}, shadow_soft{2, ""}, ao{0.6, ""}, ao_size{1, ""};
+    Knob exposure{1, ""}, bloom{0.35, ""}, bloom_threshold{1, ""}, shadow_soft{2, ""}, ao{0.6, ""}, ao_size{1, ""}, far_hills{0, ""}, wet{0, ""}, clouds{0, ""};
     EnvironmentChange change;
 };
 
@@ -217,6 +217,8 @@ struct Archetype {
     std::string name, visual;
     double scale = 1;  // model size multiplier (pivot at the base of the blockout; animated: over the capsule's height)
     float color[3] = {0.8f, 0.8f, 0.8f};  // of the block that stands in for the model (placed pieces)
+    float lit[3] = {1, 0.85f, 0.6f};  // a block that lights up as it gets dark (light strip, window): its color then
+    double lit_glow = 0;              // how bright then (0 = never lit; above 1 glows around); none by day
     bool stairs = false;  // the piece is seen as steps and walked as a ramp, up toward its +z (stairs.h)
     double stairs_under = 0;  // m: how thick the flight is (0 = solid down to the floor)
     std::string texture;  // image with the colors of an .fbx model (palette of a static one, skin of an animated one)

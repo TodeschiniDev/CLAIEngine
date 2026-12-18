@@ -3,6 +3,7 @@
 // Corner shade (ambient occlusion) from the scene's depth at half size, blurred, applied in the final pass.
 // Cost: 2 × LEVELS small passes, 2 half-size passes (12 + 16 depth reads a pixel) + 1 full-screen pass.
 #include "video_internal.h"
+#include <cstring>
 
 namespace {
 
@@ -13,6 +14,10 @@ struct PostUniforms {
     float texel[4];  // source's pixel size
     float view[4];   // half the view's width and height at 1 m, near, far
     float ao[4];     // reach (m), strength
+    float sky[4], horizon[4], sun[4], sun_color[4];
+    float right[4], up[4], ahead[4];  // the camera's sides
+    float eye[4];  // place; wet ground
+    float vp[16];
 };
 
 SDL_GPUTexture* image(SDL_GPUDevice* dev, Uint32 w, Uint32 h) {
@@ -25,10 +30,17 @@ SDL_GPUTexture* image(SDL_GPUDevice* dev, Uint32 w, Uint32 h) {
     return t;
 }
 
-SDL_GPUGraphicsPipeline* make_pipe(SDL_GPUDevice* dev, const PostGpu& p, SDL_GPUTextureFormat format, bool add) {
+// add: onto what is there. behind: only where the scene left it see-through (its alpha under 1).
+SDL_GPUGraphicsPipeline* make_pipe(SDL_GPUDevice* dev, const PostGpu& p, SDL_GPUTextureFormat format, bool add, bool behind = false) {
     SDL_GPUColorTargetDescription color{};
     color.format = format;
-    if (add) {  // going up: each level added to the one above
+    if (behind) {
+        SDL_GPUColorTargetBlendState& m = color.blend_state;
+        m.enable_blend = true;
+        m.src_color_blendfactor = m.src_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE_MINUS_DST_ALPHA;
+        m.dst_color_blendfactor = m.dst_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE;
+        m.color_blend_op = m.alpha_blend_op = SDL_GPU_BLENDOP_ADD;
+    } else if (add) {  // going up: each level added to the one above
         SDL_GPUColorTargetBlendState& m = color.blend_state;
         m.enable_blend = true;
         m.src_color_blendfactor = m.dst_color_blendfactor = SDL_GPU_BLENDFACTOR_ONE;
@@ -46,20 +58,30 @@ SDL_GPUGraphicsPipeline* make_pipe(SDL_GPUDevice* dev, const PostGpu& p, SDL_GPU
     return pipe;
 }
 
-// 'images': what the shader reads (source, glow, shade; null: the source again), each with its sampler.
-void pass(SDL_GPUCommandBuffer* cmd, SDL_GPUGraphicsPipeline* pipe, SDL_GPUTexture* to, bool keep, SDL_GPUTextureSamplerBinding b[3],
+// 'images': what the shader reads (source, glow, shade, depth; null: the source again), each with its sampler.
+void pass(SDL_GPUCommandBuffer* cmd, SDL_GPUGraphicsPipeline* pipe, SDL_GPUTexture* to, bool keep, SDL_GPUTextureSamplerBinding b[4],
           Uint32 from_w, Uint32 from_h, float step, const Lighting& l, const PostView& v) {
     SDL_GPUColorTargetInfo ct{};
     ct.texture = to, ct.load_op = keep ? SDL_GPU_LOADOP_LOAD : SDL_GPU_LOADOP_DONT_CARE, ct.store_op = SDL_GPU_STOREOP_STORE;
     SDL_GPURenderPass* rp = SDL_BeginGPURenderPass(cmd, &ct, 1, nullptr);
     SDL_BindGPUGraphicsPipeline(rp, pipe);
-    for (int i = 1; i < 3; i++)
+    for (int i = 1; i < 4; i++)
         if (!b[i].texture) b[i] = b[0];
-    SDL_BindGPUFragmentSamplers(rp, 0, b, 3);
+    SDL_BindGPUFragmentSamplers(rp, 0, b, 4);
     PostUniforms u{{step, l.bloom_threshold, l.bloom, l.exposure},
                    {1.0f / float(from_w), 1.0f / float(from_h), 0, 0},
                    {v.half_wide, v.half_tall, v.near, v.far},
-                   {l.ao_size, v.depth ? l.ao : 0, 0, 0}};
+                   {l.ao_size, v.depth ? l.ao : 0, l.clouds, 0},
+                   {l.sky[0], l.sky[1], l.sky[2], l.ambient_light},
+                   {l.fog[0], l.fog[1], l.fog[2], l.far_hills},
+                   {l.sun_way[0], l.sun_way[1], l.sun_way[2], l.sun},
+                   {l.sun_color[0], l.sun_color[1], l.sun_color[2], 0},
+                   {v.right[0], v.right[1], v.right[2], 0},
+                   {v.up[0], v.up[1], v.up[2], 0},
+                   {v.ahead[0], v.ahead[1], v.ahead[2], 0},
+                   {v.eye[0], v.eye[1], v.eye[2], v.depth ? l.wet : 0},
+                   {}};
+    std::memcpy(u.vp, v.vp, sizeof u.vp);
     SDL_PushGPUFragmentUniformData(cmd, 0, &u, sizeof u);
     SDL_DrawGPUPrimitives(rp, 3, 1, 0, 0);
     SDL_EndGPURenderPass(rp);
@@ -76,7 +98,7 @@ void load_post_gpu(SDL_GPUDevice* dev, PostGpu& p, const std::vector<unsigned ch
     si.code = vert.data(), si.code_size = vert.size(), si.stage = SDL_GPU_SHADERSTAGE_VERTEX;
     p.vs = SDL_CreateGPUShader(dev, &si);
     si.code = frag.data(), si.code_size = frag.size(), si.stage = SDL_GPU_SHADERSTAGE_FRAGMENT;
-    si.num_uniform_buffers = 1, si.num_samplers = 3;
+    si.num_uniform_buffers = 1, si.num_samplers = 4;
     p.fs = SDL_CreateGPUShader(dev, &si);
     require(p.vs && p.fs, "shaders da luz");
     SDL_GPUSamplerCreateInfo sc{};
@@ -86,7 +108,7 @@ void load_post_gpu(SDL_GPUDevice* dev, PostGpu& p, const std::vector<unsigned ch
     sc.min_filter = sc.mag_filter = SDL_GPU_FILTER_NEAREST;  // depth: never blended
     p.nearest = SDL_CreateGPUSampler(dev, &sc);
     require(p.sampler && p.nearest, "amostrador da luz");
-    p.down = make_pipe(dev, p, HDR, false), p.up = make_pipe(dev, p, HDR, true);
+    p.down = make_pipe(dev, p, HDR, false), p.up = make_pipe(dev, p, HDR, true), p.sky = make_pipe(dev, p, HDR, false, true);
 }
 
 SDL_GPUTexture* post_scene_image(SDL_GPUDevice* dev, PostGpu& p, Uint32 w, Uint32 h) {
@@ -113,35 +135,38 @@ void draw_post(SDL_GPUDevice* dev, SDL_GPUCommandBuffer* cmd, PostGpu& p, SDL_GP
         p.final = make_pipe(dev, p, format, false), p.final_format = format;
     }
     const bool glow = l.bloom > 0, shade = l.ao > 0 && v.depth;
+    {
+        SDL_GPUTextureSamplerBinding b[4] = {{p.levels[0], p.sampler}};  // reads nothing
+        pass(cmd, p.sky, p.scene, true, b, p.w, p.h, 6.0f, l, v);
+    }
     if (glow) {
         SDL_GPUTexture* from = p.scene;
         Uint32 fw = p.w, fh = p.h;
         for (int i = 0; i < PostGpu::LEVELS; i++) {
-            SDL_GPUTextureSamplerBinding b[3] = {{from, p.sampler}};
+            SDL_GPUTextureSamplerBinding b[4] = {{from, p.sampler}};
             pass(cmd, p.down, p.levels[i], false, b, fw, fh, i == 0 ? 0.0f : 1.0f, l, v);
             from = p.levels[i], fw = p.level_w[i], fh = p.level_h[i];
         }
         for (int i = PostGpu::LEVELS - 1; i > 0; i--) {
-            SDL_GPUTextureSamplerBinding b[3] = {{p.levels[i], p.sampler}};
+            SDL_GPUTextureSamplerBinding b[4] = {{p.levels[i], p.sampler}};
             pass(cmd, p.up, p.levels[i - 1], true, b, p.level_w[i], p.level_h[i], 2.0f, l, v);
         }
     }
     if (shade) {
-        SDL_GPUTextureSamplerBinding a[3] = {{v.depth, p.nearest}};
+        SDL_GPUTextureSamplerBinding a[4] = {{v.depth, p.nearest}};
         pass(cmd, p.down, p.shade[0], false, a, p.w, p.h, 4.0f, l, v);
-        SDL_GPUTextureSamplerBinding b[3] = {{p.shade[0], p.sampler}, {v.depth, p.nearest}};
+        SDL_GPUTextureSamplerBinding b[4] = {{p.shade[0], p.sampler}, {v.depth, p.nearest}};
         pass(cmd, p.down, p.shade[1], false, b, p.shade_w, p.shade_h, 5.0f, l, v);
     }
     Lighting off = l;
     if (!glow) off.bloom = 0;
-    SDL_GPUTextureSamplerBinding b[3] = {{p.scene, p.sampler}, {glow ? p.levels[0] : nullptr, p.sampler}, {shade ? p.shade[1] : nullptr, p.sampler}};
-    PostView w = v;
-    if (!shade) w.depth = nullptr;
-    pass(cmd, p.final, target, false, b, p.w, p.h, 3.0f, off, w);
+    if (!shade) off.ao = 0;
+    SDL_GPUTextureSamplerBinding b[4] = {{p.scene, p.sampler}, {glow ? p.levels[0] : nullptr, p.sampler}, {shade ? p.shade[1] : nullptr, p.sampler}, {v.depth, p.nearest}};
+    pass(cmd, p.final, target, false, b, p.w, p.h, 3.0f, off, v);
 }
 
 void release_post_gpu(SDL_GPUDevice* dev, PostGpu& p) {
-    for (SDL_GPUGraphicsPipeline* g : {p.down, p.up, p.final})
+    for (SDL_GPUGraphicsPipeline* g : {p.down, p.up, p.final, p.sky})
         if (g) SDL_ReleaseGPUGraphicsPipeline(dev, g);
     for (SDL_GPUTexture* t : p.levels)
         if (t) SDL_ReleaseGPUTexture(dev, t);

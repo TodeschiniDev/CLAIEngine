@@ -144,6 +144,7 @@ std::string view_command(const std::string& line, View& view, const World& w) {
     float degrees = 0, far = 0;
     double x = 0, z = 0;
     if (std::sscanf(line.c_str(), "edit look %f", &degrees) == 1) return view.tilt = std::clamp(degrees * 0.0174533f, -1.45f, 1.45f), "camera inclinada";
+    if (std::sscanf(line.c_str(), "edit turn %f", &degrees) == 1) return view.yaw = degrees * 0.0174533f, "camera girada";  // 0: eye on +z, looking to -z
     if (std::sscanf(line.c_str(), "edit go %lf %lf %f", &x, &z, &far) != 3) return "";
     view.target[0] = float(x), view.target[1] = float(terrain_height(w.terrain, x, z)), view.target[2] = float(z), view.distance = far;
     return "camera em " + line.substr(8);

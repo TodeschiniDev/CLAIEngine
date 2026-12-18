@@ -59,14 +59,34 @@ vec3 height_color(float h) {
   return mix(c, vec3(0.80, 0.35, 1.0), clamp((h - 100.0) / 50.0, 0.0, 1.0));
 }
 
+// Concrete made here for the blocks (no texture): big soft stains, rain streaks down the walls, fine speck. Seen
+// from the world place along the face's main side, so pieces side by side join. Returns a brightness around 1.
+float concrete(vec3 p, vec3 n) {
+  float stains = noise3(p * 0.35) * 0.6 + noise3(p * 1.1) * 0.3 + noise3(p * 3.7) * 0.1;
+  float wall = 1.0 - abs(n.y);  // streaks only on walls: long down, thin across
+  float streak = noise3(vec3(p.x * 2.5, p.y * 0.12, p.z * 2.5)) * noise3(vec3(p.x * 0.7, p.y * 0.5, p.z * 0.7));
+  float speck = noise3(p * 40.0);
+  return 0.9 + 0.18 * (stains - 0.5) - 0.12 * wall * smoothstep(0.3, 0.6, streak) + 0.05 * (speck - 0.5);
+}
+
 void main() {
   float per_pixel = fwidth(world_pos.y);
-  bool cut = color.a > 50.0;
+  bool grain = color.a > 500.0;
+  float a = grain ? color.a - 1000.0 : color.a;
+  bool cut = a > 50.0;
   if (cut && cut_at.w > 0.0 && opened()) discard;
   vec3 n = normalize(world_normal);
   if (material.x > 0.5) n = bumped(n);
   float rough = material.y > 0.5 ? texture(roughness, uv).r : -1.0;
-  frag_color = vec4(shade_rough(color.rgb * texture(tex, uv).rgb, cut ? color.a - 100.0 : max(color.a, 0.0), n, world_pos, rough), 1.0);
+  vec3 base = color.rgb * texture(tex, uv).rgb;
+  if (grain) base *= concrete(world_pos, n), rough = 0.85;
+  if (weather.x > 0.0 && n.y > 0.7) {  // wet ground: all of it darker and smoother; puddles dark, flat and smooth as glass
+    float up = smoothstep(0.7, 0.9, n.y), water = puddle(world_pos.xz, weather.x) * up;
+    base *= mix(1.0, 0.75, weather.x * up) * mix(1.0, 0.5, water);
+    rough = mix(mix(rough < 0.0 ? 0.9 : rough, 0.5, weather.x * up * 0.6), 0.04, water);
+    n = normalize(mix(n, vec3(0.0, 1.0, 0.0), water));
+  }
+  frag_color = vec4(shade_rough(base, cut ? a - 100.0 : max(a, 0.0), n, world_pos, rough), 1.0);
   if (color.a < -0.5) {
     float slope = length(normalize(world_normal).xz);
     frag_color.rgb = mix(frag_color.rgb, vec3(0.95), 0.2 * height_line(world_pos.y, per_pixel, slope, 1.0, 1.0));

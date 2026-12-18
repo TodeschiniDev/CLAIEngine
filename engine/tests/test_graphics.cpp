@@ -271,7 +271,7 @@ void tests_graphics() {
         View v;
         v.target[1] = 1, v.distance = 6;
         Lighting night;
-        night.sky[0] = night.sky[1] = night.sky[2] = 0.03f, night.ambient_light = 0.2f, night.sun = 0;
+        night.sky[0] = night.sky[1] = night.sky[2] = night.fog[0] = night.fog[1] = night.fog[2] = 0.03f, night.ambient_light = 0.2f, night.sun = 0;
         Lighting flat = night;
         flat.bloom = 0;
         const Image with = camera().video.photo(160, 100, v, {bulb}, night, Overlay{}, {}), without = camera().video.photo(160, 100, v, {bulb}, flat, Overlay{}, {});

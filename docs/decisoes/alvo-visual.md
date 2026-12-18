@@ -13,3 +13,8 @@ Owner: keep the four Command pictures "as reference for what we want with the en
 6. Concrete, metal with relief on all pieces: `_N`/`_R` exist, the building kits need them.
 7. Denser pines, grass; people with gear (art, modeler).
 - Reference machine: mid-price PC (owner 18/12/2026, was Steam Deck 30 fps): each item needs a measured cost there or a switch. Terrain track: `geracao-de-terreno.md`.
+
+## Progress (18/12/2026)
+- Done: HDR + tone shoulder + bloom; soft sun shadows; SSAO; gradient sky, sun/moon disk, twilight band, clouds, far mountains painted on the sky (far_hills); haze tinted by sun; concrete grain on blocks; wet ground + puddles mirroring (screen space); night-lit blocks (archetype lit/lit_glow: light strip). All environment{} knobs, number or tunable (group Luz).
+- Judge: map `vitrine` (Command facing the sun, props, lamps) + `python tools/look_compare.py` (game vs reference, day/dusk).
+- Open: windows (glass = solid piece: blocks sight/vaulting, owner decides; or draw-only pieces, engine work); indoor light (12 shadowed lamps max); facade detail = modeler; color grading.

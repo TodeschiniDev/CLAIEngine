@@ -162,7 +162,7 @@ void release_ghost_gpu(SDL_GPUDevice* dev, GhostGpu& g, bool all = true);
 struct PostGpu {
     static constexpr int LEVELS = 5;  // halvings for the glow: 1/2 to 1/32 of the screen
     SDL_GPUShader *vs = nullptr, *fs = nullptr;
-    SDL_GPUGraphicsPipeline *down = nullptr, *up = nullptr, *final = nullptr;
+    SDL_GPUGraphicsPipeline *down = nullptr, *up = nullptr, *final = nullptr, *sky = nullptr;
     SDL_GPUTextureFormat final_format = SDL_GPU_TEXTUREFORMAT_INVALID;
     SDL_GPUSampler *sampler = nullptr, *nearest = nullptr;
     SDL_GPUTexture* scene = nullptr;  // the scene, with room above 1
@@ -176,6 +176,8 @@ struct PostGpu {
 struct PostView {
     float half_wide = 1, half_tall = 1, near = 0.25f, far = 300;
     SDL_GPUTexture* depth = nullptr;
+    float right[3] = {1, 0, 0}, up[3] = {0, 1, 0}, ahead[3] = {0, 0, -1};  // the camera's sides (for the sky)
+    float eye[3] = {0, 0, 0}, vp[16] = {};  // its place, world to screen (the puddles' mirror)
 };
 SDL_GPUTextureFormat post_format();
 void load_post_gpu(SDL_GPUDevice* dev, PostGpu& p, const std::vector<unsigned char>& vert, const std::vector<unsigned char>& frag);
@@ -260,6 +262,7 @@ struct Video::Impl {
         stats.batches = Uint32(batch.groups.size()) + characters;
         SDL_GPUColorTargetInfo ct{};
         ct.texture = target, ct.clear_color = {light.sky[0], light.sky[1], light.sky[2], 1};
+        if (target != out) ct.clear_color = {0, 0, 0, 0};  // see-through: the sky goes behind after (post.frag)
         ct.load_op = SDL_GPU_LOADOP_CLEAR, ct.store_op = SDL_GPU_STOREOP_STORE;
         SDL_GPUDepthStencilTargetInfo pt{};
         pt.texture = depth, pt.clear_depth = 1;
@@ -286,6 +289,15 @@ struct Video::Impl {
             PostView pv;
             pv.half_tall = std::tan(FIELD_OF_VIEW / 2), pv.half_wide = pv.half_tall * float(l) / float(a);
             pv.near = NEAR, pv.far = FAR, pv.depth = depth_read ? depth : nullptr;
+            float f[3] = {v.target[0] - eye[0], v.target[1] - eye[1], v.target[2] - eye[2]};
+            const float fl = std::sqrt(f[0] * f[0] + f[1] * f[1] + f[2] * f[2]);
+            for (float& x : f) x /= fl;
+            float r[3] = {-f[2], 0, f[0]};  // ahead × up
+            const float rl = std::sqrt(r[0] * r[0] + r[2] * r[2]);
+            r[0] /= rl, r[2] /= rl;
+            for (int i = 0; i < 3; i++) pv.ahead[i] = f[i], pv.right[i] = r[i], pv.eye[i] = eye[i];
+            std::memcpy(pv.vp, vp.m, sizeof pv.vp);
+            pv.up[0] = r[1] * f[2] - r[2] * f[1], pv.up[1] = r[2] * f[0] - r[0] * f[2], pv.up[2] = r[0] * f[1] - r[1] * f[0];
             draw_post(dev, cmd, post, out, out_format, light, pv);
         }
         if (!overlay.empty() && overlay_gpu.vs) draw_overlay(dev, cmd, overlay_gpu, out, out_format, l, a, overlay, font);

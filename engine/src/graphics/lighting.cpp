@@ -83,7 +83,7 @@ Lighting build_lighting(const World& m, const float* near_to) {
         return float(it == m.tuning.end() || it->second.text ? k.value : it->second.number);
     };
     l.exposure = tuned(a.exposure), l.bloom = tuned(a.bloom), l.bloom_threshold = tuned(a.bloom_threshold);
-    l.shadow_soft = tuned(a.shadow_soft), l.ao = tuned(a.ao), l.ao_size = tuned(a.ao_size);
+    l.shadow_soft = tuned(a.shadow_soft), l.ao = tuned(a.ao), l.ao_size = tuned(a.ao_size), l.far_hills = tuned(a.far_hills), l.wet = tuned(a.wet), l.clouds = tuned(a.clouds);
     if (a.change.exists) {  // sky changing over time (e.g. dawn)
         const EnvironmentChange& x = a.change;
         float t = float((double(m.state.step) * STEP_SECONDS - x.from) / (x.to - x.from));

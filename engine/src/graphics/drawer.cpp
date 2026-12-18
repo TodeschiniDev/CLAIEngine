@@ -1,5 +1,6 @@
 #include "drawer.h"
 #include "stairs.h"
+#include "lamps.h"
 #include "fence_skins.h"
 #include <algorithm>
 
@@ -71,7 +72,13 @@ std::vector<DrawItem> Drawer::scene(Video& video, const World& w, const Smoothin
         if (o.archetype.empty()) continue;
         const std::vector<int>& parts = models.parts_for(video, w, o.archetype);
         if (parts.empty()) {
-            const auto kind = w.archetypes.find(o.archetype);  // a piece may have none (what the fences are made of)
+            s[i].grain = o.shape == ShapeKind::box;  // a block: concrete from the shader
+            const auto kind = w.archetypes.find(o.archetype);
+            if (kind != w.archetypes.end() && kind->second.lit_glow > 0) {  // lights up as it gets dark
+                const float dark = w.daylight.exists ? float(1 - sky_at(hour_now(w)).day) : 0;
+                for (int c = 0; c < 3; c++) s[i].color[c] += (kind->second.lit[c] - s[i].color[c]) * dark;
+                s[i].glow = float(kind->second.lit_glow) * dark, s[i].grain = false;
+            }  // a piece may have none (what the fences are made of)
             if (o.shape == ShapeKind::box && kind != w.archetypes.end() && kind->second.stairs) add_steps(kind->second.stairs_under, o, s[i], more);
             continue;
         }

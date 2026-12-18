@@ -20,7 +20,9 @@ layout(set = 3, binding = 0) uniform Light {
   vec4 lamp_way[12];    // where it points, cos of the cone
   vec4 lamp_color[12];  // rgb
   mat4 lamp_vp[12];     // where a point falls in the lamp's square of the shadow map
+  vec4 weather;         // wet ground (0 to 1): puddles (wet.glsl)
 };
+#include "wet.glsl"
 // The sun's shadow map (each fragment shader keeps binding 0 for its own texture).
 layout(set = 2, binding = 1) uniform sampler2DShadow sun_shadow;
 
@@ -74,6 +76,15 @@ vec3 sky_light(vec3 n) {
   return master.x * mix(below, above, 0.5 + 0.5 * n.y);
 }
 
+// The air's color looking along 'way': the fog's, warmer and brighter toward the sun (light scattered in the haze).
+// The same as the sky's horizon (post.frag), so far things melt into it.
+vec3 haze(vec3 way) {
+  float toward = max(dot(way, sun_way.xyz), 0.0);
+  float low = smoothstep(0.4, 0.0, sun_way.y) * smoothstep(-0.3, -0.02, sun_way.y);
+  float side = pow(max(dot(normalize(way.xz + 1e-5), normalize(sun_way.xz + 1e-5)), 0.0), 3.0) * pow(1.0 - clamp(way.y, 0.0, 1.0), 6.0);
+  return fog.rgb + sun_color.rgb * (master.y * (0.35 * pow(toward, 6.0) + 0.15 * pow(toward, 1.5)) + low * 0.45 * side);
+}
+
 // Final color of a surface: base color lit (glow 1 = shines by itself, more = brighter), the shine, then the fog.
 // rough: from the _R map, 0 = smooth as polished paint, 1 = no shine at all; < 0 = no map (no shine, as before).
 vec3 shade_rough(vec3 base, float glow, vec3 normal, vec3 world_pos, float rough) {
@@ -116,7 +127,7 @@ vec3 shade_rough(vec3 base, float glow, vec3 normal, vec3 world_pos, float rough
   }
   if (master.w > master.z) {
     float f = clamp((length(world_pos - eye.xyz) - master.z) / (master.w - master.z), 0.0, 1.0);
-    c = mix(c, fog.rgb, f);
+    c = mix(c, haze(normalize(world_pos - eye.xyz)), f);
   }
   return c;
 }

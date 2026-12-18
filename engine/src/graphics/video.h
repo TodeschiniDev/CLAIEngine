@@ -19,6 +19,7 @@ struct DrawItem {
     bool ghost = false;  // of the followed character: as see-through as View::solid says
     bool shadow = true;  // false: light itself (a shot's streak), no shadow
     float glow = 0;  // 0 = only reflects light; 1 = shines by itself (lamp, torch); above 1: that much brighter (glows around)
+    bool grain = false;  // concrete made by the shader (stains, streaks, speck): the blocks, which have no texture
 };
 
 // An animated character to draw: its skinned mesh and texture, where, and its bones in this frame
@@ -60,7 +61,10 @@ struct Lighting {
     bool tone = true;
     float exposure = 1, bloom = 0.35f, bloom_threshold = 1;
     float shadow_soft = 2;  // sun shadows: edge width in shadow-map pixels (0 = hard)
-    float ao = 0.6f, ao_size = 1;  // shade in corners and creases (screen space, after the scene; 0 = none); its reach in meters
+    float ao = 0.6f, ao_size = 1;
+    float far_hills = 0;
+    float clouds = 0;  // how much of the sky they cover (0 to 1)
+    float wet = 0;  // wet ground and puddles (0 dry, 1 after heavy rain); the puddles mirror what is around (post)  // mountains painted on the sky beyond the map (1 = usual height; 0 = none)  // shade in corners and creases (screen space, after the scene; 0 = none); its reach in meters
 };
 
 // What the last frame drew (for the on-screen measurements).

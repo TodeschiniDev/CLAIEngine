@@ -1,21 +1,67 @@
 #version 450
+#extension GL_GOOGLE_include_directive : require
 // After the scene (post_gpu.cpp). Steps:
 // 0, 1 glow (bloom): halves down to small images (0 keeps only what passes 'threshold'); 2 back up, each added to the
 //   one above, so bright points spread wide and soft.
 // 4 shade in corners (ambient occlusion), half size: from the depth, how much of the half-space around each point is
 //   closed by what is near (within ao.x meters); 5 blurs it, not across depth jumps.
+// 6 the sky, behind what was drawn (where the scene left it see-through): deeper up high, the fog's color at the
+//   horizon, brighter and warmer toward the sun, the sun's (or moon's) disk; then it glows like the rest.
 // 3 final: scene × corner shade × exposure + glow, bright parts bent under 1 (no flat white), the rest as it was.
 layout(location = 0) in vec2 uv;
 layout(location = 0) out vec4 frag_color;
 layout(set = 2, binding = 0) uniform sampler2D source;
 layout(set = 2, binding = 1) uniform sampler2D glow;   // step 5: the depth
 layout(set = 2, binding = 2) uniform sampler2D shade;  // step 3: the corner shade
+layout(set = 2, binding = 3) uniform sampler2D depth_image;  // step 3: the scene's depth (the puddles' mirror)
 layout(set = 3, binding = 0) uniform Post {
   vec4 how;    // step, threshold, bloom strength, exposure
   vec4 texel;  // source's pixel size (0 to 1)
   vec4 view;   // half the view's width and height at 1 m, near, far
-  vec4 ao;     // reach (m), strength
+  vec4 ao;     // reach (m), strength, clouds (0 to 1)
+  vec4 sky;    // rgb: the sky's color (made deeper up high); w: the general light
+  vec4 horizon;  // rgb: the fog's; w: far mountains painted on the sky (0 = none, 1 = as high as usual)
+  vec4 sun;    // toward the sun (or moon), its strength
+  vec4 sun_color;
+  vec4 cam_right, cam_up, cam_ahead;  // the camera's sides
+  vec4 eye;    // the camera's place; w: wet ground (0 = no puddles to mirror)
+  mat4 vp;     // world to screen
 };
+#include "wet.glsl"
+
+vec3 sky_at(vec3 d) {
+  vec3 high = sky.rgb * vec3(0.78, 0.88, 1.0);
+  vec3 c = mix(horizon.rgb, high, pow(clamp(d.y, 0.0, 1.0), 0.45));
+  float toward = max(dot(d, sun.xyz), 0.0);
+  c += sun_color.rgb * sun.w * (0.35 * pow(toward, 6.0) + 0.15 * pow(toward, 1.5));  // as haze() in lighting.glsl
+  // Low sun (dawn, dusk): a warm band along the horizon on its side, even once it has set.
+  float low = smoothstep(0.4, 0.0, sun.y) * smoothstep(-0.3, -0.02, sun.y);
+  vec2 flat_way = normalize(d.xz + 1e-5), flat_sun = normalize(sun.xz + 1e-5);
+  c += sun_color.rgb * low * 0.45 * pow(max(dot(flat_way, flat_sun), 0.0), 3.0) * pow(1.0 - clamp(d.y, 0.0, 1.0), 6.0);
+  if (ao.z > 0.0 && d.y > 0.0) {  // clouds: a layer far up, thinner toward the horizon
+    vec2 at = d.xz / (d.y + 0.08) * 1.6;
+    float n = noise3(vec3(at, 0.0)) * 0.5 + noise3(vec3(at * 2.3, 1.7)) * 0.3 + noise3(vec3(at * 5.1, 4.2)) * 0.2;
+    float cover = smoothstep(1.0 - ao.z * 0.75, 1.15 - ao.z * 0.75, n) * smoothstep(0.0, 0.12, d.y);
+    vec3 cloud = sky.w * vec3(0.95) + sun_color.rgb * sun.w * (0.6 + 0.6 * pow(toward, 4.0)) + sun_color.rgb * low * 0.4;
+    c = mix(c, cloud * (0.75 + 0.25 * n), cover * 0.9);
+  }
+  c += sun_color.rgb * (sun.w * 12.0 + 1.5) * smoothstep(0.99955, 0.9998, toward) * step(-0.02, d.y);  // the disk
+  if (horizon.w <= 0.0) return c;
+  // Far mountains painted on the sky, two ridges and a line of pines, each lit by the hour and fading into the haze
+  // with distance (the far ridge most). Heights in sine of the angle over the horizon.
+  float a = atan(d.z, d.x), lit = sky.w + 0.7 * sun.w, edge = fwidth(d.y) + 1e-4;
+  vec3 rock = vec3(0.42, 0.40, 0.30) * lit, pines = vec3(0.07, 0.11, 0.08) * lit;
+  float far_ridge = horizon.w * (0.04 + 0.08 * pow(1.0 - abs(sin(a * 3.0 + 1.3)), 2.0) + 0.05 * pow(1.0 - abs(sin(a * 7.7 + 0.4)), 2.0) +
+                                 0.025 * (1.0 - abs(sin(a * 19.0))) + 0.01 * (1.0 - abs(sin(a * 47.0))));
+  float near_ridge = horizon.w * (0.02 + 0.05 * pow(1.0 - abs(sin(a * 2.3 + 4.1)), 2.0) + 0.03 * pow(1.0 - abs(sin(a * 9.1 + 2.2)), 2.0) +
+                                  0.015 * (1.0 - abs(sin(a * 29.0 + 1.0))) + 0.006 * (1.0 - abs(sin(a * 71.0))));
+  float tooth = 1.0 - abs(2.0 * fract(a * 180.0) - 1.0), clump = 0.5 + 0.5 * sin(a * 37.0) * sin(a * 11.0);
+  float tree_line = 0.01 + 0.02 * tooth * clump;
+  c = mix(c, mix(rock * 0.9, horizon.rgb, 0.45), smoothstep(-edge, edge, far_ridge - d.y));
+  c = mix(c, mix(rock * 0.75, horizon.rgb, 0.22), smoothstep(-edge, edge, near_ridge - d.y));
+  c = mix(c, mix(pines, horizon.rgb, 0.15), smoothstep(-edge, edge, tree_line - d.y));
+  return c;
+}
 
 float bright(vec3 c) { return max(c.r, max(c.g, c.b)); }
 
@@ -100,14 +146,69 @@ vec3 tone(vec3 c) {
   return mix(c, vec3(top), g);
 }
 
+// The world place seen at q (depth image), and the way from the eye through it.
+vec3 way_at(vec2 q) {
+  vec2 s = vec2(q.x * 2.0 - 1.0, 1.0 - q.y * 2.0) * view.xy;
+  return normalize(cam_ahead.xyz + s.x * cam_right.xyz + s.y * cam_up.xyz);
+}
+vec3 world_at(vec2 q) {
+  vec3 w = way_at(q);
+  return eye.xyz + w * (meters(texture(depth_image, q).r) / dot(w, cam_ahead.xyz));
+}
+
+// What a puddle at 'p' mirrors along 'r': walks the ray on the screen until it passes behind what was drawn there;
+// off the screen or into the sky: the sky that way. Fades at the screen's border.
+vec3 mirrored(vec3 p, vec3 r) {
+  float t = 0.25;
+  for (int i = 0; i < 32; i++) {
+    vec3 at = p + r * t;
+    vec4 c = vp * vec4(at, 1.0);
+    if (c.w <= 0.01) break;
+    vec2 q = vec2(c.x / c.w * 0.5 + 0.5, 0.5 - c.y / c.w * 0.5);
+    if (q.x < 0.0 || q.x > 1.0 || q.y < 0.0 || q.y > 1.0) break;
+    float drawn = texture(depth_image, q).r, ray = dot(at - eye.xyz, cam_ahead.xyz);
+    if (drawn < 0.99999) {
+      float behind = ray - meters(drawn);
+      if (behind > 0.0 && behind < 0.5 + t * 0.25) {
+        vec2 border = min(q, 1.0 - q);
+        return mix(sky_at(r), texture(source, q).rgb, smoothstep(0.0, 0.08, min(border.x, border.y)));
+      }
+    }
+    t *= 1.18;
+  }
+  return sky_at(r);
+}
+
+// The scene with its puddles mirroring (wet ground): water by puddle(), the rest of the flat ground a little.
+vec3 with_puddles(vec3 c) {
+  float depth = texture(depth_image, uv).r;
+  if (eye.w <= 0.0 || depth >= 0.99999) return c;
+  vec3 p = world_at(uv);
+  // Flat ground: the facing from points 3 pixels away on each side (nearer ones are too alike far off).
+  vec2 t = 3.0 / vec2(textureSize(depth_image, 0));
+  vec3 n = normalize(cross(world_at(uv + vec2(0.0, t.y)) - world_at(uv - vec2(0.0, t.y)), world_at(uv + vec2(t.x, 0.0)) - world_at(uv - vec2(t.x, 0.0))));
+  if (n.y < 0.0) n = -n;
+  float up = smoothstep(0.75, 0.9, n.y);
+  if (up <= 0.0) return c;
+  float water = puddle(p.xz, eye.w) * up, damp = eye.w * up * 0.08;
+  vec3 w = way_at(uv);
+  float fres = 0.02 + 0.98 * pow(1.0 - max(-w.y, 0.0), 5.0);
+  float k = water * mix(0.4, 1.0, fres) + damp * (1.0 - water) * fres;  // puddles shine more than real water: as the pictures
+  if (k < 0.005) return c;
+  return mix(c, mirrored(p, reflect(w, vec3(0.0, 1.0, 0.0))), min(k, 1.0));
+}
+
 void main() {
   if (how.x < 1.5) frag_color = vec4(down(), 1.0);
   else if (how.x < 2.5) frag_color = vec4(up() * (1.0 / 1.6), 1.0);  // each level adds: kept from growing too strong
-  else if (how.x > 4.5) frag_color = vec4(vec3(blurred_shade()), 1.0);
+  else if (how.x > 5.5) {
+    vec2 q = vec2(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0) * view.xy;
+    frag_color = vec4(sky_at(normalize(cam_ahead.xyz + q.x * cam_right.xyz + q.y * cam_up.xyz)), 1.0);
+  } else if (how.x > 4.5) frag_color = vec4(vec3(blurred_shade()), 1.0);
   else if (how.x > 3.5) frag_color = vec4(vec3(corner_shade()), 1.0);
   else {
     float s = ao.y > 0.0 ? texture(shade, uv).r : 1.0;
-    vec3 c = texture(source, uv).rgb * (s * how.w) + texture(glow, uv).rgb * how.z;
+    vec3 c = with_puddles(texture(source, uv).rgb) * (s * how.w) + texture(glow, uv).rgb * how.z;
     frag_color = vec4(tone(max(c, vec3(0.0))), 1.0);
   }
 }

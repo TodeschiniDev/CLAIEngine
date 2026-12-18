@@ -89,7 +89,7 @@ file(MAKE_DIRECTORY ${SHADERS_BIN})
 foreach(s scene.vert scene.frag overlay.vert overlay.frag skinned.vert skinned.frag shadow.frag veil.vert veil.frag picture.frag post.vert post.frag)
   add_custom_command(OUTPUT ${SHADERS_BIN}/${s}.spv
     COMMAND ${GLSLANG} -V ${CMAKE_CURRENT_SOURCE_DIR}/shaders/${s} -o ${SHADERS_BIN}/${s}.spv
-    DEPENDS shaders/${s} shaders/lighting.glsl VERBATIM)
+    DEPENDS shaders/${s} shaders/lighting.glsl shaders/wet.glsl VERBATIM)
   list(APPEND SPV ${SHADERS_BIN}/${s}.spv)
 endforeach()
 add_custom_target(claie_shaders ALL DEPENDS ${SPV})
