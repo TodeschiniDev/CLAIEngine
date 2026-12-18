@@ -14,7 +14,7 @@ State: engine `engine/` (version: latest git tag); the game = `ProjetoFOB` (sibl
 ## Workflow
 1. Small and clear: just do it. Big, costly or hard to reverse: "Ressalvas" first (problem, recommendation, pequeno/medio/grande), wait. Report: "feito"; explain only design/art/gameplay deviations.
 1b. One conversation per big topic. Parallel work: I manage, collaborators are subagents (`docs/decisoes/colaboradores.md`).
-1c. Time (owner 18/12/2026): task start `python tools/tempo.py inicio "<task>"`; engine build via `python tools/tempo.py rodar "compilar e testar o motor" -- cmd /c engine\build.bat`; game_test/metrics note themselves; report ends with `tempo.py fim` (short, Portuguese).
+1c. Time per activity (owner): `tools/tempo.py` (inicio at task start, builds via rodar, fim summary in the report).
 2. Every delivery: tests pass (game: areas the change can break, all on the day's first run; `tools/test_plan.py`, `ProjetoFOB/tests/areas.txt`), `python tools/game_test.py maps`, `python tools/metrics.py` no alert, commit. Paperwork only for owner or costly decisions (`DECISOES.md` line + `docs/decisoes/`); detail in code comments and commits. Owner's list `ProjetoFOB/game/planning/next_steps.txt` when he has something to test or decide (`notes.txt`: read only). End of turn: `python tools/listen.py` in background; answer him with `--reply`.
 3. Unasked: point out real architecture/cost risks only; record, no implementation without decision.
 4. End of each planning stage: answer "what didn't the owner ask that he should have?".
