@@ -31,7 +31,8 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
     load_engine_shaders(v);
     Drawer drawer(v, assets_folder(cfg.folder));
     std::string error;
-    auto j = new_match(cfg.folder, error, cfg.map);
+    std::string map = cfg.map;  // the editor opens others ("Abrir mapa")
+    auto j = new_match(cfg.folder, error, map);
     if (!j) throw std::runtime_error(error);
     j->world.state.robot.active = robot;
     Conversation conversation(cfg.port, own_port);  // --port (a test of Claude's): an error when it is taken
@@ -44,15 +45,19 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
     notify("janela aberta (placa: " + v.gpu_name() + "). Jogador 1: WASD e Espaco. Jogador 2: controle "
            "(alavanca e A) ou setas e Enter. Mouse gira, roda aproxima, P/Esc/Start pausa, R recomeca, F12 foto.");
     const std::string photos_dir = cfg.folder + "/../screenshots";
+    std::string here = j->world.map_folder;  // what the editor writes goes to the map's folder
     FileWatcher watcher;
-    for (const char* a : {"/level.lua", "/behaviors.lua", "/tuning.lua"}) watcher.watch(cfg.folder + a);
-    const std::string here = j->world.map_folder;  // what the editor writes goes to the map's folder
-    watcher.watch(here + "/placed.lua"), watcher.watch(here + "/base.base");
-    for (const auto& [name, text] : j->world.used) watcher.watch(used_file(j->world, name));
+    auto watch_files = [&] {  // the game's files and the open map's: changed by someone else, the match starts again
+        watcher = FileWatcher{};
+        for (const char* a : {"/level.lua", "/behaviors.lua", "/tuning.lua"}) watcher.watch(cfg.folder + a);
+        for (const std::string& a : {std::string("/placed.lua"), std::string("/base.base"), std::string("/bases/atual.txt"), "/bases/" + j->world.base.name + ".base"}) watcher.watch(here + a);
+        for (const auto& [name, text] : j->world.used) watcher.watch(used_file(j->world, name));
+    };
+    watch_files();
     View view;
-    bool walking[2] = {false, false};
+    bool walking[2] = {false, false};  // each player, walking (not running)
     PlayerKeys keys;
-    int photos = 0;
+    int photos = 0;  // F12 photos taken
     using Clock = std::chrono::steady_clock;
     auto last = Clock::now(), last_watch = last;
     double accumulator = 0;
@@ -67,7 +72,7 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
     };
     auto restart = [&](const char* reason, bool with_menu) {
         std::string e;
-        auto fresh = new_match(cfg.folder, e, invasion.map_or(cfg.map));
+        auto fresh = new_match(cfg.folder, e, invasion.map_or(map), invasion.base_or());
         if (!fresh) return notify("erro na fase (mantida a anterior): " + e);
         j = std::move(fresh);
         if (invasion.begin(*j); !invasion.on()) editor.player_start(j->world);  // the starting place chosen in the editor
@@ -98,8 +103,15 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
     editor.drawn = [&](const std::string& who, float at[3]) { return drawer.puppets.joint_at(who, "Hips", at); };
     Rewind history;  // the editor's time bar: the last seconds played (rewind.h)
     Watch watch;  // "Ver o lance"
+    auto open_map = [&](const std::string& name) {  // the editor's "Abrir mapa": that map; what the editor writes goes there now
+        const std::string was = std::exchange(map, name), folder_was = std::exchange(editor.folder, map_folder(cfg.folder, name));
+        restart(("abrir o mapa " + name).c_str(), false);
+        if (j->map != name) return map = was, editor.folder = folder_was, "erro: o mapa '" + name + "' nao abriu (ultima_sessao.txt)";
+        here = editor.folder, watch_files(), editor.reload(j->world);
+        return "mapa aberto: " + name + (j->world.base.on ? ", base " + j->world.base.name : "");
+    };
     auto edit = [&](const std::string& command) {
-        char arch[200];
+        char arch[200];  // an archetype or a switch named by the command
         bool made = false;
         if (invasion.on()) return std::string("erro: na invasao o editor fica desligado");
         if (std::sscanf(command.c_str(), "recollide %199s", arch) == 1) {  // panel: "Refazer colisao"
@@ -107,6 +119,7 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
             return made ? "colisao refeita: " + std::string(arch) : "colisao nao refeita " + note;
         }
         if (std::sscanf(command.c_str(), "switch %199s", arch) == 1) return toggle_switch(*j, arch);  // panel: Testes
+        if (command.rfind("map_open ", 0) == 0) return open_map(command.substr(9));
         if (command.rfind("follow ", 0) == 0) restart("seguir uma gravacao", false);  // a recorded match played again, to watch
         if (std::string said = record_test_command(*j, command, cfg.folder, editor.player_moved ? editor.player_at.data() : nullptr); !said.empty())
             return watcher.changed(), said;  // "Gravar teste", "follow": recorded_test.h
@@ -236,17 +249,12 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
             notify("robo terminou o roteiro: " + meter.summary());
             return 0;
         }
-        float ear[3];
+        float ear[3];  // the camera hears
         view.eye(ear), play_sounds(sound, j->world, ear, view.yaw, editor.on);
         if (cfg.editor) j->stepped = [&](const Game& g) { remember(history, g); };
         conversation.serve(0, [&](const std::string& line) {
-            if (line.rfind("photo", 0) == 0) {
-                std::string name = line.size() > 6 ? line.substr(6) : "conversation";  // "photo <name>"
-                for (char ch : name)
-                    if (!isalnum((unsigned char)ch) && ch != '_' && ch != '-')
-                        return std::string("erro: nome so com letras, numeros, _ e -");
-                return "foto salva: " + take_photo(name);
-            }
+            if (line.rfind("photo", 0) == 0)  // "photo <name>"
+                return photo_name(line).empty() ? std::string("erro: nome so com letras, numeros, _ e -") : "foto salva: " + take_photo(photo_name(line));
             if (line == "screen") return menus.describe(j->world.strings);
             if (std::string said = eyes_answer(line, {*j, view, rig, drawer, keys, look}, jl, ja); !said.empty()) return said;
             if (std::string said = photo_command(*j, drawer, v, line, photos_dir); !said.empty()) return said;  // frames, plan, room
@@ -257,12 +265,8 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
             if (line == "edit on" || line == "edit off")  // the same as Tab
                 return editor.on == (line == "edit on") ? std::string("ja estava assim") : toggle_editor();
             if (line.rfind("edit ", 0) == 0) return edit(line.substr(5));  // edit <command of the editor>
-            if (line.rfind("menu ", 0) == 0) {  // menu <n>: picks option n (from 1); "menu pause": as Esc
-                std::string a = line == "menu pause" ? (menus.show_pause(invasion.on()), std::string("resume")) : menus.choose(size_t(std::atoi(line.c_str() + 5)));
-                if (a.empty()) return std::string("erro: nao ha menu aberto ou opcao ") + line.substr(5);
-                if (!act(a)) j->quit = true;
-                return "escolhido: " + a + ". " + menus.describe(j->world.strings);
-            }
+            if (line.rfind("menu ", 0) == 0)
+                return menus.conversation(line, invasion.on(), j->world.strings, [&](const std::string& a) { j->quit = !act(a) || j->quit; });
             return respond(*j, line);
         });
         if (j->quit) return 0;
@@ -287,14 +291,10 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
         std::vector<DrawItem> scene = drawer.scene(v, j->world, &smooth);
         if (editor.on) editor.markers(j->world, drawer.meshes.cube, scene), add_ghost(editor, v, drawer.models, j->world, drawer.meshes, scene);
         last_scene_ms = std::chrono::duration<double, std::milli>(Clock::now() - scene_began).count();
-        if (show_stats && !menus.is_open()) {
-            Overlay m = meter.draw(v.font(), jl, ja, v.stats(), drawer.terrain.loaded(), &c);
-            overlay.rects.insert(overlay.rects.end(), m.rects.begin(), m.rects.end());
-            overlay.texts.insert(overlay.texts.end(), m.texts.begin(), m.texts.end());
-        }
+        if (show_stats && !menus.is_open()) overlay.add(meter.draw(v.font(), jl, ja, v.stats(), drawer.terrain.loaded(), &c));
         if (editor.on) thumbs.work(v, drawer.models, j->world);  // pictures of the pieces, a few per frame
         v.frame(view, scene, build_lighting(j->world, view.target), overlay, drawer.puppets.characters);
-        if (!drawer.models.notes.empty()) notify(drawer.models.notes), drawer.models.notes.clear();
-        if (!drawer.puppets.notes.empty()) notify(drawer.puppets.notes), drawer.puppets.notes.clear();
+        for (std::string* n : {&drawer.models.notes, &drawer.puppets.notes})
+            if (!n->empty()) notify(*n), n->clear();
     }
 }

@@ -118,9 +118,9 @@ void tests_match() {
         check(m.describe(j.world.strings) == "Pausado: [Continuar] Recomeçar Sair da invasão Sair" && m.choose(3) == "invade_off", "pausa na invasao");
         m.show_finish("mission_done", "", true);
         check(contains(m.describe(j.world.strings), "Jogar de novo] Sair da invasão Sair"), m.describe(j.world.strings));
-        m.show_list("invade_which", {{"valley", "invade_base valley"}});
+        m.show_list("invade_which", {{"valley", "invade_map valley"}});
         c = Controls{}, c.toggle_pause = true;
-        check(m.describe(j.world.strings) == "Qual base?: [valley] Voltar" && m.handle(c) == "resume" && !m.is_open(), "lista: Esc volta ao jogo");
+        check(m.describe(j.world.strings) == "Qual mapa?: [valley] Voltar" && m.handle(c) == "resume" && !m.is_open(), "lista: Esc volta ao jogo");
         Font f;
         f.load(CLAI_FONT);
         m.show_finish("amanheceu");

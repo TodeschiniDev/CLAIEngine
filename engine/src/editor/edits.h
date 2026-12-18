@@ -82,7 +82,7 @@ public:
     bool has_base() const { return doc.base.on; }
     const BaseLot& base() const { return doc.base; }
     std::string base_text() const;
-    void save_base(const std::string& folder) const;  // <folder>/base.base written, or gone when the map has no base
+    void save_base(const std::string& folder) const;  // <folder>/bases/<name>.base and atual.txt written, or the base gone when off
     bool in_base(const Placement& p) const;
     bool in_base(const Fence& f) const;
     bool in_base(const Patrol& p) const;
@@ -170,6 +170,7 @@ private:
     EditResult renew_command(std::istringstream& in);  // edits_renew.cpp
     EditResult base_command(std::istringstream& in);   // edits_base.cpp
     EditResult base_point_command(const std::string& verb, std::istringstream& in);
+    EditResult base_slot_edit(const std::string& verb, std::istringstream& in);  // base_new, base_name
     EditResult set_command(const std::string& verb, std::istringstream& in);  // edits_groups.cpp
     void join(Placement& p) const;  // a loose piece put inside a building becomes part of it
     EditResult changed_from(const Doc& before) const;

@@ -1,6 +1,9 @@
 // The base file (base_file.h): written and read back the same, bad lines refused, never run as Lua; a map whose lot holds
 // a base loads it, and the editor writes it again without losing anything.
 #include "base_file.h"
+#include "menu.h"
+#include "invasion_play.h"
+#include "base_slots.h"
 #include "invasion.h"
 #include "editor.h"
 #include "scene.h"
@@ -164,6 +167,37 @@ void tests_base_file() {
         j->queue.push_back({0, -1, "invade 9"});
         step_once(*j);
         check(w.state.invading == 2, "entrada que nao existe: nada muda");
+    });
+    test("bases: varias no mapa; a antiga vira Base 1; nova, copiar, abrir (desfaz), apagar, renomear; a invasao escolhe", [] {
+        std::string error;
+        const std::string folder = folder_with(FILE_TEXT), here = folder + "/maps/m";
+        auto j = new_match(folder, error, "m");
+        check(j != nullptr && j->world.base.name == FIRST_BASE && base_names(here) == std::vector<std::string>{FIRST_BASE}, "a antiga: " + error);
+        if (!j) return;
+        Editor ed;
+        auto run = [&](const std::string& c) {
+            EditResult r = ed.run(c, j->world);
+            if (r.ok) ed.edits.save_base(here);
+            return r;
+        };
+        check(run("base_copy").ok && ed.edits.base().name == "Base 2", "copiar");
+        check(base_names(here) == std::vector<std::string>{"Base 1", "Base 2"} && !std::filesystem::exists(here + "/base.base") &&
+                  current_base(here) == "Base 2" && read_text_file(here + "/bases/Base 1.base") == FILE_TEXT, "a antiga virou Base 1, a copia em uso");
+        check(run("base_new Vazia").ok && ed.edits.placed().empty() && ed.edits.base().on && ed.edits.base().entries.size() == 2, "nova: lote vazio, mesmas entradas");
+        check(!run("base_new Vazia").ok && !run("base_new Ruim!").ok && !run("base_open Nada").ok, "nome repetido, ruim, base que nao existe");
+        check(run("base_open Base 1").ok && ed.edits.placed().size() == 8 && current_base(here) == "Base 1", "abrir a Base 1");
+        check(run("undo").ok && ed.edits.placed().empty() && ed.edits.base().name == "Vazia", "desfazer volta para a Vazia");
+        check(!run("base_delete Vazia").ok && run("base_delete Base 2").ok && std::filesystem::exists(here + "/bases/apagadas/Base 2.base"), "apagar (a em uso nao)");
+        check(run("base_rename Nova").ok && base_names(here) == std::vector<std::string>{"Base 1", "Nova"} && current_base(here) == "Nova", "renomear");
+        auto k = new_match(folder, error, "m", "Base 1");
+        check(k && k->world.base.name == "Base 1" && k->world.placed.size() == 8 && !new_match(folder, error, "m", "Nada"), "carregar a base pedida");
+        Menus menus;
+        InvasionPlay play;
+        bool again = false;
+        check(play.act("invade_map m", menus, folder, again) && contains(menus.describe(j->world.strings), "Qual base?: [Base 1] Nova"), menus.describe(j->world.strings));
+        play.act("invade_base m Base 1", menus, folder, again);
+        check(menus.choose(2) == "invade m 2 Base 1", "entrada 2 da Base 1");
+        check(play.act("invade m 2 Base 1", menus, folder, again) && again && play.base_or() == "Base 1" && play.map_or("x") == "m", "invadir a Base 1");
     });
     test("invasao: o editor marca entradas e borda e grava na base", [] {
         std::string error;

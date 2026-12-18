@@ -39,6 +39,7 @@ void selected_panel(Editor& e, const World& w, std::vector<std::string>& command
 void building_panel(Editor& e, const World& w, std::vector<std::string>& commands);
 void piece_of_building(Editor& e, const Placement& p, std::vector<std::string>& commands);
 void versions_menu(const World& w, std::vector<std::string>& commands);
+void maps_menu(const Editor& e, const World& w, std::vector<std::string>& commands);  // editor_ui_maps.cpp: open a map, its bases
 void models_panel(World& w, std::vector<std::string>& commands);
 // The brush's, the road tool's and the patrol tool's settings (editor_ui_tools.cpp).
 void terrain_panel(Editor& e);

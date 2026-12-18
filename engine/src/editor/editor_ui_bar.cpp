@@ -179,6 +179,9 @@ void top_bar(Editor& e, const World& w, std::vector<std::string>& commands) {
             if (icon_button(ICON_SAVE, "Versões do mapa: salvar como está e voltar quando quiser") || open.versions) ImGui::OpenPopup("versoes");
             open.versions = false;
             if (ImGui::BeginPopup("versoes")) versions_menu(w, commands), ImGui::EndPopup();
+            ImGui::SameLine();
+            if (icon_button(ICON_MAP, "Mapas e bases: abrir outro mapa; as bases deste mapa (nova, cópia, abrir)")) ImGui::OpenPopup("mapas");
+            if (ImGui::BeginPopup("mapas")) maps_menu(e, w, commands), ImGui::EndPopup();
         }
         const float left = ImGui::GetCursorPosX();
         static float width = 0;  // the right side, as wide as it was in the last frame

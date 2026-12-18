@@ -176,8 +176,8 @@ EditResult Editor::run(const std::string& command, World& w) {
     edits.ground = [&w](double x, double z) { return w.terrain.enabled ? terrain_height(w.terrain, x, z) : 0.0; };  // power lines' rules
     std::map<std::string, Placement> before;  // nothing loose floats after it (resting.cpp)
     for (const Placement& p : edits.placed()) before[p.name] = p;
-    EditResult r = command.rfind("version_load ", 0) == 0 ? version_command(command, w) : edits.run(command);
-    message = r.ok && command != "undo" && command != "redo" && command[0] != 'v' && command.rfind("renew", 0) != 0 ? "" : r.message;  // what went right shows by itself
+    EditResult r = command.rfind("version_load ", 0) == 0 ? version_command(command, w) : base_slot_command(command) ? bases_command(command, w) : edits.run(command);
+    message = r.ok && command != "undo" && command != "redo" && command[0] != 'v' && !base_slot_command(command) && command.rfind("renew", 0) != 0 ? "" : r.message;  // what went right shows by itself
     if (r.ok && !r.archetype.empty()) {
         auto a = w.archetypes.find(r.archetype);
         if (a != w.archetypes.end()) adjust_archetype(a->second, r.field, r.values);

@@ -1,5 +1,6 @@
 // The map's lot holds a base (base_file.h): what is the base's, and its file as the editor has it now.
 #include "base_file.h"
+#include "base_slots.h"
 #include "edits.h"
 #include "edits_text.h"
 #include <algorithm>
@@ -90,10 +91,44 @@ std::string Edits::base_text() const {
 }
 
 void Edits::save_base(const std::string& folder) const {
-    const std::string file = folder + "/base.base";
+    const std::string name = doc.base.name.empty() ? FIRST_BASE : doc.base.name;
+    const std::string file = folder + "/bases/" + name + ".base";
     std::error_code gone;
-    if (doc.base.on) std::ofstream(file, std::ios::binary) << base_text();
-    else std::filesystem::remove(file, gone);
+    if (std::filesystem::exists(folder + "/base.base", gone)) {  // an older map's only base: it becomes bases/Base 1.base
+        std::filesystem::create_directories(folder + "/bases", gone);
+        if (!std::filesystem::exists(folder + "/bases/" + FIRST_BASE + ".base", gone))
+            std::filesystem::rename(folder + "/base.base", folder + "/bases/" + FIRST_BASE + ".base", gone);
+        std::filesystem::remove(folder + "/base.base", gone);
+    }
+    if (doc.base.on) {
+        std::filesystem::create_directories(folder + "/bases", gone);
+        std::ofstream(file, std::ios::binary) << base_text();
+        std::ofstream(folder + "/bases/atual.txt", std::ios::binary) << name << "\n";  // the map opens with this one
+    } else {
+        std::filesystem::remove(file, gone);
+    }
+}
+
+// base_new <name>: the lot empty again, as a new base (same lot, entries and border). base_name <name>: the base in use is called
+// that from now on (its file: the editor's base_copy / base_rename, base_slots.cpp). Both undo.
+EditResult Edits::base_slot_edit(const std::string& verb, std::istringstream& in) {
+    if (!doc.base.on) return fail("este mapa nao tem base (base_lot)");
+    std::string name;
+    std::getline(in >> std::ws, name);
+    if (const std::string why = base_name_problem(name); !why.empty()) return fail(verb + " <nome>: " + why);
+    const Doc before = doc;
+    doc.base.name = name;
+    if (verb == "base_new") {
+        std::vector<char> gone;  // decided before any goes (a building is where its first piece is)
+        for (const Placement& p : doc.placed) gone.push_back(in_base(p));
+        size_t i = 0;
+        std::erase_if(doc.placed, [&](const Placement&) { return gone[i++]; });
+        std::erase_if(doc.fences, [&](const Fence& f) { return in_base(f); });
+        std::erase_if(doc.patrols, [&](const Patrol& p) { return in_base(p); });
+    }
+    EditResult r = changed_from(before);
+    r.message = verb == "base_new" ? "base nova: " + name + " (lote vazio)" : "base agora se chama " + name;
+    return r;
 }
 
 // base_lot <x> <z> <width> <depth> [south|north|east|west] | base_lot off

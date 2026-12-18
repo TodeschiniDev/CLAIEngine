@@ -68,6 +68,8 @@ std::string frames(Game& j, Drawer& drawer, Video& v, const std::string& args, c
 // "frames ...", "plan <file> <cut m> <building>" (from above, what is over the cut hidden), "room <file> <x> <z> [y]"
 // (six photos around a point): plan_photo.cpp. "" = not one of them.
 std::string photo_command(Game& j, Drawer& drawer, Video& v, const std::string& line, const std::string& dir);
+// "photo <name>": the name, if it is only letters, digits, _ and - ("conversation" when none); "" = not a good one.
+std::string photo_name(const std::string& line);
 class FrameMeter;
 // "meter": what F3 shows, and the lamps that shine on screen, nearest first (app_photo.cpp).
 std::string meter_answer(const FrameMeter& meter, Video& v, Drawer& drawer, const World& w, const float target[3]);

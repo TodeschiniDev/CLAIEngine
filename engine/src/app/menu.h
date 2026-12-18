@@ -1,6 +1,7 @@
 #pragma once
 #include "world.h"
 #include "video.h"
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -28,6 +29,8 @@ public:
 
     Overlay draw(const Strings& t, const Font& f, int width, int height) const;
     std::string describe(const Strings& t) const;  // para a conversa: "Pausado: [Continuar] Recomeçar Sair"
+    // The conversation's "menu <n>" (picks option n, from 1) and "menu pause" (as Esc): act does the choice; the answer.
+    std::string conversation(const std::string& line, bool invading, const Strings& t, const std::function<void(const std::string&)>& act);
 
 private:
     Mode state = Mode::playing;

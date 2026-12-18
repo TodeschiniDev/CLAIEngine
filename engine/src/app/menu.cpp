@@ -1,4 +1,5 @@
 #include "menu.h"
+#include <cstdlib>
 #include <sstream>
 
 void Menus::open(Mode m, std::string t, std::vector<std::pair<std::string, std::string>> o) {
@@ -81,4 +82,11 @@ std::string Menus::choose(size_t n) {
     Controls c;
     c.confirm = true;
     return handle(c);
+}
+
+std::string Menus::conversation(const std::string& line, bool invading, const Strings& t, const std::function<void(const std::string&)>& act) {
+    std::string a = line == "menu pause" ? (show_pause(invading), std::string("resume")) : choose(size_t(std::atoi(line.c_str() + 5)));
+    if (a.empty()) return "erro: nao ha menu aberto ou opcao " + line.substr(5);
+    act(a);
+    return "escolhido: " + a + ". " + describe(t);
 }

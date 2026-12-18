@@ -141,6 +141,7 @@ public:
     std::vector<std::string> input(const World& w, View& view, const Controls& c, float dt, int width, int height);
     // Runs a command and applies it to the running world (objects and archetype numbers; no restart). The
     // caller writes placed.lua, and starts the match again only when the result asks (restart).
+    void reload(const World& w) { edits.load(w), loaded = true; }  // another map opened: the editor starts from it
     EditResult run(const std::string& command, World& w);
     // "place <archetype> x y z <yaw> <box>" with the box of the model when it is known.
     std::string place_command(float x, float y, float z) const;
@@ -216,6 +217,7 @@ private:
     void set_lines(const View& view, int width, int height);
     void frame_pieces(const World& w, const View& view, const Controls& c, int width, int height);
     EditResult version_command(const std::string& command, World& w);  // versions.cpp
+    EditResult bases_command(const std::string& command, World& w);    // editor_bases.cpp: the map's bases
     void set_middle(float out[3]) const;
     static float ground_at(const World& w, float x, float z);
     struct Moved { bool on = false; float by[3] = {0, 0, 0}, turn = 0, middle[3] = {0, 0, 0}; } moved;
@@ -234,3 +236,6 @@ private:
     void place_input(const World& w, const Controls& c, const float from[3], const float dir[3], std::vector<std::string>& out);
     bool land(const World& w, const float from[3], const float dir[3], const std::string& archetype, const std::string& ignore, float out[3]) const;
 };
+
+// A command about the map's bases (bases, base_open, base_new, base_copy, base_rename, base_delete): editor_bases.cpp.
+bool base_slot_command(const std::string& command);

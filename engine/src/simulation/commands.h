@@ -23,7 +23,8 @@ struct Game {
 
 // Loads behaviors.lua and level.lua from the folder (loading.cpp). The place itself comes from folder/maps/<map>/
 // (placed.lua, terrain/, roads/, patrols/ and the Lua files only that map has); without map, from the folder.
-void load(Game& j, const std::string& folder, const std::string& map = "");
+// base: which of the map's bases (base_slots.h); "" = the one it opens with.
+void load(Game& j, const std::string& folder, const std::string& map = "", const std::string& base = "");
 std::string map_folder(const std::string& folder, const std::string& map);
 std::string read_text_file(const std::string& path);  // throws when it is missing; line ends become \n
 

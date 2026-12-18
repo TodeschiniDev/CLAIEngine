@@ -77,6 +77,7 @@ struct Overlay {
         float x = 0, y = 0, l = 0, a = 0, color[4] = {1, 1, 1, 1};
     };
     std::vector<Rect> rects;  // desenhados antes dos textos
+    void add(const Overlay& o);  // o on top of this one
     std::vector<Text> texts;
     struct Picture {
         float x = 0, y = 0, l = 0, a = 0, color[4] = {1, 1, 1, 1};
@@ -85,7 +86,10 @@ struct Overlay {
     std::vector<Picture> pictures;  // drawn after the rects, before the texts
     std::vector<VeilVertex> veil;  // see-through triangles in the world, 3 vertices each (gizmos, throw arc)
     bool empty() const { return rects.empty() && texts.empty() && pictures.empty(); }
-};
+};inline void Overlay::add(const Overlay& o) {
+    rects.insert(rects.end(), o.rects.begin(), o.rects.end()), texts.insert(texts.end(), o.texts.begin(), o.texts.end());
+}
+
 
 // Um jogador: direcoes seguradas e pulo apertado neste quadro.
 struct PlayerInput {

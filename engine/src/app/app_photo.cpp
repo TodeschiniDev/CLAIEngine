@@ -4,7 +4,15 @@
 #include "drawer.h"
 #include "frame_meter.h"
 #include "scene.h"
+#include <cctype>
 #include <stdexcept>
+
+std::string photo_name(const std::string& line) {
+    std::string name = line.size() > 6 ? line.substr(6) : "conversation";
+    for (char ch : name)
+        if (!std::isalnum((unsigned char)ch) && ch != '_' && ch != '-') return "";
+    return name;
+}
 
 // --photo out.png [steps] [width] [height] [yaw]: yaw = where the camera stands around what it follows (radians).
 int test_photo(const GameConfig& cfg, const std::string& out, long steps, int width, int height, float yaw) {

@@ -27,6 +27,7 @@
 #define ICON_PATROL "\xee\x8e\xb9"  // footprints
 #define ICON_FLAG "\xee\x83\x91"  // flag
 #define ICON_INVADE "\xee\x8a\xb4"  // swords
+#define ICON_MAP "\xee\x84\x90"  // map
 #define ICON_OBJECTS "\xee\x90\x88"  // list-tree
 #define ICON_TUNING "\xee\x8a\x9a"  // sliders-horizontal
 #define ICON_BUILDING "\xee\x87\x8c"  // building

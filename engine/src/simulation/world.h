@@ -134,7 +134,7 @@ struct Fence {
     std::vector<FenceGap> gaps;
     bool operator==(const Fence&) const = default;
 };
-// The map's lot holds a base: <map>/base.base (base_file.h). Its rectangle; what is in it is the base's (not placed.lua's,
+// The map's lot holds a base: <map>/bases/<name>.base (base_file.h, base_slots.h). Its rectangle; what is in it is the base's (not placed.lua's,
 // not patrols/'s), but the nature kit. The rest of the file's head, kept to write it again.
 struct BaseLot {
     bool on = false;
@@ -146,6 +146,7 @@ struct BaseLot {
     std::vector<std::string> objectives = {"keycard"};
     std::vector<FencePoint> entries;  // where an invasion may start (map coordinates; the editor's Invasão tool)
     std::vector<FencePoint> border;   // a closed line: out of it with the objective = won ("" = the map's own rule)
+    std::string name;                 // which of the map's bases (base_slots.h): its file's name, not in the file
     bool inside(double px, double pz) const { return on && std::abs(px - x) <= width / 2 && std::abs(pz - z) <= depth / 2; }
     bool operator==(const BaseLot&) const = default;
 };

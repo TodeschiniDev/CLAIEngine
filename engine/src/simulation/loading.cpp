@@ -1,5 +1,6 @@
 // Loads a game: the rules from its folder; the place (placed.lua, terrain/, roads/, patrols/) from the map's folder.
 #include "base_file.h"
+#include "base_slots.h"
 #include "fence.h"
 #include "commands.h"
 #include "collision_mesh.h"
@@ -36,7 +37,7 @@ uint64_t fingerprint_text(uint64_t h, const std::string& s) {
 
 }  // namespace
 
-void load(Game& j, const std::string& folder, const std::string& map) {
+void load(Game& j, const std::string& folder, const std::string& map, const std::string& base) {
     j.folder = folder, j.map = map;
     j.world.folder = folder;
     const std::string here = j.world.map_folder = map_folder(folder, map);
@@ -110,13 +111,17 @@ void load(Game& j, const std::string& folder, const std::string& map) {
         j.recording.level = fingerprint_text(j.recording.level, placed);
         j.scripts.run_text(placed, "placed.lua", j.world);
     }
-    if (const std::string base_path = here + "/base.base"; std::filesystem::exists(base_path)) {  // the lot's base (base_file.h)
-        const std::string text = read_text_file(base_path);
+    const std::string base_name = base.empty() ? current_base(here) : base;  // the lot's base (base_file.h, base_slots.h)
+    if (const std::string path = base_path(here, base_name); !path.empty()) {
+        const std::string text = read_text_file(path);
         BaseFile b;
         std::string problem = read_base(text, b);
         if (problem.empty()) problem = put_base(j.world, b);
-        if (!problem.empty()) throw std::runtime_error(base_path + ": " + problem);
+        if (!problem.empty()) throw std::runtime_error(path + ": " + problem);
+        j.world.base.name = base_name;
         j.recording.level = fingerprint_text(j.recording.level, text);
+    } else if (!base.empty()) {
+        throw std::runtime_error("o mapa '" + map + "' nao tem a base '" + base + "'");
     }
     if (!placed.empty() || j.world.base.on) {
         set_fences(j.world, j.world.fences);

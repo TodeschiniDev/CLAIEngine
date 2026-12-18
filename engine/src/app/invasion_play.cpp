@@ -1,6 +1,7 @@
 // Choosing a base and an entry, and keeping each invasion's recording (invasion_play.h).
 #include "invasion_play.h"
 #include "base_file.h"
+#include "base_slots.h"
 #include <algorithm>
 #include <cmath>
 #include <ctime>
@@ -12,9 +13,10 @@ namespace fs = std::filesystem;
 
 namespace {
 
-bool read_base_of(const std::string& folder, const std::string& map, BaseFile& b) {
+bool read_base_of(const std::string& folder, const std::string& map, const std::string& base, BaseFile& b) {
     try {
-        return read_base(read_text_file(folder + "/maps/" + map + "/base.base"), b).empty();
+        const std::string path = base_path(folder + "/maps/" + map, base);
+        return !path.empty() && read_base(read_text_file(path), b).empty();
     } catch (const std::exception&) {
         return false;
     }
@@ -27,38 +29,51 @@ std::string side(const FencePoint& p) {  // where the entry is, seen from the lo
 
 }  // namespace
 
+// invade_pick: maps with bases; invade_map <map>: its bases (straight to the entries when one); invade_base <map> <base>: its
+// entries; invade <map> <n> <base>: go.
 bool InvasionPlay::act(const std::string& a, Menus& menus, const std::string& folder, bool& again) {
     std::istringstream in(a);
-    std::string verb, which;
+    std::string verb, which, rest;
+    int n = 0;
     in >> verb >> which;
+    if (verb == "invade") in >> n;
+    std::getline(in >> std::ws, rest);  // a base's name may have spaces
     again = false;
+    using List = std::vector<std::pair<std::string, std::string>>;
     if (verb == "invade_pick") {
-        std::vector<std::pair<std::string, std::string>> bases;
+        List maps;
         std::error_code e;
         if (fs::is_directory(folder + "/maps", e))
             for (const auto& m : fs::directory_iterator(folder + "/maps", e))
-                if (fs::exists(m.path() / "base.base")) bases.push_back({m.path().filename().string(), "invade_base " + m.path().filename().string()});
-        std::sort(bases.begin(), bases.end());
-        menus.show_list(bases.empty() ? "Nenhuma base para invadir" : "invade_which", bases);
+                if (!base_names(m.path().string()).empty()) maps.push_back({m.path().filename().string(), "invade_map " + m.path().filename().string()});
+        std::sort(maps.begin(), maps.end());
+        menus.show_list(maps.empty() ? "Nenhuma base para invadir" : "invade_which", maps);
+        return true;
+    }
+    if (verb == "invade_map") {
+        const std::vector<std::string> all = base_names(folder + "/maps/" + which);
+        if (all.size() == 1) return act("invade_base " + which + " " + all[0], menus, folder, again);
+        List bases;
+        for (const std::string& b : all) bases.push_back({b, "invade_base " + which + " " + b});
+        menus.show_list("invade_which_base", bases);
         return true;
     }
     if (verb == "invade_base") {
         BaseFile b;
-        std::vector<std::pair<std::string, std::string>> entries;
-        if (read_base_of(folder, which, b))
+        List entries;
+        if (read_base_of(folder, which, rest, b))
             for (size_t i = 0; i < b.lot.entries.size(); i++)
-                entries.push_back({"Entrada " + std::to_string(i + 1) + " (" + side(b.lot.entries[i]) + ")", "invade " + which + " " + std::to_string(i + 1)});
+                entries.push_back({"Entrada " + std::to_string(i + 1) + " (" + side(b.lot.entries[i]) + ")", "invade " + which + " " + std::to_string(i + 1) + " " + rest});
         menus.show_list(entries.empty() ? "Sem entradas: marque no editor (Invasão)" : "invade_entry", entries);
         return true;
     }
     if (verb == "invade") {
-        int n = 0;
-        if (!(in >> n) || n < 1) return true;
-        map = which, entry = n, again = true;
+        if (n < 1) return true;
+        map = which, entry = n, base = rest, again = true;
         return true;
     }
     if (verb == "invade_off") {
-        again = on(), entry = 0, map.clear();
+        again = on(), entry = 0, map.clear(), base.clear();
         return true;
     }
     return false;
