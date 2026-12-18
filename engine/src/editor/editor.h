@@ -43,7 +43,7 @@ public:
     Tool tool() const;
     void use_tool(Tool t);
     struct OpenPanels {  // the ones with an icon on the bar; all closed at first
-        bool objects = false, tuning = false, time = false, models = false, help = false, steps = false, notes = false;
+        bool objects = false, tuning = false, time = false, models = false, help = false, steps = false, notes = false, ideas = false;
         bool versions = false;  // by conversation: opens the menu once
     } open;
     Notebook notebook;  // the owner's next steps and notes

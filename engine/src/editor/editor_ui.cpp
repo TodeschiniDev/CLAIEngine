@@ -61,6 +61,7 @@ void editor_ui(Editor& e, World& w, Thumbnails& thumbs, std::vector<std::string>
     panel(5, open.time, before.time, [&] { time_panel(e.time, commands); });
     panel(6, open.steps, before.steps, [&] { steps_panel(e.notebook, thumbs); });
     panel(7, open.notes, before.notes, [&] { notes_panel(e.notebook, thumbs); });
+    panel(8, open.ideas, before.ideas, [&] { ideas_panel(e.notebook, thumbs); });
     help_window(e);
     inspect_window(e, w, commands);
     words::frame();

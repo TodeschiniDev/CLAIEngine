@@ -18,6 +18,7 @@ Later: laboratory (genetics; injection), infirmary, radio (cut = no reinforcemen
 - Two stored resources only: food, material. Power = limit. Studies = unlocks.
 - Look: 1 tents and containers, 2 prefab, 3 concrete.
 - Idea not decided: unarmed workers who run to raise the alarm.
+- **Depot, possible idea only (owner 17/12/2026: likes it, not decided whether to make):** shelves show the real stock; robbed base = empty shelves = less cover (see-through). How the invader takes resources: open. Claude proposal not chosen yet: ~24 x 16 m, dock with 4 m roll door + ramp, office up front-left (study), cold room back-left (back door), ammo/gear cage back-right, food and material shelf rows; concept drawn in chat only.
 - To think about later (owner note 17/12/2026): recreation buildings and training ones, e.g. a shooting range. Not planned yet.
 
 ## Generator design (owner, 17/12/2026; blocks: ProjetoFOB `game/generator.lua`, lab map at 32, 30; waiting his verdict in the game)

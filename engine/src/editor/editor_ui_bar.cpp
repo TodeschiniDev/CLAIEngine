@@ -181,6 +181,7 @@ void top_bar(Editor& e, const World& w, std::vector<std::string>& commands) {
         const float from = ImGui::GetCursorPosX();
         toggle(ICON_STEPS, "Próximos passos: o que já combinamos fazer", open.steps);
         toggle(ICON_NOTES, "Anotações: escreva aqui o que notar nos testes.\nSalva sozinho.", open.notes);
+        toggle(ICON_IDEAS, "Ideias: o que ainda não foi decidido, para não esquecer.\nSó para você: não vai para o Claude.", open.ideas);
         toggle(ICON_OBJECTS, "Lista do que foi colocado", open.objects);
         toggle(ICON_TUNING, "Ajustes do jogo: velocidade, dano, câmera...", open.tuning);
         toggle(ICON_TIME, "Linha do tempo: rever os últimos segundos jogados", open.time);

@@ -103,12 +103,13 @@ std::vector<int> images_in(const std::string& text) {
 
 void Notebook::open(const std::string& where) {
     folder = where;
-    notes.path = folder + "/notes.txt", steps_file.path = folder + "/next_steps.txt";
+    notes.path = folder + "/notes.txt", ideas.path = folder + "/ideas.txt", steps_file.path = folder + "/next_steps.txt";
     answers_file.path = folder + "/answers.txt", reply_file.path = folder + "/reply.txt";
 }
 
 void Notebook::refresh() {
     notes.refresh();
+    ideas.refresh();
     if (steps_file.refresh()) steps = read_steps(steps_file.text);
     if (answers_file.refresh()) answers = read_answers(answers_file.text);
     if (reply_file.refresh()) reply = reply_file.text;

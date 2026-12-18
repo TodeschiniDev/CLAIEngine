@@ -53,4 +53,5 @@ void time_panel(const Editor::TimeBar& t, std::vector<std::string>& commands);
 // The owner's next steps and notes (editor_ui_notebook.cpp).
 void steps_panel(Notebook& n, Thumbnails& thumbs);
 void notes_panel(Notebook& n, Thumbnails& thumbs);
+void ideas_panel(Notebook& n, Thumbnails& thumbs);  // his own: never sent to Claude
 void inspect_window(Editor& e, const World& w, std::vector<std::string>& commands);

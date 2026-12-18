@@ -36,6 +36,7 @@ struct Answer {  // what he says of a step (found by the step's text)
 class Notebook {
 public:
     KeptText notes;
+    KeptText ideas;  // ideas.txt: his ideas not decided yet; never sent nor copied with the rest
     std::vector<Step> steps;
     std::map<std::string, Answer> answers;
     std::string reply;                 // Claude's last words to him (reply.txt)
@@ -44,7 +45,7 @@ public:
     void open(const std::string& folder);
     void refresh();
     void save_answers();
-    std::string error() const { return !notes.error.empty() ? notes.error : answers_file.error; }
+    std::string error() const { return !notes.error.empty() ? notes.error : !ideas.error.empty() ? ideas.error : answers_file.error; }
     std::string paste_image();            // keeps the copied picture; returns what goes in the text ("" = none copied)
     std::string image_path(int n) const;
     std::string everything() const;       // notes + answers to the steps there are + where the pictures are

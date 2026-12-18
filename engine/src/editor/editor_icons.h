@@ -56,6 +56,7 @@
 #define ICON_CLOSE "\xee\x86\xb2"  // x
 #define ICON_STEPS "\xee\x93\x83"  // list-todo
 #define ICON_NOTES "\xee\x96\x96"  // notebook-pen
+#define ICON_IDEAS "\xee\x87\x82"  // lightbulb
 #define ICON_TODO "\xee\x81\xb6"  // circle
 #define ICON_NOW "\xee\x81\xba"  // circle-arrow-right
 #define ICON_DONE "\xee\x88\xa6"  // circle-check

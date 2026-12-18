@@ -22,7 +22,7 @@ struct Screen {  // one panel alone, 400 x 300
     std::string folder = (fs::temp_directory_path() / "clai_notebook").generic_string();
     Notebook n;
     Thumbnails thumbs{""};
-    bool steps;
+    bool steps, ideas = false;
     explicit Screen(bool steps) : steps(steps) {
         fs::remove_all(folder), fs::create_directories(folder);
         ImGui::CreateContext();
@@ -39,7 +39,8 @@ struct Screen {  // one panel alone, 400 x 300
             ImGui::NewFrame();
             ImGui::SetNextWindowPos({0, 0}), ImGui::SetNextWindowSize({400, 300});
             ImGui::Begin("painel", nullptr, ImGuiWindowFlags_NoTitleBar);
-            if (steps) steps_panel(n, thumbs);
+            if (ideas) ideas_panel(n, thumbs);
+            else if (steps) steps_panel(n, thumbs);
             else notes_panel(n, thumbs);
             ImGui::End(), ImGui::Render();
         }
@@ -89,6 +90,14 @@ void tests_notebook() {
         ImGui::GetIO().AddMousePosEvent(-1, -1);
         s.frames(3);
         check(s.n.notes.text == "de fora" && content(file) == "de fora", "de fora: " + s.n.notes.text);
+    });
+    test("ideias: digitar salva em ideas.txt; nunca vao para o Claude nem no Copiar tudo", [] {
+        Screen s(false);
+        s.ideas = true;
+        s.frames(3);
+        s.type("roubar estoque");
+        check(content(s.folder + "/ideas.txt") == "roubar estoque", "salvo: " + content(s.folder + "/ideas.txt"));
+        check(s.n.empty() && s.n.everything().find("roubar") == std::string::npos, "fora do envio: " + s.n.everything());
     });
     test("proximos passos: 'Deu certo' e nota em cada um; enviar ao Claude deixa tudo num arquivo", [] {
         Screen s(true);

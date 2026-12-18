@@ -10,7 +10,7 @@
 #include <vector>
 
 const char* const PANEL_NAMES[PANEL_COUNT] = {"###Peças", "###Objetos", "###Propriedades", "###Ajustes do jogo", "###Aparência dos modelos",
-                                              "###Linha do tempo", "###Próximos passos", "###Anotações"};
+                                              "###Linha do tempo", "###Próximos passos", "###Anotações", "###Ideias"};
 
 // Until v0.9.93 a panel was found by its title; now by what comes after ###, so the owner can change the title.
 std::string panels_by_id(std::string ini) {
@@ -68,7 +68,7 @@ void default_layout(ImGuiID space) {
     ImGui::DockBuilderDockWindow(PANEL_NAMES[3], numbers);
     ImGui::DockBuilderDockWindow(PANEL_NAMES[4], numbers);
     ImGui::DockBuilderDockWindow(PANEL_NAMES[5], bottom);
-    for (int i : {6, 7}) ImGui::DockBuilderDockWindow(PANEL_NAMES[i], numbers);
+    for (int i : {6, 7, 8}) ImGui::DockBuilderDockWindow(PANEL_NAMES[i], numbers);
     ImGui::DockBuilderFinish(space);
 }
 

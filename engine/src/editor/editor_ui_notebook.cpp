@@ -1,5 +1,5 @@
 // The owner's panels: the next steps (Claude keeps them up to date; he says if each test worked) and his notes, with
-// pictures pasted, a button to copy all and one to call Claude.
+// pictures pasted, a button to copy all and one to call Claude; his ideas, apart, never sent.
 #include "editor_icons.h"
 #include "editor_ui.h"
 #include "imgui.h"
@@ -145,4 +145,15 @@ void notes_panel(Notebook& n, Thumbnails& thumbs) {
     if (ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere();  // open it and type
     if (field("##notas", n.notes.text, n, high > 0 ? -high - ImGui::GetStyle().ItemSpacing.y : -1)) n.notes.save();
     if (high > 0) pictures(n.notes.text, n, thumbs, high);
+}
+
+// Ideas not decided yet, so they are not forgotten (owner 17/12/2026): only his, Claude does not read them.
+void ideas_panel(Notebook& n, Thumbnails& thumbs) {
+    if (!ImGui::IsAnyItemActive()) n.refresh();
+    note("Só para você: não vai para o Claude. Salva sozinho.");
+    if (!n.ideas.error.empty()) colored(RED, n.ideas.error.c_str());
+    const float high = images_in(n.ideas.text).empty() ? 0 : ImGui::GetTextLineHeight() * 5;
+    if (ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere();
+    if (field("##ideias", n.ideas.text, n, high > 0 ? -high - ImGui::GetStyle().ItemSpacing.y : -1)) n.ideas.save();
+    if (high > 0) pictures(n.ideas.text, n, thumbs, high);
 }
