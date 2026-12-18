@@ -12,7 +12,7 @@
 namespace {
 
 const char* const TOOL_NAMES[] = {"Selecionar", "Colocar peças", "Esculpir o terreno", "Estradas", "Patrulhas", "Pintar paredes", "Muros e cercas", "Invasão: entradas e borda"};
-const char* const TOOL_ICONS[] = {ICON_PICK, ICON_PLACE, ICON_MOUNTAIN, ICON_ROAD, ICON_PATROL, ICON_PAINT, ICON_FENCE, ICON_FLAG};
+const char* const TOOL_ICONS[] = {ICON_PICK, ICON_PLACE, ICON_MOUNTAIN, ICON_ROAD, ICON_PATROL, ICON_PAINT, ICON_FENCE, ICON_INVADE};
 
 struct Line {
     const char *keys, *does;
