@@ -1,0 +1,7 @@
+# Mine (owner 18/12/2026, chose B from Claude's two drawings)
+- B, tunnel in a hill: rock mound of blocks (art later), dark walkable tunnel with a bend to the work face; vent shaft from the tunnel end up to the mound top = secret way in/out (no dead end). Portal at the mound foot; rails out to the yard. Not A (open shed over a closed shaft).
+- Yard in front: crusher (noise hides steps near it, like the generator), ore piles (cover), office with the mining study.
+- Explosives magazine apart, small concrete bunker inside its own fence (the explosive help).
+- Timed blast: siren, then a blast deep in the mine; during it soldiers hear nothing (invader runs). Period, length: to tune.
+- Open: vent shaft climb (engine climbs walls, not vertical shafts: ladder or stairs piece); footprint grows past 16x16 (reserve like depot); tower 7 m (`SM_Base_Mine_Frame`) over the portal or the yard; levels 1-2.
+- Blocks 18/12/2026: ProjetoFOB `game/mine.lua` (`building/Mina`, level 3 only), noise `game/blast.lua`, lab map at -45, -42. ~27 x 28 m reserved. Hill top 4.6, peak 7.2, tunnel 3.2 wide x 3.6 high; vent = 24-step stair inside the rock to a hole on top (no ladder needed); trail of steps down the left side (top reachable from outside too: lookout). Tower on top over the tunnel. Magazine one door (risk, on purpose). Crusher always runs (not tied to power yet). Blast: every 90 s, siren 8 s, deaf 4 s within 60 m (steps and shots); soldiers ignore the siren. Waiting his verdict in the game.

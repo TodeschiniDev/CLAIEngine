@@ -48,10 +48,4 @@ Later: laboratory (genetics; injection), infirmary, radio (cut = no reinforcemen
   - Flicker: mission area circle, filled, 6 cm over the terrain = floor top (6 cm). Now `gizmo { shape = "ring" }` (edge only); see-through shapes get a depth bias.
   - Bank: running up threw him 3.4 m over the top. `legs.lua`: `keep_down` (no rise without a jump), `jump` (does not add to the rise), `uphill` (speed along the slope). Now 0.3 m; test in `test_valley.cpp`.
 - Doors are holes; pines are blocks; watch towers not climbed yet.
-
-## Mine design (owner 18/12/2026, chose from Claude's two drawings; blocks not made yet)
-- B, tunnel in a hill: rock mound of blocks (art later), dark walkable tunnel with a bend to the work face; vent shaft from the tunnel end up to the mound top = secret way in/out (no dead end). Portal at the mound foot; rails out to the yard. Not A (open shed over a closed shaft).
-- Yard in front: crusher (noise hides steps near it, like the generator), ore piles (cover), office with the mining study.
-- Explosives magazine apart, small concrete bunker inside its own fence (the explosive help).
-- Timed blast: siren, then a blast deep in the mine; during it soldiers hear nothing (invader runs). Period, length: to tune.
-- Open: vent shaft climb (engine climbs walls, not vertical shafts: ladder or stairs piece); footprint grows past 16x16 (reserve like depot); tower 7 m (`SM_Base_Mine_Frame`) over the portal or the yard; levels 1-2.
+- Mine design: `mina.md`.
