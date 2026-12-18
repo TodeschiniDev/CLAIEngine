@@ -37,11 +37,17 @@ public:
     // Middle and half sides of the model's box (from its pivot, with its scale), for pictures of it alone.
     bool box_of(Video& video, const Archetype& a, float middle[3], float half[3]);
     std::string notes;  // why models were not used (shown once)
+    // How a model mesh shines by itself: 0 not, 1 a light (material "Light...": more as it gets dark), 2 a screen ("Screen...").
+    int shine(int mesh) const {
+        auto it = shines.find(mesh);
+        return it == shines.end() ? 0 : it->second;
+    }
 
 private:
     std::string folder;
     std::map<std::string, std::vector<int>> loaded;  // visual file -> meshes (empty = not usable)
     std::map<std::string, int> textures;                // image file -> texture (shared by the models)
+    std::map<int, int> shines;                          // mesh -> shine()
     int texture_for(Video& video, const std::string& image);
     std::map<std::string, std::array<float, 3>> sizes;  // visual file -> half sides of the model
     std::map<std::string, std::array<float, 3>> middles;  // visual file -> middle of its box

@@ -127,6 +127,8 @@ const std::vector<int>& ModelCache::parts_of(Video& video, const Archetype& a) {
             p.mesh.texture = texture_for(video, p.texture), p.mesh.normal_map = texture_for(video, p.normal);
             p.mesh.rough_map = texture_for(video, p.rough);
             meshes.push_back(video.upload(p.mesh));
+            if (p.material.rfind("Light", 0) == 0) shines[meshes.back()] = 1;
+            if (p.material.rfind("Screen", 0) == 0) shines[meshes.back()] = 2;
         }
     } catch (const std::exception& e) {
         notes += std::string("modelo nao usado (fica a blocagem): ") + e.what() + "\n";

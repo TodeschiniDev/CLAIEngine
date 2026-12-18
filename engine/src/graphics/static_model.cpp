@@ -74,6 +74,7 @@ std::vector<ModelPart> load_fbx_parts(const std::string& path) {
                 ModelPart part;
                 float base[3] = {0.8f, 0.8f, 0.8f};
                 if (mat) {
+                    part.material = std::string(mat->name.data, mat->name.length);
                     part.texture = texture_file(mat, folder);
                     const ufbx_texture* bump = mat->pbr.normal_map.texture ? mat->pbr.normal_map.texture : mat->fbx.normal_map.texture;
                     part.normal = map_file(bump, folder, part.texture, "_N", "_Normal");

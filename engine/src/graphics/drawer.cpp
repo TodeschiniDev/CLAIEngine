@@ -91,6 +91,13 @@ std::vector<DrawItem> Drawer::scene(Video& video, const World& w, const Smoothin
         s[i].model = Mat4::object(base, q, float(w.archetypes.at(o.archetype).scale));
         s[i].color[0] = s[i].color[1] = s[i].color[2] = 1;  // the model brings its own colors
         for (size_t k = 1; k < parts.size(); k++) more.push_back(s[i]), more.back().mesh = parts[k];
+        const float dark = w.daylight.exists ? float(1 - sky_at(hour_now(w)).day) : 0;
+        auto shine = [&](DrawItem& d) {  // lamps and screens of the model (material names)
+            const int k = models.shine(d.mesh);
+            if (k) d.glow = k == 2 ? 1.6f : 1 + 4 * dark;
+        };
+        shine(s[i]);
+        for (size_t k = more.size() - (parts.size() - 1); k < more.size(); k++) shine(more[k]);
     }
     s.insert(s.end(), more.begin(), more.end());
     add_fence_skins(video, w, models, cut, s);

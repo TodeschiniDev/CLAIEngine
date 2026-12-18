@@ -13,6 +13,7 @@ struct ModelPart {
     std::string normal;   // full path of its relief map (the file's normal map, or by name: X_N, or
                           // X_Albedo -> X_Normal next to the color image; "" = none)
     std::string rough;    // its shine map, the same way (X_R, X_Albedo -> X_Roughness; "" = none)
+    std::string material;  // its name: "Light..." and "Screen..." shine by themselves (ART_GUIDE words)
 };
 
 // Error: exception that explains.
