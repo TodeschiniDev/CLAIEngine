@@ -74,6 +74,7 @@ Files: `SM_<Kit>_<Piece>_<Variant>.fbx`. A piece is used as `<folder>/<file name
 
 | In the name | In the game |
 |---|---|
+| `_Glass` | a window pane: drawn see-through, soldiers see through it, bodies do not pass; a shot breaks it. With `Bulletproof`: does not break, stops shots. Glass is always its own piece, never part of a wall |
 | `Barrier` | the player vaults it. Any other piece 0.55 to 1.3 m high and up to 0.8 m deep is vaulted too, by its shape |
 | `SM_Wall_Ext...` without Window, Door, Storefront, Dock, Corner | the player can climb it |
 | `OpenWindow` | a hole without glass: climbed through |

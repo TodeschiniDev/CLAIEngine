@@ -31,6 +31,7 @@ bool kit_archetype(const World& w, const std::string& name, Archetype& a) {
     if (kit == w.kits.end() || piece.empty() || piece.find('/') != std::string::npos) return false;
     a = Archetype{};
     a.name = name, a.visual = kit->second.folder + "/" + piece + ".fbx", a.scale = kit->second.scale;
+    if (piece.find("_Glass") != std::string::npos) a.glass = piece.find("Bulletproof") != std::string::npos ? 2 : 1;  // a pane (ART_GUIDE words)
     return true;
 }
 
