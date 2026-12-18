@@ -12,6 +12,7 @@ std::string patrol_path(const std::string& name) { return "patrols/" + name + ".
 std::string write_patrol(const Patrol& p) {
     std::string s = "-- patrulha feita pelo editor: o soldado anda pelos pontos, em volta (espera = segundos parado ali)\n";
     char b[96];
+    if (p.grade != "C") s += "grade " + p.grade + "\n";
     for (const PatrolPoint& q : p.points) {
         if (q.wait > 0) std::snprintf(b, sizeof b, "point %.2f %.2f wait %.1f\n", q.x, q.z, q.wait);
         else std::snprintf(b, sizeof b, "point %.2f %.2f\n", q.x, q.z);
@@ -23,11 +24,15 @@ std::string write_patrol(const Patrol& p) {
 std::string read_patrol(const std::string& text, Patrol& out) {
     std::istringstream in(text);
     std::string line;
-    out.points.clear();
+    out.points.clear(), out.grade = "C";
     while (std::getline(in, line)) {
         std::istringstream l(line);
         std::string word;
         if (!(l >> word) || word.rfind("--", 0) == 0) continue;
+        if (word == "grade") {
+            if (!(l >> out.grade) || (out.grade != "C" && out.grade != "B" && out.grade != "A") || (l >> word)) return "grade C, B ou A: " + line;
+            continue;
+        }
         if (word != "point") return "linha desconhecida: " + line;
         PatrolPoint p;
         if (!(l >> p.x >> p.z)) return "ponto sem x z: " + line;

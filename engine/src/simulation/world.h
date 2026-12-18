@@ -5,6 +5,7 @@
 #include "navigation.h"
 #include "event_log.h"
 #include "rng.h"
+#include <cmath>
 #include <cstdint>
 #include <map>
 #include <set>
@@ -132,6 +133,19 @@ struct Fence {
     std::vector<FenceGap> gaps;
     bool operator==(const Fence&) const = default;
 };
+// The map's lot holds a base: <map>/base.base (base_file.h). Its rectangle; what is in it is the base's (not placed.lua's,
+// not patrols/'s), but the nature kit. The rest of the file's head, kept to write it again.
+struct BaseLot {
+    bool on = false;
+    double x = 0, y = 0, z = 0;    // the lot's middle in the map: the file's coordinates are from here
+    double width = 0, depth = 0;   // along x, along z
+    std::string edge = "south";    // where the invader comes in
+    double hour = -1;              // -1 = the map's
+    std::string season, faction, look;
+    std::vector<std::string> objectives = {"keycard"};
+    bool inside(double px, double pz) const { return on && std::abs(px - x) <= width / 2 && std::abs(pz - z) <= depth / 2; }
+    bool operator==(const BaseLot&) const = default;
+};
 // cables { to = { "Gerador" }, alone = { "Torre" }, point = "block_power_point", height = 7, span = 25, label = "Energia" }:
 // buildings (ready-made ones, or their level family) that give power to their network of cables on poles (power_grid.h); a new
 // building links to the nearest network, but those in alone (own power; they can still be linked by hand). point: the
@@ -199,7 +213,8 @@ struct World {
     std::map<std::string, std::pair<std::string, int>> building_levels;  // building{ of, level }: "Gerador1" -> {"Gerador", 1}
     CableRule cables;                       // cables{}: what buildings link to
     WallRule walls;                         // walls{}: how near a building a wall may be
-    std::vector<Placement> placed;          // place{} (placed.lua, written by the editor), in order
+    std::vector<Placement> placed;          // place{} (placed.lua, written by the editor), in order; then the base's
+    BaseLot base;                           // <map>/base.base (base_file.h)
     std::vector<Road> roads;                // game/roads/*.road (drawn in the editor); the shapes are in terrain.roads
     std::vector<Patrol> patrols;            // game/patrols/*.patrol (drawn in the editor), in name order
     PatrolSoldier patrol_soldier;           // patrols{} of the level: what walks each route

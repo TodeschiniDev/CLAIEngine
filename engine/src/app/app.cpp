@@ -46,7 +46,7 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
     FileWatcher watcher;
     for (const char* a : {"/level.lua", "/behaviors.lua", "/tuning.lua"}) watcher.watch(cfg.folder + a);
     const std::string here = j->world.map_folder;  // what the editor writes goes to the map's folder
-    watcher.watch(here + "/placed.lua");
+    watcher.watch(here + "/placed.lua"), watcher.watch(here + "/base.base");
     for (const auto& [name, text] : j->world.used) watcher.watch(used_file(j->world, name));
     View view;
     bool walking[2] = {false, false};
@@ -125,7 +125,7 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
         if (!r.ok) return r.message;
         if (command.rfind("tune", 0) == 0 && history.back) watch.redo = true;
         std::ofstream(here + "/placed.lua", std::ios::binary) << editor.edits.to_lua();
-        editor.edits.save_terrain(here), editor.edits.save_roads(here), editor.edits.save_patrols(here);
+        editor.edits.save_terrain(here), editor.edits.save_roads(here), editor.edits.save_patrols(here), editor.edits.save_base(here);
         if (editor.tuning_changed) std::ofstream(cfg.folder + "/tuning.lua", std::ios::binary) << tuning_file(j->world), editor.tuning_changed = false;
         watcher.changed();  // written by us: not a reason to start again
         if (r.restart) restart(r.message.c_str(), false);

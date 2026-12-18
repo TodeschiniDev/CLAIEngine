@@ -73,7 +73,7 @@ void Edits::join(Placement& p) const {
 
 EditResult Edits::replace(const World& w) {
     const Doc before = doc;
-    doc.placed = w.placed, doc.adjustments = w.adjustments, doc.roads = w.roads, doc.patrols = w.patrols, doc.fences = w.fences;
+    doc.placed = w.placed, doc.adjustments = w.adjustments, doc.roads = w.roads, doc.patrols = w.patrols, doc.fences = w.fences, doc.base = w.base;
     doc.terrain.clear();
     if (w.terrain.layer)
         for (const auto& [k, t] : w.terrain.layer->tiles) {  // equal ones stay the same tile: nothing to draw again

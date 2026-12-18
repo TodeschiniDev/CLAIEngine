@@ -57,7 +57,7 @@ std::string save_version(const std::string& map_folder, const std::string& name,
     const fs::path to = root / id;
     fs::remove_all(to, e);
     fs::create_directories(to, e);
-    for (const char* part : {"map.lua", "placed.lua", "terrain", "roads", "patrols"})
+    for (const char* part : {"map.lua", "placed.lua", "base.base", "terrain", "roads", "patrols"})
         if (!e && fs::exists(fs::path(map_folder) / part)) fs::copy(fs::path(map_folder) / part, to / part, fs::copy_options::recursive, e);
     if (e) return "";
     std::ofstream out(to / "version.txt", std::ios::binary);  // last: without it the folder is not a version

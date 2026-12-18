@@ -56,14 +56,16 @@ const Patrol* Edits::patrol(const std::string& name) const {
 
 void Edits::save_patrols(const std::string& folder) {
     std::error_code e;
+    const std::vector<Patrol> mine = map_patrols(doc.patrols);  // the base's are in its file
     for (const Patrol& old : saved_patrols)
-        if (!patrol(old.name)) std::filesystem::remove(std::filesystem::path(folder) / patrol_path(old.name), e);
-    for (const Patrol& now : doc.patrols) {
+        if (std::none_of(mine.begin(), mine.end(), [&](const Patrol& p) { return p.name == old.name; }))
+            std::filesystem::remove(std::filesystem::path(folder) / patrol_path(old.name), e);
+    for (const Patrol& now : mine) {
         auto was = std::find_if(saved_patrols.begin(), saved_patrols.end(), [&](const Patrol& o) { return o.name == now.name; });
         if (was != saved_patrols.end() && *was == now) continue;
         const std::filesystem::path file = std::filesystem::path(folder) / patrol_path(now.name);
         std::filesystem::create_directories(file.parent_path(), e);
         std::ofstream(file, std::ios::binary) << write_patrol(now);
     }
-    saved_patrols = doc.patrols;
+    saved_patrols = mine;
 }

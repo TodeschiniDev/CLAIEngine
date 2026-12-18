@@ -14,6 +14,7 @@ struct PatrolPoint {
 struct Patrol {
     std::string name;  // also the soldier's name
     std::vector<PatrolPoint> points;
+    std::string grade = "C";  // the soldier's: C, B or A (plano-bases.md); line "grade B" in the file
     bool operator==(const Patrol&) const = default;
 };
 

@@ -74,7 +74,17 @@ public:
     std::vector<Side> inside_of(const std::vector<std::string>& names) const;
     std::array<std::array<double, 3>, 4> corners(const Side& side) const;
     Bounds bounds(const std::vector<std::string>& names) const;
-    std::string to_lua() const;  // the whole placed.lua
+    std::string to_lua() const;  // the whole placed.lua (without what is the base's)
+    // The map's lot holds a base (edits_base.cpp, base_file.h): base_lot <x> <z> <width> <depth> [edge] | base_lot off.
+    // What is on the lot is the base's: written in <map>/base.base, not in placed.lua nor patrols/.
+    bool has_base() const { return doc.base.on; }
+    const BaseLot& base() const { return doc.base; }
+    std::string base_text() const;
+    void save_base(const std::string& folder) const;  // <folder>/base.base written, or gone when the map has no base
+    bool in_base(const Placement& p) const;
+    bool in_base(const Fence& f) const;
+    bool in_base(const Patrol& p) const;
+    std::vector<Patrol> map_patrols(const std::vector<Patrol>& all) const;  // those not on the lot
     // The sculpting as the terrain should use it now (null = none).
     std::shared_ptr<const TerrainLayer> layer() const;
     // Writes the tile files changed since the last call into <folder>/terrain/ (an empty tile: its file goes).
@@ -132,6 +142,7 @@ private:
         std::vector<Road> roads;
         std::vector<Patrol> patrols;
         std::vector<Fence> fences;
+        BaseLot base;
     };
     std::map<std::string, std::vector<Placement>> buildings;  // building{} of the level
     std::map<std::string, std::pair<std::string, int>> levels;  // building{ of, level }
@@ -155,6 +166,7 @@ private:
     WallRule wall_rules;
     EditResult paint_command(const std::string& verb, std::istringstream& in);  // edits_paint.cpp
     EditResult renew_command(std::istringstream& in);  // edits_renew.cpp
+    EditResult base_command(std::istringstream& in);   // edits_base.cpp
     EditResult set_command(const std::string& verb, std::istringstream& in);  // edits_groups.cpp
     void join(Placement& p) const;  // a loose piece put inside a building becomes part of it
     EditResult changed_from(const Doc& before) const;

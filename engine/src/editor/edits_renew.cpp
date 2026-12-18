@@ -80,6 +80,14 @@ Spot spot_of(const std::vector<const Placement*>& there, const std::vector<Place
 
 }  // namespace
 
+int building_spot(const std::vector<const Placement*>& there, const std::vector<Placement>& ready, double at[4]) {
+    const Spot s = spot_of(there, ready);
+    at[0] = s.x, at[1] = s.y, at[2] = s.z, at[3] = s.yaw;
+    return s.votes;
+}
+
+bool same_piece(const Placement& a, const Placement& b) { return same_kind(a, b) && same_place(a, b) && a.paint == b.paint && a.spot == b.spot; }
+
 // The ready-made building a group came from: by its name ("Comando 2"), else (renamed) the one most alike. "" = none.
 std::string Edits::ready_made(const std::string& group) const {
     for (const Placement& p : doc.placed) {

@@ -107,6 +107,7 @@ const Fence* Edits::fence(const std::string& name) const {
 std::string Edits::fences_lua() const {
     std::string s;
     for (const Fence& f : doc.fences) {
+        if (in_base(f)) continue;
         std::string points, gaps, gates;
         for (const FencePoint& p : f.points) points += (points.empty() ? "" : " ") + num(p.x) + " " + num(p.z);
         for (const FenceGap& g : f.gaps) gaps += (gaps.empty() ? "" : " ") + std::to_string(g.stretch) + " " + num(g.along) + " " + num(g.width);

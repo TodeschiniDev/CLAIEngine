@@ -1,5 +1,6 @@
 #include "edits.h"
 #include "edits_text.h"
+#include "base_file.h"
 #include <fstream>
 #include <filesystem>
 #include <algorithm>
@@ -13,7 +14,8 @@ void Edits::load(const World& w) {
     rules = w.terrain, rules.layer = nullptr, rules.roads = nullptr;
     doc.terrain = saved = w.terrain.layer ? w.terrain.layer->tiles : TerrainTiles{};
     doc.roads = saved_roads = w.roads;
-    doc.patrols = saved_patrols = w.patrols;
+    doc.patrols = w.patrols, doc.base = w.base;
+    saved_patrols = map_patrols(w.patrols);
     past.clear(), future.clear();
 }
 
@@ -87,6 +89,9 @@ EditResult Edits::run(const std::string& command) {
     } else if (verb == "paint" || verb == "paint_inside") {
         r = paint_command(verb, in);
         if (!r.ok) return r;
+    } else if (verb == "base_lot") {
+        r = base_command(in);
+        if (!r.ok) return r;
     } else if (verb == "renew") {
         r = renew_command(in);
         if (!r.ok || !r.objects) return r;
@@ -127,13 +132,8 @@ EditResult Edits::run(const std::string& command) {
             if (b == buildings.end()) return fail("predio pronto '" + name + "' nao existe (building{} da fase)");
             std::string group = name;
             for (int i = 2; !pieces_of(group).empty(); i++) group = name + " " + std::to_string(i);
-            size_t at = 0;
-            for (Placement q : b->second) {
-                q.spot = spot_text(name, q, at++, b->second.size());
-                turn_about(p.yaw, 0, 0, q.x, q.z);
-                q.x += p.x, q.y += p.y, q.z += p.z, q.yaw += p.yaw, q.group = group, q.name = next_name();
-                r.set.push_back(q.name), doc.placed.push_back(q);
-            }
+            for (Placement q : building_pieces(b->second, name, p.x, p.y, p.z, p.yaw, group))
+                q.name = next_name(), r.set.push_back(q.name), doc.placed.push_back(q);
             if (const std::string why = wall_problem(before.fences, before.placed); !why.empty()) return doc = before, fail(why);
             follow_cables(verb, before);
             past.push_back(before), future.clear();
@@ -252,7 +252,7 @@ std::string Edits::to_lua() const {
         return t == "- - - - - -" ? "" : ", paint = \"" + t + "\"";
     };
     for (const Placement& p : doc.placed)
-        s += "place { name = \"" + p.name + "\", archetype = \"" + p.archetype + "\", x = " + num(p.x) + ", y = " +
+        if (!in_base(p)) s += "place { name = \"" + p.name + "\", archetype = \"" + p.archetype + "\", x = " + num(p.x) + ", y = " +
              num(p.y) + ", z = " + num(p.z) + ", yaw = " + num(p.yaw) + ", box = { " + num(p.box[0]) + ", " +
              num(p.box[1]) + ", " + num(p.box[2]) + " }" + (p.group.empty() ? "" : ", group = \"" + p.group + "\"") + paint(p) + (p.spot.empty() ? "" : ", spot = \"" + p.spot + "\"") + " }\n";
     s += fences_lua();

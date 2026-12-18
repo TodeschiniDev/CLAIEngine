@@ -1,0 +1,124 @@
+// The map's lot holds a base (base_file.h): what is the base's, and its file as the editor has it now.
+#include "base_file.h"
+#include "edits.h"
+#include "edits_text.h"
+#include <algorithm>
+#include <filesystem>
+#include <fstream>
+
+namespace {
+
+bool nature(const Placement& p) { return p.archetype.rfind("nature/", 0) == 0; }  // trees, rocks: the map's, as its ground
+
+}  // namespace
+
+bool Edits::in_base(const Placement& p) const {
+    if (!doc.base.on) return false;
+    if (p.group.empty()) return doc.base.inside(p.x, p.z) && !nature(p);
+    for (const Placement& q : doc.placed)  // a building is where its first piece is: all of it on one side
+        if (q.group == p.group) return doc.base.inside(q.x, q.z) && !nature(q);
+    return false;
+}
+
+bool Edits::in_base(const Fence& f) const {
+    return doc.base.on && !f.points.empty() && std::all_of(f.points.begin(), f.points.end(), [&](const FencePoint& q) { return doc.base.inside(q.x, q.z); });
+}
+
+bool Edits::in_base(const Patrol& p) const {
+    return doc.base.on && !p.points.empty() && std::all_of(p.points.begin(), p.points.end(), [&](const PatrolPoint& q) { return doc.base.inside(q.x, q.z); });
+}
+
+std::vector<Patrol> Edits::map_patrols(const std::vector<Patrol>& all) const {
+    std::vector<Patrol> mine;
+    for (const Patrol& p : all)
+        if (!in_base(p)) mine.push_back(p);
+    return mine;
+}
+
+std::string Edits::base_text() const {
+    BaseFile b;
+    const BaseLot& l = b.lot = doc.base;
+    auto here = [&](Placement p) { return p.x -= l.x, p.y -= l.y, p.z -= l.z, p.name.clear(), p; };
+    std::vector<std::string> done;
+    for (const Placement& p : doc.placed) {
+        if (!in_base(p)) continue;
+        if (p.group.empty()) {
+            b.pieces.push_back(here(p));
+            continue;
+        }
+        if (std::find(done.begin(), done.end(), p.group) != done.end()) continue;
+        done.push_back(p.group);
+        std::vector<const Placement*> there;
+        for (const Placement& q : doc.placed)
+            if (q.group == p.group) there.push_back(&q);
+        // A ready-made building as the game has it: its name and place. Changed in any way: its pieces.
+        if (const std::string name = ready_made(p.group); !name.empty() && name.find(' ') == std::string::npos) {
+            const std::vector<Placement>& ready = buildings.at(name);
+            double at[4];
+            building_spot(there, ready, at);
+            std::vector<Placement> made = building_pieces(ready, name, at[0], at[1], at[2], at[3], p.group);
+            std::vector<const Placement*> left = there;
+            for (const Placement& q : made) {
+                auto same = std::find_if(left.begin(), left.end(), [&](const Placement* o) { return same_piece(*o, q); });
+                if (same == left.end()) break;
+                left.erase(same);
+            }
+            if (left.empty() && made.size() == there.size()) {
+                b.buildings.push_back({name, at[0] - l.x, at[1] - l.y, at[2] - l.z, at[3], p.group});
+                continue;
+            }
+        }
+        for (const Placement* q : there) b.pieces.push_back(here(*q));
+    }
+    for (const Fence& f : doc.fences)
+        if (in_base(f)) {
+            Fence g = f;
+            for (FencePoint& q : g.points) q.x -= l.x, q.z -= l.z;
+            b.fences.push_back(g);
+        }
+    for (const Patrol& p : doc.patrols)
+        if (in_base(p)) {
+            Patrol g = p;
+            for (PatrolPoint& q : g.points) q.x -= l.x, q.z -= l.z;
+            b.patrols.push_back(g);
+        }
+    return write_base(b);
+}
+
+void Edits::save_base(const std::string& folder) const {
+    const std::string file = folder + "/base.base";
+    std::error_code gone;
+    if (doc.base.on) std::ofstream(file, std::ios::binary) << base_text();
+    else std::filesystem::remove(file, gone);
+}
+
+// base_lot <x> <z> <width> <depth> [south|north|east|west] | base_lot off
+EditResult Edits::base_command(std::istringstream& in) {
+    std::string first;
+    in >> first;
+    EditResult r;
+    if (first == "off") {
+        if (!doc.base.on) return fail("este mapa nao tem base");
+        doc.base.on = false;
+        return r.message = "o mapa nao tem mais base: tudo volta para o placed.lua", r;
+    }
+    std::istringstream again(first + " " + std::string(std::istreambuf_iterator<char>(in), {}));
+    std::vector<double> v;
+    double n;
+    while (v.size() < 4 && again >> n) v.push_back(n);
+    std::string edge = doc.base.edge, extra;
+    if (v.size() == 4 && !(again >> edge)) edge = doc.base.edge;
+    if (v.size() != 4 || !(v[2] > 0) || !(v[3] > 0) || (edge != "south" && edge != "north" && edge != "east" && edge != "west") || (again >> extra))
+        return fail("base_lot <x> <z> <largura> <fundo> [south|north|east|west] ou base_lot off. Exemplo: base_lot 0 0 80 80 south");
+    BaseLot& l = doc.base;
+    l.on = true, l.x = v[0], l.y = 0, l.z = v[1], l.width = v[2], l.depth = v[3], l.edge = edge;
+    int buildings = 0, pieces = 0;
+    for (const Placement& p : doc.placed) pieces += in_base(p);
+    for (const std::string& g : groups())
+        if (const auto all = pieces_of(g); !all.empty() && in_base(*find(all.front()))) buildings++;
+    const auto fences = std::count_if(doc.fences.begin(), doc.fences.end(), [&](const Fence& f) { return in_base(f); });
+    const auto patrols = std::count_if(doc.patrols.begin(), doc.patrols.end(), [&](const Patrol& p) { return in_base(p); });
+    r.message = "base no lote: " + std::to_string(buildings) + " grupos, " + std::to_string(pieces) + " pecas, " + std::to_string(fences) + " muros e fios, " +
+                std::to_string(patrols) + " patrulhas (base.base)";
+    return r;
+}
