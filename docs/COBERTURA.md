@@ -40,6 +40,7 @@ Direction: `visao-bases.md`; order: `plano-bases.md`.
 | Combat, shooting | DECIDED | 4 stages done, keycard mission done (`combate.md`, `missao.md`); other weapons, grenades when asked |
 | Enemies: perception, behavior | DONE | `soldados.md`, `combate-soldados.md`; tiled world nav deferred |
 | Player save (base, stock, studies) | OPEN | versioning decided; contents at plan step 4 |
+| Player ground work on a lot (roads, uneven ground) | OPEN | terrain is shared and never edited (11/12/2026); owner 18/12/2026 wants player roads. Options: roads that follow the ground, no cut (lean); lot-local terrain diff in base.base; lots shipped with plateaus/roads. Foundations under buildings on slopes. Decide at plan step 5 |
 | UI: HUD, map, menus | OPEN | Clay when menus grow |
 | Recorded sounds, walls muffling | DONE (v0.9.67) | `som.md` |
 | Distraction: thrown stone | DONE (v0.9.69) | `pedra.md`; aimed arc + height; throw animation not done |
