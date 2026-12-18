@@ -1,4 +1,5 @@
 // Match vocabulary: strings{} (per language), change_environment{} (sky over time), game.finish(key).
+#include "invasion.h"
 #include "lua_support.h"
 
 namespace {
@@ -92,6 +93,22 @@ int l_start_menu(lua_State* L) {
     return 0;
 }
 
+// game.invading() -> the entry an invasion started from (invasion.h), or nil in a plain match.
+int l_invading(lua_State* L) {
+    const int n = world(L).state.invading;
+    if (n) lua_pushinteger(L, n);
+    else lua_pushnil(L);
+    return 1;
+}
+
+// game.border_left(x, z) -> meters to the base's border while inside it (0 = out), or nil: the base has no border.
+int l_border_left(lua_State* L) {
+    const double left = border_left(world(L).base, luaL_checknumber(L, 1), luaL_checknumber(L, 2));
+    if (left < 0) lua_pushnil(L);
+    else lua_pushnumber(L, left);
+    return 1;
+}
+
 }  // namespace
 
 void install_match(lua_State* L) {
@@ -101,5 +118,7 @@ void install_match(lua_State* L) {
     lua_getglobal(L, "game");
     lua_pushcfunction(L, l_finish), lua_setfield(L, -2, "finish");
     lua_pushcfunction(L, l_finished), lua_setfield(L, -2, "finished");
+    lua_pushcfunction(L, l_invading), lua_setfield(L, -2, "invading");
+    lua_pushcfunction(L, l_border_left), lua_setfield(L, -2, "border_left");
     lua_pop(L, 1);
 }

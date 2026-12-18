@@ -2,6 +2,7 @@
 #include "app.h"
 #include "camera_rig.h"
 #include "drawer.h"
+#include "frame_meter.h"
 #include "scene.h"
 #include <stdexcept>
 
@@ -27,4 +28,15 @@ int test_photo(const GameConfig& cfg, const std::string& out, long steps, int wi
         throw std::runtime_error("nao consegui gravar " + out);
     session_log("foto salva: " + out + " (passo " + std::to_string(steps) + ")");
     return 0;
+}
+
+std::string meter_answer(const FrameMeter& meter, Video& v, Drawer& drawer, const World& w, const float target[3]) {
+    std::string all;
+    for (const std::string& l : meter.lines(v.stats(), drawer.terrain.loaded())) all += l + "; ";
+    for (const Lighting::Lamp& l : build_lighting(w, target).lamps) {
+        char text[96];
+        std::snprintf(text, sizeof text, "lampada %.1f %.1f %.1f forca %.2f; ", l.at[0], l.at[1], l.at[2], l.color[0]);
+        all += text;
+    }
+    return all;
 }

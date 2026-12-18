@@ -232,3 +232,17 @@ void patrol_panel(Editor& e, std::vector<std::string>& commands) {
     ImGui::SameLine();
     if (icon_button(ICON_TRASH, "Apagar a patrulha e o soldado (Shift+Delete)")) commands.push_back("patrol_delete " + p->name);
 }
+
+void invade_panel(Editor& e) {
+    if (!e.edits.has_base()) {
+        ImGui::TextWrapped("%s", words::say("Este mapa não tem base guardada em arquivo.").c_str());
+        return;
+    }
+    if (ui::radio("Entradas", !e.invade_border)) e.invade_border = false;
+    next_if_fits(radio_width("Borda"));
+    if (ui::radio("Borda", e.invade_border)) e.invade_border = true;
+    const BaseLot& b = e.edits.base();
+    ImGui::Text("%zu %s", b.entries.size(), words::say(b.entries.size() == 1 ? "entrada" : "entradas").c_str());
+    if (b.border.size() >= 3) ImGui::Text("%s: %zu %s", words::say("Borda").c_str(), b.border.size(), words::say("pontos").c_str());
+    else ImGui::TextWrapped("%s", words::say("Sem borda: vence quem pega o cartão e se afasta o bastante.").c_str());
+}

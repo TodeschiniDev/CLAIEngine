@@ -13,16 +13,24 @@ void Menus::show_start(const StartMenu& m) {
     open(Mode::initial, m.title, o);
 }
 
-void Menus::show_pause() { open(Mode::pause, "paused", {{"resume", "resume"}, {"restart", "restart"}, {"quit", "quit"}}); }
+void Menus::show_pause(bool invading) {
+    open(Mode::pause, "paused", {{"resume", "resume"}, {"restart", "restart"}, invading ? std::pair{"leave_invasion", "invade_off"} : std::pair{"invade", "invade_pick"}, {"quit", "quit"}});
+}
 
-void Menus::show_finish(const std::string& key, const std::string& lines) {
-    open(Mode::finish, key, {{"play_again", "start_menu"}, {"quit", "quit"}});
+void Menus::show_finish(const std::string& key, const std::string& lines, bool invading) {
+    if (invading) open(Mode::finish, key, {{"play_again", "start_menu"}, {"leave_invasion", "invade_off"}, {"quit", "quit"}});
+    else open(Mode::finish, key, {{"play_again", "start_menu"}, {"quit", "quit"}});
     detail = lines;
+}
+
+void Menus::show_list(const std::string& t, std::vector<std::pair<std::string, std::string>> o) {
+    o.push_back({"back", "resume"});
+    open(Mode::list, t, std::move(o));
 }
 
 std::string Menus::handle(const Controls& c) {
     if (!is_open() || options.empty()) return "";
-    if (c.toggle_pause && state == Mode::pause) return close(), "resume";
+    if (c.toggle_pause && (state == Mode::pause || state == Mode::list)) return close(), "resume";
     if (c.menu_up) selected = (selected + options.size() - 1) % options.size();
     if (c.menu_down) selected = (selected + 1) % options.size();
     if (!c.confirm) return "";

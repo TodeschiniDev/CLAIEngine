@@ -65,6 +65,7 @@ struct State {
     RobotState robot;  // robot that plays (not in the fingerprint: a replay of its commands must match)  // terrain chunks that exist now (and their bodies), in load order
     std::string finish;       // game.finish(chave): a partida acabou (ex.: "amanheceu"); vazio = em andamento
     std::string finish_detail;  // lines under it on the end screen, "key value" each ("time 3:12")
+    int invading = 0;         // an invasion of the map's base, from its entry n (1 = first; invasion.h); 0 = a plain match
     std::map<std::string, bool> switches;  // test switches that change the match (game.switch), toggled via the queue
 };
 
@@ -143,6 +144,8 @@ struct BaseLot {
     double hour = -1;              // -1 = the map's
     std::string season, faction, look;
     std::vector<std::string> objectives = {"keycard"};
+    std::vector<FencePoint> entries;  // where an invasion may start (map coordinates; the editor's Invasão tool)
+    std::vector<FencePoint> border;   // a closed line: out of it with the objective = won ("" = the map's own rule)
     bool inside(double px, double pz) const { return on && std::abs(px - x) <= width / 2 && std::abs(pz - z) <= depth / 2; }
     bool operator==(const BaseLot&) const = default;
 };

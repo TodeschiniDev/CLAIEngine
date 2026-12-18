@@ -241,7 +241,9 @@ bool Strings::has(const std::string& key) const {
 
 Strings::Strings() {
     by_language["pt"] = {{"paused", "Pausado"}, {"resume", "Continuar"}, {"restart", "Recomeçar"},
-                        {"quit", "Sair"}, {"play_again", "Jogar de novo"}};
+                        {"quit", "Sair"}, {"play_again", "Jogar de novo"}, {"invade", "Invadir base"}, {"leave_invasion", "Sair da invasão"},
+                        {"invade_which", "Qual base?"}, {"invade_entry", "Por onde entrar?"}, {"back", "Voltar"}, {"entry", "Entrada"}};
     by_language["en"] = {{"paused", "Paused"}, {"resume", "Continue"}, {"restart", "Restart"},
-                        {"quit", "Quit"}, {"play_again", "Play again"}};
+                        {"quit", "Quit"}, {"play_again", "Play again"}, {"invade", "Invade a base"}, {"leave_invasion", "Leave the invasion"},
+                        {"invade_which", "Which base?"}, {"invade_entry", "Where to go in?"}, {"back", "Back"}, {"entry", "Entry"}};
 }

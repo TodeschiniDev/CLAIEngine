@@ -8,14 +8,17 @@
 // the match becomes a queued input (player 0 command). Testable without a screen.
 class Menus {
 public:
-    enum class Mode { playing, initial, pause, finish };
+    enum class Mode { playing, initial, pause, finish, list };
     Mode mode() const { return state; }
     bool is_open() const { return state != Mode::playing; }
 
     void show_start(const StartMenu& m);  // sem menu_inicial: comeca jogando
-    void show_pause();
+    // invading (invasion_play.h): its own options (leave it), else "invade" (choose a base).
+    void show_pause(bool invading = false);
     // detail: lines "key value" under the title (game.finish).
-    void show_finish(const std::string& key, const std::string& detail = "");
+    void show_finish(const std::string& key, const std::string& detail = "", bool invading = false);
+    // A list to choose from (text key or plain text, action); Esc goes back to the game.
+    void show_list(const std::string& title, std::vector<std::pair<std::string, std::string>> options);
     void close() { state = Mode::playing; }
 
     // Reads controls with the menu open. Returns what to do: "" (nothing), "continuar", "recomecar",

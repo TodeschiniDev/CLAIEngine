@@ -77,6 +77,8 @@ public:
     std::string to_lua() const;  // the whole placed.lua (without what is the base's)
     // The map's lot holds a base (edits_base.cpp, base_file.h): base_lot <x> <z> <width> <depth> [edge] | base_lot off.
     // What is on the lot is the base's: written in <map>/base.base, not in placed.lua nor patrols/.
+    // Where an invasion starts and its border (the Invasão tool): base_entry_add <x> <z> | base_entry_move <i> <x> <z> |
+    // base_entry_erase <i> | base_border_add <x> <z> [after i] | base_border_move <i> <x> <z> | base_border_erase <i> | base_border_clear
     bool has_base() const { return doc.base.on; }
     const BaseLot& base() const { return doc.base; }
     std::string base_text() const;
@@ -167,6 +169,7 @@ private:
     EditResult paint_command(const std::string& verb, std::istringstream& in);  // edits_paint.cpp
     EditResult renew_command(std::istringstream& in);  // edits_renew.cpp
     EditResult base_command(std::istringstream& in);   // edits_base.cpp
+    EditResult base_point_command(const std::string& verb, std::istringstream& in);
     EditResult set_command(const std::string& verb, std::istringstream& in);  // edits_groups.cpp
     void join(Placement& p) const;  // a loose piece put inside a building becomes part of it
     EditResult changed_from(const Doc& before) const;

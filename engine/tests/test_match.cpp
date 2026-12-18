@@ -109,11 +109,18 @@ void tests_match() {
         m.show_pause();
         c = Controls{}, c.menu_up = true;
         m.handle(c);  // wraps from first to last
-        check(m.describe(j.world.strings) == "Pausado: Continuar Recomeçar [Sair]", m.describe(j.world.strings));
+        check(m.describe(j.world.strings) == "Pausado: Continuar Recomeçar Invadir base [Sair]", m.describe(j.world.strings));
         c = Controls{}, c.toggle_pause = true;
         check(m.handle(c) == "resume" && !m.is_open(), "pausa nao fechou com a mesma tecla");
         m.show_finish("amanheceu");
         check(m.choose(1) == "start_menu", "fim: play de novo");
+        m.show_pause(true);
+        check(m.describe(j.world.strings) == "Pausado: [Continuar] Recomeçar Sair da invasão Sair" && m.choose(3) == "invade_off", "pausa na invasao");
+        m.show_finish("mission_done", "", true);
+        check(contains(m.describe(j.world.strings), "Jogar de novo] Sair da invasão Sair"), m.describe(j.world.strings));
+        m.show_list("invade_which", {{"valley", "invade_base valley"}});
+        c = Controls{}, c.toggle_pause = true;
+        check(m.describe(j.world.strings) == "Qual base?: [valley] Voltar" && m.handle(c) == "resume" && !m.is_open(), "lista: Esc volta ao jogo");
         Font f;
         f.load(CLAI_FONT);
         m.show_finish("amanheceu");

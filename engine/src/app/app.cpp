@@ -14,6 +14,7 @@
 #include "ghost.h"
 #include "creation.h"
 #include "recorded_test.h"
+#include "invasion_play.h"
 #include <fstream>
 #include <chrono>
 #include <cmath>
@@ -22,7 +23,7 @@
 #include <filesystem>
 #include <stdexcept>
 
-static void notify(const std::string& text) { session_log(text); }
+static void notify(const std::string& text) { if (!text.empty()) session_log(text); }
 
 int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the robot{} of the level plays
     session_log_open(cfg.folder + (own_port ? "/../ultimo_teste.txt" : "/../ultima_sessao.txt"));  // a test keeps the owner's
@@ -58,6 +59,7 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
 
     Menus menus;
     Editor editor;
+    InvasionPlay invasion;  // the base being invaded (no editor then)
     std::string choice;  // last start menu choice (e.g. "players 1"): restarting reuses it
     auto start = [&](bool with_menu) {
         if (with_menu || choice.empty()) menus.show_start(j->world.start_menu);
@@ -65,24 +67,15 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
     };
     auto restart = [&](const char* reason, bool with_menu) {
         std::string e;
-        auto fresh = new_match(cfg.folder, e, cfg.map);
+        auto fresh = new_match(cfg.folder, e, invasion.map_or(cfg.map));
         if (!fresh) return notify("erro na fase (mantida a anterior): " + e);
         j = std::move(fresh);
-        editor.player_start(j->world);  // the starting place chosen in the editor
+        if (invasion.begin(*j); !invasion.on()) editor.player_start(j->world);  // the starting place chosen in the editor
         j->world.state.robot.active = robot;
         drawer.reset(v, j->world);
         sound.recipes(j->world.sound_recipes, assets_folder(cfg.folder));
         start(with_menu);
         notify(std::string(reason) + ": fase recomecada" + editor.player_where(j->world));
-    };
-    // Action from the menu (keys, pad or conversation). Returns false to close the game.
-    auto act = [&](const std::string& a) {
-        if (a == "quit") return false;
-        if (a == "restart") restart("menu", false);
-        if (a == "start_menu") restart("play de novo", true);
-        if (a.rfind("play ", 0) == 0) choice = a.substr(5),  // "play <command>"
-            j->queue.push_back({0, 0, choice});
-        return true;
     };
     start(true);
     auto take_photo = [&](const std::string& name) {
@@ -108,6 +101,7 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
     auto edit = [&](const std::string& command) {
         char arch[200];
         bool made = false;
+        if (invasion.on()) return std::string("erro: na invasao o editor fica desligado");
         if (std::sscanf(command.c_str(), "recollide %199s", arch) == 1) {  // panel: "Refazer colisao"
             const std::string note = drawer.models.refresh_collisions(j->world, {arch}, true, made);
             return made ? "colisao refeita: " + std::string(arch) : "colisao nao refeita " + note;
@@ -133,7 +127,7 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
     };
 
     auto toggle_editor = [&] {
-        if (!cfg.editor) return std::string("erro: este jogo saiu sem o editor");
+        if (!cfg.editor || (invasion.on() && !editor.on)) return std::string(cfg.editor ? "erro: na invasao o editor fica desligado" : "erro: este jogo saiu sem o editor");
         editor.toggle(j->world);
         if (editor.on) {  // kit pieces whose collision is missing or stale (model or box rule changed)
             std::vector<std::string> pieces;
@@ -148,6 +142,20 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
         return editor.on ? std::string("editor ligado (Tab desliga)") : "editor desligado" + editor.player_where(j->world);
     };
 
+    // Action from the menu (keys, pad or conversation). Returns false to close the game.
+    auto act = [&](const std::string& a) {
+        if (a == "quit") return false;
+        if (bool again = false; invasion.act(a, menus, cfg.folder, again)) {
+            if (again && editor.on) toggle_editor();
+            if (again) restart(invasion.on() ? "invasao" : "fim da invasao", false);
+            return true;
+        }
+        if (a == "restart") restart("menu", false);
+        if (a == "start_menu") restart("play de novo", true);
+        if (a.rfind("play ", 0) == 0) choice = a.substr(5),  // "play <command>"
+            j->queue.push_back({0, 0, choice});
+        return true;
+    };
     CameraRig rig;
     std::optional<Look> look;  // Claude's held camera (look.h), over the rig until "look off"
     Smoothing smooth;
@@ -185,13 +193,13 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
         if (menus.is_open()) {
             if (!act(menus.handle(c))) return 0;
         } else if (c.toggle_pause) {
-            menus.show_pause();
+            menus.show_pause(invasion.on());
         } else if ((c.restart && !j->world.aim_controls) || c.restart_dev) {
             restart(c.restart_dev ? "F9" : "R", false);
         }
         if (c.photo) notify("foto salva: " + take_photo("foto_" + std::to_string(++photos)));
         for (const TestSwitch& s : j->world.test_switches)  // F5..F8: the game's test switches
-            if (c.test_key && s.key == "F" + std::to_string(c.test_key)) notify(toggle_switch(*j, s.name));
+            if (c.test_key && !invasion.on() && s.key == "F" + std::to_string(c.test_key)) notify(toggle_switch(*j, s.name));
         const std::array<std::string, 2> aims = keys.gather(c, j->world.aim_controls);
         std::string commands[2];
         for (int k = 0; k < 2; k++) commands[k] = keys.due(k, player_command(c.player[k], view, walking[k], j->world.key_walk));
@@ -222,7 +230,8 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
         const double sim_ms = std::chrono::duration<double, std::milli>(Clock::now() - sim_began).count();
         smooth.alpha = accumulator / STEP_SECONDS;  // how far into the next step the clock is
         meter.frame(std::chrono::duration<double>(now - began).count(), dt * 1000, sim_ms, last_scene_ms);
-        if (!j->world.state.finish.empty() && !menus.is_open()) menus.show_finish(j->world.state.finish, j->world.state.finish_detail);
+        if (!j->world.state.finish.empty() && !menus.is_open())  // the end; an invasion keeps its recording
+            menus.show_finish(j->world.state.finish, j->world.state.finish_detail, invasion.on()), notify(invasion.keep(*j, cfg.folder));
         if (robot && j->world.state.robot.done) {  // --robot: the walk is over; summary for the owner, and close
             notify("robo terminou o roteiro: " + meter.summary());
             return 0;
@@ -241,24 +250,15 @@ int window(const GameConfig& cfg, bool robot, bool own_port) {  // robot: the ro
             if (line == "screen") return menus.describe(j->world.strings);
             if (std::string said = eyes_answer(line, {*j, view, rig, drawer, keys, look}, jl, ja); !said.empty()) return said;
             if (std::string said = photo_command(*j, drawer, v, line, photos_dir); !said.empty()) return said;  // frames, plan, room
-            if (line == "meter") {  // what F3 shows
-                std::string all;
-                for (const std::string& l : meter.lines(v.stats(), drawer.terrain.loaded())) all += l + "; ";
-                for (const Lighting::Lamp& l : build_lighting(j->world, view.target).lamps) {  // the lamps that shine on screen, nearest first
-                    char text[96];
-                    std::snprintf(text, sizeof text, "lampada %.1f %.1f %.1f forca %.2f; ", l.at[0], l.at[1], l.at[2], l.color[0]);
-                    all += text;
-                }
-                return all;
-            }
+            if (line == "meter") return meter_answer(meter, v, drawer, j->world, view.target);  // what F3 shows
             if (line == "edit focus") return editor.frame_selected = true, std::string("camera vai ao objeto escolhido (F)");
             if (std::string said = view_command(line, view, j->world); !said.empty()) return said;  // edit look, edit go
             if (line == "edit paste") return "imagem: " + editor.notebook.paste_image();  // keeps the copied picture, as Ctrl+V in the notes
             if (line == "edit on" || line == "edit off")  // the same as Tab
                 return editor.on == (line == "edit on") ? std::string("ja estava assim") : toggle_editor();
             if (line.rfind("edit ", 0) == 0) return edit(line.substr(5));  // edit <command of the editor>
-            if (line.rfind("menu ", 0) == 0) {  // menu <n>: picks option n (from 1)
-                std::string a = menus.choose(size_t(std::atoi(line.c_str() + 5)));
+            if (line.rfind("menu ", 0) == 0) {  // menu <n>: picks option n (from 1); "menu pause": as Esc
+                std::string a = line == "menu pause" ? (menus.show_pause(invasion.on()), std::string("resume")) : menus.choose(size_t(std::atoi(line.c_str() + 5)));
                 if (a.empty()) return std::string("erro: nao ha menu aberto ou opcao ") + line.substr(5);
                 if (!act(a)) j->quit = true;
                 return "escolhido: " + a + ". " + menus.describe(j->world.strings);

@@ -89,8 +89,8 @@ EditResult Edits::run(const std::string& command) {
     } else if (verb == "paint" || verb == "paint_inside") {
         r = paint_command(verb, in);
         if (!r.ok) return r;
-    } else if (verb == "base_lot") {
-        r = base_command(in);
+    } else if (verb == "base_lot" || verb.rfind("base_entry_", 0) == 0 || verb.rfind("base_border_", 0) == 0) {
+        r = verb == "base_lot" ? base_command(in) : base_point_command(verb, in);
         if (!r.ok) return r;
     } else if (verb == "renew") {
         r = renew_command(in);

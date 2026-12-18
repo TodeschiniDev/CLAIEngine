@@ -1,6 +1,7 @@
 // The base file (base_file.h): written and read back the same, bad lines refused, never run as Lua; a map whose lot holds
 // a base loads it, and the editor writes it again without losing anything.
 #include "base_file.h"
+#include "invasion.h"
 #include "editor.h"
 #include "scene.h"
 #include "support.h"
@@ -17,6 +18,9 @@ const char* FILE_TEXT =
     "hour 22.5\n"
     "season winter\n"
     "objective keycard\n"
+    "entry 0 -18\n"
+    "entry 25 0\n"
+    "border -25 -20 35 -20 35 18 -25 18\n"
     "building Posto 2 0 3 90\n"
     "building Posto -10 0 3 0 as Posto 2\n"
     "piece block_a 1.5 0.5 -2 30 0.5 0.5 0.5\n"
@@ -84,6 +88,9 @@ void tests_base_file() {
         refused(head + "fence wall 2 half 0 0 1 1\n", "open ou closed");
         refused(head + "lot 0 0 0 1 1\n", "duas vezes");
         refused(head + "hour 25\n", "0 a 24");
+        refused(head + "border 0 0 1 1\n", "3 pontos");
+        refused(head + "border 0 0 1 1 2\n", "falta o z");
+        refused(head + "entry 1\n", "entry <x> <z>");
     });
     test("base: o mapa com base.base carrega os predios, pecas, muros e a patrulha no lote", [] {
         std::string error;
@@ -135,5 +142,41 @@ void tests_base_file() {
         check(e.map_patrols(e.patrols()).empty(), "patrulha so na base");
         BaseFile b;
         check(read_base(text, b).empty(), "le de volta");
+    });
+    test("invasao: entrada no lugar certo, chaves de teste desligadas, borda mede a saida", [] {
+        std::string error;
+        auto j = new_match(folder_with(FILE_TEXT), error, "m");
+        check(j != nullptr, error);
+        if (!j) return;
+        World& w = j->world;
+        check(w.base.entries.size() == 2 && w.base.entries[0].x == 10 && w.base.entries[0].z == -23 && w.base.border.size() == 4, "entradas e borda no mapa");
+        check(std::fabs(border_left(w.base, 10, -5) - 18) < 1e-9 && border_left(w.base, 50, 0) == 0, "borda: dentro e fora");
+        j->queue.push_back({0, -1, "switch teste"});
+        step_once(*j);
+        check(w.state.switches["teste"], "fora da invasao a chave liga");
+        j->queue.push_back({0, -1, "invade 2"});
+        step_once(*j);
+        const Vector3 p = w.physics.position(find_object(w, "player")->body);
+        check(w.state.invading == 2 && std::fabs(p.x - 35) < 0.05 && std::fabs(p.z + 5) < 0.05 && w.state.switches.empty(), "jogador na entrada 2: " + std::to_string(p.x) + " " + std::to_string(p.z));
+        j->queue.push_back({0, -1, "switch teste"});
+        step_once(*j);
+        check(w.state.switches.empty(), "na invasao a chave nao liga");
+        j->queue.push_back({0, -1, "invade 9"});
+        step_once(*j);
+        check(w.state.invading == 2, "entrada que nao existe: nada muda");
+    });
+    test("invasao: o editor marca entradas e borda e grava na base", [] {
+        std::string error;
+        auto j = new_match(folder_with(FILE_TEXT), error, "m");
+        check(j != nullptr, error);
+        if (!j) return;
+        Edits e;
+        e.load(j->world);
+        check(e.run("base_entry_add 12 -20").ok && e.run("base_entry_erase 0").ok && e.base().entries.size() == 2 && e.base().entries[1].x == 12, "entradas");
+        check(e.run("base_border_add 0 0 1").ok && e.base().border.size() == 5 && e.base().border[2].x == 0, "ponto da borda depois do 2o");
+        check(e.run("base_border_move 2 1 1").ok && e.base().border[2].x == 1 && e.run("base_border_erase 2").ok, "mover e apagar");
+        check(!e.run("base_border_move 9 1 1").ok && !e.run("base_entry_add 1").ok, "erros");
+        check(contains(e.base_text(), "entry 25 0\nentry 2 -15\nborder -25 -20 35 -20 35 18 -25 18\n"), e.base_text());
+        check(e.run("base_border_clear").ok && !contains(e.base_text(), "border"), "borda apagada");
     });
 }

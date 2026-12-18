@@ -4,6 +4,8 @@
 //   base 1                                  the format's version (first line)
 //   lot <x> <y> <z> <width> <depth>         where its middle is in the map, its sides (m)
 //   edge south | hour 22 | season <w> | faction <w> | look <w> | objective keycard
+//   entry <x> <z>                           where an invasion may start (one line each, in order)
+//   border <x z x z ...>                    a closed line: leaving it with the objective wins
 //   building <Name> <x> <y> <z> <yaw> [as <group>]
 //   piece <archetype> <x> <y> <z> <yaw> <hx> <hy> <hz> [paint <6 x rrggbb|->] [spot <x y z yaw Name>] [in <group>]
 //   fence <kind> <height> <open|closed> <x z x z ...> [gaps <stretch along width ...>] [gates <i ...>]

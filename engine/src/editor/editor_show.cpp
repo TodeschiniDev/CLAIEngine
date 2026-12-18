@@ -6,13 +6,13 @@
 #include <sstream>
 
 void Editor::use_tool(Tool t) {
-    road_tool = t == Tool::road, patrol_tool = t == Tool::patrol, paint_tool = t == Tool::paint, fence_tool = t == Tool::fence, click_places = t == Tool::place, player_pick = false;
+    road_tool = t == Tool::road, patrol_tool = t == Tool::patrol, paint_tool = t == Tool::paint, fence_tool = t == Tool::fence, invade_tool = t == Tool::invade, click_places = t == Tool::place, player_pick = false;
     if (t != Tool::brush) brush = none;
     else if (brush == none) brush = raise;
 }
 
 Editor::Tool Editor::tool() const {
-    return fence_tool ? Tool::fence : paint_tool ? Tool::paint : patrol_tool ? Tool::patrol : road_tool ? Tool::road : brush != none ? Tool::brush : click_places ? Tool::place : Tool::pick;
+    return invade_tool ? Tool::invade : fence_tool ? Tool::fence : paint_tool ? Tool::paint : patrol_tool ? Tool::patrol : road_tool ? Tool::road : brush != none ? Tool::brush : click_places ? Tool::place : Tool::pick;
 }
 
 // "" = not one of these commands.
@@ -21,10 +21,10 @@ std::string Editor::show_command(const std::string& command) {
     std::string verb, what;
     in >> verb >> what;
     if (verb == "tool") {
-        static const char* const NAMES[] = {"pick", "place", "brush", "road", "patrol", "paint", "fence"};
-        for (int i = 0; i < 7; i++)
+        static const char* const NAMES[] = {"pick", "place", "brush", "road", "patrol", "paint", "fence", "invade"};
+        for (int i = 0; i < 8; i++)
             if (what == NAMES[i]) return use_tool(Tool(i)), "ferramenta: " + what;
-        return "ferramentas: pick, place, brush, road, patrol, paint, fence";
+        return "ferramentas: pick, place, brush, road, patrol, paint, fence, invade";
     }
     if (verb == "choose") {  // a piece, or @Building (spaces as _)
         for (const std::string& g : edits.groups())

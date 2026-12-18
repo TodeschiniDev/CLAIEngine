@@ -3,6 +3,7 @@
 #include "edits.h"
 #include "edits_text.h"
 #include <algorithm>
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 
@@ -37,7 +38,10 @@ std::vector<Patrol> Edits::map_patrols(const std::vector<Patrol>& all) const {
 
 std::string Edits::base_text() const {
     BaseFile b;
-    const BaseLot& l = b.lot = doc.base;
+    b.lot = doc.base;
+    for (auto* points : {&b.lot.entries, &b.lot.border})
+        for (FencePoint& q : *points) q.x -= doc.base.x, q.z -= doc.base.z;
+    const BaseLot& l = doc.base;
     auto here = [&](Placement p) { return p.x -= l.x, p.y -= l.y, p.z -= l.z, p.name.clear(), p; };
     std::vector<std::string> done;
     for (const Placement& p : doc.placed) {
@@ -120,5 +124,37 @@ EditResult Edits::base_command(std::istringstream& in) {
     const auto patrols = std::count_if(doc.patrols.begin(), doc.patrols.end(), [&](const Patrol& p) { return in_base(p); });
     r.message = "base no lote: " + std::to_string(buildings) + " grupos, " + std::to_string(pieces) + " pecas, " + std::to_string(fences) + " muros e fios, " +
                 std::to_string(patrols) + " patrulhas (base.base)";
+    return r;
+}
+
+EditResult Edits::base_point_command(const std::string& verb, std::istringstream& in) {
+    if (!doc.base.on) return fail("este mapa nao tem base (base_lot)");
+    const bool entry = verb.rfind("base_entry_", 0) == 0;
+    std::vector<FencePoint>& points = entry ? doc.base.entries : doc.base.border;
+    const std::string what = verb.substr(entry ? 11 : 12), name = entry ? "entrada" : "ponto da borda";
+    EditResult r;
+    std::vector<double> v;
+    if (what == "clear" && !entry) {
+        if (points.empty()) return fail("a base nao tem borda");
+        points.clear();
+        return r.message = "borda apagada: sair e se afastar como antes", r;
+    }
+    if (!numbers(in, -1, v)) v.clear();
+    auto index = [&](double i) { return i >= 0 && i < double(points.size()) && i == std::floor(i); };
+    if (what == "add" && (v.size() == 2 || (v.size() == 3 && !entry && (v[2] == -1 || index(v[2]))))) {
+        const size_t at = v.size() == 3 ? size_t(v[2] + 1) : points.size();
+        points.insert(points.begin() + long(at), {v[0], v[1]});
+        r.message = name + " " + std::to_string(at + 1) + " em " + num(v[0]) + " " + num(v[1]);
+        if (!entry && points.size() < 3) r.message += " (a borda vale com 3 pontos ou mais)";
+    } else if (what == "move" && v.size() == 3 && index(v[0])) {
+        points[size_t(v[0])] = {v[1], v[2]};
+        r.message = name + " " + num(v[0] + 1) + " mudado";
+    } else if (what == "erase" && v.size() == 1 && index(v[0])) {
+        points.erase(points.begin() + long(v[0]));
+        r.message = name + " " + num(v[0] + 1) + " apagado";
+    } else {
+        return fail("base_entry_add <x> <z> | base_entry_move <i> <x> <z> | base_entry_erase <i> | base_border_add <x> <z> [depois de i] | "
+                    "base_border_move <i> <x> <z> | base_border_erase <i> | base_border_clear (i comeca em 0)");
+    }
     return r;
 }

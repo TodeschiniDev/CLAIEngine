@@ -3,6 +3,7 @@
 #include "gates.h"
 #include "water.h"
 #include "bumps.h"
+#include "invasion.h"
 #include <fstream>
 #include <sstream>
 #include <stdexcept>
@@ -232,7 +233,8 @@ void Scripts::run(World& m) {
 
 void step(Scripts& s, World& m) {
     for (const InputEntry& e : m.state.inputs)  // the engine's own inputs (player -1): test switches
-        if (e.player == -1 && e.command.rfind("switch ", 0) == 0) { bool& on = m.state.switches[e.command.substr(7)]; on = !on; }
+        if (e.player == -1 && e.command.rfind("invade ", 0) == 0) start_invasion(m, std::atoi(e.command.c_str() + 7));
+        else if (e.player == -1 && e.command.rfind("switch ", 0) == 0 && !m.state.invading) { bool& on = m.state.switches[e.command.substr(7)]; on = !on; }
     sync_gates(m);
     s.run(m);
     apply_requests(m);

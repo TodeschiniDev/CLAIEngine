@@ -128,6 +128,12 @@ std::string write_base(const BaseFile& b) {
     for (auto [key, value] : {std::pair{"season", &l.season}, {"faction", &l.faction}, {"look", &l.look}})
         if (!value->empty()) s += std::string(key) + " " + *value + "\n";
     for (const std::string& o : l.objectives) s += "objective " + o + "\n";
+    for (const FencePoint& p : l.entries) s += "entry " + num(p.x) + " " + num(p.z) + "\n";
+    if (!l.border.empty()) {
+        s += "border";
+        for (const FencePoint& p : l.border) s += " " + num(p.x) + " " + num(p.z);
+        s += "\n";
+    }
     for (const BaseBuilding& d : b.buildings)
         s += "building " + d.name + " " + num(d.x) + " " + num(d.y) + " " + num(d.z) + " " + num(d.yaw) + (d.group.empty() || d.group == d.name ? "" : " as " + d.group) + "\n";
     for (const Placement& p : b.pieces) s += piece_line(p);
@@ -181,6 +187,17 @@ std::string read_base(const std::string& text, BaseFile& out) {
             std::string o;
             if (!(in >> o) || !done() || o != "keycard") return bad("objetivo conhecido: keycard");
             l.objectives.push_back(o);
+        } else if (word == "entry") {
+            FencePoint p;
+            if (!(in >> p.x >> p.z) || !done()) return bad("entry <x> <z>");
+            l.entries.push_back(p);
+        } else if (word == "border") {
+            if (!l.border.empty()) return bad("border duas vezes");
+            for (FencePoint p; in >> p.x;) {
+                if (!(in >> p.z)) return bad("border <x z x z ...>: falta o z");
+                l.border.push_back(p);
+            }
+            if (!in.eof() || l.border.size() < 3) return bad("border <x z x z ...>: 3 pontos ou mais, so numeros");
         } else if (word == "building") {
             BaseBuilding d;
             if (!(in >> d.name >> d.x >> d.y >> d.z >> d.yaw)) return bad("building <Nome> <x> <y> <z> <giro> [as <grupo>]");
@@ -267,5 +284,7 @@ std::string put_base(World& w, const BaseFile& b) {
         w.patrols.push_back(p);
     }
     w.base = l;
+    for (auto* points : {&w.base.entries, &w.base.border})
+        for (FencePoint& q : *points) q.x += l.x, q.z += l.z;
     return "";
 }

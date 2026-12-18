@@ -39,7 +39,7 @@ public:
     bool center_hit = false;      // the ground under the middle of the screen
     float center[3] = {0, 0, 0};
     bool click_places = false;    // the Colocar tool (placing.cpp)
-    enum class Tool { pick, place, brush, road, patrol, paint, fence };
+    enum class Tool { pick, place, brush, road, patrol, paint, fence, invade };
     Tool tool() const;
     void use_tool(Tool t);
     struct OpenPanels {  // the ones with an icon on the bar; all closed at first
@@ -93,6 +93,10 @@ public:
     float paint_color[3] = {0.85f, 0.78f, 0.62f};
     // Muros (fence_tool.cpp): clicks add points, drag moves one; fence_gate armed: clicks on walls open gaps.
     bool fence_tool = false, fence_gate = false;
+    // Invasão (invade_tool.cpp): the base's entries (where an invasion starts) or its border (leaving it wins): click adds,
+    // drag moves, right click takes out. invade_border: which of the two the clicks change.
+    bool invade_tool = false, invade_border = false;
+    int invade_point = -1;  // the chosen border point: a click adds after it
     std::string fence, fence_look = "wall";  // the chosen one ("" = the next click starts one), and the kind of the next
     int fence_point = -1, fence_gap = -1;    // its chosen point and gap
     float fence_height = 2.85f, gate_width = 4;
@@ -188,6 +192,8 @@ private:
     void road_input(const World& w, const Controls& c, const View& view, int width, int height, std::vector<std::string>& out);
     bool at_start(const Road* r) const;
     void patrol_input(const World& w, const Controls& c, const View& view, int width, int height, std::vector<std::string>& out);
+    void invade_input(const World& w, const Controls& c, const View& view, int width, int height, std::vector<std::string>& out);
+    int invade_drag = 0, invade_hover = -1;
     bool block_side(const World& w, const float from[3], const float dir[3], std::string& piece, int& side) const;
     void paint_input(const World& w, const Controls& c, const View& view, int width, int height, std::vector<std::string>& out);
     std::string fence_under(const World& w, const float from[3], const float dir[3], bool& hit, float place[3]) const;
