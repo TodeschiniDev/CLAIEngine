@@ -49,7 +49,8 @@ SceneBatch prepare_scene(SDL_GPUDevice* dev, SDL_GPUCommandBuffer* cmd, SceneGpu
     keep.reserve(scene.size());
     for (size_t i = 0; i < scene.size(); i++) {
         const DrawItem& d = scene[i];
-        if (which != Which::all && d.ghost != (which == Which::ghost)) continue;
+        if (d.glass != (which == Which::glass)) continue;  // panes only in their own pass
+        if ((which == Which::solid || which == Which::ghost) && d.ghost != (which == Which::ghost)) continue;
         if (d.mesh < 0 || d.mesh >= int(meshes.size()) || !meshes[size_t(d.mesh)].vb) continue;
         const float* m = d.model.m;
         const float center[3] = {m[12], m[13], m[14]};
@@ -74,7 +75,7 @@ SceneBatch prepare_scene(SDL_GPUDevice* dev, SDL_GPUCommandBuffer* cmd, SceneGpu
     for (size_t k = 0; k < keep.size(); k++) {
         const DrawItem& d = scene[keep[k]];
         std::memcpy(out[k].model, d.model.m, sizeof out[k].model);
-        out[k].color[0] = d.color[0], out[k].color[1] = d.color[1], out[k].color[2] = d.color[2], out[k].color[3] = d.contours ? -1.0f : d.glow + (d.cut ? 100.0f : 0.0f) + (d.grain ? 1000.0f : 0.0f);
+        out[k].color[0] = d.color[0], out[k].color[1] = d.color[1], out[k].color[2] = d.color[2], out[k].color[3] = d.contours ? -1.0f : d.glow + (d.cut ? 100.0f : 0.0f) + (d.grain ? 1000.0f : 0.0f) + (d.glass ? 10000.0f : 0.0f);
         if (b.groups.empty() || b.groups.back().first != d.mesh) b.groups.push_back({d.mesh, 0});
         b.groups.back().second++;
     }

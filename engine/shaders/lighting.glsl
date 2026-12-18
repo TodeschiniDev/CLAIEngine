@@ -21,6 +21,8 @@ layout(set = 3, binding = 0) uniform Light {
   vec4 lamp_color[12];  // rgb
   mat4 lamp_vp[12];     // where a point falls in the lamp's square of the shadow map
   vec4 weather;         // wet ground (0 to 1): puddles (wet.glsl)
+  mat4 rain_vp;         // the rain's square of the shadow map: the pieces seen from above
+  vec4 rain;            // its top, height, width in the map (0 to 1), slack in depth (0 = no square)
 };
 #include "wet.glsl"
 // The sun's shadow map (each fragment shader keeps binding 0 for its own texture).

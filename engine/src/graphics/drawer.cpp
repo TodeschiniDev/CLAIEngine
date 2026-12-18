@@ -79,6 +79,7 @@ std::vector<DrawItem> Drawer::scene(Video& video, const World& w, const Smoothin
                 for (int c = 0; c < 3; c++) s[i].color[c] += (kind->second.lit[c] - s[i].color[c]) * dark;
                 s[i].glow = float(kind->second.lit_glow) * dark, s[i].grain = false;
             }  // a piece may have none (what the fences are made of)
+            if (kind != w.archetypes.end() && kind->second.glass) s[i].glass = true, s[i].shadow = false, s[i].grain = false;
             if (o.shape == ShapeKind::box && kind != w.archetypes.end() && kind->second.stairs) add_steps(kind->second.stairs_under, o, s[i], more);
             continue;
         }

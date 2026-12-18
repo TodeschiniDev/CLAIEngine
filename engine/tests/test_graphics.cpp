@@ -301,6 +301,31 @@ void tests_graphics() {
         for (size_t i = 0; i < a.rgba.size(); i += 4) darker += a.rgba[i + 1] + 4 < b.rgba[i + 1], lighter += a.rgba[i + 1] > b.rgba[i + 1] + 1;
         check(darker > 200 && lighter == 0, std::to_string(darker) + " pixels mais escuros, " + std::to_string(lighter) + " mais claros");
     });
+    test("chao molhado: sob o telhado seco, ao ar livre molhado", [] {
+        const float q[4] = {0, 0, 0, 1}, roof_at[3] = {-4, 3, 0}, floor_at[3] = {0, -0.05f, 0};
+        DrawItem roof, ground;
+        Mat4 slab, flat;
+        slab.m[0] = 8, slab.m[5] = 0.1f, slab.m[10] = 16;
+        flat.m[0] = 16, flat.m[5] = 0.1f, flat.m[10] = 16;
+        roof.mesh = ground.mesh = camera().meshes.cube, ground.ground = true;
+        roof.model = Mat4::object(roof_at, q, 1) * slab, ground.model = Mat4::object(floor_at, q, 1) * flat;
+        View v;
+        v.target[1] = 0.5f, v.distance = 8, v.tilt = 0.2f;  // the eye under the roof's height: the floor under it shows
+        Lighting dry;
+        dry.bloom = 0, dry.sun = 0, dry.ao = 0;
+        Lighting wet = dry;
+        wet.wet = 1;
+        const Image a = camera().video.photo(160, 100, v, {roof, ground}, wet, Overlay{}, {}), b = camera().video.photo(160, 100, v, {roof, ground}, dry, Overlay{}, {});
+        int covered = 0, open = 0;
+        for (int y = 70; y < 100; y++)
+            for (int x = 0; x < 160; x++) {
+                const size_t i = (size_t(y) * 160 + size_t(x)) * 4;
+                const bool changed = std::abs(int(a.rgba[i + 1]) - int(b.rgba[i + 1])) > 2;
+                if (x < 60) covered += changed;
+                else if (x >= 100) open += changed;
+            }
+        check(covered < 30 && open > 600, std::to_string(covered) + " mudados sob o telhado, " + std::to_string(open) + " ao ar livre");
+    });
     test("parede comprida e fina com o meio fora da tela continua desenhada", [] {
         const float at[3] = {0, 1, 14}, q[4] = {0, 0, 0, 1};  // thin across, 40 m along the view; its middle behind the eye
         DrawItem wall;

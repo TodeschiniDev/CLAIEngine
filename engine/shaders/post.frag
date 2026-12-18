@@ -14,6 +14,7 @@ layout(set = 2, binding = 0) uniform sampler2D source;
 layout(set = 2, binding = 1) uniform sampler2D glow;   // step 5: the depth
 layout(set = 2, binding = 2) uniform sampler2D shade;  // step 3: the corner shade
 layout(set = 2, binding = 3) uniform sampler2D depth_image;  // step 3: the scene's depth (the puddles' mirror)
+layout(set = 2, binding = 4) uniform sampler2DShadow rain_map;  // step 3: where the rain falls (wet.glsl rain_open)
 layout(set = 3, binding = 0) uniform Post {
   vec4 how;    // step, threshold, bloom strength, exposure
   vec4 texel;  // source's pixel size (0 to 1)
@@ -27,6 +28,8 @@ layout(set = 3, binding = 0) uniform Post {
   vec4 eye;    // the camera's place; w: wet ground (0 = no puddles to mirror)
   vec4 grade;  // color strength (1 = as is), sun shafts' strength
   mat4 vp;     // world to screen
+  mat4 rain_vp;  // the rain's square (as lighting.glsl)
+  vec4 rain;
 };
 #include "wet.glsl"
 
@@ -191,7 +194,8 @@ vec3 with_puddles(vec3 c) {
   if (n.y < 0.0) n = -n;
   float up = smoothstep(0.75, 0.9, n.y);
   if (up <= 0.0) return c;
-  float water = puddle(p.xz, eye.w) * up, damp = eye.w * up * 0.08;
+  vec3 open = rain_open(rain_map, rain_vp, rain, p);
+  float water = puddle(p.xz, eye.w, open.z) * up * open.x * open.y, damp = eye.w * up * open.y * 0.08;
   vec3 w = way_at(uv);
   float fres = 0.02 + 0.98 * pow(1.0 - max(-w.y, 0.0), 5.0);
   float k = water * mix(0.4, 1.0, fres) + damp * (1.0 - water) * fres;  // puddles shine more than real water: as the pictures

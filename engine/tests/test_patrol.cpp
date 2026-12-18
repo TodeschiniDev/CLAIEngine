@@ -59,7 +59,7 @@ void tests_patrol() {
         check(std::abs(p.x) < 0.1 && std::abs(p.z) < 0.1 && p.y > 0.5 && p.y < 1.2, "no primeiro ponto, em pe");
         check(value(*j, "points") == 3, "3 pontos");
     });
-    test("visao: de frente ve o jogador; de costas e longe, nao; parede no meio esconde", [] {
+    test("visao: de frente ve o jogador; de costas e longe, nao; parede no meio esconde, vidro nao", [] {
         auto j = patrol_match();
         check(value(*j, "ahead") == 1, "de frente " + std::to_string(value(*j, "ahead")));
         check(value(*j, "behind") == 0 && value(*j, "short") == 0, "de costas / alem do alcance");
@@ -68,6 +68,12 @@ void tests_patrol() {
         auto low = patrol_match("box { name = \"low\", x = 0, y = 0.55, z = 8.9, size = 0.55, fixed = true }\n");
         check(value(*low, "ahead") == 0.5, "mureta: so a cabeca " + std::to_string(value(*low, "ahead")));
         check(value(*low, "crouched") == 0 && value(*j, "crouched") == 1, "agachado: a mureta esconde tudo; sem ela, ve");
+        auto pane = patrol_match("archetype { name = \"pane\", glass = 1 }\n"
+                                 "place { name = \"glass\", archetype = \"pane\", x = 0, y = 0, z = 5, box = { 3, 3, 0.05 } }\n");
+        check(value(*pane, "ahead") == 1, "atras do vidro ve " + std::to_string(value(*pane, "ahead")));
+        auto board = patrol_match("archetype { name = \"pane\" }\n"
+                                  "place { name = \"glass\", archetype = \"pane\", x = 0, y = 0, z = 5, box = { 3, 3, 0.05 } }\n");
+        check(value(*board, "ahead") == 0, "a mesma peca sem vidro esconde " + std::to_string(value(*board, "ahead")));
     });
     test("patrulha: rota apagada leva o soldado; rota nova traz outro, sem recomecar", [] {
         auto j = patrol_match();

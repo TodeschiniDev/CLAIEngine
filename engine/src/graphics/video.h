@@ -20,6 +20,8 @@ struct DrawItem {
     bool shadow = true;  // false: light itself (a shot's streak), no shadow
     float glow = 0;  // 0 = only reflects light; 1 = shines by itself (lamp, torch); above 1: that much brighter (glows around)
     bool grain = false;  // concrete made by the shader (stains, streaks, speck): the blocks, which have no texture
+    bool glass = false;  // a pane: drawn after the rest, see-through and smooth (video_internal.h); no shadow
+    bool ground = false;  // the terrain, roads, sea: the rain falls on it (not in the rain's map, shadow_gpu.cpp)
 };
 
 // An animated character to draw: its skinned mesh and texture, where, and its bones in this frame

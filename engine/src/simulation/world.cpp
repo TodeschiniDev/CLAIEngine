@@ -116,7 +116,8 @@ void restore(World& m, const Snapshot& f) {
     if (!m.physics.restore(f.physics)) throw std::runtime_error("fisica nao aceitou a foto");
 }
 
-uint32_t create_body(World& m, const Object& o, uint32_t index) {
+namespace {
+uint32_t make_body(World& m, const Object& o, uint32_t index) {
     auto c = m.collisions.find(o.archetype);
     auto a = m.archetypes.find(o.archetype);
     if (o.shape == ShapeKind::mesh && c != m.collisions.end() && c->second && a != m.archetypes.end()) {
@@ -139,6 +140,15 @@ uint32_t create_body(World& m, const Object& o, uint32_t index) {
     }
     const ShapeKind shape = o.shape == ShapeKind::mesh ? ShapeKind::box : o.shape;
     return m.physics.create(shape, o.half_height, o.origin, o.movable, index, o.radius, o.yaw, o.half_x, o.half_z);
+}
+}  // namespace
+
+uint32_t create_body(World& m, const Object& o, uint32_t index) {
+    const uint32_t body = make_body(m, o, index);
+    if (body >= m.glass_body.size()) m.glass_body.resize(size_t(body) + 1, 0);
+    auto a = m.archetypes.find(o.archetype);
+    m.glass_body[body] = a != m.archetypes.end() && a->second.glass ? 1 : 0;
+    return body;
 }
 
 void add_object(World& m, Object o) {

@@ -86,7 +86,11 @@ double sight(const World& w, size_t self, size_t target, double range, double an
         const Vector3 to{pb.x, pb.y + h, pb.z};
         const double ex = to.x - eye.x, ey = to.y - eye.y, ez = to.z - eye.z;
         const double length = std::sqrt(ex * ex + ey * ey + ez * ez);
-        const double hit = w.physics.raycast(eye, to);
+        uint32_t body = PhysicsWorld::NO_BODY;
+        std::vector<uint32_t> panes;  // seen through
+        double hit = w.physics.raycast(eye, to, &body);
+        while (hit >= 0 && body < w.glass_body.size() && w.glass_body[body] && panes.size() < 4)
+            panes.push_back(body), hit = w.physics.raycast(eye, to, &body, PhysicsWorld::NO_BODY, panes);
         // Free if nothing, or only the target's own body (its surface is within its radius of the point).
         if (hit < 0 || hit * length >= length - (b.radius > 0 ? b.radius : b.half_height) - 0.05) seen += 0.5;
     }

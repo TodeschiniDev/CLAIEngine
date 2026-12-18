@@ -219,6 +219,7 @@ struct Archetype {
     float color[3] = {0.8f, 0.8f, 0.8f};  // of the block that stands in for the model (placed pieces)
     float lit[3] = {1, 0.85f, 0.6f};  // a block that lights up as it gets dark (light strip, window): its color then
     double lit_glow = 0;              // how bright then (0 = never lit; above 1 glows around); none by day
+    int glass = 0;  // a pane: seen through (drawn see-through, sight passes), stops bodies. 1 = breaks, 2 = bulletproof (the game's rule)
     bool stairs = false;  // the piece is seen as steps and walked as a ramp, up toward its +z (stairs.h)
     double stairs_under = 0;  // m: how thick the flight is (0 = solid down to the floor)
     std::string texture;  // image with the colors of an .fbx model (palette of a static one, skin of an animated one)

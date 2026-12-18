@@ -53,7 +53,7 @@ Video::~Video() {
         if (d->pipe) SDL_ReleaseGPUGraphicsPipeline(d->dev, d->pipe);
         release_overlay_gpu(d->dev, d->overlay_gpu);
         release_veil_gpu(d->dev, d->veil_gpu);
-        release_ghost_gpu(d->dev, d->ghost);
+        release_ghost_gpu(d->dev, d->ghost), release_ghost_gpu(d->dev, d->glass);
         release_post_gpu(d->dev, d->post);
         for (SDL_GPUShader* s : {d->vs, d->fs})
             if (s) SDL_ReleaseGPUShader(d->dev, s);

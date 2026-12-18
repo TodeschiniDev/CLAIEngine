@@ -17,6 +17,7 @@ struct LightUniforms {
     float lamp_at[Lighting::MOST_LAMPS][4], lamp_way[Lighting::MOST_LAMPS][4], lamp_color[Lighting::MOST_LAMPS][4];  // (pos, range), (way, cos of the cone), rgb
     float lamp_vp[Lighting::MOST_LAMPS][16];
     float weather[4];  // wet ground (0 to 1)
+    float rain_vp[16], rain[4];  // the rain's square of the shadow map (rain_place)
 };
 
 inline LightUniforms prepare_lighting(const Lighting& l, const float eye[3]) {

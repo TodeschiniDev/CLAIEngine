@@ -71,8 +71,10 @@ float concrete(vec3 p, vec3 n) {
 
 void main() {
   float per_pixel = fwidth(world_pos.y);
-  bool grain = color.a > 500.0;
-  float a = grain ? color.a - 1000.0 : color.a;
+  bool glass = color.a > 5000.0;  // a pane: smooth, drawn see-through (video_internal.h)
+  float a = glass ? color.a - 10000.0 : color.a;
+  bool grain = a > 500.0;
+  a = grain ? a - 1000.0 : a;
   bool cut = a > 50.0;
   if (cut && cut_at.w > 0.0 && opened()) discard;
   vec3 n = normalize(world_normal);
@@ -80,8 +82,10 @@ void main() {
   float rough = material.y > 0.5 ? texture(roughness, uv).r : -1.0;
   vec3 base = color.rgb * texture(tex, uv).rgb;
   if (grain) base *= concrete(world_pos, n), rough = 0.85;
+  if (glass) rough = 0.03;
   if (weather.x > 0.0 && n.y > 0.7) {  // wet ground: all of it darker and smoother; puddles dark, flat and smooth as glass
-    float up = smoothstep(0.7, 0.9, n.y), water = puddle(world_pos.xz, weather.x) * up;
+    vec3 open = rain_open(sun_shadow, rain_vp, rain, world_pos);  // under a roof: dry; on a piece: damp, no puddle
+    float up = smoothstep(0.7, 0.9, n.y) * open.y, water = puddle(world_pos.xz, weather.x, open.z) * up * open.x;
     base *= mix(1.0, 0.75, weather.x * up) * mix(1.0, 0.5, water);
     rough = mix(mix(rough < 0.0 ? 0.9 : rough, 0.5, weather.x * up * 0.6), 0.04, water);
     n = normalize(mix(n, vec3(0.0, 1.0, 0.0), water));

@@ -34,7 +34,7 @@ struct SceneBatch {
     Uint32 drawn = 0, culled = 0;
 };
 enum class Pass { normal, ghost_depth, ghost };  // what a pipeline is for (ghost_gpu.cpp: a see-through character)
-enum class Which { all, solid, ghost };           // which items: those marked 'ghost', the others, all
+enum class Which { all, solid, ghost, glass };    // which items: those marked 'ghost', the others, all (no panes); the panes
 SceneBatch prepare_scene(SDL_GPUDevice* dev, SDL_GPUCommandBuffer* cmd, SceneGpu& g, const std::vector<GpuMesh>& meshes,
                          const Mat4& vp, const std::vector<DrawItem>& scene, Which which = Which::all);
 struct SkinnedGpu;
@@ -97,8 +97,13 @@ struct ShadowGpu {
     Uint32 height = 0;  // of the map: the sun's 2048, and the lamps' squares under it when there are lamps
     SceneGpu lamp_instances[Lighting::MOST_LAMPS];
     Mat4 lamp_vp[Lighting::MOST_LAMPS];
+    SceneGpu rain_instances, ground_instances;  // the pieces, the ground seen from above (wet ground)
+    Mat4 rain_vp;
+    bool rain = false;
 };
-Mat4 sun_view_projection(const float center[3], const float way[3]);
+Mat4 sun_view_projection(const float center[3], const float way[3], float half, Uint32 size);
+// Where the rain's square is in the map (top, height, width: 0 to 1) and its slack in depth (0: no rain square).
+void rain_place(const ShadowGpu& s, float out[4]);
 void load_shadow_shader(SDL_GPUDevice* dev, ShadowGpu& s, const std::vector<unsigned char>& frag);
 // Before the scene's pass: what the sun sees around 'center' into the map. Returns it for the scene shaders.
 SDL_GPUTextureSamplerBinding draw_shadows(SDL_GPUDevice* dev, SDL_GPUCommandBuffer* cmd, ShadowGpu& s, SDL_GPUShader* scene_vs,
@@ -178,6 +183,8 @@ struct PostView {
     SDL_GPUTexture* depth = nullptr;
     float right[3] = {1, 0, 0}, up[3] = {0, 1, 0}, ahead[3] = {0, 0, -1};  // the camera's sides (for the sky)
     float eye[3] = {0, 0, 0}, vp[16] = {};  // its place, world to screen (the puddles' mirror)
+    SDL_GPUTextureSamplerBinding rain{};  // the shadow map (its rain square: where puddles may be)
+    float rain_vp[16] = {}, rain_place[4] = {};
 };
 SDL_GPUTextureFormat post_format();
 void load_post_gpu(SDL_GPUDevice* dev, PostGpu& p, const std::vector<unsigned char>& vert, const std::vector<unsigned char>& frag);
@@ -204,6 +211,8 @@ struct Video::Impl {
     SkinnedGpu skinned_gpu;
     ShadowGpu shadow;
     GhostGpu ghost;
+    GhostGpu glass;  // the panes: drawn as the see-through character, GLASS solid
+    static constexpr float GLASS = 0.45f;
     PostGpu post;
     FrameStats stats;
     Font font;
@@ -255,6 +264,7 @@ struct Video::Impl {
         const bool see_through = v.solid < 1 && v.solid > 0.02f;  // less than that: only its shadow
         const SceneBatch ghosts = see_through ? prepare_scene(dev, cmd, ghost.instances, meshes, vp, scene, Which::ghost) : SceneBatch{};
         const Uint32 characters = skinned_gpu.vs ? prepare_skinned(dev, cmd, skinned_gpu, skinned) : 0;
+        const SceneBatch panes = prepare_scene(dev, cmd, glass.instances, meshes, vp, scene, Which::glass);
         const Uint32 veiled = prepare_veil(dev, cmd, veil_gpu, overlay.veil);
         SDL_GPUTextureSamplerBinding sun{};
         if (shadow.fs) sun = draw_shadows(dev, cmd, shadow, vs, meshes, scene, skinned_gpu, skinned, characters > 0, v.target, light);
@@ -276,6 +286,7 @@ struct Video::Impl {
             std::memcpy(ul.sun_vp, shadow.vp.m, sizeof ul.sun_vp);
             ul.shadow[0] = 1.0f / 2048, ul.shadow[1] = 1, ul.shadow[2] = 0.06f, ul.shadow[3] = 2048.0f / float(shadow.height);
             for (int k = 0; k < Lighting::MOST_LAMPS; k++) std::memcpy(ul.lamp_vp[k], shadow.lamp_vp[k].m, sizeof ul.lamp_vp[k]);
+            std::memcpy(ul.rain_vp, shadow.rain_vp.m, sizeof ul.rain_vp), rain_place(shadow, ul.rain);
         } else {
             sun = {skinned_gpu.white, skinned_gpu.sampler};  // not asked: any image fills the place
         }
@@ -283,6 +294,7 @@ struct Video::Impl {
         draw_scene(rp, cmd, scene_gpu, meshes, batch, vp, &skinned_gpu, &sun);
         if (characters) draw_skinned(dev, rp, cmd, skinned_gpu, skinned, vp, ul, format, depth_format(), sun, whole);
         if (see_through) draw_ghost(dev, rp, cmd, ghost, v.solid, vs, fs, meshes, ghosts, skinned_gpu, skinned, vp, ul, format, depth_format(), sun);
+        if (panes.drawn) draw_ghost(dev, rp, cmd, glass, GLASS, vs, fs, meshes, panes, skinned_gpu, {}, vp, ul, format, depth_format(), sun);
         draw_veil(dev, rp, cmd, veil_gpu, veiled, vp, format, depth_format());
         SDL_EndGPURenderPass(rp);
         if (target != out) {
@@ -297,6 +309,7 @@ struct Video::Impl {
             r[0] /= rl, r[2] /= rl;
             for (int i = 0; i < 3; i++) pv.ahead[i] = f[i], pv.right[i] = r[i], pv.eye[i] = eye[i];
             std::memcpy(pv.vp, vp.m, sizeof pv.vp);
+            if (shadow.fs && shadow.rain) pv.rain = sun, std::memcpy(pv.rain_vp, ul.rain_vp, sizeof pv.rain_vp), std::memcpy(pv.rain_place, ul.rain, sizeof pv.rain_place);
             pv.up[0] = r[1] * f[2] - r[2] * f[1], pv.up[1] = r[2] * f[0] - r[0] * f[2], pv.up[2] = r[0] * f[1] - r[1] * f[0];
             draw_post(dev, cmd, post, out, out_format, light, pv);
         }

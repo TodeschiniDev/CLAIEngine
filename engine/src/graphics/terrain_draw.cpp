@@ -119,7 +119,7 @@ void TerrainMeshes::add_to_scene(const World& m, const SceneMeshes& meshes, std:
     const float none[4] = {0, 0, 0, 1};
     if (sea >= 0) {
         DrawItem d;
-        d.mesh = sea;
+        d.mesh = sea, d.ground = true;
         const float at[3] = {0, 0, 0};
         d.model = Mat4::object(at, none, 1);
         for (int k = 0; k < 3; k++) d.color[k] = TERRAIN_SEA[k];
@@ -128,7 +128,7 @@ void TerrainMeshes::add_to_scene(const World& m, const SceneMeshes& meshes, std:
     for (const auto& [chunk, mesh] : road_mesh) {
         if (!chunk_mesh.count(chunk)) continue;  // its ground is not on screen
         DrawItem d;
-        d.mesh = mesh;
+        d.mesh = mesh, d.ground = true;
         const float at[3] = {0, 0, 0};
         d.model = Mat4::object(at, none, 1);
         d.contours = contours, d.color[0] = d.color[1] = d.color[2] = 1;  // the color comes from the vertices (kind of road)
@@ -137,7 +137,7 @@ void TerrainMeshes::add_to_scene(const World& m, const SceneMeshes& meshes, std:
     for (const auto& [key, mesh] : chunk_mesh) {
         {
             DrawItem d;
-            d.mesh = mesh;
+            d.mesh = mesh, d.ground = true;
             const float at[3] = {float(key.first * m.terrain.chunk), 0, float(key.second * m.terrain.chunk)};
             d.model = Mat4::object(at, none, 1);
             d.contours = contours, d.color[0] = d.color[1] = d.color[2] = 1;  // the colors come from the vertices (sand, grass, rock)

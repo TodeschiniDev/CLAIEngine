@@ -83,3 +83,4 @@ One line per decision + cost to reverse (Low/Med/High). Detail: `docs/decisoes/<
 - Manager + collaborators (17/12/2026): owner talks to main session; subagents by area; pin with his game open; report "feito" (`colaboradores.md`). Low.
 - Terrain generation track (18/12/2026): terrain look -> generator -> Meus mapas/publish, light alongside; player never changes terrain; build zones by the map author; mid-price PC; assets free/bought/AI (`geracao-de-terreno.md`). Med.
 - First visual milestone = the Command pictures (18/12/2026), before the generator; canyon pictures later, optional (`alvo-visual.md`, `geracao-de-terreno.md`). Low.
+- Puddles where rain falls, auto (brush later); window glass decorative: sight passes, stops bodies, shot breaks it, bulletproof kind (18/12/2026) (`alvo-visual.md`). Low.
