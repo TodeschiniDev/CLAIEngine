@@ -22,6 +22,7 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import tempo  # noqa: E402  (each command notes how long it took)
 import test_plan  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -256,6 +257,13 @@ def main():
     sub.add_parser("pin").add_argument("commit")
     a = p.parse_args()
     c = Cycle(a.game)
+    names = {"up": "jogo de teste: preparar e abrir", "ask": "jogo de teste: perguntas e fotos", "down": "jogo de teste: fechar",
+             "maps": "abrir todos os mapas", "status": "jogo de teste: estado", "pin": "instalar no jogo do dono"}
+    with tempo.medir(names[a.command]):
+        run(c, a)
+
+
+def run(c, a):
     if a.command == "up":
         c.up(not a.no_engine, a.map, a.over)
     elif a.command == "ask":

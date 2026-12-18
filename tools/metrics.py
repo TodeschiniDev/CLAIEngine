@@ -176,4 +176,8 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import tempo
+    with tempo.medir("medir o codigo (metricas)"):
+        code = main()
+    sys.exit(code)

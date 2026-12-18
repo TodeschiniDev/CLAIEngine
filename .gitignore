@@ -10,3 +10,4 @@ bin/
 /inbox/*
 !/inbox/LEIAME.md
 __pycache__/
+/tempos/
