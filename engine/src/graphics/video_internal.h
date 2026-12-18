@@ -33,7 +33,7 @@ struct SceneBatch {
     std::vector<std::pair<int, Uint32>> groups;  // mesh, instance count (in buffer order)
     Uint32 drawn = 0, culled = 0;
 };
-enum class Pass { normal, ghost_depth, ghost };  // what a pipeline is for (ghost_gpu.cpp: a see-through character)
+enum class Pass { normal, ghost_depth, ghost, glass };  // what a pipeline is for (ghost_gpu.cpp: a see-through character)
 enum class Which { all, solid, ghost, glass };    // which items: those marked 'ghost', the others, all (no panes); the panes
 SceneBatch prepare_scene(SDL_GPUDevice* dev, SDL_GPUCommandBuffer* cmd, SceneGpu& g, const std::vector<GpuMesh>& meshes,
                          const Mat4& vp, const std::vector<DrawItem>& scene, Which which = Which::all);
@@ -161,6 +161,11 @@ void draw_ghost(SDL_GPUDevice* dev, SDL_GPURenderPass* rp, SDL_GPUCommandBuffer*
                 const std::vector<SkinnedItem>& items, const Mat4& vp, const LightUniforms& light, SDL_GPUTextureFormat format,
                 SDL_GPUTextureFormat depth, const SDL_GPUTextureSamplerBinding& shadow);
 void release_ghost_gpu(SDL_GPUDevice* dev, GhostGpu& g, bool all = true);
+// Window panes (DrawItem::glass), inside the scene's pass after the rest: blended by the alpha scene.frag gives them.
+void draw_glass(SDL_GPUDevice* dev, SDL_GPURenderPass* rp, SDL_GPUCommandBuffer* cmd, GhostGpu& g, SDL_GPUShader* scene_vs,
+                SDL_GPUShader* scene_fs, const std::vector<GpuMesh>& meshes, const SceneBatch& batch, SkinnedGpu& textures,
+                const Mat4& vp, const LightUniforms& light, SDL_GPUTextureFormat format, SDL_GPUTextureFormat depth,
+                const SDL_GPUTextureSamplerBinding& shadow);
 
 // After the scene (post_gpu.cpp): glow around bright things, exposure, tone curve. No shaders loaded: scene drawn
 // straight into the target, as before.
@@ -211,8 +216,7 @@ struct Video::Impl {
     SkinnedGpu skinned_gpu;
     ShadowGpu shadow;
     GhostGpu ghost;
-    GhostGpu glass;  // the panes: drawn as the see-through character, GLASS solid
-    static constexpr float GLASS = 0.45f;
+    GhostGpu glass;  // the panes, after the rest: see-through by their own alpha (scene.frag)
     PostGpu post;
     FrameStats stats;
     Font font;
@@ -294,7 +298,7 @@ struct Video::Impl {
         draw_scene(rp, cmd, scene_gpu, meshes, batch, vp, &skinned_gpu, &sun);
         if (characters) draw_skinned(dev, rp, cmd, skinned_gpu, skinned, vp, ul, format, depth_format(), sun, whole);
         if (see_through) draw_ghost(dev, rp, cmd, ghost, v.solid, vs, fs, meshes, ghosts, skinned_gpu, skinned, vp, ul, format, depth_format(), sun);
-        if (panes.drawn) draw_ghost(dev, rp, cmd, glass, GLASS, vs, fs, meshes, panes, skinned_gpu, {}, vp, ul, format, depth_format(), sun);
+        if (panes.drawn) draw_glass(dev, rp, cmd, glass, vs, fs, meshes, panes, skinned_gpu, vp, ul, format, depth_format(), sun);
         draw_veil(dev, rp, cmd, veil_gpu, veiled, vp, format, depth_format());
         SDL_EndGPURenderPass(rp);
         if (target != out) {

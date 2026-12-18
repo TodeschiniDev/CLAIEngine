@@ -91,6 +91,13 @@ void main() {
     n = normalize(mix(n, vec3(0.0, 1.0, 0.0), water));
   }
   frag_color = vec4(shade_rough(base, cut ? a - 100.0 : max(a, 0.0), n, world_pos, rough), 1.0);
+  if (glass) {  // a window pane (owner: too clear to see): the sky mirrored, more at a slant; less shows through then
+    vec3 v = normalize(eye.xyz - world_pos), r = reflect(-v, n);
+    float fres = 0.06 + 0.94 * pow(1.0 - abs(dot(n, v)), 5.0);
+    vec3 env = mix(fog.rgb, sky.rgb * vec3(0.86, 0.92, 1.0), smoothstep(-0.05, 0.5, r.y));  // as the sky drawn (post.frag)
+    env = mix(ground.rgb * 0.5 * (master.x + master.y), env, smoothstep(-0.15, 0.0, r.y));  // below: the ground around
+    frag_color = vec4(frag_color.rgb + env * mix(0.2, 1.0, fres), mix(0.62, 0.95, fres));
+  }
   if (color.a < -0.5) {
     float slope = length(normalize(world_normal).xz);
     frag_color.rgb = mix(frag_color.rgb, vec3(0.95), 0.2 * height_line(world_pos.y, per_pixel, slope, 1.0, 1.0));

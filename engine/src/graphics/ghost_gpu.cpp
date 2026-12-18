@@ -4,6 +4,15 @@
 
 void as_ghost(SDL_GPUGraphicsPipelineCreateInfo& pi, SDL_GPUColorTargetDescription& color, Pass pass) {
     if (pass == Pass::ghost_depth) color.blend_state.enable_color_write_mask = true, color.blend_state.color_write_mask = 0;
+    if (pass == Pass::glass) {  // by the pane's own alpha; the alpha kept for the sky behind (post.frag)
+        SDL_GPUColorTargetBlendState& m = color.blend_state;
+        m.enable_blend = true;
+        m.src_color_blendfactor = SDL_GPU_BLENDFACTOR_SRC_ALPHA, m.dst_color_blendfactor = SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA;
+        m.src_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE, m.dst_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA;
+        m.color_blend_op = m.alpha_blend_op = SDL_GPU_BLENDOP_ADD;
+        pi.depth_stencil_state.compare_op = SDL_GPU_COMPAREOP_LESS_OR_EQUAL, pi.depth_stencil_state.enable_depth_write = false;
+        return;
+    }
     if (pass != Pass::ghost) return;
     SDL_GPUColorTargetBlendState& m = color.blend_state;
     m.enable_blend = true;
@@ -36,6 +45,20 @@ void draw_ghost(SDL_GPUDevice* dev, SDL_GPURenderPass* rp, SDL_GPUCommandBuffer*
         SDL_PushGPUFragmentUniformData(cmd, 0, &light, sizeof light);
         draw_characters(rp, cmd, skinned, items, vp, &shadow, Which::ghost);
     }
+}
+
+void draw_glass(SDL_GPUDevice* dev, SDL_GPURenderPass* rp, SDL_GPUCommandBuffer* cmd, GhostGpu& g, SDL_GPUShader* scene_vs,
+                SDL_GPUShader* scene_fs, const std::vector<GpuMesh>& meshes, const SceneBatch& batch, SkinnedGpu& textures,
+                const Mat4& vp, const LightUniforms& light, SDL_GPUTextureFormat format, SDL_GPUTextureFormat depth,
+                const SDL_GPUTextureSamplerBinding& shadow) {
+    if (format != g.format || scene_vs != g.scene_vs) {
+        release_ghost_gpu(dev, g, false);
+        g.scene_pipe[0] = scene_pipeline(dev, scene_vs, scene_fs, format, depth, Pass::glass);
+        g.format = format, g.scene_vs = scene_vs;
+    }
+    SDL_BindGPUGraphicsPipeline(rp, g.scene_pipe[0]);
+    SDL_PushGPUFragmentUniformData(cmd, 0, &light, sizeof light);
+    draw_scene(rp, cmd, g.instances, meshes, batch, vp, &textures, &shadow);
 }
 
 void release_ghost_gpu(SDL_GPUDevice* dev, GhostGpu& g, bool all) {
