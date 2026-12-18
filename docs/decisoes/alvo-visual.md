@@ -2,7 +2,7 @@
 
 Owner: keep the four Command pictures "as reference for what we want with the engine". Judge every picture change against them.
 - Files: `ProjetoFOB/references/visual_target/command_{day,dusk,hall,top}.jpg` (private repo). Originals + Blender scripts: `inbox/conceito-comando/` (backup). Made offline in Blender Cycles (path traced, 10-50 s each): the look is the goal, not the method. Characters in them are stand-ins; banners and "C-01" are filler.
-- Order stays: gameplay first (`visao-bases.md`); this is the direction, no implementation without decision.
+- Order: was gameplay first (`visao-bases.md`). **18/12/2026: owner made these the first visual milestone** of the terrain track (`geracao-de-terreno.md`); the canyon pictures are a later, optional target. Realtime gets close, not equal (Cycles 10-50 s per picture; game 60 per second): indoor light and reflections approximated.
 
 ## What the pictures have and the engine lacks (by gain; Claude's estimate, not measured)
 1. Light indoors: bounce of lamps and sky through windows. Today flat ambient + 12 nearest lamps: walls off the cone go dark, far rooms fade out (seen in the Command hall, 16/12/2026). First candidate: baked bounce per building, or a light grid; more lamps.
