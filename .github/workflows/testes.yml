@@ -65,7 +65,7 @@ jobs:
             if [ "$p" = p5-world ]; then exe_nome=tests; imp=--fingerprint; fi
             echo "== $p"
             cmake -S $src -B build/$p -DCMAKE_BUILD_TYPE=Release > /dev/null
-            cmake --build build/$p --config Release --parallel > build/$p.log 2>&1 || { grep -iE "error" build/$p.log | head -20; exit 1; }
+            cmake --build build/$p --config Release --parallel 4 > build/$p.log 2>&1 || { grep -iE "error" build/$p.log | head -20; exit 1; }
             exe=build/$p/Release/$exe_nome.exe; [ -f "$exe" ] || exe=build/$p/$exe_nome
             "$exe"
             case "$p" in engine|p3-*|p4-*) "$exe" $dif;; esac
