@@ -3,7 +3,7 @@
 // Scene objects: color per object, times the vertex color, times the mesh's texture (white when it has none),
 // lit by lighting.glsl.
 layout(location = 0) in vec3 world_normal;
-layout(location = 1) in vec4 color;  // a = own glow (-1: no glow, with height lines)
+layout(location = 1) in vec4 color;  // a = own glow (-1: no glow, with height lines; +100: cut)
 layout(location = 2) in vec3 world_pos;
 layout(location = 3) in vec2 uv;
 layout(set = 2, binding = 0) uniform sampler2D tex;
@@ -61,12 +61,12 @@ vec3 height_color(float h) {
 
 void main() {
   float per_pixel = fwidth(world_pos.y);
-  bool cut = color.a > 1.5;
+  bool cut = color.a > 50.0;
   if (cut && cut_at.w > 0.0 && opened()) discard;
   vec3 n = normalize(world_normal);
   if (material.x > 0.5) n = bumped(n);
   float rough = material.y > 0.5 ? texture(roughness, uv).r : -1.0;
-  frag_color = vec4(shade_rough(color.rgb * texture(tex, uv).rgb, cut ? color.a - 2.0 : max(color.a, 0.0), n, world_pos, rough), 1.0);
+  frag_color = vec4(shade_rough(color.rgb * texture(tex, uv).rgb, cut ? color.a - 100.0 : max(color.a, 0.0), n, world_pos, rough), 1.0);
   if (color.a < -0.5) {
     float slope = length(normalize(world_normal).xz);
     frag_color.rgb = mix(frag_color.rgb, vec3(0.95), 0.2 * height_line(world_pos.y, per_pixel, slope, 1.0, 1.0));

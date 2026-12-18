@@ -138,6 +138,7 @@ struct Environment {
     float fog[3] = {0.55f, 0.7f, 0.85f};
     double fog_start = 0, fog_end = 0;  // fim <= inicio: sem nevoa
     double ambient_light = 0.35, sun = 0.65;
+    double exposure = 1, bloom = 0.35;  // picture after the scene: brightness of all, glow around the brightest (Lighting)
     EnvironmentChange change;
 };
 

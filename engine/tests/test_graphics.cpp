@@ -1,4 +1,5 @@
 // Testes de imagem: cena, fotos de teste (placa simulada), controles.
+#include "raw_light.h"
 #include "support.h"
 #include "scene.h"
 #include "terrain_draw.h"
@@ -263,6 +264,24 @@ void tests_graphics() {
         step_once(*j);
         check(std::abs(j->world.physics.velocity(c).x) < 0.2, "nao parou");
     });
+    test("lampada acima do branco brilha em volta; sem brilho, so ela", [] {
+        DrawItem bulb;  // a small ball brighter than white in the night
+        const float at[3] = {0, 1, 0}, q[4] = {0, 0, 0, 1};
+        bulb.mesh = camera().meshes.sphere, bulb.model = Mat4::object(at, q, 0.3f), bulb.glow = 3, bulb.shadow = false;
+        View v;
+        v.target[1] = 1, v.distance = 6;
+        Lighting night;
+        night.sky[0] = night.sky[1] = night.sky[2] = 0.03f, night.ambient_light = 0.2f, night.sun = 0;
+        Lighting flat = night;
+        flat.bloom = 0;
+        const Image with = camera().video.photo(160, 100, v, {bulb}, night, Overlay{}, {}), without = camera().video.photo(160, 100, v, {bulb}, flat, Overlay{}, {});
+        int ball = 0, halo = 0;
+        for (size_t i = 0; i < with.rgba.size(); i += 4) {
+            ball += without.rgba[i] > 30;
+            halo += without.rgba[i] <= 30 && with.rgba[i] > without.rgba[i] + 3;
+        }
+        check(ball > 20 && halo > ball, "bola " + std::to_string(ball) + " pixels, brilho em volta " + std::to_string(halo));
+    });
     test("parede comprida e fina com o meio fora da tela continua desenhada", [] {
         const float at[3] = {0, 1, 14}, q[4] = {0, 0, 0, 1};  // thin across, 40 m along the view; its middle behind the eye
         DrawItem wall;
@@ -283,7 +302,7 @@ void tests_graphics() {
         held.mesh = camera().meshes.cube, held.model = Mat4::object(at, q, 0.3f), held.ghost = bar.ghost = true;
         auto shot = [&](float solid) {
             v.solid = solid;
-            return camera().video.photo(160, 100, v, {held}, Lighting{}, Overlay{}, {bar});
+            return camera().video.photo(160, 100, v, {held}, raw_light(), Overlay{}, {bar});
         };
         const Image full = shot(1), half = shot(0.5f), none = shot(0);
         int mixed = 0, wrong = 0, changed = 0;

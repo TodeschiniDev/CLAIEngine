@@ -72,7 +72,7 @@ vec3 sky_light(vec3 n) {
   return master.x * mix(below, above, 0.5 + 0.5 * n.y);
 }
 
-// Final color of a surface: base color lit (glow 1 = shines by itself), the shine, then the fog.
+// Final color of a surface: base color lit (glow 1 = shines by itself, more = brighter), the shine, then the fog.
 // rough: from the _R map, 0 = smooth as polished paint, 1 = no shine at all; < 0 = no map (no shine, as before).
 vec3 shade_rough(vec3 base, float glow, vec3 normal, vec3 world_pos, float rough) {
   vec3 n = normalize(normal);
@@ -99,7 +99,7 @@ vec3 shade_rough(vec3 base, float glow, vec3 normal, vec3 world_pos, float rough
     float a = clamp(1.0 - dist / beacon[0].w, 0.0, 1.0);
     light += beacon[2].rgb * beacon[2].w * beam * a * (0.3 + 0.7 * max(dot(n, -d / dist), 0.0));
   }
-  vec3 c = base * mix(light, vec3(1.0), glow);
+  vec3 c = base * (glow > 1.0 ? vec3(glow) : mix(light, vec3(1.0), glow));  // above 1: brighter than white, glows around
   if (rough >= 0.0) {  // shine: the sun's reflection (Blinn-Phong, normalized) and the sky seen at grazing angles
     vec3 v = normalize(eye.xyz - world_pos);
     float nv = max(dot(n, v), 0.0);

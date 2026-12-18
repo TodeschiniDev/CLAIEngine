@@ -66,7 +66,7 @@ void add_bulbs(const World& m, const SceneMeshes& meshes, std::vector<DrawItem>&
         if (q.rule->bulb <= 0) continue;
         DrawItem d;
         const float at[3] = {float(q.at.x), float(q.at.y), float(q.at.z)};
-        d.mesh = meshes.sphere, d.model = Mat4::object(at, upright, float(q.rule->bulb)), d.glow = 1, d.shadow = false;
+        d.mesh = meshes.sphere, d.model = Mat4::object(at, upright, float(q.rule->bulb)), d.glow = 8, d.shadow = false;  // much brighter than white (small, far): glows around
         for (int i = 0; i < 3; i++) d.color[i] = 0.5f + 0.5f * q.rule->color[i];
         scene.push_back(d);
     }
@@ -78,6 +78,7 @@ Lighting build_lighting(const World& m, const float* near_to) {
     for (int i = 0; i < 3; i++) l.sky[i] = a.sky[i], l.fog[i] = a.fog[i];
     l.ambient_light = float(a.ambient_light), l.sun = float(a.sun);
     l.fog_start = float(a.fog_start), l.fog_end = float(a.fog_end);
+    l.exposure = float(a.exposure), l.bloom = float(a.bloom);
     if (a.change.exists) {  // sky changing over time (e.g. dawn)
         const EnvironmentChange& x = a.change;
         float t = float((double(m.state.step) * STEP_SECONDS - x.from) / (x.to - x.from));

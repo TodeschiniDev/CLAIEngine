@@ -6,7 +6,7 @@
 
 namespace {
 
-// environment { ceu = {r,g,b}, nevoa = {r,g,b}, nevoa_inicio = 8, nevoa_fim = 30, luz_geral = 0.1, sol = 0 }
+// environment { sky = {r,g,b}, fog = {r,g,b}, fog_start = 8, fog_end = 30, ambient = 0.1, sun = 0, exposure = 1, bloom = 0.35 }
 int l_environment(lua_State* L) {
     require_loading(L, "environment");
     Environment& a = world(L).environment;
@@ -17,6 +17,8 @@ int l_environment(lua_State* L) {
     a.fog_end = field_num(L, "fog_end", a.fog_end);
     a.ambient_light = field_num(L, "ambient", a.ambient_light);
     a.sun = field_num(L, "sun", a.sun);
+    a.exposure = field_num(L, "exposure", a.exposure);
+    a.bloom = field_num(L, "bloom", a.bloom);
     return 0;
 }
 

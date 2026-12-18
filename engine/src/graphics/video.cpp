@@ -54,6 +54,7 @@ Video::~Video() {
         release_overlay_gpu(d->dev, d->overlay_gpu);
         release_veil_gpu(d->dev, d->veil_gpu);
         release_ghost_gpu(d->dev, d->ghost);
+        release_post_gpu(d->dev, d->post);
         for (SDL_GPUShader* s : {d->vs, d->fs})
             if (s) SDL_ReleaseGPUShader(d->dev, s);
         if (d->window) SDL_ReleaseWindowFromGPUDevice(d->dev, d->window);
@@ -91,6 +92,9 @@ void Video::load_shaders(const std::string& vert_spv, const std::string& frag_sp
     // The sun's shadow shader lives next to the scene's (shadow.frag.spv); without it, no shadows.
     const std::string folder = frag_spv.substr(0, frag_spv.find_last_of("/\\") + 1);
     if (std::ifstream(folder + "shadow.frag.spv")) load_shadow_shader(d->dev, d->shadow, read_file(folder + "shadow.frag.spv"));
+    // The glow and tone curve beside them too (post.*.spv); without them, the scene goes straight to the screen.
+    if (std::ifstream(folder + "post.frag.spv") && std::ifstream(folder + "post.vert.spv"))
+        load_post_gpu(d->dev, d->post, read_file(folder + "post.vert.spv"), read_file(folder + "post.frag.spv"));
     if (d->pipe) SDL_ReleaseGPUGraphicsPipeline(d->dev, d->pipe);
     d->pipe = nullptr;
 }

@@ -7,6 +7,7 @@
 #include "meshes.h"
 #include "support.h"
 #include "terrain.h"
+#include "raw_light.h"
 #include "video.h"
 
 Video& shared_test_video();  // test_graphics.cpp
@@ -42,7 +43,7 @@ Image ground_photo(int relief_r, int relief_g, int relief_b, int rough = -1, boo
     View v;
     v.distance = 5, v.tilt = 1.2f;
     if (mirror) v.tilt = 0.833f, v.yaw = -2.56f;  // eye toward the sun's direction mirrored on the ground
-    return video.photo(64, 64, v, {d}, Lighting{});
+    return video.photo(64, 64, v, {d}, raw_light());
 }
 
 // The same square lit only by the general light (no sun), its normal pointing (nx, ny, nz): middle pixel's rgb.
@@ -56,7 +57,7 @@ std::array<int, 3> facing_photo(float nx, float ny, float nz, const float* groun
     d.mesh = video.upload(m);
     View v;
     v.distance = 5, v.tilt = 1.2f;
-    Lighting l;
+    Lighting l = raw_light();
     l.sun = 0;
     if (ground) l.ground[0] = ground[0], l.ground[1] = ground[1], l.ground[2] = ground[2];
     const Image img = video.photo(64, 64, v, {d}, l);
@@ -117,7 +118,7 @@ void tests_relief() {
             ground.mesh = sheet, ground.model = Mat4::object(at, q, 1) * wide, ground.contours = lines;
             View v;
             v.target[0] = v.target[1] = v.target[2] = 0, v.tilt = 1, v.distance = 25;
-            return shared_test_video().photo(160, 100, v, {ground}, Lighting{}, Overlay{}, {}).rgba;
+            return shared_test_video().photo(160, 100, v, {ground}, raw_light(), Overlay{}, {}).rgba;
         };
         check(photo(0.4f, true) != photo(0.4f, false), "ladeira sem linhas");
         check(photo(0, true) == photo(0, false), "linhas no plano");

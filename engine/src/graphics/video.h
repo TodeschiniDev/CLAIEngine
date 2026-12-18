@@ -18,7 +18,7 @@ struct DrawItem {
     bool cut = false;  // opens where it hides the character (View::cut)
     bool ghost = false;  // of the followed character: as see-through as View::solid says
     bool shadow = true;  // false: light itself (a shot's streak), no shadow
-    float glow = 0;  // 0 = so reflete a luz; 1 = brilha sozinho (lampada, lanterna)
+    float glow = 0;  // 0 = only reflects light; 1 = shines by itself (lamp, torch); above 1: that much brighter (glows around)
 };
 
 // An animated character to draw: its skinned mesh and texture, where, and its bones in this frame
@@ -55,6 +55,10 @@ struct Lighting {
         float range = 10, angle = 1, skip = 0.3f;  // angle: radians each side; skip: nothing nearer makes a shadow
     };
     std::vector<Lamp> lamps;  // at most MOST_LAMPS
+    // After the scene: how bright all of it (1 = as lit), the glow around what passes 'bloom_threshold' (0 = none),
+    // bright parts bent under white instead of clipping. tone false: straight to the screen, as before 18/12/2026.
+    bool tone = true;
+    float exposure = 1, bloom = 0.35f, bloom_threshold = 1;
 };
 
 // What the last frame drew (for the on-screen measurements).

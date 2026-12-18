@@ -156,6 +156,27 @@ void draw_ghost(SDL_GPUDevice* dev, SDL_GPURenderPass* rp, SDL_GPUCommandBuffer*
                 SDL_GPUTextureFormat depth, const SDL_GPUTextureSamplerBinding& shadow);
 void release_ghost_gpu(SDL_GPUDevice* dev, GhostGpu& g, bool all = true);
 
+// After the scene (post_gpu.cpp): glow around bright things, exposure, tone curve. No shaders loaded: scene drawn
+// straight into the target, as before.
+struct PostGpu {
+    static constexpr int LEVELS = 5;  // halvings for the glow: 1/2 to 1/32 of the screen
+    SDL_GPUShader *vs = nullptr, *fs = nullptr;
+    SDL_GPUGraphicsPipeline *down = nullptr, *up = nullptr, *final = nullptr;
+    SDL_GPUTextureFormat final_format = SDL_GPU_TEXTUREFORMAT_INVALID;
+    SDL_GPUSampler* sampler = nullptr;
+    SDL_GPUTexture* scene = nullptr;  // the scene, with room above 1
+    Uint32 w = 0, h = 0;
+    SDL_GPUTexture* levels[LEVELS] = {};
+    Uint32 level_w[LEVELS] = {}, level_h[LEVELS] = {};
+};
+SDL_GPUTextureFormat post_format();
+void load_post_gpu(SDL_GPUDevice* dev, PostGpu& p, const std::vector<unsigned char>& vert, const std::vector<unsigned char>& frag);
+SDL_GPUTexture* post_scene_image(SDL_GPUDevice* dev, PostGpu& p, Uint32 w, Uint32 h);  // where the scene is drawn
+// Into 'target': the scene with its glow, exposure and tone curve.
+void draw_post(SDL_GPUDevice* dev, SDL_GPUCommandBuffer* cmd, PostGpu& p, SDL_GPUTexture* target, SDL_GPUTextureFormat format,
+               const Lighting& l);
+void release_post_gpu(SDL_GPUDevice* dev, PostGpu& p);
+
 struct Video::Impl {
     SDL_GPUDevice* dev = nullptr;
     SDL_Window* window = nullptr;
@@ -171,6 +192,7 @@ struct Video::Impl {
     SkinnedGpu skinned_gpu;
     ShadowGpu shadow;
     GhostGpu ghost;
+    PostGpu post;
     FrameStats stats;
     Font font;
     FrameLayer* layer = nullptr;
@@ -205,6 +227,9 @@ struct Video::Impl {
                   const View& v, const std::vector<DrawItem>& scene, const Lighting& light, const Overlay& overlay,
                   const std::vector<SkinnedItem>& skinned) {
         if (!vs) throw std::runtime_error("faltam os shaders antes de desenhar");
+        SDL_GPUTexture* const out = target;
+        const SDL_GPUTextureFormat out_format = format;
+        if (post.fs && light.tone) target = post_scene_image(dev, post, l, a), format = post_format();
         pipeline(format);
         ensure_depth(l, a);
         float eye[3];
@@ -244,7 +269,8 @@ struct Video::Impl {
         if (see_through) draw_ghost(dev, rp, cmd, ghost, v.solid, vs, fs, meshes, ghosts, skinned_gpu, skinned, vp, ul, format, depth_format(), sun);
         draw_veil(dev, rp, cmd, veil_gpu, veiled, vp, format, depth_format());
         SDL_EndGPURenderPass(rp);
-        if (!overlay.empty() && overlay_gpu.vs) draw_overlay(dev, cmd, overlay_gpu, target, format, l, a, overlay, font);
+        if (target != out) draw_post(dev, cmd, post, out, out_format, light);
+        if (!overlay.empty() && overlay_gpu.vs) draw_overlay(dev, cmd, overlay_gpu, out, out_format, l, a, overlay, font);
     }
 };
 
