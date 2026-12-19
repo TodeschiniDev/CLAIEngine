@@ -51,6 +51,7 @@ int l_beacon(lua_State* L) {
     if (f.exists) luaL_error(L, "so um farol por fase");
     f.exists = true;
     f.object = field_text(L, "object"), f.archetype = field_text(L, "archetype"), f.bulb = field_num(L, "bulb", 0), f.air = field_num(L, "air", 0);
+    f.head = field_text(L, "head"), f.alarm = field_text(L, "alarm"), read_color_field(L, "alarm_color", f.alarm_color);
     f.pos = {field_num(L, "x", 0), field_num(L, "y", 0), field_num(L, "z", 0)};
     read_color(L, f.color);
     f.range = field_num(L, "range", f.range);

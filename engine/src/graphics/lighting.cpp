@@ -59,29 +59,41 @@ void add_daylight(const World& m, const float* near_to, Lighting& l) {
 }
 }  // namespace
 
-// Where the beacon is; false: there is none.
-bool beacon_at(const World& m, Vector3& at) {
+BeaconNow beacon_now(const World& m) {
     const Beacon& f = m.beacon;
-    if (!f.exists) return false;
-    float p[3];
-    if (f.archetype.empty()) return light_position(m, f.object, f.pos, p), at = {p[0], p[1], p[2]}, true;
-    for (const Object& o : m.state.objects) {
-        if (o.archetype != f.archetype) continue;
-        const Vector3 q = m.physics.position(o.body);
-        const double c = std::cos(o.yaw), s = std::sin(o.yaw);
-        return at = {q.x + c * f.pos.x + s * f.pos.z, q.y - o.half_height + f.pos.y, q.z - s * f.pos.x + c * f.pos.z}, true;
+    BeaconNow b;
+    if (!f.exists) return b;
+    const Object* on = nullptr;
+    for (const Object& o : m.state.objects)
+        if (!on && (f.archetype.empty() ? !f.object.empty() && o.name == f.object : o.archetype == f.archetype)) on = &o;
+    if (f.archetype.empty()) {
+        light_position(m, f.object, f.pos, b.at);
+    } else if (on) {
+        const Vector3 q = m.physics.position(on->body);
+        const double c = std::cos(on->yaw), s = std::sin(on->yaw);
+        b.at[0] = float(q.x + c * f.pos.x + s * f.pos.z), b.at[1] = float(q.y - on->half_height + f.pos.y), b.at[2] = float(q.z - s * f.pos.x + c * f.pos.z);
+    } else {
+        return b;
     }
-    return false;
+    b.there = true;
+    const double time = double(m.state.step) * STEP_SECONDS;
+    b.angle = float(time * f.yaw);
+    const float ci = std::cos(float(f.tilt));
+    b.way[0] = std::cos(b.angle) * ci, b.way[1] = std::sin(float(f.tilt)), b.way[2] = std::sin(b.angle) * ci;
+    const auto value = on && !f.alarm.empty() ? on->values.find(f.alarm) : std::map<std::string, Value>::const_iterator{};
+    const bool alarm = on && !f.alarm.empty() && value != on->values.end() && value->second.number != 0;
+    for (int i = 0; i < 3; i++) b.color[i] = alarm ? f.alarm_color[i] : f.color[i];
+    if (alarm) b.strength = 0.25f + 1.25f * float(std::pow(0.5 + 0.5 * std::sin(time * 8), 2));  // 1.3 a second
+    return b;
 }
 
 // The glowing balls where the lamps are.
 void add_bulbs(const World& m, const SceneMeshes& meshes, std::vector<DrawItem>& scene) {
     const float upright[4] = {0, 0, 0, 1};
-    if (Vector3 b; m.beacon.bulb > 0 && beacon_at(m, b)) {
+    if (const BeaconNow b = beacon_now(m); m.beacon.bulb > 0 && b.there) {
         DrawItem d;
-        const float at[3] = {float(b.x), float(b.y), float(b.z)};
-        d.mesh = meshes.sphere, d.model = Mat4::object(at, upright, float(m.beacon.bulb)), d.glow = 8, d.shadow = false;
-        for (int i = 0; i < 3; i++) d.color[i] = m.beacon.color[i];
+        d.mesh = meshes.sphere, d.model = Mat4::object(b.at, upright, float(m.beacon.bulb)), d.glow = 1.5f + 6 * b.strength, d.shadow = false;
+        for (int i = 0; i < 3; i++) d.color[i] = b.color[i];
         scene.push_back(d);
     }
     for (const LitLamp& q : lamps_on(m)) {
@@ -136,16 +148,12 @@ Lighting build_lighting(const World& m, const float* near_to) {
         for (int i = 0; i < 3; i++) p.color[i] = t.color[i];
         p.range = t.light, p.intensity = 0.7f, p.edge = 0;
     }
-    if (Vector3 at; beacon_at(m, at)) {
+    if (const BeaconNow b = beacon_now(m); b.there) {
         const Beacon& f = m.beacon;
         l.has_beacon = true;
-        l.beacon_pos[0] = float(at.x), l.beacon_pos[1] = float(at.y), l.beacon_pos[2] = float(at.z);
-        float angle = float(double(m.state.step) * STEP_SECONDS * f.yaw);
-        float ci = std::cos(float(f.tilt));
-        l.beacon_dir[0] = std::cos(angle) * ci, l.beacon_dir[1] = std::sin(float(f.tilt)), l.beacon_dir[2] = std::sin(angle) * ci;
+        for (int i = 0; i < 3; i++) l.beacon_pos[i] = b.at[i], l.beacon_dir[i] = b.way[i], l.beacon_color[i] = b.color[i];
         l.beacon_cos = std::cos(float(f.aperture)), l.beacon_range = float(f.range);
-        for (int i = 0; i < 3; i++) l.beacon_color[i] = f.color[i];
-        l.beacon_intensity = float(f.intensity) * strength(m, f.object, f.fuel, f.low_fuel);
+        l.beacon_intensity = float(f.intensity) * b.strength * strength(m, f.object, f.fuel, f.low_fuel);
         l.beacon_air = float(f.air) * std::clamp(1 - 1.6f * l.ambient_light, 0.0f, 1.0f);  // by day the beam drowns in the light
     }
     return l;

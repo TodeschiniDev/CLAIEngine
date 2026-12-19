@@ -32,6 +32,9 @@ struct Beacon {
     std::string object;
     std::string archetype;  // or on the first piece of this kind (none there: no beacon); pos: from its base
     Vector3 pos;
+    std::string head;   // archetype of the lantern around the light, turning with the beam (its front -z, already tilted)
+    std::string alarm;  // a value of the piece it is on: not 0 = the alarm's color, pulsing
+    float alarm_color[3] = {1, 0.1f, 0.05f};
     double air = 0;   // how much its beam is seen in the haze at night (0 = only where it lands)
     double bulb = 0;  // m: the glowing ball where it is (0 = not seen)
     float color[3] = {1, 0.9f, 0.6f};

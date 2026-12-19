@@ -87,12 +87,16 @@ vec3 haze(vec3 way) {
   return fog.rgb + sun_color.rgb * (master.y * (0.35 * pow(toward, 6.0) + 0.15 * pow(toward, 1.5)) + low * 0.45 * side);
 }
 
+// How much of the sun a surface with a relief map may take (scene.frag): what the relief turns toward the sun on a wall that
+// faces away from it is still in the wall's own shade (orange dots in the joints at dusk, owner 19/12/2026).
+float sun_side = 1.0;
+
 // Final color of a surface: base color lit (glow 1 = shines by itself, more = brighter), the shine, then the fog.
 // rough: from the _R map, 0 = smooth as polished paint, 1 = no shine at all; < 0 = no map (no shine, as before).
 vec3 shade_rough(vec3 base, float glow, vec3 normal, vec3 world_pos, float rough) {
   vec3 n = normalize(normal);
   float facing = dot(n, sun_way.xyz);
-  vec3 light = sky_light(n) + sun_color.rgb * (master.y * max(facing, 0.0) * (facing > 0.0 ? sunlit(world_pos, n) : 1.0));
+  vec3 light = sky_light(n) + sun_color.rgb * (sun_side * master.y * max(facing, 0.0) * (facing > 0.0 ? sunlit(world_pos, n) : 1.0));
   // The lamps' shine on smooth things (wet ground, puddles): their light, as the sun's below, toward the eye.
   vec3 lamp_shine = vec3(0.0), v = normalize(eye.xyz - world_pos);
   float a2 = max(rough * rough, 0.002), lamp_power = 2.0 / (a2 * a2) - 2.0;
@@ -123,7 +127,9 @@ vec3 shade_rough(vec3 base, float glow, vec3 normal, vec3 world_pos, float rough
     float cosang = dot(d / dist, beacon[1].xyz);
     float beam = smoothstep(beacon[1].w, mix(beacon[1].w, 1.0, 0.35), cosang);
     float a = clamp(1.0 - dist / beacon[0].w, 0.0, 1.0);
-    light += beacon[2].rgb * beacon[2].w * beam * a * (0.3 + 0.7 * max(dot(n, -d / dist), 0.0));
+    float face = max(dot(n, -d / dist), 0.0);
+    // Its own lantern (nearer than 0.6 m) only glows softly inside: the beam's hard edge does not fall on it.
+    light += beacon[2].rgb * beacon[2].w * mix(0.12 * face, beam * a * (0.3 + 0.7 * face), smoothstep(0.55, 0.8, dist));
   }
   vec3 c = base * (glow > 1.0 ? vec3(glow) : mix(light, vec3(1.0), glow));  // above 1: brighter than white, glows around
   c += lamp_shine;
@@ -136,7 +142,7 @@ vec3 shade_rough(vec3 base, float glow, vec3 normal, vec3 world_pos, float rough
     float sun_spec = (power + 8.0) / 8.0 * pow(max(dot(n, h), 0.0), power) * fres * max(facing, 0.0);
     if (facing > 0.0) sun_spec *= sunlit(world_pos, n);
     float sky_spec = (0.04 + 0.96 * pow(1.0 - nv, 5.0)) * (1.0 - rough) * (1.0 - rough);
-    c += sun_color.rgb * (master.y * min(sun_spec, 8.0)) + sky.rgb * sky_spec * master.x * 2.0;
+    c += sun_color.rgb * (sun_side * master.y * min(sun_spec, 8.0)) + sky.rgb * sky_spec * master.x * 2.0;
   }
   if (master.w > master.z) {
     float f = clamp((length(world_pos - eye.xyz) - master.z) / (master.w - master.z), 0.0, 1.0);

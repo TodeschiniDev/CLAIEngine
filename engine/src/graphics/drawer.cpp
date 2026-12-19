@@ -3,6 +3,7 @@
 #include "lamps.h"
 #include "fence_skins.h"
 #include <algorithm>
+#include <cmath>
 
 void load_engine_shaders(Video& v) {
     v.load_shaders(CLAI_SHADERS_BIN "/scene.vert.spv", CLAI_SHADERS_BIN "/scene.frag.spv");
@@ -132,6 +133,15 @@ std::vector<DrawItem> Drawer::scene(Video& video, const World& w, const Smoothin
     add_traces(w, meshes, [&](const std::string& who, float out[3]) { return puppets.tip_at(who, out); }, s);
     add_marks(w, meshes, s);
     add_bulbs(w, meshes, s);
+    if (const BeaconNow b = beacon_now(w); b.there && !w.beacon.head.empty() && w.archetypes.count(w.beacon.head)) {
+        const double turn = std::atan2(-std::cos(b.angle), -std::sin(b.angle));  // its front, -z, along the beam
+        const float q[4] = {0, float(std::sin(turn / 2)), 0, float(std::cos(turn / 2))};
+        for (int mesh : models.parts_for(video, w, w.beacon.head)) {
+            DrawItem d;
+            d.mesh = mesh, d.model = Mat4::object(b.at, q, 1), d.color[0] = d.color[1] = d.color[2] = 1;  // with a shadow: else the rain makes puddles on it
+            s.push_back(d);
+        }
+    }
     const std::vector<int>&tree = models.parts_for(video, w, "tree"), &rock = models.parts_for(video, w, "rock");
     terrain.add_to_scene(w, meshes, s, tree, rock);
     double x = terrain.around_x, z = terrain.around_z;  // the editor: around what the camera looks at

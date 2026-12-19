@@ -18,6 +18,11 @@ void add_gizmos(const World& m, const float eye[3], std::vector<VeilVertex>& out
 // The level's lights at current positions; the beacon turns with the step.
 Lighting build_lighting(const World& m, const float* near_to = nullptr);  // near_to: only so many lamps shine, the nearest to it (lighting.cpp)
 void add_bulbs(const World& m, const SceneMeshes& meshes, std::vector<DrawItem>& scene);  // the glowing balls of lamp{}
+struct BeaconNow {
+    bool there = false;
+    float at[3], way[3], angle = 0, color[3], strength = 1;  // strength: pulsing in the alarm
+};
+BeaconNow beacon_now(const World& m);
 // The level's HUD (panels, icons, crosshair...) for a screen of this size.
 // view: the camera, for what points somewhere on the screen (hurt{}); without it, only the rest.
 Overlay build_overlay(const World& m, int width, int height, const View* view = nullptr);
