@@ -14,13 +14,10 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from prop_kit import Piece, export, mat  # noqa: E402
+from gear_mats import MET, POL, RUB, WEB  # noqa: E402
+from prop_kit import Piece, export  # noqa: E402
 
 OUT, BODY = sys.argv[sys.argv.index("--") + 1:][:2]
-POL = mat("M_Polymer", "T_Gear_Polymer", tile=.25)
-MET = mat("M_Metal", "T_Gear_Metal", tile=.25)
-RUB = mat("M_Rubber", "T_Gear_Rubber", tile=.25)
-WEB = mat("M_Webbing", "T_Gear_Webbing", tile=.1)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.fbx(filepath=BODY)
@@ -45,6 +42,23 @@ def evened(path, times=3):
     for _ in range(times):
         path = [path[0]] + [(a + b * 2 + c) / 4 for a, b, c in zip(path, path[1:], path[2:])] + [path[-1]]
     return path
+
+
+def lifted(path, middle, wide):
+    """The path with more points, each one out of the body over the strap's whole width."""
+    path = [q for a, b in zip(path, path[1:]) for q in (a, (a + b) / 2)] + [path[-1]]
+    done = []
+    for i, q in enumerate(path):
+        along = (path[min(i + 1, len(path) - 1)] - path[max(i - 1, 0)]).normalized()
+        out = q - Vector(middle(q))
+        out = (out - along * out.dot(along)).normalized()
+        side, more = along.cross(out), 0
+        for s in (-.5, 0, .5):
+            hit = body.ray_cast(q + side * wide * s + out * .04, -out, .04)
+            if hit[0]:
+                more = max(more, .04 - hit[3])
+        done.append(q + out * more)
+    return done
 
 
 def ribbon(path, middle, wide, low, high, mt):
@@ -119,11 +133,11 @@ for s in (-1, 1):
         t = math.radians(128 - k * 11.2)  # from behind, over the top, down the front
         x = s * (.088 + .024 * math.sin(math.pi * min(1, k / 10)))
         over.append(skin((x, 1.36, -.01), (0, math.sin(t), math.cos(t)), .235))
-    over = evened(over)
+    over = lifted(evened(over), mid, .044)
     ribbon(over, mid, .044, .003, .013, WEB)
-    ribbon(over[3:11], mid, .052, .001, .008, RUB)  # the pad under it
-    ribbon(over[13:15], mid, .054, .006, .020, RUB)  # buckles
-    ribbon(over[11:13], mid, .050, .006, .018, MET)
+    ribbon(over[6:21], mid, .052, .001, .008, RUB)  # the pad under it
+    ribbon(over[26:29], mid, .054, .006, .020, RUB)  # buckles
+    ribbon(over[22:25], mid, .050, .006, .018, MET)
     end = over[-1]
     round_ = [end + Vector((0, .010, 0))]
     for k in range(1, 13):

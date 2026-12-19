@@ -4,6 +4,7 @@ import sys
 
 import numpy as np
 import texlib as T
+from PIL import Image, ImageDraw
 
 OUT, S = sys.argv[1], 512
 rng = np.random.default_rng(19)
@@ -31,4 +32,27 @@ hard("T_Gear_Rubber", (34, 35, 37), (48, 49, 50), 0.82, 8)
 yy, xx = np.mgrid[0:S, 0:S] * 2 * np.pi / S
 weave = np.sin(yy * 32) * np.sign(np.sin(xx * 16)) * 0.6 + 0.4 * np.abs(np.sin(xx * 16))
 T.save(OUT, "T_Gear_Webbing", T.tint((84, 82, 58), 1 + 0.07 * weave + 0.05 * T.noise(rng, 50, S)), 1.5 * weave, 0.9 + 0.02 * weave, 0.5)
+
+# dark technical cloth (cowl, clothes); the same with a worn skull painted on (back of the head, 9 x 10 cm)
+twill = np.sin((xx + yy) * 32) * 0.6 + 0.4 * np.sin((xx - yy) * 64)
+fold = T.noise(rng, 45, S)
+cloth, bump = T.tint((41, 43, 46), 1 + 0.06 * twill + 0.015 * fold), 0.9 * twill
+T.save(OUT, "T_Gear_Cloth", cloth, bump, 0.88 + 0.02 * twill, 0.5)
+im = Image.new("L", (S, S), 0)
+d = ImageDraw.Draw(im)
+at = lambda pts: [(x * S, y * S) for x, y in pts]
+d.ellipse(at([(.16, .06), (.84, .68)]), fill=255)
+d.polygon(at([(.17, .40), (.83, .40), (.80, .60), (.70, .68), (.68, .84), (.60, .92), (.40, .92), (.32, .84), (.30, .68), (.20, .60)]), fill=255)
+for s in (-1, 1):
+    m = lambda pts: at([(.5 + s * x, y) for x, y in pts])
+    d.polygon(m([(.07, .50), (.13, .43), (.26, .42), (.29, .50), (.24, .59), (.12, .59)]), fill=0)  # eye
+    d.polygon(m([(.00, .57), (.05, .67), (.02, .70), (.00, .67)]), fill=0)  # nose
+    d.polygon(m([(.31, .60), (.22, .68), (.22, .80), (.33, .84)]), fill=0)  # under the cheek
+    for x in (.035, .10):
+        d.line(m([(x, .77), (x, .92)]), fill=0, width=S // 60)
+d.line(at([(.30, .77), (.70, .77)]), fill=0, width=S // 70)
+d.line(at([(.56, .06), (.53, .16), (.57, .24), (.54, .33)]), fill=0, width=S // 80)  # the crack
+worn = np.clip(1.4 + 0.5 * T.noise(rng, 2.5, S) + 0.6 * T.noise(rng, 14, S), 0, 1)
+paint = np.clip(T.blur(np.asarray(im, np.float64) / 255, 1.2), 0, 1) * worn
+T.save(OUT, "T_Gear_Skull", T.mix(cloth, T.tint((138, 136, 128), 1 + 0.06 * fold + 0.04 * twill), 0.85 * paint), bump + 0.8 * paint, 0.86 - 0.06 * paint, 0.5)
 print("ok")

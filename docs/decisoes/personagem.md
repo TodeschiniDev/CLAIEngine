@@ -9,6 +9,7 @@ Sheets: armored balaclava (skull on the back, temple LED), spine backpack (anten
 - `wear = { { piece = "gear_backpack", bone = "Spine2" }, ... }` in `archetype{}`: rigid pieces (other archetypes, so relief/shine/several materials) on any bone of the skin. Modelled on the character standing in its own file: no offsets; new body = run the script again. Reverse: Low.
 - Characters take `_N`/`_R` beside their `texture` (`relief.glsl`, shared with the scene).
 - Backpack `tools/models/gear_backpack.py` (2388 tris; straps laid on the body by rays), `tools/textures/gear_textures.py` (polymer, metal, rubber, webbing: use for all gear). Antennas stand up 10 cm over the pack: may go through a window's top in the dive (not measured).
+- Head `tools/models/gear_head.py`: `gear_helmet` (3756 tris, bone Head; helmet + half mask + ear cups, worn skull behind) and `gear_collar` (360, bone Neck: apart so it does not cut the shoulders when the head turns). Only the eyes open: shows the body's own face (blue puppet now, the new body's later). Shared materials `gear_mats.py`; cloth `T_Gear_Cloth` is meant for the clothes too.
 - Cover: 40 cm from the wall, pack 25 cm deep: fits. Deeper gear on the back needs GAP in `cover.lua`.
 
 Analysis (Claude; nothing decided, nothing made):
