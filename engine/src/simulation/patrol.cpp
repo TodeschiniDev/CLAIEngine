@@ -1,5 +1,6 @@
 // Patrol files, the soldiers they make, and what a soldier sees.
 #include "patrol.h"
+#include "bush.h"
 #include "detmath.h"
 #include "world.h"
 #include <algorithm>
@@ -86,6 +87,7 @@ double sight(const World& w, size_t self, size_t target, double range, double an
         const Vector3 to{pb.x, pb.y + h, pb.z};
         const double ex = to.x - eye.x, ey = to.y - eye.y, ez = to.z - eye.z;
         const double length = std::sqrt(ex * ex + ey * ey + ez * ez);
+        if (bush_between(w, eye, to) >= BUSH_HIDES) continue;  // lost in the tall grass
         uint32_t body = PhysicsWorld::NO_BODY;
         std::vector<uint32_t> panes;  // seen through
         double hit = w.physics.raycast(eye, to, &body);

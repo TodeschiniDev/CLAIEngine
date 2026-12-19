@@ -30,7 +30,10 @@ struct Attachment {
 struct Beacon {
     bool exists = false;
     std::string object;
+    std::string archetype;  // or on the first piece of this kind (none there: no beacon); pos: from its base
     Vector3 pos;
+    double air = 0;   // how much its beam is seen in the haze at night (0 = only where it lands)
+    double bulb = 0;  // m: the glowing ball where it is (0 = not seen)
     float color[3] = {1, 0.9f, 0.6f};
     double range = 30, intensity = 3, aperture = 0.35, yaw = 0.8, tilt = -0.12;  // radianos, rad/s
     std::string fuel;  // como na Luz
@@ -145,7 +148,8 @@ struct Environment {
         std::string tunable;
     };
     Knob exposure{1, ""}, bloom{0.35, ""}, bloom_threshold{1, ""}, shadow_soft{2, ""}, ao{0.6, ""}, ao_size{1, ""}, far_hills{0, ""}, wet{0, ""}, clouds{0, ""}, saturation{1, ""}, shafts{0, ""},
-        grass{0, ""};  // tufts of grass on the open ground (0 none, 1 thick; graphics/grass.h)
+        grass{0, ""},  // tufts of grass on the open ground (0 none, 1 thick; graphics/grass.h)
+        smooth{0, ""}, picture_scale{1, ""};
     EnvironmentChange change;
 };
 
@@ -226,6 +230,7 @@ struct Archetype {
     std::string texture;  // image with the colors of an .fbx model (palette of a static one, skin of an animated one)
                           // or, without a model, what covers the block (with its _N and _R), by the place in the world
     double tile[2] = {2, 2};  // m: how wide and how tall one repetition of a block's texture is
+    bool bush = false;  // tall grass filling the box (graphics/grass.h): nobody touches it, sight does not get through 1 m of it (bush.h)
     bool rail = false;  // the block is seen as a railing (posts, three bars) and collides whole; sight passes it
     // Animated character: state -> clip, chosen by what the body does (locomotion.h): idle, walk, run, sprint,
     // jump (one clip) or jump_up, jump_loop, jump_land; "armed_<state>" while it holds its item. "armed": only the

@@ -10,5 +10,5 @@ struct Hit {
     Vector3 at;
 };
 
-Hit still_hit(const World& w, Vector3 a, Vector3 b, const std::string& ignore);
-Hit still_hit(const World& w, Vector3 a, Vector3 b, const std::vector<std::string>& ignore);
+Hit still_hit(const World& w, Vector3 a, Vector3 b, const std::string& ignore, bool airy = false);  // airy: tall grass counts
+Hit still_hit(const World& w, Vector3 a, Vector3 b, const std::vector<std::string>& ignore, bool airy = false);

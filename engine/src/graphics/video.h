@@ -49,7 +49,7 @@ struct Lighting {
     int point_count = 0;
     bool has_beacon = false;
     float beacon_pos[3] = {0, 0, 0}, beacon_dir[3] = {1, 0, 0}, beacon_cos = 0.9f, beacon_range = 30;
-    float beacon_color[3] = {1, 1, 1}, beacon_intensity = 0;
+    float beacon_color[3] = {1, 1, 1}, beacon_intensity = 0, beacon_air = 0;  // air: how much the beam itself is seen in the haze
     float sun_way[3] = {0.37139068f, 0.74278135f, 0.55708601f}, sun_color[3] = {1, 1, 1};  // toward the sun (or the moon), length 1
     // Lamps (lamp{}): a cone of light with its own shadows.
     static constexpr int MOST_LAMPS = 12;
@@ -64,6 +64,8 @@ struct Lighting {
     float exposure = 1, bloom = 0.35f, bloom_threshold = 1;
     float shadow_soft = 2;  // sun shadows: edge width in shadow-map pixels (0 = hard)
     float ao = 0.6f, ao_size = 1;
+    float smooth = 0;         // jagged edges smoothed after it all (0 = no, 1 = yes)
+    float picture_scale = 1;  // the scene drawn this much larger, then brought down (1 to 2: finer edges, costs its square)
     float far_hills = 0;
     float clouds = 0;
     float saturation = 1;  // color strength after it all (1 = as is, 0 = gray)

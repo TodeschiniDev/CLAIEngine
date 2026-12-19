@@ -29,14 +29,19 @@
 namespace {
 
 // Two layers: static (ground, walls) and moving. Static doesn't collide with static. GHOST: a mover body that
-// collides with nothing for a while (a character climbing over a barrier); rays still hit it.
-constexpr JPH::ObjectLayer NON_MOVING = 0, MOVING = 1, GHOST = 2;
+// collides with nothing for a while (a character climbing over a barrier); rays still hit it. AIRY: still, touched by nothing,
+// and rays pass too (tall grass).
+constexpr JPH::ObjectLayer NON_MOVING = 0, MOVING = 1, GHOST = 2, AIRY = 3;
+
+struct NotAiry final : JPH::ObjectLayerFilter {
+    bool ShouldCollide(JPH::ObjectLayer l) const override { return l != AIRY; }
+};
 
 class BPLayers final : public JPH::BroadPhaseLayerInterface {
 public:
     JPH::uint GetNumBroadPhaseLayers() const override { return 2; }
     JPH::BroadPhaseLayer GetBroadPhaseLayer(JPH::ObjectLayer c) const override {
-        return JPH::BroadPhaseLayer(JPH::uint8(c == GHOST ? MOVING : c));
+        return JPH::BroadPhaseLayer(JPH::uint8(c == GHOST ? MOVING : c == AIRY ? NON_MOVING : c));
     }
 #if defined(JPH_EXTERNAL_PROFILE) || defined(JPH_PROFILE_ENABLED)
     const char* GetBroadPhaseLayerName(JPH::BroadPhaseLayer) const override { return "camada"; }
@@ -46,14 +51,14 @@ public:
 class ObjectVsBP final : public JPH::ObjectVsBroadPhaseLayerFilter {
 public:
     bool ShouldCollide(JPH::ObjectLayer o, JPH::BroadPhaseLayer b) const override {
-        return o != GHOST && (o == MOVING || b.GetValue() == MOVING);
+        return o != GHOST && o != AIRY && (o == MOVING || b.GetValue() == MOVING);
     }
 };
 
 class ObjectVsObject final : public JPH::ObjectLayerPairFilter {
 public:
     bool ShouldCollide(JPH::ObjectLayer a, JPH::ObjectLayer b) const override {
-        return a != GHOST && b != GHOST && (a == MOVING || b == MOVING);
+        return a < GHOST && b < GHOST && (a == MOVING || b == MOVING);
     }
 };
 
@@ -211,7 +216,7 @@ bool PhysicsWorld::grounded(uint32_t c, double half_height) const {
     JPH::RVec3 origin = d->reference_fn.GetBodyInterface().GetCenterOfMassPosition(body_id(c));
     JPH::RRayCast radius{origin, JPH::Vec3(0, -float(half_height + 0.1), 0)};
     JPH::RayCastResult fix;
-    return d->reference_fn.GetNarrowPhaseQuery().CastRay(radius, fix, {}, {}, JPH::IgnoreSingleBodyFilter(body_id(c)));
+    return d->reference_fn.GetNarrowPhaseQuery().CastRay(radius, fix, {}, NotAiry(), JPH::IgnoreSingleBodyFilter(body_id(c)));
 }
 
 double PhysicsWorld::ground_gap(uint32_t c, double half_height, double reach) const {
@@ -219,7 +224,7 @@ double PhysicsWorld::ground_gap(uint32_t c, double half_height, double reach) co
     const float length = float(half_height + reach);
     JPH::RRayCast down{origin, JPH::Vec3(0, -length, 0)};
     JPH::RayCastResult hit;
-    if (!d->reference_fn.GetNarrowPhaseQuery().CastRay(down, hit, {}, {}, JPH::IgnoreSingleBodyFilter(body_id(c)))) return reach;
+    if (!d->reference_fn.GetNarrowPhaseQuery().CastRay(down, hit, {}, NotAiry(), JPH::IgnoreSingleBodyFilter(body_id(c)))) return reach;
     return std::max(0.0, double(hit.mFraction) * length - half_height);
 }
 
@@ -254,12 +259,14 @@ struct Skip : JPH::BodyFilter {  // the bodies a ray goes through
 };
 }  // namespace
 
-double PhysicsWorld::raycast(Vector3 from, Vector3 to, uint32_t* body, uint32_t ignore, const std::vector<uint32_t>& also) const {
+double PhysicsWorld::raycast(Vector3 from, Vector3 to, uint32_t* body, uint32_t ignore, const std::vector<uint32_t>& also, bool airy) const {
     JPH::RRayCast ray{JPH::RVec3(float(from.x), float(from.y), float(from.z)),
                       JPH::Vec3(float(to.x - from.x), float(to.y - from.y), float(to.z - from.z))};
     JPH::RayCastResult hit;
     const Skip skip(ignore, also);
-    if (!d->reference_fn.GetNarrowPhaseQuery().CastRay(ray, hit, {}, {}, skip)) return -1;
+    const JPH::ObjectLayerFilter all;
+    const NotAiry solid;
+    if (!d->reference_fn.GetNarrowPhaseQuery().CastRay(ray, hit, {}, airy ? all : static_cast<const JPH::ObjectLayerFilter&>(solid), skip)) return -1;
     if (body) *body = hit.mBodyID.GetIndex();
     return hit.mFraction;
 }
@@ -286,11 +293,13 @@ double PhysicsWorld::spherecast(Vector3 from, Vector3 to, float radius, uint32_t
                                JPH::Vec3(float(to.x - from.x), float(to.y - from.y), float(to.z - from.z)));
     JPH::ClosestHitCollisionCollector<JPH::CastShapeCollector> hit;
     const Skip skip(ignore, also);
-    d->reference_fn.GetNarrowPhaseQuery().CastShape(cast, {}, JPH::RVec3::sZero(), hit, {}, {}, skip);
+    d->reference_fn.GetNarrowPhaseQuery().CastShape(cast, {}, JPH::RVec3::sZero(), hit, {}, NotAiry(), skip);
     if (!hit.HadHit()) return -1;
     if (body) *body = hit.mHit.mBodyID2.GetIndex();
     return hit.mHit.mFraction;
 }
+
+void PhysicsWorld::make_airy(uint32_t c) { d->reference_fn.GetBodyInterface().SetObjectLayer(body_id(c), AIRY); }
 
 void PhysicsWorld::set_solid(uint32_t c, bool solid) {
     JPH::BodyInterface& bi = d->reference_fn.GetBodyInterface();

@@ -7,6 +7,7 @@
 //   closed by what is near (within ao.x meters); 5 blurs it, not across depth jumps.
 // 6 the sky, behind what was drawn (where the scene left it see-through): deeper up high, the fog's color at the
 //   horizon, brighter and warmer toward the sun, the sun's (or moon's) disk; then it glows like the rest.
+// 7 the finished picture with its edges smoothed, brought down to the screen's size when it was drawn larger (smooth.glsl).
 // 3 final: scene × corner shade × exposure + glow, bright parts bent under 1 (no flat white), the rest as it was.
 layout(location = 0) in vec2 uv;
 layout(location = 0) out vec4 frag_color;
@@ -30,8 +31,10 @@ layout(set = 3, binding = 0) uniform Post {
   mat4 vp;     // world to screen
   mat4 rain_vp;  // the rain's square (as lighting.glsl)
   vec4 rain;
+  vec4 beacon[3];  // place and range; way and cos of the cone; color and how much it shows in the air
 };
 #include "wet.glsl"
+#include "smooth.glsl"
 
 vec3 sky_at(vec3 d) {
   vec3 high = sky.rgb * vec3(0.86, 0.92, 1.0);
@@ -222,9 +225,12 @@ vec3 shafts() {
   return sun_color.rgb * (grade.y * open / 40.0 * near_sun * low * (sun.w + 0.15));
 }
 
+#include "beam.glsl"
+
 void main() {
   if (how.x < 1.5) frag_color = vec4(down(), 1.0);
   else if (how.x < 2.5) frag_color = vec4(up() * (1.0 / 1.6), 1.0);  // each level adds: kept from growing too strong
+  else if (how.x > 6.5) frag_color = vec4(smoothed(source, uv, texel.xy, how.y, how.z), 1.0);
   else if (how.x > 5.5) {
     vec2 q = vec2(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0) * view.xy;
     frag_color = vec4(sky_at(normalize(cam_ahead.xyz + q.x * cam_right.xyz + q.y * cam_up.xyz)), 1.0);
@@ -233,7 +239,7 @@ void main() {
   else {
     float s = ao.y > 0.0 ? texture(shade, uv).r : 1.0;
     vec3 c = with_puddles(texture(source, uv).rgb) * (s * how.w) + texture(glow, uv).rgb * how.z;
-    c += shafts() * how.w;
+    c += (shafts() + beam()) * how.w;
     c = mix(vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), c, grade.x);
     frag_color = vec4(tone(max(c, vec3(0.0))), 1.0);
   }

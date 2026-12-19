@@ -59,9 +59,31 @@ void add_daylight(const World& m, const float* near_to, Lighting& l) {
 }
 }  // namespace
 
+// Where the beacon is; false: there is none.
+bool beacon_at(const World& m, Vector3& at) {
+    const Beacon& f = m.beacon;
+    if (!f.exists) return false;
+    float p[3];
+    if (f.archetype.empty()) return light_position(m, f.object, f.pos, p), at = {p[0], p[1], p[2]}, true;
+    for (const Object& o : m.state.objects) {
+        if (o.archetype != f.archetype) continue;
+        const Vector3 q = m.physics.position(o.body);
+        const double c = std::cos(o.yaw), s = std::sin(o.yaw);
+        return at = {q.x + c * f.pos.x + s * f.pos.z, q.y - o.half_height + f.pos.y, q.z - s * f.pos.x + c * f.pos.z}, true;
+    }
+    return false;
+}
+
 // The glowing balls where the lamps are.
 void add_bulbs(const World& m, const SceneMeshes& meshes, std::vector<DrawItem>& scene) {
     const float upright[4] = {0, 0, 0, 1};
+    if (Vector3 b; m.beacon.bulb > 0 && beacon_at(m, b)) {
+        DrawItem d;
+        const float at[3] = {float(b.x), float(b.y), float(b.z)};
+        d.mesh = meshes.sphere, d.model = Mat4::object(at, upright, float(m.beacon.bulb)), d.glow = 8, d.shadow = false;
+        for (int i = 0; i < 3; i++) d.color[i] = m.beacon.color[i];
+        scene.push_back(d);
+    }
     for (const LitLamp& q : lamps_on(m)) {
         if (q.rule->bulb <= 0) continue;
         DrawItem d;
@@ -84,6 +106,7 @@ Lighting build_lighting(const World& m, const float* near_to) {
     };
     l.exposure = tuned(a.exposure), l.bloom = tuned(a.bloom), l.bloom_threshold = tuned(a.bloom_threshold);
     l.shadow_soft = tuned(a.shadow_soft), l.ao = tuned(a.ao), l.ao_size = tuned(a.ao_size), l.far_hills = tuned(a.far_hills), l.wet = tuned(a.wet), l.clouds = tuned(a.clouds), l.saturation = tuned(a.saturation), l.shafts = tuned(a.shafts);
+    l.smooth = tuned(a.smooth), l.picture_scale = std::clamp(tuned(a.picture_scale), 1.0f, 2.0f);
     if (a.change.exists) {  // sky changing over time (e.g. dawn)
         const EnvironmentChange& x = a.change;
         float t = float((double(m.state.step) * STEP_SECONDS - x.from) / (x.to - x.from));
@@ -113,16 +136,17 @@ Lighting build_lighting(const World& m, const float* near_to) {
         for (int i = 0; i < 3; i++) p.color[i] = t.color[i];
         p.range = t.light, p.intensity = 0.7f, p.edge = 0;
     }
-    if (m.beacon.exists) {
+    if (Vector3 at; beacon_at(m, at)) {
         const Beacon& f = m.beacon;
         l.has_beacon = true;
-        light_position(m, f.object, f.pos, l.beacon_pos);
+        l.beacon_pos[0] = float(at.x), l.beacon_pos[1] = float(at.y), l.beacon_pos[2] = float(at.z);
         float angle = float(double(m.state.step) * STEP_SECONDS * f.yaw);
         float ci = std::cos(float(f.tilt));
         l.beacon_dir[0] = std::cos(angle) * ci, l.beacon_dir[1] = std::sin(float(f.tilt)), l.beacon_dir[2] = std::sin(angle) * ci;
         l.beacon_cos = std::cos(float(f.aperture)), l.beacon_range = float(f.range);
         for (int i = 0; i < 3; i++) l.beacon_color[i] = f.color[i];
         l.beacon_intensity = float(f.intensity) * strength(m, f.object, f.fuel, f.low_fuel);
+        l.beacon_air = float(f.air) * std::clamp(1 - 1.6f * l.ambient_light, 0.0f, 1.0f);  // by day the beam drowns in the light
     }
     return l;
 }

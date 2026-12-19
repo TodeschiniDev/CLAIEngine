@@ -173,10 +173,11 @@ void draw_glass(SDL_GPUDevice* dev, SDL_GPURenderPass* rp, SDL_GPUCommandBuffer*
 struct PostGpu {
     static constexpr int LEVELS = 5;  // halvings for the glow: 1/2 to 1/32 of the screen
     SDL_GPUShader *vs = nullptr, *fs = nullptr;
-    SDL_GPUGraphicsPipeline *down = nullptr, *up = nullptr, *final = nullptr, *sky = nullptr;
+    SDL_GPUGraphicsPipeline *down = nullptr, *up = nullptr, *final = nullptr, *sky = nullptr, *tone = nullptr;  // tone: the final one into 'toned', when edges are smoothed after
     SDL_GPUTextureFormat final_format = SDL_GPU_TEXTUREFORMAT_INVALID;
     SDL_GPUSampler *sampler = nullptr, *nearest = nullptr;
     SDL_GPUTexture* scene = nullptr;  // the scene, with room above 1
+    SDL_GPUTexture* toned = nullptr;  // the finished picture, before its edges are smoothed (made when asked)
     Uint32 w = 0, h = 0;
     SDL_GPUTexture* levels[LEVELS] = {};
     Uint32 level_w[LEVELS] = {}, level_h[LEVELS] = {};
@@ -197,7 +198,7 @@ void load_post_gpu(SDL_GPUDevice* dev, PostGpu& p, const std::vector<unsigned ch
 SDL_GPUTexture* post_scene_image(SDL_GPUDevice* dev, PostGpu& p, Uint32 w, Uint32 h);  // where the scene is drawn
 // Into 'target': the scene with its glow, exposure and tone curve.
 void draw_post(SDL_GPUDevice* dev, SDL_GPUCommandBuffer* cmd, PostGpu& p, SDL_GPUTexture* target, SDL_GPUTextureFormat format,
-               const Lighting& l, const PostView& v);
+               Uint32 out_w, Uint32 out_h, const Lighting& l, const PostView& v);
 void release_post_gpu(SDL_GPUDevice* dev, PostGpu& p);
 
 struct Video::Impl {
@@ -258,7 +259,11 @@ struct Video::Impl {
         if (!vs) throw std::runtime_error("faltam os shaders antes de desenhar");
         SDL_GPUTexture* const out = target;
         const SDL_GPUTextureFormat out_format = format;
-        if (post.fs && light.tone) target = post_scene_image(dev, post, l, a), format = post_format();
+        const Uint32 out_w = l, out_h = a;
+        if (post.fs && light.tone) {  // the scene may be larger than the screen (picture_scale)
+            l = Uint32(float(l) * light.picture_scale), a = Uint32(float(a) * light.picture_scale);
+            target = post_scene_image(dev, post, l, a), format = post_format();
+        }
         pipeline(format);
         ensure_depth(l, a);
         float eye[3];
@@ -316,9 +321,9 @@ struct Video::Impl {
             std::memcpy(pv.vp, vp.m, sizeof pv.vp);
             if (shadow.fs && shadow.rain) pv.rain = sun, std::memcpy(pv.rain_vp, ul.rain_vp, sizeof pv.rain_vp), std::memcpy(pv.rain_place, ul.rain, sizeof pv.rain_place);
             pv.up[0] = r[1] * f[2] - r[2] * f[1], pv.up[1] = r[2] * f[0] - r[0] * f[2], pv.up[2] = r[0] * f[1] - r[1] * f[0];
-            draw_post(dev, cmd, post, out, out_format, light, pv);
+            draw_post(dev, cmd, post, out, out_format, out_w, out_h, light, pv);
         }
-        if (!overlay.empty() && overlay_gpu.vs) draw_overlay(dev, cmd, overlay_gpu, out, out_format, l, a, overlay, font);
+        if (!overlay.empty() && overlay_gpu.vs) draw_overlay(dev, cmd, overlay_gpu, out, out_format, out_w, out_h, overlay, font);
     }
 };
 

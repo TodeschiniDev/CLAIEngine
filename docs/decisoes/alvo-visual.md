@@ -23,14 +23,19 @@ Owner: keep the four Command pictures "as reference for what we want with the en
 - Owner 18/12/2026 decided: puddles auto (done v0.9.125: rain square in shadow map, pieces from above = roof; ground square = low spots; brush later). Glass: decorative, sight passes, blocks bodies, shot breaks it, bulletproof kind stops shots (done: Archetype glass 1/2, drawn in ghost pass, sight skips glass bodies; game: block_glass, combat.lua). Melee/dive through panes: not yet (kit windows only).
 
 ## State (19/12/2026)
-- Owner rejected the kit Command's structure: the BLOCK Command (vitrine, group "Comando", middle 0 20 0) is the right one; the pictures were made from it. Work only there. Kit Command (group "Comando kit", x 44) still on the map, abandoned: delete on his yes.
+- Owner rejected the kit Command's structure: the BLOCK Command (vitrine, group "Comando", middle 0 20 0) is the right one; the pictures were made from it. Work only there. Kit Command deleted 19/12 (his yes); git 68d9314 has it.
 - Blocks take textures: `archetype{ texture, tile, tile_up }` (world place, _N/_R beside it); `rail = true` = block seen as posts + bars, collides whole, sight and bullets pass. Game: `block_tex_wall/floor/trim/steel/olive/stairs/stairs_open`, `block_rail` (level.lua). Usable on the other five buildings.
 - `tools/models/command_look.py <placed.lua>`: archetypes of v_*, furniture, tower glass (cd_*, remade each run: don't rerun over his edits). `command_dress.py` (Blender headless): one model `SM_Base_Command_Dress` = frames, sills, ribs, plinth, copings, beams, pipes; only seen (hand .col = a crumb); rerun it when walls or panes move. `_Dress` in the name opens with the camera cut.
 - Kit stairs (Metal, Concrete, Steps): hand-written ramp .col (fitted boxes blocked them).
 - Glass: each face passes 85 %, mirrors 7 % (more at a slant). Pane in a hole: jump = dive through and break, attack = break, bulletproof = refused (`ahead.lua` pane_ahead).
 - Grass: `environment{ grass }` 0..1 (map.lua `grass`; vitrine 0.7, others 0), `graphics/grass.*`: tufts 60 m around, patches, none on roads/slopes/under pieces, no wind, no shadow, hides nobody.
 - `tools/walk_tour.py x,z[,y][:photo] ...`: walks the player through places, says where it got stuck. All stairs of the block Command walked 19/12.
-- Not measured: cost of grass + dress on a mid-price PC.
+- Smooth picture: no MSAA (post reads depth). `environment{ smooth, picture_scale }` (knobs SMOOTH 1, PICTURE_SCALE 1.5, group Luz): tone pass -> edges smoothed on the finished colors (`smooth.glsl`, FXAA idea), scene drawn 1..2x larger and brought down. Weak PC: scale 1. His card (4080 Super) barely notices 2. Moving thin things may still shimmer (no temporal pass).
+- Beacon: `beacon{ archetype, x, y, z, bulb, air }` = on the first piece of that kind; `air` = beam seen in the haze at night (`beam.glsl`). Game: red light turning on SM_Base_Antenna. Only looks: lights nobody up for the soldiers; not tied to power.
+- Top floor: railing `ROUND` (command_look.py) around body + walkway + left wing roof. Pillars `block_tex_pillar`. Tower panes bulletproof.
+- Tall grass: `archetype{ bush = true }` (`simulation/bush.*`), game piece `block_grass_tall`: box of any size, no contact, rays pass (physics layer AIRY; editor mouse finds it), sight lost after 1 m of it; `game.tall_grass`. 1.1 m hides who crouches (player value `hidden`, eye on screen shut). Standing or from above: seen. Six on vitrine (group "Mato alto").
+- Owner asked grass to LIE in: no prone stance in the game and no prone clips in inbox. Asked him (Mixamo clips); then stance = stature ~0.25, speed, camera, aim, low grass 0.5 m hides.
+- Not measured: cost on a mid-price PC.
 Open: entrance (block portico heavy; pictures: slim canopy, raised base, steps); ceiling lights/screens glow but cast no light (rusty lamps do); lit windows at night; clouds with volume ("not now"); puddle and grass brush; wind. Then step 2 of `geracao-de-terreno.md`.
 Uncommitted on purpose: ProjetoFOB `game/tuning.lua`, `game/recordings/`; here `prototipos/p5-world/game/*`.
 

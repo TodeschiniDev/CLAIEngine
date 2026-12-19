@@ -20,15 +20,15 @@ constexpr float HOLD_TURN = 0.6f;  // m the mouse goes from the spot, button hel
 
 }  // namespace
 
-Hit still_hit(const World& w, Vector3 a, Vector3 b, const std::string& ignore) { return still_hit(w, a, b, std::vector<std::string>{ignore}); }
+Hit still_hit(const World& w, Vector3 a, Vector3 b, const std::string& ignore, bool airy) { return still_hit(w, a, b, std::vector<std::string>{ignore}, airy); }
 
-Hit still_hit(const World& w, Vector3 a, Vector3 b, const std::vector<std::string>& ignore) {
+Hit still_hit(const World& w, Vector3 a, Vector3 b, const std::vector<std::string>& ignore, bool airy) {
     std::vector<uint32_t> skip;
     for (const Object& o : w.state.objects)
         if (o.movable || std::find(ignore.begin(), ignore.end(), o.name) != ignore.end()) skip.push_back(o.body);
     Hit h;
     uint32_t body = PhysicsWorld::NO_BODY;
-    const double f = w.physics.raycast(a, b, &body, PhysicsWorld::NO_BODY, skip);
+    const double f = w.physics.raycast(a, b, &body, PhysicsWorld::NO_BODY, skip, airy);
     if (f < 0) return h;
     h.any = true, h.at = {a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f, a.z + (b.z - a.z) * f};
     for (const Object& o : w.state.objects)
@@ -119,7 +119,7 @@ std::string Editor::place_command(float x, float y, float z) const {
 // The placed piece under the mouse: the one its shape says; small ones (a card) also from a little beside.
 std::string Editor::pick(const World& w, const float from[3], const float dir[3]) const {
     const Vector3 eye{from[0], from[1], from[2]};
-    const Hit h = still_hit(w, eye, {eye.x + dir[0] * FAR_AWAY, eye.y + dir[1] * FAR_AWAY, eye.z + dir[2] * FAR_AWAY}, "");
+    const Hit h = still_hit(w, eye, {eye.x + dir[0] * FAR_AWAY, eye.y + dir[1] * FAR_AWAY, eye.z + dir[2] * FAR_AWAY}, "", true);
     std::string best = h.object && edits.find(h.object->name) ? h.object->name : "";
     const float reach = h.any ? float(std::hypot(h.at.x - eye.x, h.at.y - eye.y, h.at.z - eye.z)) + 0.3f : 1e9f;
     float nearest = 1e9f;

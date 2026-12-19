@@ -5,14 +5,17 @@
 Touches only lines v_1..v_264, v_283, v_284, v_301 (the blocks, same place and size) and its own cd_*; may run again (cd_* are made anew).
 Then command_dress.py (Blender) makes the trims around them. The blocks stay the collision.
 """
+import math
 import re
 import sys
 
 SLAB = "block_tex_floor"
-RAILS = set(range(118, 123)) | {161, 162, 179, 180, 181, 188, 193, 198, 203, 208, 213, 218, 223}
+RAILS = set(range(118, 123)) | {161, 162, 179, 180, 181}
+OLD_RAILS = {188, 193, 198, 203, 208, 213, 218, 223}  # they cut across the corners of the top floor: ROUND instead
+PILLARS = {113, 114, 115, 116}
 STEEL = {192, 196, 197, 201, 202, 206, 207, 211, 212, 216, 217, 221, 222, 226, 227, 283, 284}
 TRIM = {17, 18, 19, 167, 170, 173, 174} | set(range(182, 188)) | set(range(228, 237))
-WALLS = {42, 55, 113, 114, 115, 116}
+WALLS = {42, 55}
 OUT = set(range(247, 264)) | {246}  # stand-ins for furniture and the mast: real pieces below
 
 
@@ -23,6 +26,8 @@ def kind(n, old):
         return "block_tex_steel"
     if n in TRIM:
         return "block_tex_trim"
+    if n in PILLARS:
+        return "block_tex_pillar"
     if n in WALLS or old == "block_facade":
         return "block_tex_wall"
     if old == "block_stairs":
@@ -59,9 +64,13 @@ BLOCKS = [  # air conditioners on the low roofs: solid (cover), the louvers come
     ("block_tex_steel", -12.3, 24.5, 3.2, 1, .55, .6), ("block_tex_steel", 10.5, 24.5, -3.4, 1, .55, .6)]
 
 
+# The railing around all of the top floor (y 28.5): the roof of the body, the walkway, the roof of the left wing. x, z.
+ROUND = [(6.95, 5.95), (6.95, 2.43), (8.4, .98), (8.4, -5.98), (6.95, -7.43), (6.95, -10.95), (-6.95, -10.95), (-6.95, -7.43), (-8.33, -6.05),
+         (-15.05, -6.05), (-15.05, .05), (-8.4, .05), (-8.4, .98), (-6.95, 2.43), (-6.95, 5.95)]
+
+
 def tower_panes():
     """x, y, z, yaw, half width, half height: between the posts of the eight sides (middle 0, -2.5; 7 m away)."""
-    import math
     for k in range(8):
         yaw = 45 * k
         a = math.radians(yaw)
@@ -81,7 +90,7 @@ def main(path):
     for text in open(path, encoding="utf-8").read().split("\n"):
         m = re.match(r'place \{ name = "(v_|cd_)(\d+)", archetype = "([^"]+)"', text)
         n = int(m.group(2)) if m else 0
-        if m and (m.group(1) == "cd_" or n in OUT):
+        if m and (m.group(1) == "cd_" or n in OUT | OLD_RAILS):
             continue
         if n == 301:  # the mast stood inside the back rooms: on the tower's roof, where the bare pole was
             text = line("v_301", "base/SM_Base_Antenna", 0, 33, -2.5, 0, (.85, 3, .85), "Pátio")
@@ -100,7 +109,11 @@ def main(path):
         out.append(line("cd_%d" % i, a, x, y, z, 0, (hx, hy, hz)))
     for x, y, z, yaw, hw, hh in tower_panes():
         i += 1
-        out.append(line("cd_%d" % i, "block_glass", x, y, z, yaw, (hw, hh, .03), "Vidros"))
+        out.append(line("cd_%d" % i, "block_glass_bulletproof", x, y, z, yaw, (hw, hh, .03), "Vidros"))  # the command room: owner, 19/12/2026
+    for (xa, za), (xb, zb) in zip(ROUND, ROUND[1:] + ROUND[:1]):
+        i += 1
+        out.append(line("cd_%d" % i, "block_rail", (xa + xb) / 2, T, (za + zb) / 2, round(math.degrees(math.atan2(za - zb, xb - xa)), 2) % 180,
+                        (math.hypot(xb - xa, zb - za) / 2 + .02, .5, .05)))
     open(path, "w", encoding="utf-8", newline="\n").write("\n".join(out) + "\n")
     print(i, "pecas novas;", len(out) - 2, "ao todo")
 

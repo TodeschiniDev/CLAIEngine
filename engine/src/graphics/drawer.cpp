@@ -103,6 +103,7 @@ std::vector<DrawItem> Drawer::scene(Video& video, const World& w, const Smoothin
             }  // a piece may have none (what the fences are made of)
             if (kind != w.archetypes.end() && kind->second.glass) s[i].glass = true, s[i].shadow = false, s[i].grain = false;
             if (const int skin = o.shape == ShapeKind::box ? models.block_for(video, w, o.archetype) : -1; skin >= 0) s[i].mesh = skin;
+            if (kind != w.archetypes.end() && kind->second.bush) std::fill(s[i].model.m, s[i].model.m + 12, 0.0f), s[i].shadow = false;  // only its grass is seen (grass.h)
             if (o.shape == ShapeKind::box && kind != w.archetypes.end() && kind->second.rail) add_rail(o, s[i], more);
             if (o.shape == ShapeKind::box && kind != w.archetypes.end() && kind->second.stairs) add_steps(kind->second.stairs_under, o, s[i], more);
             continue;

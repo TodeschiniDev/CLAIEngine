@@ -3,6 +3,7 @@
 #include <cmath>
 #include <filesystem>
 
+#include "bush.h"
 #include "drawer.h"
 #include "image.h"
 #include "support.h"
@@ -14,7 +15,7 @@ namespace {
 
 void field(Game& j, const std::string& grass) {
     j.scripts.run_text("terrain { seed = 5, size = 512, chunk = 64, height = 10, load_radius = 80, trees = 0, rocks = 0, flat_radius = 60, flat_height = 10 }\n"
-                       "environment { grass = " + grass + " }\narchetype { name = \"roof\" }\narchetype { name = \"rail\", rail = true }\n", "grass.lua", j.world);
+                       "environment { grass = " + grass + " }\narchetype { name = \"roof\" }\narchetype { name = \"rail\", rail = true }\narchetype { name = \"bush\", bush = true }\n", "grass.lua", j.world);
     j.world.loading = false;
 }
 
@@ -66,6 +67,49 @@ void tests_dressing() {
         check(parts == 7, "partes: " + std::to_string(parts));  // 4 posts, 3 bars
         check(j.world.glass_body[o.body] == 1, "a vista nao passa");
         check(j.world.physics.raycast({0.3, 10.2, -2}, {0.3, 10.2, 2}) >= 0, "nao colide");
+    });
+    test("mato alto: ninguem esbarra, raio passa, a vista se perde em 1 m dele; o rato do editor o acha; desenhado so como mato", [] {
+        Video& video = shared_test_video();
+        Game j;
+        field(j, "0");
+        put(j, "bush", 3, 0.55, 2, 0.55);
+        const Object& o = j.world.state.objects.back();
+        uint32_t body = PhysicsWorld::NO_BODY;
+        check(j.world.physics.raycast({-6, 10.5, 0}, {6, 10.5, 0}) < 0, "um raio bate nele");
+        check(j.world.physics.raycast({0, 13, 0}, {0, 9, 0}, &body) < 0 || body != o.body, "um raio de cima bate nele");
+        check(j.world.physics.raycast({0, 13, 0}, {0, 9, 0}, &body, PhysicsWorld::NO_BODY, {}, true) >= 0 && body == o.body, "o editor nao o acha");
+        check(std::fabs(bush_between(j.world, {-6, 10.5, 0}, {6, 10.5, 0}) - 6) < 1e-6, "atravessado: 6 m");
+        check(std::fabs(bush_between(j.world, {0, 10.5, 0}, {0, 10.5, 9}) - 2) < 1e-6, "de dentro para fora: 2 m");
+        check(bush_between(j.world, {-6, 11.2, 0}, {6, 11.2, 0}) == 0, "por cima: nada");
+        Grass grass;
+        std::vector<DrawItem> tufts;
+        grass.add(video, j.world, 0, 0, true, tufts);
+        check(tufts.size() > 60, "tufos: " + std::to_string(tufts.size()));
+        for (const DrawItem& d : tufts) check(std::fabs(d.model.m[12]) <= 3 && std::fabs(d.model.m[14]) <= 2, "tufo fora da caixa");
+    });
+    test("imagem suave: a borda inclinada ganha tons no meio; desenhada maior, tambem; no meio de uma cor nada muda", [] {
+        Video& video = shared_test_video();
+        DrawItem d;
+        d.mesh = video.upload(cube()), d.glow = 1;
+        const float at[3] = {0, 0, 0}, turned[4] = {0, 0, 0.1f, 0.995f};
+        d.model = Mat4::object(at, turned, 1);
+        View v;
+        v.distance = 6, v.tilt = 0;
+        Lighting l;
+        l.bloom = 0, l.ao = 0;
+        auto shot = [&](float smooth, float scale) { return l.smooth = smooth, l.picture_scale = scale, video.photo(128, 128, v, {d}, l); };
+        const Image hard = shot(0, 1);
+        auto between = [&](const Image& p) {  // pixels that are neither the thing's color nor the sky's
+            const int thing = p.rgba[(64 * 128 + 64) * 4], sky = p.rgba[(64 * 128 + 4) * 4];
+            int n = 0;
+            for (int x = 8; x < 120; x++)
+                for (int y = 50; y < 78; y++) n += std::abs(p.rgba[size_t((y * 128 + x) * 4)] - thing) > 12 && std::abs(p.rgba[size_t((y * 128 + x) * 4)] - sky) > 12;
+            return n;
+        };
+        const Image soft = shot(1, 1), large = shot(1, 2);
+        check(between(soft) > between(hard) + 10 && between(large) > between(hard) + 10,
+              "tons no meio: " + std::to_string(between(hard)) + ", " + std::to_string(between(soft)) + ", " + std::to_string(between(large)));
+        check(soft.width == 128 && soft.rgba[(64 * 128 + 64) * 4] == hard.rgba[(64 * 128 + 64) * 4], "a cor do meio mudou");
     });
     test("bloco com textura: do tamanho real em qualquer bloco; sem a imagem, fica o concreto de sempre", [] {
         Video& video = shared_test_video();

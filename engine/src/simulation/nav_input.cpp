@@ -63,6 +63,7 @@ void navigation_input(const World& m, const NavConfig& cfg, std::vector<float>& 
         const double c = mat::cos(o.yaw), s = mat::sin(o.yaw);
         auto col = m.collisions.find(o.archetype);
         auto arch = m.archetypes.find(o.archetype);
+        if (arch != m.archetypes.end() && arch->second.bush) continue;  // tall grass: walked through
         if (o.shape == ShapeKind::mesh && col != m.collisions.end() && col->second && arch != m.archetypes.end()) {
             if (!inside(o.origin, 20)) continue;
             const double k = arch->second.scale;

@@ -22,6 +22,7 @@ uint32_t new_body_index(State& e) {
 }
 
 void free_body(World& m, uint32_t body) {
+    if (body < m.glass_body.size()) m.glass_body[body] = 0;  // its number may go to a piece of ground
     m.physics.remove_body(body);
     m.state.free_bodies.push_back(body & 0x7FFFFF);  // index without the sequence number
 }
@@ -148,6 +149,7 @@ uint32_t create_body(World& m, const Object& o, uint32_t index) {
     if (body >= m.glass_body.size()) m.glass_body.resize(size_t(body) + 1, 0);
     auto a = m.archetypes.find(o.archetype);
     m.glass_body[body] = a != m.archetypes.end() && (a->second.glass || a->second.rail) ? 1 : 0;
+    if (a != m.archetypes.end() && a->second.bush && o.shape == ShapeKind::box && !o.movable) m.physics.make_airy(body), m.glass_body[body] = 2;
     return body;
 }
 

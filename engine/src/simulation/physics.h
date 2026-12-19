@@ -37,7 +37,9 @@ public:
     // 'body': gets the body hit; 'ignore': a body the ray goes through (its own character); 'also': more of them.
     static constexpr uint32_t NO_BODY = 0xFFFFFFFF;
     double raycast(Vector3 from, Vector3 to, uint32_t* body = nullptr, uint32_t ignore = NO_BODY,
-                   const std::vector<uint32_t>& also = {}) const;
+                   const std::vector<uint32_t>& also = {}, bool airy = false) const;  // airy: also what is made so (below)
+    // A still body that nothing touches and no ray hits (tall grass), but the editor's mouse.
+    void make_airy(uint32_t body);
     // Where a ray first touches something still, and which way that face looks. False: nothing.
     bool surface(Vector3 from, Vector3 to, Vector3& at, float normal[3], uint32_t& body) const;
     // The same with a ball of that radius: how far its middle goes before it touches something (0 = touching already).

@@ -7,7 +7,7 @@
 
 namespace {
 
-constexpr SDL_GPUTextureFormat HDR = SDL_GPU_TEXTUREFORMAT_R16G16B16A16_FLOAT;
+constexpr SDL_GPUTextureFormat HDR = SDL_GPU_TEXTUREFORMAT_R16G16B16A16_FLOAT, LDR = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
 
 struct PostUniforms {
     float how[4];    // step, threshold, bloom strength, exposure
@@ -20,11 +20,12 @@ struct PostUniforms {
     float grade[4];  // color strength, sun shafts
     float vp[16];
     float rain_vp[16], rain[4];
+    float beacon[3][4];  // as in light_gpu.h: place and range, way and cone, color and strength
 };
 
-SDL_GPUTexture* image(SDL_GPUDevice* dev, Uint32 w, Uint32 h) {
+SDL_GPUTexture* image(SDL_GPUDevice* dev, Uint32 w, Uint32 h, SDL_GPUTextureFormat format = HDR) {
     SDL_GPUTextureCreateInfo ti{};
-    ti.type = SDL_GPU_TEXTURETYPE_2D, ti.format = HDR;
+    ti.type = SDL_GPU_TEXTURETYPE_2D, ti.format = format;
     ti.usage = SDL_GPU_TEXTUREUSAGE_COLOR_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER;
     ti.width = w, ti.height = h, ti.layer_count_or_depth = 1, ti.num_levels = 1;
     SDL_GPUTexture* t = SDL_CreateGPUTexture(dev, &ti);
@@ -86,6 +87,8 @@ void pass(SDL_GPUCommandBuffer* cmd, SDL_GPUGraphicsPipeline* pipe, SDL_GPUTextu
                    {}};
     std::memcpy(u.vp, v.vp, sizeof u.vp), std::memcpy(u.rain_vp, v.rain_vp, sizeof u.rain_vp);
     for (int i = 0; i < 4; i++) u.rain[i] = v.rain.texture && v.depth ? v.rain_place[i] : 0;
+    for (int i = 0; i < 3 && l.has_beacon && v.depth; i++) u.beacon[0][i] = l.beacon_pos[i], u.beacon[1][i] = l.beacon_dir[i], u.beacon[2][i] = l.beacon_color[i];
+    u.beacon[0][3] = l.beacon_range, u.beacon[1][3] = l.beacon_cos, u.beacon[2][3] = l.has_beacon && v.depth ? l.beacon_intensity * l.beacon_air : 0;
     SDL_PushGPUFragmentUniformData(cmd, 0, &u, sizeof u);
     SDL_DrawGPUPrimitives(rp, 3, 1, 0, 0);
     SDL_EndGPURenderPass(rp);
@@ -121,6 +124,7 @@ SDL_GPUTexture* post_scene_image(SDL_GPUDevice* dev, PostGpu& p, Uint32 w, Uint3
         if (t) SDL_ReleaseGPUTexture(dev, t), t = nullptr;
     for (SDL_GPUTexture*& t : p.shade)
         if (t) SDL_ReleaseGPUTexture(dev, t), t = nullptr;
+    if (p.toned) SDL_ReleaseGPUTexture(dev, p.toned), p.toned = nullptr;
     if (p.scene) SDL_ReleaseGPUTexture(dev, p.scene);
     p.scene = image(dev, w, h), p.w = w, p.h = h;
     p.shade_w = w > 2 ? w / 2 : 1, p.shade_h = h > 2 ? h / 2 : 1;
@@ -133,7 +137,7 @@ SDL_GPUTexture* post_scene_image(SDL_GPUDevice* dev, PostGpu& p, Uint32 w, Uint3
 }
 
 void draw_post(SDL_GPUDevice* dev, SDL_GPUCommandBuffer* cmd, PostGpu& p, SDL_GPUTexture* target, SDL_GPUTextureFormat format,
-               const Lighting& l, const PostView& v) {
+               Uint32 out_w, Uint32 out_h, const Lighting& l, const PostView& v) {
     if (!p.final || format != p.final_format) {
         if (p.final) SDL_ReleaseGPUGraphicsPipeline(dev, p.final);
         p.final = make_pipe(dev, p, format, false), p.final_format = format;
@@ -166,17 +170,26 @@ void draw_post(SDL_GPUDevice* dev, SDL_GPUCommandBuffer* cmd, PostGpu& p, SDL_GP
     if (!glow) off.bloom = 0;
     if (!shade) off.ao = 0;
     SDL_GPUTextureSamplerBinding b[5] = {{p.scene, p.sampler}, {glow ? p.levels[0] : nullptr, p.sampler}, {shade ? p.shade[1] : nullptr, p.sampler}, {v.depth, p.nearest}, v.rain};
-    pass(cmd, p.final, target, false, b, p.w, p.h, 3.0f, off, v);
+    if (l.smooth <= 0 && p.w == out_w && p.h == out_h) return pass(cmd, p.final, target, false, b, p.w, p.h, 3.0f, off, v);
+    // Edges are smoothed on the finished colors (a bright lamp's edge is only soft after the tone curve), and a larger
+    // picture is brought down to the screen.
+    if (!p.tone) p.tone = make_pipe(dev, p, LDR, false);
+    if (!p.toned) p.toned = image(dev, p.w, p.h, LDR);
+    pass(cmd, p.tone, p.toned, false, b, p.w, p.h, 3.0f, off, v);
+    SDL_GPUTextureSamplerBinding t[5] = {{p.toned, p.sampler}};
+    off.bloom_threshold = l.smooth, off.bloom = float(p.w) / float(out_w);
+    pass(cmd, p.final, target, false, t, p.w, p.h, 7.0f, off, v);
 }
 
 void release_post_gpu(SDL_GPUDevice* dev, PostGpu& p) {
-    for (SDL_GPUGraphicsPipeline* g : {p.down, p.up, p.final, p.sky})
+    for (SDL_GPUGraphicsPipeline* g : {p.down, p.up, p.final, p.sky, p.tone})
         if (g) SDL_ReleaseGPUGraphicsPipeline(dev, g);
     for (SDL_GPUTexture* t : p.levels)
         if (t) SDL_ReleaseGPUTexture(dev, t);
     for (SDL_GPUTexture* t : p.shade)
         if (t) SDL_ReleaseGPUTexture(dev, t);
-    if (p.scene) SDL_ReleaseGPUTexture(dev, p.scene);
+    for (SDL_GPUTexture* t : {p.scene, p.toned})
+        if (t) SDL_ReleaseGPUTexture(dev, t);
     for (SDL_GPUSampler* x : {p.sampler, p.nearest})
         if (x) SDL_ReleaseGPUSampler(dev, x);
     for (SDL_GPUShader* s : {p.vs, p.fs})

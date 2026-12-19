@@ -1,4 +1,5 @@
 // Soldier vocabulary: patrols{} and indicator{} in the level; game.patrol() and game.sight() in behaviors.
+#include "bush.h"
 #include "lua_support.h"
 
 namespace {
@@ -79,6 +80,13 @@ int l_sight(lua_State* L) {
     return 1;
 }
 
+// game.tall_grass(x, y, z[, x2, y2, z2]) -> meters of tall grass between the two points (one point: is it inside, true or false).
+int l_tall_grass(lua_State* L) {
+    const Vector3 a{luaL_checknumber(L, 1), luaL_checknumber(L, 2), luaL_checknumber(L, 3)};
+    if (lua_isnoneornil(L, 4)) return lua_pushboolean(L, bush_between(world(L), {a.x, a.y - 0.01, a.z}, {a.x, a.y + 0.01, a.z}) > 0), 1;
+    return lua_pushnumber(L, bush_between(world(L), a, {luaL_checknumber(L, 4), luaL_checknumber(L, 5), luaL_checknumber(L, 6)})), 1;
+}
+
 }  // namespace
 
 void install_patrol(lua_State* L) {
@@ -87,5 +95,6 @@ void install_patrol(lua_State* L) {
     lua_getglobal(L, "game");
     lua_pushcfunction(L, l_patrol), lua_setfield(L, -2, "patrol");
     lua_pushcfunction(L, l_sight), lua_setfield(L, -2, "sight");
+    lua_pushcfunction(L, l_tall_grass), lua_setfield(L, -2, "tall_grass");
     lua_pop(L, 1);
 }
