@@ -1,0 +1,14 @@
+{
+  "image": "inbox/proposta-de-personagem/Personagem-referencia.jpg",
+  "metres_per_pixel": 0.0029,
+  "height": {"pixel": 80, "metres": 1.815},
+  "dark": 135,
+  "views": {
+    "front": {"box": [50, 70, 350, 715], "pixel": 200, "metres": 0.0},
+    "side": {"box": [755, 70, 950, 715], "pixel": 840, "metres": 0.0, "faces": "left"},
+    "back": {"box": [1000, 70, 1290, 715], "pixel": 1147, "metres": 0.0}
+  },
+  "pieces": ["body/SK_Hero.fbx", "gear/SM_Gear_Helmet.fbx", "gear/SM_Gear_Collar.fbx"],
+  "pose": {"LeftArm": ["Y", 70], "RightArm": ["Y", -70], "LeftForeArm": ["X", -14], "RightForeArm": ["X", -14], "LeftUpLeg": ["Y", -5], "RightUpLeg": ["Y", 5]},
+  "angles": {"three": {"box": [405, 70, 680, 715], "metres_per_pixel": 0.0029, "from": "front", "turn": 22, "up": 3, "centre": [0.0, 0.94, 0.0]}}
+}

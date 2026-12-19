@@ -21,7 +21,9 @@ def render(sheet, assets, out):
     """Inside Blender."""
     import bmesh
     import bpy
-    from mathutils import Vector
+    from math import radians
+
+    from mathutils import Matrix, Vector
     bpy.ops.wm.read_factory_settings(use_empty=True)
     if sheet.get("body"):
         bpy.ops.import_scene.fbx(filepath=os.path.join(assets, sheet["body"]))
@@ -41,7 +43,27 @@ def render(sheet, assets, out):
                     n.inputs["Base Color"].default_value = (.25, .25, .25, 1)
     for f in sheet["pieces"]:
         bpy.ops.import_scene.fbx(filepath=os.path.join(assets, f))
+    for m in bpy.data.materials:  # the _N and _R maps the engine finds beside each picture
+        shader = next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None) if m.use_nodes else None
+        image = next((n.image for n in m.node_tree.nodes if n.type == "TEX_IMAGE" and n.image), None) if shader else None
+        path = os.path.splitext(bpy.path.abspath(image.filepath))[0] if image else ""
+        for tail in ("_R", "_N") if path and os.path.exists(path + "_N.png") else ():
+            t = m.node_tree.nodes.new("ShaderNodeTexImage")
+            t.image = bpy.data.images.load(path + tail + ".png")
+            t.image.colorspace_settings.name = "Non-Color"
+            if tail == "_R":
+                m.node_tree.links.new(t.outputs[0], shader.inputs["Roughness"])
+            else:
+                bump = m.node_tree.nodes.new("ShaderNodeNormalMap")
+                m.node_tree.links.new(t.outputs[0], bump.inputs["Color"])
+                m.node_tree.links.new(bump.outputs[0], shader.inputs["Normal"])
     sc = bpy.context.scene
+    for rig in [o for o in bpy.data.objects if o.type == "ARMATURE"]:  # pose: bone -> axis of the world and degrees, parents first
+        for bone, (axis, deg) in sheet.get("pose", {}).items():
+            b = next(p for p in rig.pose.bones if p.name.split(":")[-1] == bone)
+            m = rig.matrix_world @ b.matrix
+            b.matrix = rig.matrix_world.inverted() @ Matrix.Translation(m.translation) @ Matrix.Rotation(radians(deg), 4, axis) @ Matrix.Translation(-m.translation) @ m
+            bpy.context.view_layer.update()
     world = sc.world = bpy.data.worlds.new("w")
     world.use_nodes = True
     next(n for n in world.node_tree.nodes if n.type == "BACKGROUND").inputs[0].default_value = (.5, .53, .56, 1)
