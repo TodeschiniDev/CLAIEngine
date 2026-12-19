@@ -122,9 +122,12 @@ void draw_characters(SDL_GPURenderPass* rp, SDL_GPUCommandBuffer* cmd, SkinnedGp
         u.tint[0] = it.tint[0], u.tint[1] = it.tint[1], u.tint[2] = it.tint[2];
         SDL_PushGPUVertexUniformData(cmd, 0, &u, sizeof u);
         if (shadow) {
-            const bool textured = it.texture >= 0 && it.texture < int(g.textures.size());
-            SDL_GPUTextureSamplerBinding ts[2] = {{textured ? g.textures[size_t(it.texture)] : g.white, g.sampler}, *shadow};
-            SDL_BindGPUFragmentSamplers(rp, 0, ts, 2);
+            auto has = [&](int t) { return t >= 0 && t < int(g.textures.size()); };
+            auto pick = [&](int t) { return SDL_GPUTextureSamplerBinding{has(t) ? g.textures[size_t(t)] : g.white, g.sampler}; };
+            const SDL_GPUTextureSamplerBinding ts[4] = {pick(it.texture), *shadow, pick(it.normal_map), pick(it.rough_map)};
+            SDL_BindGPUFragmentSamplers(rp, 0, ts, 4);
+            const float material[4] = {has(it.normal_map) ? 1.0f : 0.0f, has(it.rough_map) ? 1.0f : 0.0f, 0, 0};
+            SDL_PushGPUFragmentUniformData(cmd, 1, material, sizeof material);
         }
         SDL_GPUBufferBinding bv{mg.vb, 0}, bi{mg.ib, 0};
         SDL_BindGPUVertexBuffers(rp, 0, &bv, 1);
@@ -148,7 +151,7 @@ void load_skinned_gpu(SDL_GPUDevice* dev, SkinnedGpu& g, const std::vector<unsig
     si = SDL_GPUShaderCreateInfo{};
     si.entrypoint = "main", si.format = SDL_GPU_SHADERFORMAT_SPIRV;
     si.code = frag.data(), si.code_size = frag.size(), si.stage = SDL_GPU_SHADERSTAGE_FRAGMENT;
-    si.num_uniform_buffers = 1, si.num_samplers = 2;  // its texture, the sun's shadow map
+    si.num_uniform_buffers = 2, si.num_samplers = 4;  // the light, its maps there are; its texture, the sun's shadow map, relief, shine
     g.fs = SDL_CreateGPUShader(dev, &si);
     if (g.shadow_pipe) SDL_ReleaseGPUGraphicsPipeline(dev, g.shadow_pipe), g.shadow_pipe = nullptr;
     require(g.vs && g.fs, "shaders dos personagens");

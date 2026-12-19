@@ -28,6 +28,7 @@ struct DrawItem {
 // (skin matrices from the Animator: mesh space -> posed mesh space, columns).
 struct SkinnedItem {
     int mesh = 0, texture = -1;  // from upload_skinned / upload_texture (-1 = white)
+    int normal_map = -1, rough_map = -1;  // its relief and shine maps, as a Mesh's (-1 = none)
     Mat4 model;
     std::vector<std::array<float, 16>> bones;
     float tint[3] = {1, 1, 1};

@@ -130,6 +130,12 @@ std::vector<DrawItem> Drawer::scene(Video& video, const World& w, const Smoothin
     add_fence_skins(video, w, models, cut, s);
     add_paint(w, meshes, s);
     puppets.update(video, w, smooth, s);
+    for (const Puppets::Worn& piece : puppets.worn)
+        for (int mesh : models.parts_for(video, w, piece.archetype)) {
+            DrawItem d;
+            d.mesh = mesh, d.model = piece.model, d.ghost = piece.ghost, d.color[0] = d.color[1] = d.color[2] = 1;
+            s.push_back(d);
+        }
     add_traces(w, meshes, [&](const std::string& who, float out[3]) { return puppets.tip_at(who, out); }, s);
     add_marks(w, meshes, s);
     add_bulbs(w, meshes, s);

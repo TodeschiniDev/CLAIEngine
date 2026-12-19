@@ -74,6 +74,21 @@ Kind& Puppets::Impl::kind(Video& video, const Archetype& a, std::string& notes) 
         k.mesh = video.upload_skinned(c->vertices, c->indices);
         if (!a.texture.empty()) k.texture = video.upload_texture(read_png(folder + "/" + a.texture));
         else if (!c->colors.rgba.empty()) k.texture = video.upload_texture(c->colors);  // the materials' colors
+        if (!a.texture.empty()) {  // X.png: X_N.png, X_R.png beside it
+            const std::filesystem::path image = folder + "/" + a.texture;
+            auto map = [&](const char* end) {
+                const std::filesystem::path p = image.parent_path() / (image.stem().string() + end + image.extension().string());
+                return std::filesystem::exists(p) ? video.upload_texture(read_png(p.string())) : -1;
+            };
+            k.normal_map = map("_N"), k.rough_map = map("_R");
+        }
+        const Animator bones(*c);
+        for (const WornItem& item : a.wear) {
+            const int joint = bones.find_joint(item.bone);
+            const auto at = std::find(c->skin_joint.begin(), c->skin_joint.end(), joint);
+            k.worn_on.push_back(joint < 0 || at == c->skin_joint.end() ? -1 : int(at - c->skin_joint.begin()));
+            if (k.worn_on.back() < 0) notes += "personagem " + a.name + ": sem o osso " + item.bone + " (wear), " + item.piece + " nao aparece\n";
+        }
         if (!a.hold.visual.empty()) {
             const std::string palette = a.hold.texture.empty() ? "" : folder + "/" + a.hold.texture;
             const auto item = load_fbx_static(folder + "/" + a.hold.visual, palette);
@@ -98,7 +113,7 @@ std::string Puppets::playing(const std::string& object) const {
 }
 
 void Puppets::update(Video& video, const World& w, const Smoothing* smooth, std::vector<DrawItem>& scene) {
-    characters.clear();
+    characters.clear(), worn.clear();
     const double now = (double(w.state.step) + (smooth ? smooth->alpha : 1)) / 60;
     const float dt = d->last_time < 0 ? 0 : float(std::clamp(now - d->last_time, 0.0, 0.1));  // rewind: 0
     d->last_time = now;
@@ -212,8 +227,10 @@ void Puppets::update(Video& video, const World& w, const Smoothing* smooth, std:
             keep_out(*k.asset, *b.anim, k.parts, b.model, slab);
         }
         SkinnedItem it;
-        it.mesh = k.mesh, it.texture = k.texture, it.bones = b.anim->skin();
+        it.mesh = k.mesh, it.texture = k.texture, it.normal_map = k.normal_map, it.rough_map = k.rough_map, it.bones = b.anim->skin();
         it.model = b.model, it.ghost = scene[i].ghost;
+        for (size_t n = 0; n < k.worn_on.size() && n < a->second.wear.size(); n++)  // moves as skin that follows that bone alone
+            if (k.worn_on[n] >= 0) worn.push_back({a->second.wear[n].piece, b.model * from_columns(it.bones[size_t(k.worn_on[n])]), it.ghost});
         characters.push_back(std::move(it));
         scene[i].mesh = -1;  // hide the blockout
         if (armed && k.held_mesh >= 0 && b.hand >= 0) {

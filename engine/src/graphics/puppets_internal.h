@@ -14,7 +14,8 @@ namespace puppets_detail {
 struct Kind {
     std::unique_ptr<CharacterAsset> asset;
     BodyParts parts;  // filled when first needed (contact.h)
-    int mesh = -1, texture = -1, held_mesh = -1;
+    int mesh = -1, texture = -1, normal_map = -1, rough_map = -1, held_mesh = -1;
+    std::vector<int> worn_on;  // per Archetype::wear: the bone in the skin (-1 = the model has no such bone)
     double tip[3] = {0, 0, 0};  // the held item's end, the way it points (in the item's file)
 };
 

@@ -210,6 +210,12 @@ struct HeldItem {
     double scale = 1;
 };
 
+// A piece worn on the body (backpack, plate, holster): another archetype's model, made on the character standing as in
+// its own file (meters, feet at 0), so it needs no offsets; it follows one bone, rigid.
+struct WornItem {
+    std::string piece, bone;
+};
+
 // A clip of an animated character: FBX file, and whether it repeats (otherwise it stops on its last pose).
 struct ClipFile {
     std::string file;
@@ -243,5 +249,6 @@ struct Archetype {
     std::map<std::string, ClipFile> animations;
     std::string armed_from = "Spine";
     double walk_speed = 1.4, run_speed = 4.5;  // m/s at which the walk and run clips look right
+    std::vector<WornItem> wear;
     HeldItem hold;  // visual empty = holds nothing. Held (and "armed") unless the object's value "armed" is 0
 };

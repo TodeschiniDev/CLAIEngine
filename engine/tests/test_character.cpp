@@ -214,6 +214,26 @@ void tests_character() {
         j.world.state.objects[p].values["armed"] = Value{false, 0, ""};
         check(d.scene(v, j.world).size() == 2, "desarmado: o rifle some");
     });
+    test("peca vestida: segue o osso, tamanho certo, some se o modelo nao tem o osso", [] {
+        std::string hero = HERO;
+        const std::string tripo = "Models/Player/SK_Player.fbx";
+        hero.replace(hero.find(tripo), tripo.size(), "Models/Player/Y Bot.fbx");  // 1.8 m in its file: the point below is on its back
+        hero.insert(hero.find("hold = {"), "wear = { { piece = 'pack', bone = 'Spine2' }, { piece = 'pack', bone = 'Rabo' } },\n");
+        Game j;
+        j.scripts.run_text(hero + "archetype { name = 'pack', visual = 'Models/Weapons/Rifle/SM_Weapon_Rifle.fbx', texture = 'Models/Weapons/T_Weapons_Palette.png' }", "heroi.lua", j.world);
+        j.world.loading = false;
+        Drawer d(shared_test_video(), INBOX);
+        for (int i = 0; i < 30; i++) step_once(j), d.scene(shared_test_video(), j.world);
+        check(d.puppets.notes.find("Rabo") != std::string::npos, "sem aviso do osso que falta");
+        check(d.puppets.worn.size() == 1, std::to_string(d.puppets.worn.size()) + " pecas vestidas");
+        // A point of the back as in the model's file: standing still, near where it was made, and at the body's scale.
+        const float* m = d.puppets.worn[0].model.m;
+        float chest[3];
+        check(d.puppets.joint_at("p", "Spine2", chest), "sem Spine2");
+        const float y = m[1] * 0 + m[5] * 1.35f + m[9] * -0.1f + m[13];
+        check(std::fabs(y - chest[1]) < 0.15f, "ponto a 1,35 m ficou a " + num(y) + " (osso a " + num(chest[1]) + ")");
+        check(d.scene(shared_test_video(), j.world).size() == 4, "chao, blocagem escondida, peca e rifle");
+    });
     test("jogador do dono armado: rifle entre as maos, apontando para a frente", [] {
         Game j;
         j.scripts.run_text(HERO, "heroi.lua", j.world);

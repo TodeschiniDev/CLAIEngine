@@ -13,6 +13,8 @@ Shared presentation rule in `apresentacao.md`: animation only reads the world; s
 - `animations = { idle, walk, run, sprint, jump | jump_up, jump_loop, jump_land, armed_<state>, armed }`: file or `{ file, loop }`. `walk_speed`, `run_speed` (when the clip can't measure its own speed).
 - `hold = { visual, texture, bone, support, support_at, support_turn, x, y, z, turn_x/y/z, scale }`: object in hand; with `support`, two-handed.
 
+- `wear = { { piece, bone }, ... }`: other archetypes' models worn rigid on a bone (`personagem.md`).
+
 ## How
 - `Puppets` (graphics) per character; animation time = sim steps + smoothing fraction (photos at the same step match). Model scaled to capsule height, turns to where it walks.
 - Clip choice (`locomotion.cpp`, no files, testable anywhere): idle, or the gait whose measured clip pace is nearest body speed (less foot slide; 0.6×–1.6×); airborne only after 0.25 s and feet > 30 cm up (v0.9.22). Since v0.9.24 contact's added upward speed capped at 0.5 m/s per step (`bumps.cpp`; curb edge threw the body 52 cm; script jump and hill climbs unchanged). Jump in 3 parts or one clip stretched to landing; running leaves the landing. In-place clips: physics moves the body. 0.2 s blend.

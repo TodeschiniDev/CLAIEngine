@@ -356,6 +356,28 @@ void tests_graphics() {
         }
         check(changed > 1000 && wrong < changed / 50, "mudaram " + std::to_string(changed) + ", na mistura certa " + std::to_string(mixed) + ", fora " + std::to_string(wrong));
     });
+    test("relevo e brilho no personagem: mapa liso nao muda nada, inclinado muda a luz, liso brilha", [] {
+        auto one_color = [](int r, int g, int b) {
+            Image map;
+            map.width = map.height = 2;
+            for (int k = 0; k < 4; k++) map.rgba.insert(map.rgba.end(), {uint8_t(r), uint8_t(g), uint8_t(b), 255});
+            return camera().video.upload_texture(map);
+        };
+        auto light = [](int normal_map, int rough_map) {
+            SkinnedItem bar = skinned_bar(0);
+            bar.normal_map = normal_map, bar.rough_map = rough_map;
+            View v;
+            v.target[0] = 1.5f, v.target[1] = 1, v.distance = 6;
+            const Image img = camera().video.photo(160, 100, v, {}, raw_light(), Overlay{}, {bar});
+            long sum = 0;
+            for (uint8_t c : img.rgba) sum += c;
+            return sum;
+        };
+        const long plain = light(-1, -1), flat = light(one_color(128, 128, 255), -1), tilted = light(one_color(230, 128, 200), -1), smooth = light(-1, one_color(60, 60, 60));
+        check(std::labs(flat - plain) < plain / 500, "liso mudou: " + std::to_string(flat - plain));
+        check(std::labs(tilted - plain) > 1000, "inclinado igual: " + std::to_string(tilted - plain));
+        check(smooth != plain, "brilho sem efeito");
+    });
     for (const auto& f : PHOTOS)
         test((std::string("foto confere: ") + f.name).c_str(), [&] { check_photo(f.name, f.step, f.scene); });
 

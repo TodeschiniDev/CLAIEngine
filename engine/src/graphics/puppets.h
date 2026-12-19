@@ -20,6 +20,13 @@ public:
     void update(Video& video, const World& w, const Smoothing* smooth, std::vector<DrawItem>& scene);
     void reset();  // new match
     std::vector<SkinnedItem> characters;
+    // What they wear (Archetype::wear): pieces of other archetypes, drawn by the Drawer like any model.
+    struct Worn {
+        std::string archetype;
+        Mat4 model;
+        bool ghost = false;
+    };
+    std::vector<Worn> worn;
     std::string notes;
     // What the object's puppet plays now ("" = no puppet). For the tests.
     std::string playing(const std::string& object) const;

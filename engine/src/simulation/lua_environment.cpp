@@ -163,6 +163,18 @@ void read_hold(lua_State* L, Archetype& a) {
     lua_pop(L, 1);
 }
 
+// wear = { { piece = "backpack", bone = "Spine2" }, ... }: models of other archetypes worn on the body (WornItem)
+void read_wear(lua_State* L, Archetype& a) {
+    if (lua_getfield(L, 1, "wear") == LUA_TTABLE)
+        for (lua_Integer i = 1, n = luaL_len(L, -1); i <= n; i++, lua_pop(L, 1)) {
+            WornItem item;
+            if (lua_rawgeti(L, -1, i) == LUA_TTABLE) item.piece = text_in(L, "piece", ""), item.bone = text_in(L, "bone", "");
+            if (item.piece.empty() || item.bone.empty()) luaL_error(L, "archetype{}: cada item de wear precisa de piece e bone. Exemplo: wear = { { piece = \"backpack\", bone = \"Spine2\" } }");
+            a.wear.push_back(item);
+        }
+    lua_pop(L, 1);
+}
+
 // archetype { name = "tree", visual = "tree.glb", scale = 1 }: final model for a kind of thing (blockout
 // when the file is not in the assets folder). Terrain props use the archetypes "tree" and "rock".
 // Animated character: visual = "player.fbx", texture = "player.jpg", animations = { idle, walk, run, jump },
@@ -187,7 +199,7 @@ int l_archetype(lua_State* L) {
     a.armed_from = field_text(L, "armed_from", a.armed_from);
     read_animations(L, a, "animations");
     read_animations(L, a, "poses");
-    read_hold(L, a);
+    read_hold(L, a), read_wear(L, a);
     if (a.name.empty()) luaL_error(L, "archetype{} precisa de name. Exemplo: archetype { name = \"tree\", visual = \"tree.glb\" }");
     world(L).archetypes[a.name] = a;
     return 0;

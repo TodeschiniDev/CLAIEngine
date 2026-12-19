@@ -10,6 +10,7 @@ layout(set = 2, binding = 0) uniform sampler2D tex;
 layout(location = 0) out vec4 frag_color;
 #include "lighting.glsl"
 layout(set = 2, binding = 2) uniform sampler2D relief;  // the mesh's _N map (OpenGL: green up)
+#include "relief.glsl"
 layout(set = 2, binding = 3) uniform sampler2D roughness;  // the mesh's _R map (red: 0 smooth, 1 rough)
 layout(set = 3, binding = 1) uniform Material { vec4 material; };  // x: 1 = has a relief map; y: 1 = has _R; zw: over 0 = blocks, m per repetition
 
@@ -21,22 +22,6 @@ vec2 place() {
   if (abs(n.y) > 0.7) return world_pos.xz / material.z;
   vec2 along = normalize(vec2(n.z, -n.x));
   return vec2(dot(world_pos.xz, along) / material.z, -world_pos.y / material.w);
-}
-
-// The relief map bends the normal. Its frame (along u, along v) comes from how the position and the texture
-// place change from pixel to pixel (no tangents in the meshes). The texture's rows go down (v grows down the
-// image) and the map's green points up the image: green is turned around.
-vec3 bumped(vec3 n, vec2 uv) {
-  vec3 dp1 = dFdx(world_pos), dp2 = dFdy(world_pos);
-  vec2 duv1 = dFdx(uv), duv2 = dFdy(uv);
-  vec3 p2 = cross(dp2, n), p1 = cross(n, dp1);
-  vec3 t = p2 * duv1.x + p1 * duv2.x, b = p2 * duv1.y + p1 * duv2.y;
-  float size = max(dot(t, t), dot(b, b));
-  if (size < 1e-20) return n;  // no texture place here: as it is
-  vec3 m = texture(relief, uv).xyz * 2.0 - 1.0;
-  m.y = -m.y;
-  float k = inversesqrt(size) * (dot(n, cross(dp1, dp2)) < 0.0 ? -1.0 : 1.0);  // the screen may run either way up
-  return normalize(mat3(t * k, b * k, n) * m);
 }
 
 // A piece between the eye and the character opens around it: an ellipse as seen from the eye, with a grainy border
