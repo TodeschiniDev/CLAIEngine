@@ -218,21 +218,25 @@ void tests_character() {
         std::string hero = HERO;
         const std::string tripo = "Models/Player/SK_Player.fbx";
         hero.replace(hero.find(tripo), tripo.size(), "Models/Player/Y Bot.fbx");  // 1.8 m in its file: the point below is on its back
-        hero.insert(hero.find("hold = {"), "wear = { { piece = 'pack', bone = 'Spine2' }, { piece = 'pack', bone = 'Rabo' } },\n");
+        hero.insert(hero.find("hold = {"), "wear = { { piece = 'pack', bone = 'Spine2' }, { piece = 'pack', bone = 'Head', hides = true }, { piece = 'pack', bone = 'Rabo' } },\n");
         Game j;
         j.scripts.run_text(hero + "archetype { name = 'pack', visual = 'Models/Weapons/Rifle/SM_Weapon_Rifle.fbx', texture = 'Models/Weapons/T_Weapons_Palette.png' }", "heroi.lua", j.world);
         j.world.loading = false;
         Drawer d(shared_test_video(), INBOX);
         for (int i = 0; i < 30; i++) step_once(j), d.scene(shared_test_video(), j.world);
         check(d.puppets.notes.find("Rabo") != std::string::npos, "sem aviso do osso que falta");
-        check(d.puppets.worn.size() == 1, std::to_string(d.puppets.worn.size()) + " pecas vestidas");
+        check(d.puppets.worn.size() == 2, std::to_string(d.puppets.worn.size()) + " pecas vestidas");
         // A point of the back as in the model's file: standing still, near where it was made, and at the body's scale.
         const float* m = d.puppets.worn[0].model.m;
         float chest[3];
         check(d.puppets.joint_at("p", "Spine2", chest), "sem Spine2");
         const float y = m[1] * 0 + m[5] * 1.35f + m[9] * -0.1f + m[13];
         check(std::fabs(y - chest[1]) < 0.15f, "ponto a 1,35 m ficou a " + num(y) + " (osso a " + num(chest[1]) + ")");
-        check(d.scene(shared_test_video(), j.world).size() == 4, "chao, blocagem escondida, peca e rifle");
+        check(d.scene(shared_test_video(), j.world).size() == 5, "chao, blocagem escondida, duas pecas e rifle");
+        // 'hides': the head's skin is shrunk into its joint; the chest's is not.
+        int small = 0, whole = 0;
+        for (const auto& bone : d.puppets.characters[0].bones) (std::hypot(bone[0], bone[1], bone[2]) < 0.01f ? small : whole)++;
+        check(small >= 1 && small <= 4 && whole > 20, std::to_string(small) + " ossos encolhidos, " + std::to_string(whole) + " inteiros");
     });
     test("jogador do dono armado: rifle entre as maos, apontando para a frente", [] {
         Game j;

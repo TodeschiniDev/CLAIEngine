@@ -231,6 +231,18 @@ void Puppets::update(Video& video, const World& w, const Smoothing* smooth, std:
         it.model = b.model, it.ghost = scene[i].ghost;
         for (size_t n = 0; n < k.worn_on.size() && n < a->second.wear.size(); n++)  // moves as skin that follows that bone alone
             if (k.worn_on[n] >= 0) worn.push_back({a->second.wear[n].piece, b.model * from_columns(it.bones[size_t(k.worn_on[n])]), it.ghost});
+        for (const WornItem& item : a->second.wear) {
+            if (!item.hides) continue;
+            const int root = b.anim->find_joint(item.bone);
+            for (size_t n = 0; root >= 0 && n < it.bones.size(); n++) {
+                int j = k.asset->skin_joint[n];
+                while (j >= 0 && j != root) j = b.anim->parent(j);
+                if (j < 0) continue;
+                const std::array<float, 16> at = b.anim->joint(root);  // shrunk into the joint
+                for (int c = 0; c < 16; c++)
+                    if (c % 4 < 3) it.bones[n][size_t(c)] = it.bones[n][size_t(c)] * 0.001f + (c >= 12 ? at[size_t(c)] * 0.999f : 0);
+            }
+        }
         characters.push_back(std::move(it));
         scene[i].mesh = -1;  // hide the blockout
         if (armed && k.held_mesh >= 0 && b.hand >= 0) {

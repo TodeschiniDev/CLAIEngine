@@ -214,6 +214,7 @@ struct HeldItem {
 // its own file (meters, feet at 0), so it needs no offsets; it follows one bone, rigid.
 struct WornItem {
     std::string piece, bone;
+    bool hides = false;  // the body's own skin on that bone (and on those after it) is not seen: the piece takes its place
 };
 
 // A clip of an animated character: FBX file, and whether it repeats (otherwise it stops on its last pose).

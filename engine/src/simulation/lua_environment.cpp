@@ -163,12 +163,12 @@ void read_hold(lua_State* L, Archetype& a) {
     lua_pop(L, 1);
 }
 
-// wear = { { piece = "backpack", bone = "Spine2" }, ... }: models of other archetypes worn on the body (WornItem)
+// wear = { { piece = "backpack", bone = "Spine2", hides = false }, ... }: models of other archetypes worn on the body (WornItem)
 void read_wear(lua_State* L, Archetype& a) {
     if (lua_getfield(L, 1, "wear") == LUA_TTABLE)
         for (lua_Integer i = 1, n = luaL_len(L, -1); i <= n; i++, lua_pop(L, 1)) {
             WornItem item;
-            if (lua_rawgeti(L, -1, i) == LUA_TTABLE) item.piece = text_in(L, "piece", ""), item.bone = text_in(L, "bone", "");
+            if (lua_rawgeti(L, -1, i) == LUA_TTABLE) item.piece = text_in(L, "piece", ""), item.bone = text_in(L, "bone", ""), lua_getfield(L, -1, "hides"), item.hides = lua_toboolean(L, -1), lua_pop(L, 1);
             if (item.piece.empty() || item.bone.empty()) luaL_error(L, "archetype{}: cada item de wear precisa de piece e bone. Exemplo: wear = { { piece = \"backpack\", bone = \"Spine2\" } }");
             a.wear.push_back(item);
         }
