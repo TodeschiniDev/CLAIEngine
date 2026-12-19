@@ -1,6 +1,7 @@
 """A piece against its reference sheet (skill modelar-por-referencia). The sheet is described in tools/models/sheets/<name>.json:
 the picture, metres a pixel, which pixel row is which height, and each orthographic view (its box, the pixel column of x = 0 for
-front/back or of z = `metres` for side, and the way the side view faces). Optional: rows = [first, last] to compare (leaves a mannequin out), dark = how dark the piece is drawn.
+front/back or of z = `metres` for side, and the way the side view faces). Optional: rows = [first, last] to compare (leaves a mannequin out), dark = how dark the piece is drawn; a view may have its own rows and columns.
+angles = 3/4 pictures (box, metres_per_pixel, from front/back, turn and up in degrees, centre in metres): put beside mine in angles.png, not measured.
 
   python tools/models/sheet.py measure <name> [row step]   outline (first and last dark pixel) of every view, row by row, and <out>/views.png enlarged
   python tools/models/sheet.py compare <name> [assets]     renders the pieces in the same views and scale: <out>/compare.png, reference over mine,
@@ -43,10 +44,10 @@ def render(sheet, assets, out):
     sc = bpy.context.scene
     world = sc.world = bpy.data.worlds.new("w")
     world.use_nodes = True
-    next(n for n in world.node_tree.nodes if n.type == "BACKGROUND").inputs[0].default_value = (.72, .75, .78, 1)
+    next(n for n in world.node_tree.nodes if n.type == "BACKGROUND").inputs[0].default_value = (.5, .53, .56, 1)
     cam = sc.camera = bpy.data.objects.new("c", bpy.data.cameras.new("c"))
     sun = bpy.data.objects.new("s", bpy.data.lights.new("s", "SUN"))
-    sun.data.energy, sun.data.angle = 2.6, .3
+    sun.data.energy, sun.data.angle = 4.2, .3
     sc.collection.objects.link(cam)
     sc.collection.objects.link(sun)
     sc.render.engine, sc.view_settings.view_transform = "BLENDER_EEVEE_NEXT", "Standard"
@@ -76,6 +77,36 @@ def render(sheet, assets, out):
                     o.hide_render = clear
             sc.render.filepath = os.path.join(out, f"{name}_{shot}.png")
             bpy.ops.render.render(write_still=True)
+    sc.render.film_transparent = False
+    for name, v in sheet.get("angles", {}).items():
+        from math import cos, radians, sin
+        x0, y0, x1, y1 = v["box"]
+        a, u, c = radians(v["turn"]), radians(v["up"]), v["centre"]
+        s = 1 if v["from"] == "front" else -1  # a positive turn shows the picture's right side
+        away = Vector((s * sin(a) * cos(u), -s * cos(a) * cos(u), sin(u)))
+        cam.location = Vector((c[0], -c[2], c[1])) + away * 4
+        cam.rotation_euler = (-away).to_track_quat("-Z", "Y").to_euler()
+        sun.rotation_euler = (-away - Vector((0, 0, 1.2))).to_track_quat("-Z", "Y").to_euler()
+        sc.render.resolution_x, sc.render.resolution_y = (x1 - x0) * 2, (y1 - y0) * 2
+        cam.data.ortho_scale = max(x1 - x0, y1 - y0) * v["metres_per_pixel"]
+        sc.render.filepath = os.path.join(out, name + "_angle.png")
+        bpy.ops.render.render(write_still=True)
+
+
+def angles(sheet, ref, out):
+    from PIL import Image
+    pairs = []
+    for name, v in sheet.get("angles", {}).items():
+        mine = Image.open(os.path.join(out, name + "_angle.png")).convert("RGB")
+        pairs += [ref.crop(v["box"]).resize(mine.size, Image.LANCZOS), mine]
+    if pairs:
+        page = Image.new("RGB", (sum(i.width for i in pairs), max(i.height for i in pairs)), "white")
+        x = 0
+        for i in pairs:
+            page.paste(i, (x, 0))
+            x += i.width
+        page.save(os.path.join(out, "angles.png"))
+        print(os.path.join(out, "angles.png"))
 
 
 def outline(dark):
@@ -129,9 +160,11 @@ def main():
     row_of([Image.open(os.path.join(out, f"{k}_all.png")).convert("RGB") for k in views], page, tall + 4)
     page.save(os.path.join(out, "compare.png"))
     for k, im in views.items():
-        theirs = outline(np.asarray(im).max(-1) < limit)
-        mine = outline(np.asarray(Image.open(os.path.join(out, f"{k}_alone.png")).resize(im.size))[..., 3] > 128)
-        first, last = sheet.get("rows", (0, 10 ** 6))
+        x0 = sheet["views"][k]["box"][0]
+        a, b = (c - x0 for c in sheet["views"][k].get("columns", (x0, x0 + im.width)))
+        theirs = outline(np.asarray(im).max(-1)[:, a:b] < limit)
+        mine = outline(np.asarray(Image.open(os.path.join(out, f"{k}_alone.png")).resize(im.size))[:, a:b, 3] > 128)
+        first, last = sheet["views"][k].get("rows") or sheet.get("rows", (0, 10 ** 6))
         both = sorted(y for y in set(theirs) & set(mine) if first <= y + sheet["views"][k]["box"][1] <= last)
         if not both:
             print(k, "sem linhas em comum")
@@ -140,6 +173,7 @@ def main():
         worst = max(gaps)
         print(f"{k}: contorno a {sum(g[0] for g in gaps) / len(gaps):.1f} pixels em media, pior {worst[0]} na linha {worst[1]} ({len(both)} linhas)")
     print(os.path.join(out, "compare.png"))
+    angles(sheet, ref, out)
 
 
 if __name__ == "__main__":

@@ -28,11 +28,16 @@ def hard(name, colour, worn, rough, marks):
 
 hard("T_Gear_Polymer", (54, 55, 58), (78, 80, 83), 0.6, 24)  # 3A3F45, less blue: under the sky it turned blue
 hard("T_Gear_Plate", (88, 89, 91), (118, 120, 122), 0.5, 30)
+hard("T_Gear_Edge", (126, 128, 131), (150, 152, 154), 0.45, 16)  # the rubbed corners of the plates
 hard("T_Gear_Metal", (90, 98, 106), (138, 145, 150), 0.44, 90)  # 5A626A
 hard("T_Gear_Rubber", (34, 35, 37), (48, 49, 50), 0.82, 8)
 yy, xx = np.mgrid[0:S, 0:S] * 2 * np.pi / S
+# pierced metal: round holes in staggered rows (2 cm a repetition)
+hole = np.maximum(np.cos(xx * 5) + np.cos(yy * 5), np.cos(xx * 5 + np.pi) + np.cos(yy * 5 + np.pi))
+hole = np.clip((hole - 1.15) * 4, 0, 1)
+T.save(OUT, "T_Gear_Grille", T.mix(T.tint((74, 76, 80), 1 + 0 * xx), T.tint((14, 14, 15), 1 + 0 * xx), hole), -4 * hole, 0.5 + 0.4 * hole, 0.6)
 weave = np.sin(yy * 32) * np.sign(np.sin(xx * 16)) * 0.6 + 0.4 * np.abs(np.sin(xx * 16))
-T.save(OUT, "T_Gear_Webbing", T.tint((84, 82, 58), 1 + 0.07 * weave + 0.05 * T.noise(rng, 50, S)), 1.5 * weave, 0.9 + 0.02 * weave, 0.5)
+T.save(OUT, "T_Gear_Webbing", T.tint((78, 75, 57), 1 + 0.07 * weave + 0.05 * T.noise(rng, 50, S)), 1.5 * weave, 0.9 + 0.02 * weave, 0.5)
 
 # dark technical cloth (cowl, clothes); the same with a worn skull painted on (back of the head, 9 x 10 cm)
 twill = np.sin((xx + yy) * 32) * 0.6 + 0.4 * np.sin((xx - yy) * 64)

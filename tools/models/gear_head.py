@@ -11,9 +11,9 @@ import sys
 
 import numpy as np
 from mathutils import Vector
-from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gear_kit  # noqa: E402
 import head_shape as H  # noqa: E402
 from gear_mats import COW, FAC, PLT, POL, RUB  # noqa: E402
 from prop_kit import Piece, export  # noqa: E402
@@ -134,40 +134,8 @@ def face_strip(p):
             pictured(p, [f[0] for f in four], [f[1] for f in four], FAC, CENTRE)
 
 
-def armour(p, points, faces, mt=POL, deep=5.0, bevel=1.1, mirror=True):
-    """A hard plate of several facets: `points` name -> (dx, py, sp), `faces` strings of names. Its border is bevelled and goes in
-    `deep` pixels toward the head. A face written "+abc" is of the lighter plate, like every bevel."""
-    light = {f[1:] for f in faces if f[0] == "+"}
-    faces = [f.lstrip("+") for f in faces]
-    for s in (1, -1) if mirror else (1,):
-        q = {k: at(s * v[0], *v[1:]) for k, v in points.items()}
-        edges = [(f[i], f[(i + 1) % len(f)]) for f in faces for i in range(len(f))]
-        border = [e for e in edges if (e[1], e[0]) not in edges and edges.count(e) == 1 and points[e[0]][0] + points[e[1]][0] > 0]
-        middle = sum(q.values(), Vector()) / len(q)
-        inner, low, root = {}, {}, {}
-        for k in {k for e in border for k in e}:
-            to_head = Vector((0, q[k].y, -.01)) - q[k]
-            to_head.normalize()
-            sides = [(q[a if b == k else b] - q[k]).normalized() for a, b in border if k in (a, b)]
-            into = sum(sides, Vector())
-            if into.length < .25 or into.dot(middle - q[k]) < 0:
-                into = middle - q[k]
-            into = into - to_head * into.dot(to_head)
-            if points[k][0] == 0:
-                into.x = 0  # the two halves stay joined
-            inner[k] = q[k] + into.normalized() * bevel * 1.3 * H.PX
-            low[k] = q[k] + to_head * bevel * H.PX
-            root[k] = q[k] + to_head * deep * H.PX
-        top = {**q, **inner}
-        behind = lambda pts: sum(pts, Vector()) / len(pts) + (Vector((0, 1.655, -.01)) - middle).normalized() * .02
-        for f in faces:
-            pts = [top[k] for k in f]
-            p.face(pts, PLT if f in light else mt, behind(pts))
-        for a, b in border:
-            c = (q[a] + q[b]) / 2
-            back = c + (middle - c) * .25 + (Vector((0, c.y, -.01)) - c).normalized() * .012
-            p.face([top[a], top[b], low[b], low[a]], PLT if mt == POL else mt, back)
-            p.face([low[a], low[b], root[b], root[a]], mt, back)
+def armour(p, points, faces, mt=POL, deep=5.0, bevel=1.1):
+    gear_kit.armour(p, at, points, faces, mt, deep, bevel, H.PX, lambda q: Vector((0, q.y, -.01)) - q)
 
 
 def mask(p):
@@ -187,7 +155,7 @@ def mask(p):
     armour(p, dict(a=(0, 299, 874.5), b=(11, 299.5, 876.5), c=(23.5, 301, 889.5), d=(29.5, 305, 900), e=(21.5, 311, 888.5), f=(11.5, 314.5, 879), g=(0, 315, 877.5)), ["abfg", "bcef", "cde"], deep=14)
     armour(p, dict(a=(0, 300, 870.5), b=(8.8, 300, 871.5), c=(11, 303, 873), d=(11.3, 309.8, 875), e=(8.5, 312.8, 875), f=(0, 312.8, 874)), ["+abef", "+bcde"], deep=7, bevel=2)
     # two slots a side, cut from what is in front of them
-    tree = BVHTree.FromPolygons(*flat([f[0] for f in p.faces[start:]]))
+    tree = gear_kit.tree_of(p, start)
     for s in (1, -1):
         for x0, y0, x1, y1 in ((9.2, 282.8, 15.2, 288.2), (9.8, 290, 14.8, 294.8)):
             d = Vector((x1 - x0, y1 - y0)).normalized() * 1.0
@@ -201,14 +169,6 @@ def mask(p):
             hit = tree.ray_cast(at(s * 100, y, z), Vector((-s, 0, 0)))[0]
             if hit:
                 p.cyl(hit - Vector((s * .002, 0, 0)), hit + Vector((s * .0005, 0, 0)), .0019, RUB, 8)
-
-
-def flat(polys):
-    vs, fs = [], []
-    for f in polys:
-        fs.append(range(len(vs), len(vs) + len(f)))
-        vs += f
-    return vs, fs
 
 
 def ear(p, s):

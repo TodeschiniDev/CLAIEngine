@@ -1,0 +1,14 @@
+{
+  "image": "inbox/proposta-de-personagem/spine mounted tactical stealth backpack.jpg",
+  "metres_per_pixel": 0.0022,
+  "height": {"pixel": 208, "metres": 1.505},
+  "dark": 135,
+  "rows": [252, 330],
+  "views": {
+    "back": {"box": [702, 150, 846, 386], "pixel": 781.5, "metres": 0.0},
+    "side": {"box": [868, 150, 996, 386], "pixel": 930, "metres": -0.128, "faces": "right", "rows": [160, 374], "columns": [868, 920]},
+    "front": {"box": [1008, 150, 1144, 386], "pixel": 1076, "metres": 0.0}
+  },
+  "angles": {"hero": {"box": [30, 145, 350, 600], "metres_per_pixel": 0.00112, "from": "back", "turn": 30, "up": 10, "centre": [-0.035, 1.395, -0.17]}},
+  "pieces": ["gear/SM_Gear_Backpack.fbx", "gear/SM_Gear_Waistbelt.fbx"]
+}

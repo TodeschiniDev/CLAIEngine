@@ -29,7 +29,8 @@ Why: the balaclava made by eye was rejected ("muito longe da referência"); the 
 ## 4. Compare and correct
 - `python tools/models/sheet.py compare <name> <assets folder>`: reference over mine, plus how many pixels the outlines are apart. Goal: 2 or less on average; explain what is over.
 - Look at compare.png and write the differences down by part (outline, proportion, parts joined, tones, seams, texture), fix, again. At least 2 rounds; stop when what is left is small or is a limit of mine.
-- Also a 3/4 view when the sheet has one: flat views hide wrong depth.
+- Also a 3/4 view when the sheet has one (`angles` in the json, gives angles.png): flat views hide wrong depth and flat tones. Plates need their light rubbed corners (`EDG`).
+- Check size and place on the body against the full-body sheet too.
 
 ## 5. Show the owner, then the game
 - Send him compare.png (SendUserFile, reference over mine) with the differences that REMAIN, plainly. Do not call it close: let him.
