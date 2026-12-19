@@ -1,5 +1,6 @@
 // Apresentacao definida na fase: luzes, ceu, paineis, sons, textos. Nao muda a partida (fica fora do estado).
 #pragma once
+#include "lamps.h"
 #include "physics.h"
 #include <array>
 #include <map>
@@ -41,6 +42,7 @@ struct Beacon {
     double range = 30, intensity = 3, aperture = 0.35, yaw = 0.8, tilt = -0.12;  // radianos, rad/s
     std::string fuel;  // como na Luz
     double low_fuel = 20;
+    LampRule lamp;  // with an archetype: what it lights, at night, for the picture and for who looks (beacon_lamp)
 };
 // Screen panel: label and bar (or text) of an object value. Position in parts of the screen.
 struct Panel {

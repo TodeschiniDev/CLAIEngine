@@ -61,6 +61,8 @@ int l_beacon(lua_State* L) {
     f.tilt = field_num(L, "tilt", f.tilt);
     f.fuel = field_text(L, "fuel");
     f.low_fuel = field_num(L, "low_fuel", f.low_fuel);
+    f.lamp.range = f.range, f.lamp.intensity = f.intensity, f.lamp.angle = f.aperture * 180 / 3.14159265358979, f.lamp.bulb = 0;
+    f.lamp.skip = 0.6;  // its own lantern throws no shadow
     return 0;
 }
 

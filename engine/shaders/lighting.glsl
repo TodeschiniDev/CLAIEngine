@@ -28,24 +28,24 @@ layout(set = 3, binding = 0) uniform Light {
 // The sun's shadow map (each fragment shader keeps binding 0 for its own texture).
 layout(set = 2, binding = 1) uniform sampler2DShadow sun_shadow;
 
-// 1 = the sun reaches the point, 0 = in shadow; soft edge: 16 answers on a square info.w map pixels to each side, each
+// 1 = the sun reaches the point, 0 = in shadow; soft edge: 36 answers on a square info.w times 8 cm to each side, each
 // already blended by the card from 4 (0: one answer, hard edge). Outside the map: sunlit.
 float sunlit(vec3 world_pos, vec3 n) {
   if (shadow.y < 0.5) return 1.0;
   vec4 p = sun_vp * vec4(world_pos + n * shadow.z, 1.0);
   vec2 uv = vec2(p.x * 0.5 + 0.5, 0.5 - p.y * 0.5);
   if (uv.x <= 0.0 || uv.x >= 1.0 || uv.y <= 0.0 || uv.y >= 1.0 || p.z >= 1.0) return 1.0;
-  float sum = 0.0, step = info.w / 1.5 * shadow.x;
-  for (int i = 0; i < 4; i++)
-    for (int k = 0; k < 4; k++)
-      sum += texture(sun_shadow, vec3((uv + (vec2(i, k) - 1.5) * step) * vec2(1.0, shadow.w), p.z - 0.0005 - 0.0002 * info.w));
+  float sum = 0.0, step = info.w * 0.8 * shadow.x;
+  for (int i = 0; i < 6; i++)
+    for (int k = 0; k < 6; k++)
+      sum += texture(sun_shadow, vec3((uv + (vec2(i, k) - 2.5) * step) * vec2(1.0, shadow.w), p.z - 0.0005 - 0.0002 * info.w));
   float edge = max(abs(p.x), abs(p.y));  // fades out near the map's border: no hard line where it ends
-  return mix(sum / 16.0, 1.0, smoothstep(0.85, 1.0, edge));
+  return mix(sum / 36.0, 1.0, smoothstep(0.85, 1.0, edge));
 }
 
 // Lamp i on a point: a cone, weaker with distance (as light_at in lamps.cpp), stopped by what stands between. The
-// lamps' views are squares of 512 under the sun's 2048 (4 in a row).
-vec3 lamp_light(int i, vec3 n, vec3 world_pos) {
+// lamps' views are squares of a quarter of the sun's side, under it (4 in a row).
+vec3 lamp_light(int i, vec3 n, vec3 face_way, vec3 world_pos) {
   vec3 d = lamp_at[i].xyz - world_pos;
   float dist = max(length(d), 0.001), rim = lamp_way[i].w;
   if (dist >= lamp_at[i].w) return vec3(0.0);
@@ -54,14 +54,14 @@ vec3 lamp_light(int i, vec3 n, vec3 world_pos) {
   if (cone <= 0.0) return vec3(0.0);
   float lit = 1.0;
   if (shadow.y > 0.5) {
-    vec4 p = lamp_vp[i] * vec4(world_pos + n * (0.02 + 0.01 * dist), 1.0);
+    vec4 p = lamp_vp[i] * vec4(world_pos + face_way * (0.02 + 0.01 * dist), 1.0);
     vec2 uv = clamp(vec2(p.x / p.w * 0.5 + 0.5, 0.5 - p.y / p.w * 0.5), 0.004, 0.996);
     vec2 corner = vec2(float(i % 4) * 0.25, shadow.w + float(i / 4) * shadow.w * 0.25), size = vec2(0.25, shadow.w * 0.25);
     float z = p.z / p.w - 0.0004;
     lit = 0.0;
-    for (int k = 0; k < 4; k++) {
-      vec2 off = vec2(float(k & 1) - 0.5, float(k >> 1) - 0.5) * (1.4 / 512.0);
-      lit += 0.25 * texture(sun_shadow, vec3(corner + (uv + off) * size, z));
+    for (int k = 0; k < 16; k++) {  // 4 by 4, a pixel apart, each blended by the card: an even ramp, no steps along the edge
+      vec2 off = (vec2(float(k & 3), float(k >> 2)) - 1.5) * (4.0 * shadow.x);
+      lit += 0.0625 * texture(sun_shadow, vec3(corner + (uv + off) * size, z));
     }
   }
   return lamp_color[i].rgb * (a * a * cone * face * lit);
@@ -87,26 +87,28 @@ vec3 haze(vec3 way) {
   return fog.rgb + sun_color.rgb * (master.y * (0.35 * pow(toward, 6.0) + 0.15 * pow(toward, 1.5)) + low * 0.45 * side);
 }
 
-// How much of the sun a surface with a relief map may take (scene.frag): what the relief turns toward the sun on a wall that
-// faces away from it is still in the wall's own shade (orange dots in the joints at dusk, owner 19/12/2026).
-float sun_side = 1.0;
+// The surface itself, without its relief map (scene.frag; 0 = the normal given is it). Shade is asked from here: asked from
+// the relief's normal, the edges of the joints step out of the wall's own shadow.
+vec3 flat_way = vec3(0.0);
 
 // Final color of a surface: base color lit (glow 1 = shines by itself, more = brighter), the shine, then the fog.
 // rough: from the _R map, 0 = smooth as polished paint, 1 = no shine at all; < 0 = no map (no shine, as before).
 vec3 shade_rough(vec3 base, float glow, vec3 normal, vec3 world_pos, float rough) {
   vec3 n = normalize(normal);
+  vec3 face_way = dot(flat_way, flat_way) > 0.0 ? flat_way : n;
   float facing = dot(n, sun_way.xyz);
-  vec3 light = sky_light(n) + sun_color.rgb * (sun_side * master.y * max(facing, 0.0) * (facing > 0.0 ? sunlit(world_pos, n) : 1.0));
+  float sun_in = facing > 0.0 ? sunlit(world_pos, face_way) : 0.0;
+  vec3 light = sky_light(n) + sun_color.rgb * (master.y * max(facing, 0.0) * sun_in);
   // The lamps' shine on smooth things (wet ground, puddles): their light, as the sun's below, toward the eye.
   vec3 lamp_shine = vec3(0.0), v = normalize(eye.xyz - world_pos);
   float a2 = max(rough * rough, 0.002), lamp_power = 2.0 / (a2 * a2) - 2.0;
   for (int i = 0; i < int(info.z); i++) {
-    vec3 li = lamp_light(i, n, world_pos);
+    vec3 li = lamp_light(i, n, face_way, world_pos);
     light += li;
     if (rough >= 0.0 && rough < 0.7 && dot(li, li) > 0.0) {
       vec3 h = normalize(normalize(lamp_at[i].xyz - world_pos) + v);
       float f = 0.04 + 0.96 * pow(1.0 - max(dot(v, h), 0.0), 5.0);
-      lamp_shine += li * min((lamp_power + 8.0) / 8.0 * pow(max(dot(n, h), 0.0), lamp_power) * f, 16.0);
+      lamp_shine += li * min((lamp_power + 8.0) / 8.0 * pow(max(dot(n, h), 1e-4), lamp_power) * f, 16.0);
     }
   }
   for (int i = 0; i < int(info.x); i++) {
@@ -129,6 +131,8 @@ vec3 shade_rough(vec3 base, float glow, vec3 normal, vec3 world_pos, float rough
     float a = clamp(1.0 - dist / beacon[0].w, 0.0, 1.0);
     float face = max(dot(n, -d / dist), 0.0);
     // Its own lantern (nearer than 0.6 m) only glows softly inside: the beam's hard edge does not fall on it.
+    // On a piece (info.y 2) it is one of the lamps above, with shadows: here only that glow.
+    if (info.y > 1.5) beam = 0.0;
     light += beacon[2].rgb * beacon[2].w * mix(0.12 * face, beam * a * (0.3 + 0.7 * face), smoothstep(0.55, 0.8, dist));
   }
   vec3 c = base * (glow > 1.0 ? vec3(glow) : mix(light, vec3(1.0), glow));  // above 1: brighter than white, glows around
@@ -138,11 +142,13 @@ vec3 shade_rough(vec3 base, float glow, vec3 normal, vec3 world_pos, float rough
     float a = max(rough * rough, 0.002), power = 2.0 / (a * a) - 2.0;
     vec3 h = normalize(sun_way.xyz + v);
     float fres = 0.04 + 0.96 * pow(1.0 - max(dot(v, h), 0.0), 5.0);
+    // Never pow(0, 0): a fully rough texel (_R = 1) has power 0; that is no number, and min() made of it the brightest shine
+    // there is, sun or no sun: the orange dots on the walls of every building (owner, 19/12/2026).
     // (power + 8) / 8π, times π: the diffuse light here is base × light (no 1/π), so the shine is scaled the same way
-    float sun_spec = (power + 8.0) / 8.0 * pow(max(dot(n, h), 0.0), power) * fres * max(facing, 0.0);
-    if (facing > 0.0) sun_spec *= sunlit(world_pos, n);
+    float sun_spec = (power + 8.0) / 8.0 * pow(max(dot(n, h), 1e-4), power) * fres * max(facing, 0.0);
+    sun_spec *= sun_in;
     float sky_spec = (0.04 + 0.96 * pow(1.0 - nv, 5.0)) * (1.0 - rough) * (1.0 - rough);
-    c += sun_color.rgb * (sun_side * master.y * min(sun_spec, 8.0)) + sky.rgb * sky_spec * master.x * 2.0;
+    c += sun_color.rgb * (master.y * min(sun_spec, 8.0)) + sky.rgb * sky_spec * master.x * 2.0;
   }
   if (master.w > master.z) {
     float f = clamp((length(world_pos - eye.xyz) - master.z) / (master.w - master.z), 0.0, 1.0);

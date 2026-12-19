@@ -54,6 +54,16 @@ void tests_lamps() {
         find_object(dark->world, "lamp")->values["dark"] = Value{false, 0};
         check(lamps_on(dark->world).size() == 1, "energia de volta e apagada");
     });
+    test("farol numa peca: ilumina quem o feixe alcanca, de noite; nao atras da parede, nem fora dele, nem de dia muda algo", [] {
+        const std::string level = "box { name = 'mast', x = 0, y = 0.2, z = 0, size = 0.2, fixed = true, archetype = 'tower' }\n"
+                                  "beacon { archetype = 'tower', y = 10, range = 60, intensity = 3, aperture = 0.18, spin = 0, tilt = -0.5 }\n";  // toward +x: lands 18 m away
+        auto j = yard(level + "box { name = 'wall', x = 16, y = 2, z = 3, size = 1, fixed = true }\n");
+        const double in = light_at(j->world, {18, 1, 0}, nullptr), out = light_at(j->world, {-18, 1, 0}, nullptr);
+        check(in > 0.9 && out < 0.5, "no feixe " + num(in) + ", fora " + num(out));
+        auto hid = yard(level + "box { name = 'wall', x = 16, y = 2, z = 0, size = 2, fixed = true }\n");
+        check(light_at(hid->world, {18.5, 1, 0}, nullptr) < 0.5, "atras da parede");
+        check(lamps_on(yard(level, 12)->world).empty(), "de dia");
+    });
     test("luz da lampada na tela: clareia o chao, a parede faz sombra", [] {
         auto shot = [&](bool wall, bool lamp, bool shell = false) {
             Lighting l;

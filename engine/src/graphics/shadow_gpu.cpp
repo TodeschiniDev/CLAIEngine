@@ -7,7 +7,7 @@
 
 namespace {
 
-constexpr Uint32 SIZE = 2048;       // pixels of the map: 80 m / 2048 = 4 cm per pixel
+constexpr Uint32 SIZE = SHADOW_SIZE;  // pixels of the map: 80 m / 4096 = 2 cm per pixel
 constexpr Uint32 TILE = SIZE / 4;   // each lamp's square, 4 in a row under the sun's part (only made when there are lamps)
 constexpr float HALF = 40, DEPTH = 150;  // meters around the target; how far along the sun
 // Rain: the pieces seen from straight above (not the ground, not the characters), a square under the lamps' rows,

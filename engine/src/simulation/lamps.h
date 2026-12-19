@@ -27,6 +27,8 @@ struct LitLamp {
     Vector3 at, way;  // way: where it points, length 1
 };
 std::vector<LitLamp> lamps_on(const World& w);
+// The beacon{} on a piece (its archetype), where it points this step. False: there is none. It is one of lamps_on.
+bool beacon_lamp(const World& w, LitLamp& out);
 // Where the lamp of this object is (broken or not). False: it has none.
 bool lamp_of(const World& w, const Object& o, LitLamp& out);
 

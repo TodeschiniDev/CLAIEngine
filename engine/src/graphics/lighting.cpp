@@ -40,7 +40,7 @@ void add_daylight(const World& m, const float* near_to, Lighting& l) {
     std::vector<Ranked> all;
     for (const LitLamp& q : lamps_on(m)) {
         const float d[3] = {near_to ? float(q.at.x) - near_to[0] : 0, near_to ? float(q.at.y) - near_to[1] : 0, near_to ? float(q.at.z) - near_to[2] : 0};
-        all.push_back({std::sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]), q});
+        all.push_back({q.rule == &m.beacon.lamp ? 0 : std::sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]), q});
     }
     std::stable_sort(all.begin(), all.end(), [](const Ranked& a, const Ranked& b) { return a.far < b.far; });
     // The ones left out fade before they go: nothing pops as the player walks.
@@ -54,6 +54,10 @@ void add_daylight(const World& m, const float* near_to, Lighting& l) {
         q.way[0] = float(r.lamp.way.x), q.way[1] = float(r.lamp.way.y), q.way[2] = float(r.lamp.way.z);
         for (int i = 0; i < 3; i++) q.color[i] = r.lamp.rule->color[i] * give;
         q.range = float(r.lamp.rule->range), q.angle = float(r.lamp.rule->angle) * 0.0174533f, q.skip = float(r.lamp.rule->skip);
+        if (r.lamp.rule == &m.beacon.lamp) {  // its color now: calm or alarm, pulsing
+            const BeaconNow b = beacon_now(m);
+            for (int i = 0; i < 3; i++) q.color[i] = b.color[i] * give * b.strength;
+        }
         l.lamps.push_back(q);
     }
 }
@@ -64,26 +68,23 @@ BeaconNow beacon_now(const World& m) {
     BeaconNow b;
     if (!f.exists) return b;
     const Object* on = nullptr;
-    for (const Object& o : m.state.objects)
-        if (!on && (f.archetype.empty() ? !f.object.empty() && o.name == f.object : o.archetype == f.archetype)) on = &o;
+    b.angle = float(double(m.state.step) * STEP_SECONDS * f.yaw);
     if (f.archetype.empty()) {
         light_position(m, f.object, f.pos, b.at);
-    } else if (on) {
-        const Vector3 q = m.physics.position(on->body);
-        const double c = std::cos(on->yaw), s = std::sin(on->yaw);
-        b.at[0] = float(q.x + c * f.pos.x + s * f.pos.z), b.at[1] = float(q.y - on->half_height + f.pos.y), b.at[2] = float(q.z - s * f.pos.x + c * f.pos.z);
+        const float ci = std::cos(float(f.tilt));
+        b.way[0] = std::cos(b.angle) * ci, b.way[1] = std::sin(float(f.tilt)), b.way[2] = std::sin(b.angle) * ci;
+    } else if (LitLamp q; beacon_lamp(m, q)) {
+        on = q.holder;
+        b.at[0] = float(q.at.x), b.at[1] = float(q.at.y), b.at[2] = float(q.at.z);
+        b.way[0] = float(q.way.x), b.way[1] = float(q.way.y), b.way[2] = float(q.way.z);
     } else {
         return b;
     }
     b.there = true;
-    const double time = double(m.state.step) * STEP_SECONDS;
-    b.angle = float(time * f.yaw);
-    const float ci = std::cos(float(f.tilt));
-    b.way[0] = std::cos(b.angle) * ci, b.way[1] = std::sin(float(f.tilt)), b.way[2] = std::sin(b.angle) * ci;
     const auto value = on && !f.alarm.empty() ? on->values.find(f.alarm) : std::map<std::string, Value>::const_iterator{};
     const bool alarm = on && !f.alarm.empty() && value != on->values.end() && value->second.number != 0;
     for (int i = 0; i < 3; i++) b.color[i] = alarm ? f.alarm_color[i] : f.color[i];
-    if (alarm) b.strength = 0.25f + 1.25f * float(std::pow(0.5 + 0.5 * std::sin(time * 8), 2));  // 1.3 a second
+    if (alarm) b.strength = 0.25f + 1.25f * float(std::pow(0.5 + 0.5 * std::sin(double(m.state.step) * STEP_SECONDS * 8), 2));  // 1.3 a second
     return b;
 }
 
@@ -150,7 +151,7 @@ Lighting build_lighting(const World& m, const float* near_to) {
     }
     if (const BeaconNow b = beacon_now(m); b.there) {
         const Beacon& f = m.beacon;
-        l.has_beacon = true;
+        l.has_beacon = true, l.beacon_is_lamp = !f.archetype.empty();
         for (int i = 0; i < 3; i++) l.beacon_pos[i] = b.at[i], l.beacon_dir[i] = b.way[i], l.beacon_color[i] = b.color[i];
         l.beacon_cos = std::cos(float(f.aperture)), l.beacon_range = float(f.range);
         l.beacon_intensity = float(f.intensity) * b.strength * strength(m, f.object, f.fuel, f.low_fuel);

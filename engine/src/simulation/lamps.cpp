@@ -55,10 +55,26 @@ bool lamp_of(const World& w, const Object& o, LitLamp& out) {
     return false;
 }
 
+bool beacon_lamp(const World& w, LitLamp& out) {
+    const Beacon& f = w.beacon;
+    if (!f.exists || f.archetype.empty()) return false;
+    for (const Object& o : w.state.objects) {
+        if (o.archetype != f.archetype) continue;
+        const Vector3 p = w.physics.position(o.body);
+        const double c = mat::cos(o.yaw), s = mat::sin(o.yaw), turn = double(w.state.step) * STEP_SECONDS * f.yaw, flat = mat::cos(f.tilt);
+        out.rule = &f.lamp, out.holder = &o;
+        out.at = {p.x + c * f.pos.x + s * f.pos.z, p.y - o.half_height + f.pos.y, p.z - s * f.pos.x + c * f.pos.z};
+        out.way = {mat::cos(turn) * flat, mat::sin(f.tilt), mat::sin(turn) * flat};
+        return true;
+    }
+    return false;
+}
+
 std::vector<LitLamp> lamps_on(const World& w) {
     std::vector<LitLamp> all;
-    if (w.lamps.empty()) return all;
+    if (w.lamps.empty() && !w.beacon.exists) return all;
     const bool night = !w.daylight.exists || sky_at(hour_now(w)).night;
+    if (LitLamp b; night && beacon_lamp(w, b)) all.push_back(b);
     for (const Object& o : w.state.objects)
         for (const LampRule& r : w.lamps) {
             if (r.behavior.empty() ? r.archetype != o.archetype : r.behavior != o.behavior) continue;

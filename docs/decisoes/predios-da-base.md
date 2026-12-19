@@ -13,6 +13,8 @@ All enterable; interiors structure only for now (no props). Level 1 = one floor.
 | Mine | 16x16 | material | mining, ore; noise hides steps | explosive |
 | Depot | 16x12 | keeps resources, limit | logistics, resources | ammo, gear |
 
+Owner 19/12/2026: all six block structures approved (Dorm last). Looks: do NOT reuse the Command's textures on the others, each building must be unique. Claude's proposal, waiting his word (material, night light): Generator sheet metal + oil + yellow/black, amber; Greenhouse glass + white frame, lit from inside; Depot corrugated hall, big numbers, cold white; Mine rock + timber + rust, red; Dorm brick/painted plaster, lived in, warm windows. First: Generator (smallest).
+
 Later: laboratory (genetics; injection), infirmary, radio (cut = no reinforcements), mess hall, workshop, hangar, heliport, airstrip (scenery until vehicles).
 
 - Two stored resources only: food, material. Power = limit. Studies = unlocks.

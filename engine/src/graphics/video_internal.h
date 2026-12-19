@@ -86,6 +86,7 @@ void draw_skinned_shadow(SDL_GPUDevice* dev, SDL_GPURenderPass* rp, SDL_GPUComma
 void release_skinned_gpu(SDL_GPUDevice* dev, SkinnedGpu& g);
 
 // Sun shadows (shadow_gpu.cpp).
+constexpr Uint32 SHADOW_SIZE = 4096;  // the sun's square of the shadow map; a lamp's is a quarter of its side
 struct ShadowGpu {
     SDL_GPUShader* fs = nullptr;
     SDL_GPUShader* scene_vs = nullptr;  // the scene shader the pipeline was made with
@@ -95,7 +96,7 @@ struct ShadowGpu {
     SDL_GPUTextureFormat format = SDL_GPU_TEXTUREFORMAT_INVALID;
     SceneGpu instances;  // apart from the scene's: both are filled before either pass
     Mat4 vp;
-    Uint32 height = 0;  // of the map: the sun's 2048, and the lamps' squares under it when there are lamps
+    Uint32 height = 0;  // of the map: the sun's, and the lamps' squares under it when there are lamps
     SceneGpu lamp_instances[Lighting::MOST_LAMPS];
     Mat4 lamp_vp[Lighting::MOST_LAMPS];
     SceneGpu rain_instances, ground_instances;  // the pieces, the ground seen from above (wet ground)
@@ -294,7 +295,7 @@ struct Video::Impl {
         ul.cut_at[3] = v.cut, ul.cut_size[0] = v.cut_wide, ul.cut_size[1] = v.cut_tall;
         if (shadow.fs) {
             std::memcpy(ul.sun_vp, shadow.vp.m, sizeof ul.sun_vp);
-            ul.shadow[0] = 1.0f / 2048, ul.shadow[1] = 1, ul.shadow[2] = 0.06f, ul.shadow[3] = 2048.0f / float(shadow.height);
+            ul.shadow[0] = 1.0f / SHADOW_SIZE, ul.shadow[1] = 1, ul.shadow[2] = 0.06f, ul.shadow[3] = float(SHADOW_SIZE) / float(shadow.height);
             for (int k = 0; k < Lighting::MOST_LAMPS; k++) std::memcpy(ul.lamp_vp[k], shadow.lamp_vp[k].m, sizeof ul.lamp_vp[k]);
             std::memcpy(ul.rain_vp, shadow.rain_vp.m, sizeof ul.rain_vp), rain_place(shadow, ul.rain);
         } else {

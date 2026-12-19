@@ -89,7 +89,7 @@ void main() {
   if (cut && cut_at.w > 0.0 && opened()) discard;
   vec2 uv = place();
   vec3 n = normalize(world_normal);
-  if (material.x > 0.5) sun_side = smoothstep(0.0, 0.15, dot(n, sun_way.xyz)), n = bumped(n, uv);
+  if (material.x > 0.5) flat_way = n, n = bumped(n, uv);
   float rough = material.y > 0.5 ? texture(roughness, uv).r : -1.0;
   vec3 base = color.rgb * texture(tex, uv).rgb;
   if (grain) base *= concrete(world_pos, normalize(world_normal)), rough = rough < 0.0 ? 0.85 : rough;

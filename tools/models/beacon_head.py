@@ -2,7 +2,7 @@
 
     blender -b --factory-startup --python tools/models/beacon_head.py -- <assets/base>
 
-Middle of the light at 0, front -z, the drum already tilted 0.2 rad down; the fork's foot lands on the mast (0.3 m below).
+Middle of the light at 0, front -z, the drum already tilted 0.5 rad down; the fork's foot lands on the mast (0.3 m below).
 """
 import math
 import os
@@ -17,7 +17,7 @@ STEEL = mat("M_Steel", "T_Base_Steel", tile=1)
 R, BACK, FRONT, N = .27, .24, -.36, 16  # m
 
 p = Piece()
-with p.at(rx=-math.degrees(.2)):
+with p.at(rx=-math.degrees(.5)):
     def ring(r, z):
         return [(r * math.cos(2 * math.pi * i / N), r * math.sin(2 * math.pi * i / N), z) for i in range(N)]
     a, b, c, d = ring(R, BACK), ring(R, FRONT), ring(R - .03, BACK - .03), ring(R - .03, FRONT)
