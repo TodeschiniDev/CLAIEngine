@@ -33,3 +33,5 @@ Owner: keep the four Command pictures "as reference for what we want with the en
 - Not measured: cost of grass + dress on a mid-price PC.
 Open: entrance (block portico heavy; pictures: slim canopy, raised base, steps); ceiling lights/screens glow but cast no light (rusty lamps do); lit windows at night; clouds with volume ("not now"); puddle and grass brush; wind. Then step 2 of `geracao-de-terreno.md`.
 Uncommitted on purpose: ProjetoFOB `game/tuning.lua`, `game/recordings/`; here `prototipos/p5-world/game/*`.
+
+Note: commits 1eee17d here and 68d9314 in ProjetoFOB (19/12/2026) carry an old message by mistake; their content = this section (textured blocks, rail, grass, glass, Command look, pane crossing, stair ramps).
