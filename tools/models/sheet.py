@@ -1,0 +1,151 @@
+"""A piece against its reference sheet (skill modelar-por-referencia). The sheet is described in tools/models/sheets/<name>.json:
+the picture, metres a pixel, which pixel row is which height, and each orthographic view (its box, the pixel column of x = 0 for
+front/back or of z = `metres` for side, and the way the side view faces). Optional: rows = [first, last] to compare (leaves a mannequin out), dark = how dark the piece is drawn.
+
+  python tools/models/sheet.py measure <name> [row step]   outline (first and last dark pixel) of every view, row by row, and <out>/views.png enlarged
+  python tools/models/sheet.py compare <name> [assets]     renders the pieces in the same views and scale: <out>/compare.png, reference over mine,
+                                                           and how far the two outlines are apart
+<out> = inbox/sheets/<name> (outside git)."""
+import json
+import os
+import subprocess
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+BLENDER = os.environ.get("BLENDER", r"C:\Program Files\blender-4.2.9-windows-x64\blender.exe")
+BIG = 4  # times the sheet's pixels
+
+
+def render(sheet, assets, out):
+    """Inside Blender."""
+    import bmesh
+    import bpy
+    from mathutils import Vector
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    if sheet.get("body"):
+        bpy.ops.import_scene.fbx(filepath=os.path.join(assets, sheet["body"]))
+        for o in [o for o in bpy.data.objects if o.type == "MESH"]:
+            o.name = "BODY"
+            hide = sheet.get("hide")
+            groups = {g.index for g in o.vertex_groups if hide and g.name.split(":")[-1].startswith(hide)}
+            bm = bmesh.new()
+            bm.from_mesh(o.data)
+            bm.verts.ensure_lookup_table()
+            gone = [bm.verts[v.index] for v in o.data.vertices if sum(w.weight for w in v.groups if w.group in groups) > .5]
+            bmesh.ops.delete(bm, geom=gone, context="VERTS")
+            bm.to_mesh(o.data)
+        for m in bpy.data.materials:
+            for n in m.node_tree.nodes if m.use_nodes else ():
+                if n.type == "BSDF_PRINCIPLED":
+                    n.inputs["Base Color"].default_value = (.25, .25, .25, 1)
+    for f in sheet["pieces"]:
+        bpy.ops.import_scene.fbx(filepath=os.path.join(assets, f))
+    sc = bpy.context.scene
+    world = sc.world = bpy.data.worlds.new("w")
+    world.use_nodes = True
+    next(n for n in world.node_tree.nodes if n.type == "BACKGROUND").inputs[0].default_value = (.72, .75, .78, 1)
+    cam = sc.camera = bpy.data.objects.new("c", bpy.data.cameras.new("c"))
+    sun = bpy.data.objects.new("s", bpy.data.lights.new("s", "SUN"))
+    sun.data.energy, sun.data.angle = 2.6, .3
+    sc.collection.objects.link(cam)
+    sc.collection.objects.link(sun)
+    sc.render.engine, sc.view_settings.view_transform = "BLENDER_EEVEE_NEXT", "Standard"
+    sc.render.image_settings.color_mode = "RGBA"
+    cam.data.type = "ORTHO"
+    px = sheet["metres_per_pixel"]
+    for name, v in sheet["views"].items():
+        x0, y0, x1, y1 = v["box"]
+        up = sheet["height"]["metres"] - ((y0 + y1) / 2 - sheet["height"]["pixel"]) * px
+        right = ((x0 + x1) / 2 - v["pixel"]) * px  # of the box's middle from the marked column, on the picture
+        if name == "side":  # engine +z = Blender -y; the face to the left = seen from +x
+            s = 1 if v.get("faces", "left") == "left" else -1
+            along = v["metres"] - s * right
+            at, way = Vector((s * 4, -along, up)), Vector((-s, 0, 0))
+        else:
+            s = 1 if name == "front" else -1
+            at, way = Vector((v["metres"] + s * right, -s * 4, up)), Vector((0, s, 0))
+        cam.location, cam.rotation_euler = at, way.to_track_quat("-Z", "Y").to_euler()
+        side = way.cross(Vector((0, 0, 1)))
+        sun.rotation_euler = (way - side * .5 * -1 - Vector((0, 0, 1.2))).to_track_quat("-Z", "Y").to_euler()
+        sc.render.resolution_x, sc.render.resolution_y = (x1 - x0) * BIG, (y1 - y0) * BIG
+        cam.data.ortho_scale = max(x1 - x0, y1 - y0) * px
+        for shot, clear in (("all", False), ("alone", True)):  # alone: only the pieces, for the outline
+            sc.render.film_transparent = clear
+            for o in bpy.data.objects:
+                if o.name.startswith("BODY"):
+                    o.hide_render = clear
+            sc.render.filepath = os.path.join(out, f"{name}_{shot}.png")
+            bpy.ops.render.render(write_still=True)
+
+
+def outline(dark):
+    """Row -> (first, last) marked column."""
+    import numpy as np
+    rows = {}
+    for y in range(dark.shape[0]):
+        xs = np.flatnonzero(dark[y])
+        if len(xs) > 2:
+            rows[y] = (int(xs[0]), int(xs[-1]))
+    return rows
+
+
+def main():
+    import numpy as np
+    from PIL import Image
+    what, name = sys.argv[1:3]
+    with open(os.path.join(ROOT, "tools/models/sheets", name + ".json"), encoding="utf8") as f:
+        sheet = json.load(f)
+    out = os.path.join(ROOT, "inbox/sheets", name)
+    os.makedirs(out, exist_ok=True)
+    ref = Image.open(os.path.join(ROOT, sheet["image"])).convert("RGB")
+    limit = sheet.get("dark", 95)  # darker than this = the piece
+    views = {k: ref.crop(v["box"]) for k, v in sheet["views"].items()}
+    large = {k: im.resize((im.width * BIG, im.height * BIG), Image.LANCZOS) for k, im in views.items()}
+    width, tall = sum(im.width + 4 for im in large.values()), max(im.height for im in large.values())
+
+    def row_of(pictures, page, y):
+        x = 0
+        for im in pictures:
+            page.paste(im, (x, y))
+            x += im.width + 4
+    if what == "measure":
+        step = int(sys.argv[3]) if len(sys.argv) > 3 else 6
+        page = Image.new("RGB", (width, tall), "white")
+        row_of(large.values(), page, 0)
+        page.save(os.path.join(out, "views.png"))
+        for k, im in views.items():
+            x0, y0 = sheet["views"][k]["box"][:2]
+            marks = outline(np.asarray(im).max(-1) < limit)
+            print(k, "linha:esquerda-direita", " ".join(f"{y + y0}:{a + x0}-{b + x0}" for y, (a, b) in marks.items() if y % step == 0))
+        print(os.path.join(out, "views.png"))
+        return
+    assets = os.path.abspath(sys.argv[3] if len(sys.argv) > 3 else os.path.join(ROOT, "../ProjetoFOB/assets"))
+    run = subprocess.run([BLENDER, "-b", "--factory-startup", "--python-exit-code", "1", "--python", os.path.abspath(__file__), "--", name, assets, out],
+                         capture_output=True, text=True, errors="replace")
+    if run.returncode:
+        sys.exit("erro no Blender:\n" + (run.stdout + run.stderr)[-1500:])
+    page = Image.new("RGB", (width, tall * 2 + 4), "white")
+    row_of(large.values(), page, 0)
+    row_of([Image.open(os.path.join(out, f"{k}_all.png")).convert("RGB") for k in views], page, tall + 4)
+    page.save(os.path.join(out, "compare.png"))
+    for k, im in views.items():
+        theirs = outline(np.asarray(im).max(-1) < limit)
+        mine = outline(np.asarray(Image.open(os.path.join(out, f"{k}_alone.png")).resize(im.size))[..., 3] > 128)
+        first, last = sheet.get("rows", (0, 10 ** 6))
+        both = sorted(y for y in set(theirs) & set(mine) if first <= y + sheet["views"][k]["box"][1] <= last)
+        if not both:
+            print(k, "sem linhas em comum")
+            continue
+        gaps = [(max(abs(theirs[y][0] - mine[y][0]), abs(theirs[y][1] - mine[y][1])), y + sheet["views"][k]["box"][1]) for y in both]
+        worst = max(gaps)
+        print(f"{k}: contorno a {sum(g[0] for g in gaps) / len(gaps):.1f} pixels em media, pior {worst[0]} na linha {worst[1]} ({len(both)} linhas)")
+    print(os.path.join(out, "compare.png"))
+
+
+if __name__ == "__main__":
+    if "--" in sys.argv:
+        piece, where, to = sys.argv[sys.argv.index("--") + 1:][:3]
+        with open(os.path.join(ROOT, "tools/models/sheets", piece + ".json"), encoding="utf8") as f:
+            render(json.load(f), where, to)
+    else:
+        main()

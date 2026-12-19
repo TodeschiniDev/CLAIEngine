@@ -1,0 +1,14 @@
+{
+  "image": "inbox/proposta-de-personagem/balaclava.jpg",
+  "metres_per_pixel": 0.0018,
+  "height": {"pixel": 170, "metres": 1.815},
+  "rows": [172, 312],
+  "views": {
+    "front": {"box": [700, 160, 846, 400], "pixel": 773, "metres": 0.0},
+    "side": {"box": [862, 160, 1004, 400], "pixel": 932, "metres": 0.005, "faces": "left"},
+    "back": {"box": [1012, 160, 1164, 400], "pixel": 1087, "metres": 0.0}
+  },
+  "pieces": ["gear/SM_Gear_Helmet.fbx", "gear/SM_Gear_Collar.fbx"],
+  "body": "player/ybot.fbx",
+  "hide": "Head"
+}
