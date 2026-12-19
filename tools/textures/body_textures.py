@@ -10,7 +10,10 @@ read = lambda n: np.asarray(Image.open(f"{OUT}/bake_{n}.png").convert("RGB").res
 rng = np.random.default_rng(7)
 normal, colour, ao = read("normal") * 2 - 1, read("emit") * 255, read("ao")[..., 0]
 empty = colour.sum(-1) < 3
-colour[empty], normal[empty], ao[empty] = (43, 43, 45), (0, 0, 1), .45  # no cloth found: between the legs, in the dark
+colour[empty], normal[empty], ao[empty] = (43, 43, 45), (0, 0, 1), 1
+# only the folds' own shadows: the shade of one leg on the other would stay there when he walks
+there = (~empty).astype(np.float64)
+ao = np.where(empty, 1, np.clip(ao / np.maximum(T.blur(ao * there, 28) / np.maximum(T.blur(there, 28), .02), .05), .35, 1.15) / 1.08)
 
 # seams: where hero_body.py laid the suit (metres from the picture's lower left corner)
 draw = Image.new("L", (S, S))
