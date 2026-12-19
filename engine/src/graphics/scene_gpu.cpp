@@ -105,7 +105,7 @@ void draw_scene(SDL_GPURenderPass* rp, SDL_GPUCommandBuffer* cmd, const SceneGpu
             auto pick = [&](int t) { return SDL_GPUTextureSamplerBinding{has(t) ? textures->textures[size_t(t)] : textures->white, textures->sampler}; };
             SDL_GPUTextureSamplerBinding ts[4] = {pick(mg.texture), *shadow, pick(mg.normal_map), pick(mg.rough_map)};
             SDL_BindGPUFragmentSamplers(rp, 0, ts, 4);
-            const float material[4] = {has(mg.normal_map) ? 1.0f : 0.0f, has(mg.rough_map) ? 1.0f : 0.0f, 0, 0};
+            const float material[4] = {has(mg.normal_map) ? 1.0f : 0.0f, has(mg.rough_map) ? 1.0f : 0.0f, mg.tile[0], mg.tile[1]};
             SDL_PushGPUFragmentUniformData(cmd, 1, material, sizeof material);
         }
         SDL_DrawGPUIndexedPrimitives(rp, mg.index_count, count, 0, 0, 0);

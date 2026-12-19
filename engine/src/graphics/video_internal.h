@@ -22,6 +22,7 @@ struct GpuMesh {
     int texture = -1;  // scene meshes: texture number (textures live with the characters' ones)
     int normal_map = -1;  // scene meshes: their relief texture (-1 = none)
     int rough_map = -1;   // scene meshes: their shine texture (-1 = none)
+    float tile[2] = {0, 0};  // as Mesh::tile
 };
 
 // Scene in batches (scene_gpu.cpp): one draw call per mesh, objects outside the view skipped.

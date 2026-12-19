@@ -93,6 +93,27 @@ int ModelCache::texture_for(Video& video, const std::string& image) {
     return textures[image] = img.rgba.empty() ? -1 : video.upload_texture(img);
 }
 
+int ModelCache::block_for(Video& video, const World& w, const std::string& archetype) {
+    auto it = blocks.find(archetype);
+    if (it != blocks.end()) return it->second;
+    int& mesh = blocks[archetype];
+    mesh = -1;
+    auto a = w.archetypes.find(archetype);
+    if (a == w.archetypes.end() || a->second.texture.empty() || !a->second.visual.empty()) return mesh;
+    const std::filesystem::path image = folder + "/" + a->second.texture;
+    if (!std::filesystem::exists(image)) return mesh;
+    auto map = [&](const char* end) {  // X_N, X_R next to it
+        const std::filesystem::path p = image.parent_path() / (image.stem().string() + end + image.extension().string());
+        return std::filesystem::exists(p) ? texture_for(video, p.string()) : -1;
+    };
+    Mesh m = cube();
+    m.texture = texture_for(video, image.string());
+    if (m.texture < 0) return mesh;
+    m.normal_map = map("_N"), m.rough_map = map("_R");
+    m.tile[0] = float(a->second.tile[0]), m.tile[1] = float(a->second.tile[1]);
+    return mesh = video.upload(m);
+}
+
 const std::vector<int>& ModelCache::parts_for(Video& video, const World& w, const std::string& archetype) {
     static const std::vector<int> none;
     auto a = w.archetypes.find(archetype);

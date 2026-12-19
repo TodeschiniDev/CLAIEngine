@@ -7,7 +7,7 @@
 namespace {
 
 // environment { sky = {r,g,b}, fog = {r,g,b}, fog_start = 8, fog_end = 30, ambient = 0.1, sun = 0,
-//               exposure = 1, bloom = 0.35, bloom_threshold = 1, shadow_soft = 2, ao = 0.6, ao_size = 1, far_hills = 0, wet = 0, clouds = 0, saturation = 1, shafts = 0 }
+//               exposure = 1, bloom = 0.35, bloom_threshold = 1, shadow_soft = 2, ao = 0.6, ao_size = 1, far_hills = 0, wet = 0, clouds = 0, saturation = 1, shafts = 0, grass = 0 }
 //               (the last six: a number or a tunable's name, "BLOOM")
 int l_environment(lua_State* L) {
     require_loading(L, "environment");
@@ -20,7 +20,7 @@ int l_environment(lua_State* L) {
     a.ambient_light = field_num(L, "ambient", a.ambient_light);
     a.sun = field_num(L, "sun", a.sun);
     for (auto [field, k] : {std::pair{"exposure", &a.exposure}, {"bloom", &a.bloom}, {"bloom_threshold", &a.bloom_threshold},
-                            {"shadow_soft", &a.shadow_soft}, {"ao", &a.ao}, {"ao_size", &a.ao_size}, {"far_hills", &a.far_hills}, {"wet", &a.wet}, {"clouds", &a.clouds}, {"saturation", &a.saturation}, {"shafts", &a.shafts}})
+                            {"shadow_soft", &a.shadow_soft}, {"ao", &a.ao}, {"ao_size", &a.ao_size}, {"far_hills", &a.far_hills}, {"wet", &a.wet}, {"clouds", &a.clouds}, {"saturation", &a.saturation}, {"shafts", &a.shafts}, {"grass", &a.grass}})
         number_or_tunable(L, field, k->value, k->tunable);
     return 0;
 }
@@ -173,6 +173,9 @@ int l_archetype(lua_State* L) {
     a.texture = field_text(L, "texture");
     lua_getfield(L, 1, "stairs"), a.stairs = lua_toboolean(L, -1), lua_pop(L, 1);
     a.stairs_under = field_num(L, "under", 0);
+    lua_getfield(L, 1, "rail"), a.rail = lua_toboolean(L, -1), lua_pop(L, 1);
+    a.tile[0] = field_num(L, "tile", 2), a.tile[1] = field_num(L, "tile_up", a.tile[0]);
+    if (a.tile[0] <= 0 || a.tile[1] <= 0) luaL_error(L, "archetype{}: tile e tile_up sao metros, maiores que 0");
     read_color(L, a.color);
     read_color_field(L, "lit", a.lit), a.lit_glow = field_num(L, "lit_glow", 0), a.glass = int(field_num(L, "glass", 0));
     a.walk_speed = field_num(L, "walk_speed", a.walk_speed);

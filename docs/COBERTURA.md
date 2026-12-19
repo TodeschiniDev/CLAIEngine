@@ -46,7 +46,7 @@ Direction: `visao-bases.md`; order: `plano-bases.md`.
 | Distraction: thrown stone | DONE (v0.9.69) | `pedra.md`; aimed arc + height; throw animation not done |
 | HUD pictures, visibility eye | DONE (v0.9.71) | `indicador.md`; placeholder art |
 | Player cover (wall, low barrier) | DONE (v0.9.70) | `cobertura.md`; no back-to-wall pose yet |
-| See-through drawing in the world | DONE (v0.9.69) | `veu.md`; glass DEFERRED by owner (15/12): needs Glass material from modeler + sorting |
+| See-through drawing in the world | DONE (v0.9.69) | `veu.md`; glass DONE (18-19/12/2026) |
 | Music, room echo | OPEN | packs have little music; decide with the owner |
 | Measuring the experiment (AI engine × Unity) | DECIDED | owner compares by experience |
 

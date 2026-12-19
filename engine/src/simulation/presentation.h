@@ -144,7 +144,8 @@ struct Environment {
         double value;
         std::string tunable;
     };
-    Knob exposure{1, ""}, bloom{0.35, ""}, bloom_threshold{1, ""}, shadow_soft{2, ""}, ao{0.6, ""}, ao_size{1, ""}, far_hills{0, ""}, wet{0, ""}, clouds{0, ""}, saturation{1, ""}, shafts{0, ""};
+    Knob exposure{1, ""}, bloom{0.35, ""}, bloom_threshold{1, ""}, shadow_soft{2, ""}, ao{0.6, ""}, ao_size{1, ""}, far_hills{0, ""}, wet{0, ""}, clouds{0, ""}, saturation{1, ""}, shafts{0, ""},
+        grass{0, ""};  // tufts of grass on the open ground (0 none, 1 thick; graphics/grass.h)
     EnvironmentChange change;
 };
 
@@ -223,6 +224,9 @@ struct Archetype {
     bool stairs = false;  // the piece is seen as steps and walked as a ramp, up toward its +z (stairs.h)
     double stairs_under = 0;  // m: how thick the flight is (0 = solid down to the floor)
     std::string texture;  // image with the colors of an .fbx model (palette of a static one, skin of an animated one)
+                          // or, without a model, what covers the block (with its _N and _R), by the place in the world
+    double tile[2] = {2, 2};  // m: how wide and how tall one repetition of a block's texture is
+    bool rail = false;  // the block is seen as a railing (posts, three bars) and collides whole; sight passes it
     // Animated character: state -> clip, chosen by what the body does (locomotion.h): idle, walk, run, sprint,
     // jump (one clip) or jump_up, jump_loop, jump_land; "armed_<state>" while it holds its item. "armed": only the
     // upper body (from the bone 'armed_from' up) while it holds its item, over whatever the legs do.

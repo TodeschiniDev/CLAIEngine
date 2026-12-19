@@ -50,6 +50,28 @@ static void add_steps(double under, const Object& o, DrawItem& first, std::vecto
     }
 }
 
+// A railing: its box becomes posts 1.4 m apart (or less) and three bars; the first post there, the others in 'more'.
+static void add_rail(const Object& o, DrawItem& first, std::vector<DrawItem>& more) {
+    constexpr double THICK = 0.022;  // m: half of a post
+    const int along = o.half_x >= o.half_z ? 0 : 2;
+    const double long_side = std::max(o.half_x, o.half_z), whole[3] = {o.half_x, o.half_height, o.half_z};
+    const int gaps = std::max(1, int(std::ceil(2 * long_side / 1.4)));
+    const Mat4 box = first.model;
+    bool placed = false;
+    auto add = [&](double at, double up, double half_long, double half_up, double half_deep) {  // from the middle of the piece
+        double middle[3] = {0, up, 0}, half[3] = {half_deep, half_up, half_deep};
+        middle[along] = at, half[along] = half_long;
+        Mat4 part;
+        for (int k = 0; k < 3; k++) part.m[k * 5] = float(half[k] / whole[k]), part.m[12 + k] = float(middle[k] / whole[k]);
+        DrawItem d = first;
+        d.model = box * part;
+        if (placed) more.push_back(d);
+        else first.model = d.model, placed = true;
+    };
+    for (int i = 0; i <= gaps; i++) add((long_side - THICK) * (2.0 * i / gaps - 1), 0, THICK, o.half_height, THICK);
+    for (int k = 1; k <= 3; k++) add(0, o.half_height * (2 * k / 3.0 - 1) - THICK, long_side, k == 3 ? THICK : THICK * 0.8, k == 3 ? THICK * 1.4 : THICK * 0.7);
+}
+
 std::vector<DrawItem> Drawer::scene(Video& video, const World& w, const Smoothing* smooth) {
     terrain.sync(video, w, wait_for_terrain);
     if (!terrain.notes.empty()) models.notes += terrain.notes, terrain.notes.clear();  // the window says them
@@ -80,6 +102,8 @@ std::vector<DrawItem> Drawer::scene(Video& video, const World& w, const Smoothin
                 s[i].glow = float(kind->second.lit_glow) * dark, s[i].grain = false;
             }  // a piece may have none (what the fences are made of)
             if (kind != w.archetypes.end() && kind->second.glass) s[i].glass = true, s[i].shadow = false, s[i].grain = false;
+            if (const int skin = o.shape == ShapeKind::box ? models.block_for(video, w, o.archetype) : -1; skin >= 0) s[i].mesh = skin;
+            if (o.shape == ShapeKind::box && kind != w.archetypes.end() && kind->second.rail) add_rail(o, s[i], more);
             if (o.shape == ShapeKind::box && kind != w.archetypes.end() && kind->second.stairs) add_steps(kind->second.stairs_under, o, s[i], more);
             continue;
         }
@@ -88,6 +112,7 @@ std::vector<DrawItem> Drawer::scene(Video& video, const World& w, const Smoothin
         w.physics.rotation(o.body, q);
         const float base[3] = {float(p.x), float(p.y - o.half_height), float(p.z)};  // model pivot at the base
         s[i].mesh = parts[0];
+        if (!cut.empty() && o.archetype.find("_Dress") != std::string::npos) s[i].cut = true;  // trims over walls: they open with them
         s[i].model = Mat4::object(base, q, float(w.archetypes.at(o.archetype).scale));
         s[i].color[0] = s[i].color[1] = s[i].color[2] = 1;  // the model brings its own colors
         for (size_t k = 1; k < parts.size(); k++) more.push_back(s[i]), more.back().mesh = parts[k];
@@ -108,6 +133,10 @@ std::vector<DrawItem> Drawer::scene(Video& video, const World& w, const Smoothin
     add_bulbs(w, meshes, s);
     const std::vector<int>&tree = models.parts_for(video, w, "tree"), &rock = models.parts_for(video, w, "rock");
     terrain.add_to_scene(w, meshes, s, tree, rock);
+    double x = terrain.around_x, z = terrain.around_z;  // the editor: around what the camera looks at
+    for (const Object& o : w.state.objects)
+        if (!terrain.around && o.name == w.terrain.focus) x = w.physics.position(o.body).x, z = w.physics.position(o.body).z;
+    grass.add(video, w, x, z, wait_for_terrain, s);
     return s;
 }
 

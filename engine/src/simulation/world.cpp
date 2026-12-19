@@ -147,7 +147,7 @@ uint32_t create_body(World& m, const Object& o, uint32_t index) {
     const uint32_t body = make_body(m, o, index);
     if (body >= m.glass_body.size()) m.glass_body.resize(size_t(body) + 1, 0);
     auto a = m.archetypes.find(o.archetype);
-    m.glass_body[body] = a != m.archetypes.end() && a->second.glass ? 1 : 0;
+    m.glass_body[body] = a != m.archetypes.end() && (a->second.glass || a->second.rail) ? 1 : 0;
     return body;
 }
 

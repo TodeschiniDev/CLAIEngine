@@ -5,18 +5,28 @@
 layout(location = 0) in vec3 world_normal;
 layout(location = 1) in vec4 color;  // a = own glow (-1: no glow, with height lines; +100: cut)
 layout(location = 2) in vec3 world_pos;
-layout(location = 3) in vec2 uv;
+layout(location = 3) in vec2 uv_in;
 layout(set = 2, binding = 0) uniform sampler2D tex;
 layout(location = 0) out vec4 frag_color;
 #include "lighting.glsl"
 layout(set = 2, binding = 2) uniform sampler2D relief;  // the mesh's _N map (OpenGL: green up)
 layout(set = 2, binding = 3) uniform sampler2D roughness;  // the mesh's _R map (red: 0 smooth, 1 rough)
-layout(set = 3, binding = 1) uniform Material { vec4 material; };  // x: 1 = has a relief map; y: 1 = has _R
+layout(set = 3, binding = 1) uniform Material { vec4 material; };  // x: 1 = has a relief map; y: 1 = has _R; zw: over 0 = blocks, m per repetition
+
+// Where in the textures: the mesh's own place, or (blocks) the place in the world along the face, up the walls; pieces
+// side by side join, and a piece of any size keeps the texture's real size.
+vec2 place() {
+  if (material.z <= 0.0) return uv_in;
+  vec3 n = normalize(world_normal);
+  if (abs(n.y) > 0.7) return world_pos.xz / material.z;
+  vec2 along = normalize(vec2(n.z, -n.x));
+  return vec2(dot(world_pos.xz, along) / material.z, -world_pos.y / material.w);
+}
 
 // The relief map bends the normal. Its frame (along u, along v) comes from how the position and the texture
 // place change from pixel to pixel (no tangents in the meshes). The texture's rows go down (v grows down the
 // image) and the map's green points up the image: green is turned around.
-vec3 bumped(vec3 n) {
+vec3 bumped(vec3 n, vec2 uv) {
   vec3 dp1 = dFdx(world_pos), dp2 = dFdy(world_pos);
   vec2 duv1 = dFdx(uv), duv2 = dFdy(uv);
   vec3 p2 = cross(dp2, n), p1 = cross(n, dp1);
@@ -77,11 +87,12 @@ void main() {
   a = grain ? a - 1000.0 : a;
   bool cut = a > 50.0;
   if (cut && cut_at.w > 0.0 && opened()) discard;
+  vec2 uv = place();
   vec3 n = normalize(world_normal);
-  if (material.x > 0.5) n = bumped(n);
+  if (material.x > 0.5) n = bumped(n, uv);
   float rough = material.y > 0.5 ? texture(roughness, uv).r : -1.0;
   vec3 base = color.rgb * texture(tex, uv).rgb;
-  if (grain) base *= concrete(world_pos, n), rough = 0.85;
+  if (grain) base *= concrete(world_pos, normalize(world_normal)), rough = rough < 0.0 ? 0.85 : rough;
   if (glass) rough = 0.03;
   if (weather.x > 0.0 && n.y > 0.7) {  // wet ground: all of it darker and smoother; puddles dark, flat and smooth as glass
     vec3 open = rain_open(sun_shadow, rain_vp, rain, world_pos);  // under a roof: dry; on a piece: damp, no puddle
@@ -93,10 +104,13 @@ void main() {
   frag_color = vec4(shade_rough(base, cut ? a - 100.0 : max(a, 0.0), n, world_pos, rough), 1.0);
   if (glass) {  // a window pane (owner: too clear to see): the sky mirrored, more at a slant; less shows through then
     vec3 v = normalize(eye.xyz - world_pos), r = reflect(-v, n);
-    float fres = 0.06 + 0.94 * pow(1.0 - abs(dot(n, v)), 5.0);
+    float fres = pow(1.0 - abs(dot(n, v)), 5.0);
     vec3 env = mix(fog.rgb, sky.rgb * vec3(0.86, 0.92, 1.0), smoothstep(-0.05, 0.5, r.y));  // as the sky drawn (post.frag)
     env = mix(ground.rgb * 0.5 * (master.x + master.y), env, smoothstep(-0.15, 0.0, r.y));  // below: the ground around
-    frag_color = vec4(frag_color.rgb + env * mix(0.2, 1.0, fres), mix(0.62, 0.95, fres));
+    // Each face of the pane (both are drawn) lets 85 % through straight on, less at a slant, and mirrors 7 %, more at a slant.
+    // (Owner, 18/12/2026: first too clear to see, then nothing to see behind it.) The pass mixes by alpha: divided by it.
+    float mirror = mix(0.07, 0.7, fres), a = 1.0 - 0.85 * (1.0 - fres);
+    frag_color = vec4((frag_color.rgb * 0.15 + env * mirror) / a, a);
   }
   if (color.a < -0.5) {
     float slope = length(normalize(world_normal).xz);

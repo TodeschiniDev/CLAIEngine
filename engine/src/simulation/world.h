@@ -181,7 +181,7 @@ struct CollisionMesh;  // collision_mesh.h
 struct World {
     State state;
     PhysicsWorld physics;
-    std::vector<uint8_t> glass_body;  // by body: 1 = a pane (Archetype::glass), sight passes it (create_body)
+    std::vector<uint8_t> glass_body;  // by body: 1 = a pane or a railing (Archetype::glass, rail), sight passes it (create_body)
     TerrainConfig terrain;
     RobotConfig robot;  // robot{} of the level  // terrain{} of the level (rules; the chunks live in the state)
     EventLog events;  // fora do estado: nao afeta a simulacao

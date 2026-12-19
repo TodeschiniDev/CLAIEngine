@@ -125,6 +125,7 @@ int Video::upload(const Mesh& m) {
     SDL_ReleaseGPUTransferBuffer(d->dev, tb);  // freed by SDL when the copy is done: no need to wait for the card
     mg.index_count = Uint32(m.indices.size());
     mg.texture = m.texture, mg.normal_map = m.normal_map, mg.rough_map = m.rough_map;
+    mg.tile[0] = m.tile[0], mg.tile[1] = m.tile[1];
     for (const Vertex& v : m.vertices)
         mg.radius = std::fmax(mg.radius, std::sqrt(v.pos[0] * v.pos[0] + v.pos[1] * v.pos[1] + v.pos[2] * v.pos[2]));
     for (size_t i = 0; i < d->meshes.size(); i++)

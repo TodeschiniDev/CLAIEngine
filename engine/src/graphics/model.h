@@ -19,6 +19,8 @@ public:
     // GPU meshes of the archetype's model, one per material (each with its texture); empty = draw the
     // blockout instead.
     const std::vector<int>& parts_for(Video& video, const World& w, const std::string& archetype);
+    // The cube of a block with a texture (Archetype::texture, no model): -1 = it has none, or it cannot be read.
+    int block_for(Video& video, const World& w, const std::string& archetype);
     const std::vector<int>& parts_of(Video& video, const Archetype& a);  // the same, for an archetype not in the world
     // Makes the collision file of a kit piece (game/collision/<archetype>.col) from its model, when missing.
     // Done on the owner's machine while editing; the file goes to git and the simulation reads only it.
@@ -47,6 +49,7 @@ private:
     std::string folder;
     std::map<std::string, std::vector<int>> loaded;  // visual file -> meshes (empty = not usable)
     std::map<std::string, int> textures;                // image file -> texture (shared by the models)
+    std::map<std::string, int> blocks;                  // archetype -> block_for()
     std::map<int, int> shines;                          // mesh -> shine()
     int texture_for(Video& video, const std::string& image);
     std::map<std::string, std::array<float, 3>> sizes;  // visual file -> half sides of the model

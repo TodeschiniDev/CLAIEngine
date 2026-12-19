@@ -1,5 +1,6 @@
 #pragma once
 #include "model.h"
+#include "grass.h"
 #include "puppets.h"
 #include "terrain_draw.h"
 
@@ -30,5 +31,6 @@ public:
     TerrainMeshes terrain;
     ModelCache models;
     Puppets puppets;
+    Grass grass;
     SceneMeshes meshes;
 };

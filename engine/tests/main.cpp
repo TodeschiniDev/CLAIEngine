@@ -16,6 +16,7 @@ void tests_place();  // test_create.cpp
 uint64_t fingerprint_create();  // test_create.cpp
 void tests_navigation();
 void tests_stairs();      // test_stairs.cpp
+void tests_dressing();    // test_dressing.cpp
 void tests_values();  // test_values.cpp
 void tests_audio();  // test_audio.cpp
 void tests_match();  // test_match.cpp
@@ -230,6 +231,7 @@ int main(int argc, char** argv) {
     tests_place();
     tests_navigation();
     tests_stairs();
+    tests_dressing();
     tests_values();
     tests_audio();
     tests_match();
