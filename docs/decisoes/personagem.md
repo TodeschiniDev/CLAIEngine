@@ -10,6 +10,8 @@ Sheets: armored balaclava (skull on the back, temple LED), spine backpack (anten
 - Characters take `_N`/`_R` beside their `texture` (`relief.glsl`, shared with the scene).
 - Backpack `tools/models/gear_backpack.py` (2388 tris; straps laid on the body by rays), `tools/textures/gear_textures.py` (polymer, metal, rubber, webbing: use for all gear). Antennas stand up 10 cm over the pack: may go through a window's top in the dive (not measured).
 - Head `tools/models/gear_head.py`: `gear_helmet` (3756 tris, bone Head; helmet + half mask + ear cups, worn skull behind) and `gear_collar` (360, bone Neck: apart so it does not cut the shoulders when the head turns). Only the eyes open: shows the body's own face (blue puppet now, the new body's later). Shared materials `gear_mats.py`; cloth `T_Gear_Cloth` is meant for the clothes too.
+- **Head v1 rejected (owner, 19/12/2026: "muito longe da referencia")**: eyeballed proportions. Rule for every piece with a sheet: model in the sheet's own pixels (`head_shape.py`), render the same views, show him reference over mine, game only after his yes.
+- Head v2 (same files, rewritten; 4020 + 864 tris): waits for his yes in `inbox/proposta-de-personagem/balaclava-v2` (game still has v1). Textures `cowl_textures.py`: seams, folds, skull and eyes projected from his drawing; skull at full size (his ask). To install: copy the folder's SM_/T_ files to `assets/gear`, and the engine must hide the Y Bot's head (deeper than the cowl): `wear` item `hides = true` = that bone's skin shrunk to the joint. Not made yet.
 - Cover: 40 cm from the wall, pack 25 cm deep: fits. Deeper gear on the back needs GAP in `cover.lua`.
 
 Analysis (Claude; nothing decided, nothing made):

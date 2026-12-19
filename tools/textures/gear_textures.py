@@ -26,7 +26,8 @@ def hard(name, colour, worn, rough, marks):
     T.save(OUT, name, rgb, 0.25 * grain - 0.8 * s, np.clip(rough + 0.03 * cloud - 0.12 * s, 0.2, 0.95), 0.6)
 
 
-hard("T_Gear_Polymer", (58, 63, 69), (92, 98, 104), 0.62, 40)  # 3A3F45
+hard("T_Gear_Polymer", (54, 55, 58), (78, 80, 83), 0.6, 24)  # 3A3F45, less blue: under the sky it turned blue
+hard("T_Gear_Plate", (88, 89, 91), (118, 120, 122), 0.5, 30)
 hard("T_Gear_Metal", (90, 98, 106), (138, 145, 150), 0.44, 90)  # 5A626A
 hard("T_Gear_Rubber", (34, 35, 37), (48, 49, 50), 0.82, 8)
 yy, xx = np.mgrid[0:S, 0:S] * 2 * np.pi / S
